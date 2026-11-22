@@ -34,4 +34,15 @@ class TenantIsolationTest extends TestCase {
     public function test_guest_is_redirected_to_login():void{
         $this->get('/dashboard')->assertRedirect('/login');
     }
+    public function test_suspended_tenant_is_not_accessible():void{
+        $user=User::factory()->create();$t=$this->tenant('suspended-academy');
+        $t->update(['status'=>'suspended']);
+        TenantMembership::create(['tenant_id'=>$t->id,'user_id'=>$user->id,'role'=>'owner']);
+        $this->actingAs($user)->get('/t/suspended-academy/dashboard')->assertNotFound();
+    }
+    public function test_inactive_membership_cannot_access_tenant():void{
+        $user=User::factory()->create();$t=$this->tenant('academy-a');
+        TenantMembership::create(['tenant_id'=>$t->id,'user_id'=>$user->id,'role'=>'owner','active'=>false]);
+        $this->actingAs($user)->get('/t/academy-a/dashboard')->assertForbidden();
+    }
 }
