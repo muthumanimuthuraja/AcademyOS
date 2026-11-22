@@ -1,16 +1,28 @@
-name: Repository hygiene
+name: Laravel Stage 1 tests
 on:
   push:
+    branches: [main, "feature/**"]
   pull_request:
 jobs:
-  structure:
+  php-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Verify project documentation
+        with:
+          path: academyos
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, sqlite3, xml, dom, curl, fileinfo
+          coverage: none
+      - name: Build on standard Laravel skeleton
         run: |
-          test -f README.md
-          test -f docs/ROADMAP.md
-          test -f docs/SECURITY.md
-          test -f docs/HOSTINGER.md
-          echo "Documentation checks passed. Laravel application and tests are not yet installed."
+          composer create-project laravel/laravel app "^12.0" --no-interaction --prefer-dist
+          rsync -a --exclude='.git' --exclude='.github' --exclude='README.md' --exclude='docs' --exclude='vendor' --exclude='composer.json' "academyos/" app/
+          cd app
+          php artisan key:generate --force
+          mkdir -p database
+          touch database/database.sqlite
+          php artisan migrate --force
+          php artisan test
