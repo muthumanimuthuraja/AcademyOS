@@ -12,9 +12,6 @@ class DashboardController extends Controller {
     }
     public function tenant(Request $request,Tenant $tenant){
         $membership=$request->attributes->get('tenantMembership');
-        $branches=$tenant->branches()->where('active',true)
-            ->when(!in_array($membership->role,['owner','org_admin'],true),
-                fn($q)=>$q->whereHas('dummyImpossibleRelation')); // replaced below
         $branches=$tenant->branches()->where('active',true);
         if (!in_array($membership->role,['owner','org_admin'],true)) {
             $branches->whereIn('id',$membership->branches()->select('branches.id'));
