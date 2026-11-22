@@ -1,0 +1,16 @@
+name: Repository hygiene
+on:
+  push:
+  pull_request:
+jobs:
+  structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify project documentation
+        run: |
+          test -f README.md
+          test -f docs/ROADMAP.md
+          test -f docs/SECURITY.md
+          test -f docs/HOSTINGER.md
+          echo "Documentation checks passed. Laravel application and tests are not yet installed."
