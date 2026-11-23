@@ -2,6 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "academyos/academyos",
     "type": "project",
+    "license": "proprietary",
     "description": "AcademyOS multi-tenant Laravel application",
     "require": {
         "php": "^8.2",
