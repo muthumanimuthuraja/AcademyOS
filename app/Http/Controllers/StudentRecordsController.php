@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Tenant;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class StudentRecordsController
+{
+    private function authorizeRecords(Request $request): void
+    {
+        abort_unless(in_array($request->attributes->get('tenantMembership')->role, ['owner', 'org_admin'], true), 403);
+    }
+
+    private function batches(Tenant $tenant)
+    {
+        return DB::table('academic_batches')
+            ->join('branches', 'branches.id', '=', 'academic_batches.branch_id')
+            ->where('branches.tenant_id', $tenant->id)->where('branches.active', true);
+    }
+
+    public function index(Request $request, Tenant $tenant)
+    {
+        $this->authorizeRecords($request);
+        $branches = $tenant->branches()->where('active', true)->orderBy('name')->get();
+        $batches = $this->batches($tenant)->orderByDesc('academic_year')->orderBy('academic_batches.name')
+            ->get(['academic_batches.*', 'branches.name as branch_name']);
+
+        return view('records.index', compact('tenant', 'branches', 'batches'));
+    }
+
+    public function branch(Request $request, Tenant $tenant)
+    {
+        $this->authorizeRecords($request);
+        $data = $request->validate([
+            'code' => ['required', 'regex:/^[A-Za-z0-9_-]{1,30}$/D'],
+            'name' => 'required|string|max:120',
+        ]);
+        $tenant->branches()->firstOrCreate(['code' => strtoupper($data['code'])], ['name' => $data['name']]);
+
+        return back()->with('status', 'Branch is available in the directory.');
+    }
+
+    public function batch(Request $request, Tenant $tenant)
+    {
+        $this->authorizeRecords($request);
+        $data = $request->validate([
+            'branch_id' => 'required|integer',
+            'name' => 'required|string|max:80',
+            'academic_year' => ['required', 'regex:/^20[0-9]{2}-20[0-9]{2}$/D'],
+        ]);
+        [$start, $end] = explode('-', $data['academic_year']);
+        if ((int) $end !== (int) $start + 1) {
+            throw ValidationException::withMessages(['academic_year' => 'Enter consecutive academic years, such as 2026-2027.']);
+        }
+        $tenant->branches()->where('active', true)->findOrFail($data['branch_id']);
+        DB::table('academic_batches')->upsert([$data], ['branch_id', 'academic_year', 'name'], ['name']);
+
+        return back()->with('status', 'Batch is available in the directory.');
+    }
+
+    public function show(Request $request, Tenant $tenant, int $batch)
+    {
+        $this->authorizeRecords($request);
+        $record = $this->batches($tenant)->where('academic_batches.id', $batch)
+            ->first(['academic_batches.*', 'branches.name as branch_name']) ?? abort(404);
+        $students = DB::table('student_records')->where('academic_batch_id', $batch)->orderBy('roll')->paginate(50);
+
+        return view('records.batch', compact('tenant', 'record', 'students'));
+    }
+
+    public function student(Request $request, Tenant $tenant, int $batch)
+    {
+        $this->authorizeRecords($request);
+        abort_unless($this->batches($tenant)->where('academic_batches.id', $batch)->exists(), 404);
+        $data = $request->validate([
+            'roll' => ['required', 'regex:/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/D'],
+            'name' => 'required|string|max:120',
+        ]);
+        DB::table('student_records')->upsert(
+            [['academic_batch_id' => $batch] + $data],
+            ['academic_batch_id', 'roll'],
+            ['name']
+        );
+
+        return back()->with('status', 'Student record saved.');
+    }
+
+    public function roster(Request $request, Tenant $tenant, int $batch)
+    {
+        $this->authorizeRecords($request);
+        abort_unless($this->batches($tenant)->where('academic_batches.id', $batch)->exists(), 404);
+        $students = DB::table('student_records')->where('academic_batch_id', $batch)->orderBy('roll')->cursor();
+
+        return response()->streamDownload(function () use ($students) {
+            $stream = fopen('php://output', 'w');
+            foreach ($students as $student) {
+                $name = preg_match('/^[=+@\x2d\x09\x0a\x0d]/', $student->name) ? "'".$student->name : $student->name;
+                fputcsv($stream, [$student->roll, $name], ',', '"', '');
+            }
+            fclose($stream);
+        }, 'batch-roster.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
+    }
+}
