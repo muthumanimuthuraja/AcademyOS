@@ -1,5 +1,6 @@
 <?php
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ExamController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Middleware\ResolveTenant;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +15,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::prefix('/t/{tenant:slug}')->middleware(ResolveTenant::class)->name('tenant.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'tenant'])->name('dashboard');
+        Route::get('/exams', [ExamController::class, 'index'])->name('exams.index');
+        Route::post('/exams', [ExamController::class, 'store'])->middleware('throttle:20,1')->name('exams.store');
+        Route::get('/exams/{run}', [ExamController::class, 'show'])->whereNumber('run')->name('exams.show');
+        Route::get('/exams/{run}/students/{student}', [ExamController::class, 'student'])->whereNumber(['run', 'student'])->name('exams.student');
         Route::get('/branches/{branch}', [DashboardController::class, 'branch'])->name('branch');
     });
 });
