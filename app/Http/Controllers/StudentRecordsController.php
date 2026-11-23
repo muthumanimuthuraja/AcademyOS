@@ -88,6 +88,58 @@ class StudentRecordsController
         return back()->with('status', 'Student record saved.');
     }
 
+    public function attendance(Request $request, Tenant $tenant, int $batch)
+    {
+        $this->authorizeRecords($request);
+        $record = $this->batches($tenant)->where('academic_batches.id', $batch)
+            ->first(['academic_batches.*', 'branches.name as branch_name']) ?? abort(404);
+        $date = $request->validate(['date' => 'sometimes|required|date_format:Y-m-d'])['date']
+            ?? now($tenant->timezone)->toDateString();
+        $students = DB::table('student_records')->where('academic_batch_id', $batch)
+            ->leftJoin('daily_attendance', function ($join) use ($date) {
+                $join->on('student_records.id', '=', 'daily_attendance.student_record_id')
+                    ->where('daily_attendance.attendance_date', $date);
+            })
+            ->orderBy('roll')->orderBy('student_records.id')
+            ->paginate(50, ['student_records.*', 'daily_attendance.status'])->withQueryString();
+
+        return view('records.attendance', compact('tenant', 'record', 'date', 'students'));
+    }
+
+    public function saveAttendance(Request $request, Tenant $tenant, int $batch)
+    {
+        $this->authorizeRecords($request);
+        abort_unless($this->batches($tenant)->where('academic_batches.id', $batch)->exists(), 404);
+        $data = $request->validate([
+            'date' => 'required|date_format:Y-m-d',
+            'page' => 'nullable|integer|min:1',
+            'marks' => 'required|array|max:50',
+            'marks.*' => 'nullable|in:present,absent,late,excused',
+        ]);
+        $ids = array_keys($data['marks']);
+        if (count(array_filter($ids, fn ($id) => is_int($id) && $id > 0)) !== count($ids)
+            || DB::table('student_records')->where('academic_batch_id', $batch)->whereIn('id', $ids)->count() !== count($ids)) {
+            throw ValidationException::withMessages(['marks' => 'Every student must belong to this batch.']);
+        }
+
+        $rows = [];
+        $now = now();
+        foreach ($data['marks'] as $id => $status) {
+            if ($status === null) {
+                continue;
+            }
+            $rows[] = [
+                'student_record_id' => $id, 'attendance_date' => $data['date'],
+                'status' => $status, 'marked_by' => $request->user()->id,
+                'created_at' => $now, 'updated_at' => $now,
+            ];
+        }
+        DB::table('daily_attendance')->upsert($rows, ['student_record_id', 'attendance_date'], ['status', 'marked_by', 'updated_at']);
+
+        return redirect()->route('tenant.records.attendance', [$tenant, $batch, 'date' => $data['date'], 'page' => $data['page'] ?? 1])
+            ->with('status', $rows ? 'Attendance saved.' : 'Select a status for at least one student.');
+    }
+
     public function roster(Request $request, Tenant $tenant, int $batch)
     {
         $this->authorizeRecords($request);
