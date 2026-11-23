@@ -1,28 +1,46 @@
-name: Laravel Stage 1 tests
+name: Laravel tests
+
 on:
   push:
     branches: [main, "feature/**"]
   pull_request:
+
+permissions:
+  contents: read
+
 jobs:
   php-tests:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.3']
     steps:
       - uses: actions/checkout@v4
-        with:
-          path: academyos
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: ${{ matrix.php }}
           extensions: mbstring, pdo_sqlite, sqlite3, xml, dom, curl, fileinfo
+          tools: composer:v2
           coverage: none
-      - name: Build on standard Laravel skeleton
+      - name: Install locked dependencies
         run: |
-          composer create-project laravel/laravel app "^12.0" --no-interaction --prefer-dist
-          rsync -a --exclude='.git' --exclude='.github' --exclude='README.md' --exclude='docs' --exclude='vendor' --exclude='composer.json' "academyos/" app/
-          cd app
-          php artisan key:generate --force
-          mkdir -p database
+          composer validate --strict
+          composer install --no-interaction --prefer-dist
+          composer check-platform-reqs
+      - name: Migrate and test
+        run: |
+          cp .env.example .env
           touch database/database.sqlite
+          php artisan key:generate
           php artisan migrate --force
           php artisan test
+      - name: Smoke-test the public entry point
+        run: |
+          php -S 127.0.0.1:8000 -t public > "$RUNNER_TEMP/academyos-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 5 --retry-connrefused http://127.0.0.1:8000/up > /dev/null
+          curl --fail --silent --show-error http://127.0.0.1:8000/login > /dev/null
+      - name: Check dependency advisories
+        run: composer audit --locked
