@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Tenant;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -86,6 +87,68 @@ class StudentRecordsController
         );
 
         return back()->with('status', 'Student record saved.');
+    }
+
+    public function admissions(Request $request, Tenant $tenant, int $batch)
+    {
+        $this->authorizeRecords($request);
+        $record = $this->batches($tenant)->where('academic_batches.id', $batch)
+            ->first(['academic_batches.*', 'branches.name as branch_name']) ?? abort(404);
+        $applications = DB::table('admission_applications')
+            ->where('admission_applications.academic_batch_id', $batch)
+            ->leftJoin('student_records', 'student_records.id', '=', 'admission_applications.student_record_id')
+            ->orderByDesc('admission_applications.id')
+            ->paginate(30, ['admission_applications.*', 'student_records.roll']);
+
+        return view('records.admissions', compact('tenant', 'record', 'applications'));
+    }
+
+    public function apply(Request $request, Tenant $tenant, int $batch)
+    {
+        $this->authorizeRecords($request);
+        abort_unless($this->batches($tenant)->where('academic_batches.id', $batch)->exists(), 404);
+        $data = $request->validate([
+            'applicant' => 'required|string|max:120',
+            'reference' => ['required', 'regex:/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/D'],
+        ]);
+        try {
+            DB::table('admission_applications')->insert(['academic_batch_id' => $batch,
+                'applicant' => $data['applicant'], 'reference' => strtoupper($data['reference']),
+                'created_at' => now(), 'updated_at' => now()]);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['reference' => 'This application reference already exists in this batch.']);
+        }
+
+        return back()->with('status', 'Application recorded.');
+    }
+
+    public function enroll(Request $request, Tenant $tenant, int $batch, int $application)
+    {
+        $this->authorizeRecords($request);
+        abort_unless($this->batches($tenant)->where('academic_batches.id', $batch)->exists(), 404);
+        $data = $request->validate(['roll' => ['required', 'regex:/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/D']]);
+
+        try {
+            $created = DB::transaction(function () use ($batch, $application, $data) {
+                $query = DB::table('admission_applications')->where('academic_batch_id', $batch)->where('id', $application);
+                // Acquire the SQLite write reservation before reading the application state.
+                $claimed = (clone $query)->whereNull('student_record_id')->update(['updated_at' => now()]);
+                $record = $query->first() ?? abort(404);
+                if (!$claimed) {
+                    return false;
+                }
+                $id = DB::table('student_records')->insertGetId([
+                    'academic_batch_id' => $batch, 'roll' => $data['roll'], 'name' => $record->applicant,
+                ]);
+                $query->update(['student_record_id' => $id]);
+
+                return true;
+            }, 3);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['roll' => 'This roll number already exists in this batch.']);
+        }
+
+        return back()->with('status', $created ? 'Student enrolled in the batch.' : 'This application is already enrolled.');
     }
 
     public function attendance(Request $request, Tenant $tenant, int $batch)

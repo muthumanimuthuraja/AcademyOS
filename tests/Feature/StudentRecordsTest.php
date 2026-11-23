@@ -46,6 +46,19 @@ class StudentRecordsTest extends TestCase
         $this->post("/t/other/records/batches/$batch/attendance", $day)->assertNotFound();
         $csv = $this->get("$path/roster")->assertOk()->assertDownload('batch-roster.csv');
         $this->assertSame("001,'=1+1\n", $csv->streamedContent());
+        $admissions = "$path/admissions";
+        $this->get($admissions)->assertOk();
+        $this->post($admissions, ['applicant' => 'New Applicant', 'reference' => 'AD-001'])->assertRedirect();
+        $application = DB::table('admission_applications')->value('id');
+        $enroll = "$admissions/$application/enroll";
+        $this->post($enroll, ['roll' => '001'])->assertSessionHasErrors('roll');
+        $this->assertDatabaseHas('admission_applications', ['id' => $application, 'student_record_id' => null]);
+        $this->post("/t/other/records/batches/$batch/admissions/$application/enroll", ['roll' => '002'])->assertNotFound();
+        $this->post($enroll, ['roll' => '002'])->assertRedirect();
+        $this->post($enroll, ['roll' => '003'])->assertRedirect();
+        $this->assertDatabaseCount('student_records', 2);
+        $this->assertDatabaseHas('student_records', ['academic_batch_id' => $batch, 'roll' => '002', 'name' => 'New Applicant']);
+        $this->get($attendance)->assertSee('New Applicant');
         $this->get("/t/other/records/batches/$batch/roster")->assertNotFound();
     }
 }
