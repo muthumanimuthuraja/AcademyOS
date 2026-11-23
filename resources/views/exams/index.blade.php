@@ -12,7 +12,14 @@
 @csrf
 <div class="grid">
 <div><label for="title">Exam name</label><input id="title" name="title" maxlength="120" required value="{{ old('title') }}"></div>
-<div><label for="batch">Batch</label><input id="batch" name="batch" maxlength="80" required value="{{ old('batch') }}"></div>
+<div><label for="batch_id">Saved batch</label>
+<select id="batch_id" name="batch_id">
+<option value="">Enter a batch and roster manually</option>
+@foreach($batches as $record)
+<option value="{{ $record->id }}" @selected((string) old('batch_id') === (string) $record->id)>{{ $record->name }} · {{ $record->branch_name }} · {{ $record->academic_year }}</option>
+@endforeach
+</select>
+<label for="batch">Manual batch name</label><input id="batch" name="batch" maxlength="80" value="{{ old('batch') }}"></div>
 </div>
 <div class="marks">
 @foreach(['correct'=>4,'wrong'=>-1,'skipped'=>0] as $field=>$default)
@@ -21,7 +28,7 @@
 </div>
 <div class="grid">
 <div><label for="key">Answer key</label><small>One subject and answer per line, in question order. No header.</small><textarea id="key" name="key" rows="7" required placeholder="Physics,A">{{ old('key') }}</textarea></div>
-<div><label for="roster">Roster</label><small>One roll number and student name per line. No header.</small><textarea id="roster" name="roster" rows="7" required placeholder="001,Demo Student">{{ old('roster') }}</textarea></div>
+<div><label for="roster">Manual roster</label><small>Leave blank for a saved batch. For manual entry, enter one roll number and student name per line without a header.</small><textarea id="roster" name="roster" rows="7" placeholder="001,Demo Student">{{ old('roster') }}</textarea></div>
 </div>
 <label for="file">Upload Excel-exported CSV</label><input type="file" id="file" name="file" accept=".csv,.txt">
 <label for="responses">Or paste CSV responses</label><small>Start each row with the roll number. Use one column per answer, including blanks for skips. No header.</small>
@@ -34,7 +41,20 @@
 @empty<li>No saved score runs.</li>@endforelse
 </ul>{{ $runs->links() }}</section>
 <script>
+const savedBatch = document.getElementById('batch_id');
+function updateRosterInputs() {
+    for (const id of ['batch', 'roster']) {
+        const field = document.getElementById(id);
+        field.disabled = savedBatch.value !== '';
+        field.required = !field.disabled;
+    }
+}
+savedBatch.addEventListener('change', updateRosterInputs);
+updateRosterInputs();
+
 document.getElementById('demo').onclick = () => {
+    savedBatch.value = '';
+    updateRosterInputs();
     const answers = ['A','B','C','D','A','B','C','D','A','B','C','D','A','B','C'];
     const rolls = Array.from({length:10}, (_, i) => String(i + 1).padStart(3,'0'));
     const fields = {

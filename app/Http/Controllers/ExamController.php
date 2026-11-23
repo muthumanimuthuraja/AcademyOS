@@ -6,6 +6,7 @@ use App\Models\ExamRun;
 use App\Models\Tenant;
 use App\Services\ExamScorer;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ExamController
@@ -15,20 +16,33 @@ class ExamController
         abort_unless(in_array($request->attributes->get('tenantMembership')->role, ['owner', 'org_admin'], true), 403);
     }
 
+    private function availableBatches(Tenant $tenant)
+    {
+        return DB::table('academic_batches')
+            ->join('branches', 'branches.id', '=', 'academic_batches.branch_id')
+            ->where('branches.tenant_id', $tenant->id)
+            ->where('branches.active', true);
+    }
+
     public function index(Request $request, Tenant $tenant)
     {
         $this->authorizeExam($request);
         $runs = ExamRun::where('tenant_id', $tenant->id)->latest()->paginate(20);
 
-        return view('exams.index', compact('tenant', 'runs'));
+        $batches = $this->availableBatches($tenant)
+            ->orderBy('branches.name')->orderByDesc('academic_year')->orderBy('academic_batches.name')
+            ->get(['academic_batches.*', 'branches.name as branch_name']);
+
+        return view('exams.index', compact('tenant', 'runs', 'batches'));
     }
 
     public function store(Request $request, Tenant $tenant, ExamScorer $scorer)
     {
         $this->authorizeExam($request);
         $data = $request->validate([
-            'title' => 'required|string|max:120', 'batch' => 'required|string|max:80',
-            'key' => 'required|string|max:25000', 'roster' => 'required|string|max:100000',
+            'title' => 'required|string|max:120', 'batch' => 'exclude_with:batch_id|required|string|max:80',
+            'batch_id' => 'nullable|integer',
+            'key' => 'required|string|max:25000', 'roster' => 'exclude_with:batch_id|required|string|max:100000',
             'responses' => 'nullable|string|max:500000',
             'file' => 'nullable|file|mimes:csv,txt|max:488',
             'correct' => 'required|integer|min:1|max:20', 'wrong' => 'required|integer|min:-20|max:0',
@@ -49,11 +63,28 @@ class ExamController
         if (!mb_check_encoding($responses, 'UTF-8')) {
             throw ValidationException::withMessages(['responses' => 'Save the response sheet as CSV UTF-8.']);
         }
-        $report = $scorer->score($key, $data['roster'], $responses, [
+        $batchId = $data['batch_id'] ?? null;
+        if ($batchId !== null) {
+            $record = $this->availableBatches($tenant)->where('academic_batches.id', $batchId)
+                ->first(['academic_batches.id', 'academic_batches.name']) ?? abort(404);
+            $batch = $record->name;
+            $roster = DB::table('student_records')->where('academic_batch_id', $record->id)
+                ->orderBy('roll')->get(['roll', 'name'])->map(fn ($student) => [$student->roll, $student->name])->all();
+            if (!$roster) {
+                throw ValidationException::withMessages(['batch_id' => 'Enroll at least one student in the selected batch.']);
+            }
+        } else {
+            $batch = $data['batch'];
+            $roster = $data['roster'];
+        }
+
+        $report = $scorer->score($key, $roster, $responses, [
             'correct' => (int) $data['correct'], 'wrong' => (int) $data['wrong'], 'skipped' => (int) $data['skipped'],
         ]);
         $title = $data['title'];
-        $batch = $data['batch'];
+        if ($batchId !== null) {
+            $report['academic_batch_id'] = (int) $batchId;
+        }
         if ($data['action'] === 'preview') {
             return view('exams.report', compact('tenant', 'title', 'batch', 'report'));
         }
