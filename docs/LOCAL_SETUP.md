@@ -33,3 +33,7 @@ Use fake institutions and students only. There is deliberately no public registr
 - Laravel must be served through its `public/` directory; never expose project root.
 - No production student data until privacy and institutional authorization requirements are addressed.
 - GitHub Actions is CI-only; it does not deploy to Hostinger.
+
+## Password recovery
+
+Set `APP_URL` to the canonical application URL before testing email links. Local development uses Laravel's log mailer. On a hosted environment, configure an approved mail transport and verify delivery without logging live reset links. The reset flow uses the existing `password_reset_tokens` migration.
