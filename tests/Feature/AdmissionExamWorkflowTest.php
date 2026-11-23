@@ -1,0 +1,77 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ExamRun;
+use App\Models\Tenant;
+use App\Models\TenantMembership;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class AdmissionExamWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_owner_can_score_an_uploaded_exam_from_an_enrolled_batch(): void
+    {
+        $tenant = Tenant::create(['slug' => 'demo', 'name' => 'Demo Academy', 'type' => 'academy']);
+        $other = Tenant::create(['slug' => 'other', 'name' => 'Other Academy', 'type' => 'academy']);
+        $owner = User::factory()->create();
+        foreach ([$tenant, $other] as $institution) {
+            TenantMembership::create(['tenant_id' => $institution->id, 'user_id' => $owner->id, 'role' => 'owner']);
+        }
+
+        $records = '/t/demo/records';
+        $this->actingAs($owner)->post("$records/branches", ['code' => 'MAIN', 'name' => 'Main'])->assertRedirect();
+        $this->post("$records/batches", [
+            'branch_id' => $tenant->branches()->sole()->id,
+            'academic_year' => '2026-2027',
+            'name' => 'Grade 12',
+        ])->assertRedirect();
+        $batch = DB::table('academic_batches')->sole();
+        $batchUrl = "$records/batches/$batch->id";
+
+        $this->post("$batchUrl/admissions", ['applicant' => 'Demo Applicant', 'reference' => 'DEMO-01'])->assertRedirect();
+        $application = DB::table('admission_applications')->sole();
+        $this->post("$batchUrl/admissions/$application->id/enroll", ['roll' => '001'])->assertRedirect();
+        $this->post("$batchUrl/students", ['name' => 'Demo Peer', 'roll' => '002'])->assertRedirect();
+        $this->post("$batchUrl/students", ['name' => 'Demo Third', 'roll' => '003'])->assertRedirect();
+
+        $roster = $this->get("$batchUrl/roster")->assertOk()->streamedContent();
+        $examUrl = '/t/demo/exams';
+        $exam = [
+            'title' => 'Synthetic weekly test',
+            'batch' => $batch->name,
+            'key' => "Biology,A\nPhysics,B",
+            'roster' => $roster,
+            'correct' => 4,
+            'wrong' => -1,
+            'skipped' => 0,
+            'action' => 'save',
+        ];
+
+        $this->post($examUrl, $exam + [
+            'file' => UploadedFile::fake()->createWithContent('invalid.csv', "999,A,B\n"),
+        ])->assertSessionHasErrors('responses');
+        $this->assertDatabaseCount('exam_runs', 0);
+
+        $this->post($examUrl, $exam + [
+            'file' => UploadedFile::fake()->createWithContent('responses.csv', "001,A,B\n002,A,B\n003,D,\n"),
+        ])->assertRedirect();
+        $run = ExamRun::sole();
+
+        $this->assertSame(8, $run->report['maximum']);
+        $this->assertSame(['001', '002', '003'], array_column($run->report['students'], 'roll'));
+        $this->assertSame([8, 8, -1], array_column($run->report['students'], 'score'));
+        $this->assertSame([1, 1, 3], array_column($run->report['students'], 'rank'));
+        $this->assertSame([2, 2], array_column($run->report['questions'], 'correct'));
+        $this->assertSame([1, 0], array_column($run->report['questions'], 'wrong'));
+        $this->assertSame([0, 1], array_column($run->report['questions'], 'skipped'));
+
+        $this->get("$examUrl/$run->id/students/0")->assertOk()->assertSee('Demo Applicant')->assertSee('8 / 8');
+        $this->get("/t/other/exams/$run->id/students/0")->assertNotFound();
+    }
+}
