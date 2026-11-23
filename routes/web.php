@@ -22,6 +22,8 @@ Route::middleware('auth')->group(function () {
             Route::post('/batches', 'batch')->name('batch');
             Route::get('/batches/{batch}', 'show')->whereNumber('batch')->name('show');
             Route::post('/batches/{batch}/students', 'student')->whereNumber('batch')->name('student');
+            Route::get('/batches/{batch}/attendance', 'attendance')->whereNumber('batch')->name('attendance');
+            Route::post('/batches/{batch}/attendance', 'saveAttendance')->whereNumber('batch')->name('attendance.save');
             Route::get('/batches/{batch}/roster', 'roster')->whereNumber('batch')->name('roster');
         });
         Route::get('/exams', [ExamController::class, 'index'])->name('exams.index');

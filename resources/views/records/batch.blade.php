@@ -14,6 +14,7 @@
 <div><label for="student-name">Student name</label><input id="student-name" name="name" required maxlength="120" value="{{ old('name') }}"></div>
 </div><div class="actions"><button>Save student</button></div>
 </form></section>
+<p><a class="button" href="{{ route('tenant.records.attendance', [$tenant, $record->id]) }}">Mark daily attendance</a></p>
 <section><h2>Roster</h2>
 <div class="table"><table><thead><tr><th>Roll number</th><th>Name</th></tr></thead><tbody>
 @forelse($students as $student)<tr><td>{{ $student->roll }}</td><td>{{ $student->name }}</td></tr>

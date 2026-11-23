@@ -34,6 +34,16 @@ class StudentRecordsTest extends TestCase
         $this->post("$path/students", ['roll' => '001', 'name' => '=1+1'])->assertRedirect();
         $this->assertDatabaseCount('student_records', 1);
         $this->get($path)->assertOk()->assertSee('001');
+        $student = DB::table('student_records')->value('id');
+        $attendance = "$path/attendance";
+        $day = ['date' => '2026-11-24', 'marks' => [$student => 'present']];
+        $this->get($attendance.'?date=2026-11-24')->assertOk()->assertSee('Register for 2026-11-24');
+        $this->post($attendance, $day)->assertRedirect();
+        $this->post($attendance, array_replace($day, ['marks' => [$student => 'late']]))->assertRedirect();
+        $this->assertDatabaseCount('daily_attendance', 1);
+        $this->assertDatabaseHas('daily_attendance', ['student_record_id' => $student, 'status' => 'late', 'marked_by' => $owner->id]);
+        $this->post($attendance, array_replace($day, ['marks' => [$student + 1 => 'absent']]))->assertSessionHasErrors('marks');
+        $this->post("/t/other/records/batches/$batch/attendance", $day)->assertNotFound();
         $csv = $this->get("$path/roster")->assertOk()->assertDownload('batch-roster.csv');
         $this->assertSame("001,'=1+1\n", $csv->streamedContent());
         $this->get("/t/other/records/batches/$batch/roster")->assertNotFound();
