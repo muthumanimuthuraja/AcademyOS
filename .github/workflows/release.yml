@@ -3,6 +3,11 @@ name: AcademyOS release
 on:
   push:
     branches: [main]
+  pull_request:
+    paths:
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/release.yml'
+      - 'deploy/**'
   workflow_dispatch:
 
 permissions:
@@ -10,7 +15,7 @@ permissions:
 
 jobs:
   test:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
 
   package:

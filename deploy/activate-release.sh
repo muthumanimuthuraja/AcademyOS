@@ -20,8 +20,8 @@ smoke() {
     local live_revision
     live_revision="$(curl -fsS --max-time 15 -H 'Cache-Control: no-cache' "$base_url/release-revision.txt?rev=$revision")" &&
         [[ $live_revision == "$revision" ]] &&
-        curl -fsS --max-time 15 "$base_url/up" >/dev/null &&
-        curl -fsS --max-time 15 "$base_url/login" >/dev/null
+        [[ "$(curl -fsS --max-time 15 -o /dev/null -w '%{http_code}' "$base_url/up")" == 200 ]] &&
+        [[ "$(curl -fsS --max-time 15 -o /dev/null -w '%{http_code}' "$base_url/login")" == 200 ]]
 }
 if [[ "$previous" == "$release" || "$previous" == "$release".* ]]; then
     cat >/dev/null
