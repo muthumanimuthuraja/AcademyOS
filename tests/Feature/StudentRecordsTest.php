@@ -1,0 +1,64 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Tenant;
+use App\Models\TenantMembership;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class StudentRecordsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_owner_can_create_and_export_a_roster_without_cross_tenant_access(): void
+    {
+        $tenant = Tenant::create(['slug' => 'demo', 'name' => 'Demo', 'type' => 'academy']);
+        $other = Tenant::create(['slug' => 'other', 'name' => 'Other', 'type' => 'academy']);
+        $owner = User::factory()->create();
+        foreach ([$tenant, $other] as $organization) {
+            TenantMembership::create(['tenant_id' => $organization->id, 'user_id' => $owner->id, 'role' => 'owner']);
+        }
+        $url = '/t/demo/records';
+        $this->actingAs($owner)->get($url)->assertOk();
+        $this->post("$url/branches", ['code' => 'MDU', 'name' => 'Madurai'])->assertRedirect();
+        $branch = $tenant->branches()->sole();
+        $data = ['branch_id' => $branch->id, 'academic_year' => '2026-2027', 'name' => 'Grade 12'];
+        $this->post('/t/other/records/batches', $data)->assertNotFound();
+        $this->post("$url/batches", $data)->assertRedirect();
+        $batch = DB::table('academic_batches')->value('id');
+        $path = "$url/batches/$batch";
+        $this->post("$path/students", ['roll' => '001', 'name' => 'Demo Student'])->assertRedirect();
+        $this->post("$path/students", ['roll' => '001', 'name' => '=1+1'])->assertRedirect();
+        $this->assertDatabaseCount('student_records', 1);
+        $this->get($path)->assertOk()->assertSee('001');
+        $student = DB::table('student_records')->value('id');
+        $attendance = "$path/attendance";
+        $day = ['date' => '2026-11-24', 'marks' => [$student => 'present']];
+        $this->get($attendance.'?date=2026-11-24')->assertOk()->assertSee('Register for 2026-11-24');
+        $this->post($attendance, $day)->assertRedirect();
+        $this->post($attendance, array_replace($day, ['marks' => [$student => 'late']]))->assertRedirect();
+        $this->assertDatabaseCount('daily_attendance', 1);
+        $this->assertDatabaseHas('daily_attendance', ['student_record_id' => $student, 'status' => 'late', 'marked_by' => $owner->id]);
+        $this->post($attendance, array_replace($day, ['marks' => [$student + 1 => 'absent']]))->assertSessionHasErrors('marks');
+        $this->post("/t/other/records/batches/$batch/attendance", $day)->assertNotFound();
+        $csv = $this->get("$path/roster")->assertOk()->assertDownload('batch-roster.csv');
+        $this->assertSame("001,'=1+1\n", $csv->streamedContent());
+        $admissions = "$path/admissions";
+        $this->get($admissions)->assertOk();
+        $this->post($admissions, ['applicant' => 'New Applicant', 'reference' => 'AD-001'])->assertRedirect();
+        $application = DB::table('admission_applications')->value('id');
+        $enroll = "$admissions/$application/enroll";
+        $this->post($enroll, ['roll' => '001'])->assertSessionHasErrors('roll');
+        $this->assertDatabaseHas('admission_applications', ['id' => $application, 'student_record_id' => null]);
+        $this->post("/t/other/records/batches/$batch/admissions/$application/enroll", ['roll' => '002'])->assertNotFound();
+        $this->post($enroll, ['roll' => '002'])->assertRedirect();
+        $this->post($enroll, ['roll' => '003'])->assertRedirect();
+        $this->assertDatabaseCount('student_records', 2);
+        $this->assertDatabaseHas('student_records', ['academic_batch_id' => $batch, 'roll' => '002', 'name' => 'New Applicant']);
+        $this->get($attendance)->assertSee('New Applicant');
+        $this->get("/t/other/records/batches/$batch/roster")->assertNotFound();
+    }
+}

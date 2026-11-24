@@ -1,1 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AcademyOS Branch</title></head><body style="font:16px system-ui;max-width:780px;margin:40px auto"><p><a href="{{ route('tenant.dashboard',$tenant) }}">Back to institution</a></p><h1>{{ $branch->name }}</h1><p>Branch code: {{ $branch->code }}</p></body></html>
+@extends('layouts.workspace')
+@section('title','Branch')
+@section('content')
+<p><a href="{{ route('tenant.dashboard',$tenant) }}">← Back to institution</a></p><h1>{{ $branch->name }}</h1><section><small>Branch code</small><h2>{{ $branch->code }}</h2></section>
+@endsection

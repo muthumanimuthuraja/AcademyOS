@@ -1,1 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>AcademyOS Institutions</title></head><body style="font:16px system-ui;max-width:780px;margin:40px auto"><h1>Your institutions</h1><form action="{{ route('logout') }}" method="POST">@csrf<button>Sign out</button></form><ul>@forelse($memberships as $membership)<li><a href="{{ route('tenant.dashboard',$membership->tenant) }}">{{ $membership->tenant->name }}</a></li>@empty<li>No active institution access assigned.</li>@endforelse</ul></body></html>
+@extends('layouts.workspace')
+@section('title','Institutions')
+@section('content')
+<p class="muted">YOUR WORKSPACE</p><h1>Your institutions</h1><p class="muted">Choose an institution to manage academic operations.</p><div class="grid">@forelse($memberships as $membership)<a class="panel tile" href="{{ route('tenant.dashboard',$membership->tenant) }}"><small>INSTITUTION</small><h2>{{ $membership->tenant->name }}</h2><span>Open workspace →</span></a>@empty<section>No active institution access assigned.</section>@endforelse</div>
+@endsection

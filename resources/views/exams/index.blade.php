@@ -1,0 +1,53 @@
+@extends('exams.layout')
+@section('title', 'Exam intelligence')
+@section('content')
+<h1>Exam intelligence</h1>
+<p>Score a weekly test and review where your batch needs help.</p>
+@if($errors->any())
+<section class="error" role="alert"><h2>Check the import</h2><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>
+@endif
+<section>
+<h2>New score run</h2>
+<form method="post" enctype="multipart/form-data" action="{{ route('tenant.exams.store',$tenant) }}">
+@csrf
+<div class="grid">
+<div><label for="title">Exam name</label><input id="title" name="title" maxlength="120" required value="{{ old('title') }}"></div>
+<div><label for="batch">Batch</label><input id="batch" name="batch" maxlength="80" required value="{{ old('batch') }}"></div>
+</div>
+<div class="marks">
+@foreach(['correct'=>4,'wrong'=>-1,'skipped'=>0] as $field=>$default)
+<div><label for="{{ $field }}">{{ ucfirst($field) }} marks</label><input id="{{ $field }}" name="{{ $field }}" type="number" required value="{{ old($field,$default) }}"></div>
+@endforeach
+</div>
+<div class="grid">
+<div><label for="key">Answer key</label><small>One subject and answer per line, in question order. No header.</small><textarea id="key" name="key" rows="7" required placeholder="Physics,A">{{ old('key') }}</textarea></div>
+<div><label for="roster">Roster</label><small>One roll number and student name per line. No header.</small><textarea id="roster" name="roster" rows="7" required placeholder="001,Demo Student">{{ old('roster') }}</textarea></div>
+</div>
+<label for="file">Upload Excel-exported CSV</label><input type="file" id="file" name="file" accept=".csv,.txt">
+<label for="responses">Or paste CSV responses</label><small>Start each row with the roll number. Use one column per answer, including blanks for skips. No header.</small>
+<textarea id="responses" name="responses" rows="5" placeholder="001,A,B,,C">{{ old('responses') }}</textarea>
+<div class="actions"><button name="action" value="preview">Preview scores</button><button name="action" value="save">Validate and save</button><button type="button" id="demo">Load demo data</button></div>
+</form>
+</section>
+<section><h2>Saved score runs</h2><ul>
+@forelse($runs as $run)<li><a href="{{ route('tenant.exams.show',[$tenant,$run->id]) }}">{{ $run->title }}</a> · {{ $run->batch }}</li>
+@empty<li>No saved score runs.</li>@endforelse
+</ul>{{ $runs->links() }}</section>
+<script>
+document.getElementById('demo').onclick = () => {
+    const answers = ['A','B','C','D','A','B','C','D','A','B','C','D','A','B','C'];
+    const rolls = Array.from({length:10}, (_, i) => String(i + 1).padStart(3,'0'));
+    const fields = {
+        title:'NEET Weekly Test 01', batch:'Demo Grade 12', correct:4, wrong:-1, skipped:0,
+        key:answers.map((answer,i) => ['Physics','Chemistry','Biology'][Math.floor(i / 5)] + ',' + answer).join('\n'),
+        roster:rolls.map((roll,i) => roll + ',Demo Student ' + (i + 1)).join('\n'),
+        responses:rolls.map((roll,i) => [roll, ...answers.map((a,j) => {
+            if (j >= 13 || (i > 0 && (i+j) % 9 === 0)) return '';
+            return j < 10 && (i === 0 || (i+j) % 4 !== 0) ? a : (a === 'A' ? 'B' : 'A');
+        })].join(',')).join('\n')
+    };
+    for (const [id,value] of Object.entries(fields)) document.getElementById(id).value = value;
+    document.getElementById('file').value = '';
+};
+</script>
+@endsection
