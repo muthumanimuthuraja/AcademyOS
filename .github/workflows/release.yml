@@ -35,6 +35,29 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > public/release-revision.txt
           tar -czf "$RUNNER_TEMP/academyos.tar.gz" \
             app artisan bootstrap composer.json composer.lock database/migrations public resources routes vendor
+      - name: Smoke-test the packaged demo and staff entry point
+        run: |
+          set -euo pipefail
+          release="$(mktemp -d)"
+          tar -xzf "$RUNNER_TEMP/academyos.tar.gz" -C "$release"
+          mkdir -p "$release/storage/framework/"{cache/data,sessions,views} "$release/storage/logs"
+          cp .env.example "$release/.env"
+          cd "$release"
+          php artisan key:generate --force
+          php -S 127.0.0.1:8000 -t public > "$RUNNER_TEMP/academyos-release-http.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          origin=http://127.0.0.1:8000
+          curl -fsS --retry 5 --retry-connrefused "$origin/up" >/dev/null
+          [[ "$(curl -fsS "$origin/release-revision.txt")" == "$GITHUB_SHA" ]]
+          curl -fsS "$origin/" > "$RUNNER_TEMP/academyos-demo.html"
+          grep -Fq 'Fictional records' "$RUNNER_TEMP/academyos-demo.html"
+          curl -fsS "$origin/demo?section=examinations&program=jee&answer=B" > "$RUNNER_TEMP/academyos-score.html"
+          grep -Fq '12 / 12' "$RUNNER_TEMP/academyos-score.html"
+          curl -fsS "$origin/demo?section=reports&program=jee&answer=B&format=csv" > "$RUNNER_TEMP/academyos-score.csv"
+          grep -Fq '1,"Demo Student A",12,3,0,0' "$RUNNER_TEMP/academyos-score.csv"
+          [[ "$(curl -fsS -o /dev/null -w '%{http_code}' "$origin/login")" == 200 ]]
+          [[ "$(curl -fsS -o /dev/null -w '%{redirect_url}' "$origin/dashboard")" == "$origin/login" ]]
       - uses: actions/upload-artifact@v4
         with:
           name: academyos-release
