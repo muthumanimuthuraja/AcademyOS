@@ -2,8 +2,9 @@ name: Laravel tests
 
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: ["feature/**"]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read

@@ -1,0 +1,78 @@
+name: AcademyOS release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, pdo_sqlite, dom, curl, fileinfo
+          tools: composer:v2
+          coverage: none
+      - name: Build the production artifact
+        run: |
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+          printf '%s\n' "$GITHUB_SHA" > public/release-revision.txt
+          tar -czf "$RUNNER_TEMP/academyos.tar.gz" \
+            app artisan bootstrap composer.json composer.lock database/migrations public resources routes vendor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: academyos-release
+          path: ${{ runner.temp }}/academyos.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.HOSTINGER_DEPLOY_ENABLED == 'true'
+    needs: package
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://chakraa.online
+    concurrency:
+      group: academyos-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: academyos-release
+      - name: Activate the tested release over SSH
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+        run: |
+          set -euo pipefail
+          [[ -n "$SSH_KEY" && -n "$SSH_KNOWN_HOSTS" && -n "$SSH_HOST" && -n "$SSH_USER" ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]] || {
+            echo "A newer main revision is available. Skipping this release."
+            exit 0
+          }
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
+            -l "$SSH_USER" -- "$SSH_HOST" \
+            "bash \"\$HOME/academyos/bin/activate-release\" $GITHUB_SHA" < academyos.tar.gz

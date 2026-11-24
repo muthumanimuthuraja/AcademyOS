@@ -32,4 +32,4 @@ Use fake institutions and students only. There is deliberately no public registr
 - Require SSL, private Laravel files, production `APP_DEBUG=false`, independent database, MFA for administrators, password recovery, verified backup restoration, and tenant isolation tests.
 - Laravel must be served through its `public/` directory; never expose project root.
 - No production student data until privacy and institutional authorization requirements are addressed.
-- GitHub Actions is CI-only; it does not deploy to Hostinger.
+- See the [Hostinger runbook](HOSTINGER.md) for release builds and production activation.
