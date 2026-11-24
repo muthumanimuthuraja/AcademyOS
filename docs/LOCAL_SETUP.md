@@ -1,23 +1,21 @@
-# Stage 1 local setup and Hostinger connection
+# Local setup and Hostinger preflight
 
-## Current implementation boundary
-This branch contains AcademyOS application-specific Laravel source, migrations, authentication, role/branch guards and feature tests. It does **not** include vendored Laravel dependencies or a Composer lockfile. The GitHub workflow assembles these files on a fresh official Laravel 12 skeleton and runs migrations and tests. Do not deploy until CI passes and a local installation is verified.
+## Development setup
 
-## Development setup (PHP 8.2+, Composer, SQLite extension)
+Use PHP 8.2 or 8.3 with PDO SQLite, mbstring, XML and Composer 2. From a fresh checkout, run:
+
 ```bash
-composer create-project laravel/laravel academyos-local "^12.0"
-git clone --branch feature/laravel-tenancy-foundation https://github.com/muthumanimuthuraja/AcademyOS.git academyos-source
-# Copy application-specific files from academyos-source into academyos-local,
-# overwriting matching paths, but keep academyos-local/composer.json and vendor/.
-# On Linux/macOS:
-rsync -a --exclude='.git' --exclude='.github' --exclude='README.md' --exclude='docs' --exclude='vendor' --exclude='composer.json' academyos-source/ academyos-local/
-cd academyos-local
+composer install --no-interaction --prefer-dist
+composer check-platform-reqs
+cp .env.example .env
 touch database/database.sqlite
 php artisan key:generate
 php artisan migrate
 php artisan test
 php artisan serve
 ```
+
+The application uses `database/database.sqlite` by default and serves the Laravel entry point from `public/`. Open `http://127.0.0.1:8000/login` for the login screen and `http://127.0.0.1:8000/up` for the health check. PHPUnit uses an isolated, in-memory SQLite database.
 
 Use fake institutions and students only. There is deliberately no public registration or default administrator password; provision initial users through an approved secure admin command in a later milestone. Do not manually enable `is_platform_admin` on arbitrary accounts.
 

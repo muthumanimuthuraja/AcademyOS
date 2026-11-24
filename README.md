@@ -1,6 +1,6 @@
 # AcademyOS — NEET/JEE Academy ERP and Exam Intelligence
 
-> **Status: Stage 0 / repository initialization. Not yet a deployed or production-ready application.**
+> **Status: Laravel foundation under development. Production readiness requires the verification in the Hostinger checklist.**
 
 AcademyOS is an India-focused, multi-tenant academic operations platform for independent schools, NEET/JEE coaching centres, and multi-branch academy chains.
 
@@ -21,7 +21,7 @@ AcademyOS is an India-focused, multi-tenant academic operations platform for ind
 - No operations on the existing live website
 
 ## Current delivery
-This initial commit records the product specification and a safe CI placeholder. **It does not contain the Laravel app yet.** The development process must first create and test that application using a pinned dependency set.
+The foundation includes login, tenant and branch access controls, database migrations, and PHPUnit feature tests. Install the application directly with the committed Composer lockfile. See [Local setup](docs/LOCAL_SETUP.md) for installation and verification commands.
 
 See [Implementation roadmap](docs/ROADMAP.md), [Security and operations](docs/SECURITY.md), and [Hostinger deployment checklist](docs/HOSTINGER.md).
 
