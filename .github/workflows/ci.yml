@@ -72,6 +72,36 @@ jobs:
           php artisan key:generate
           php artisan migrate --force
           php artisan test
+      - name: Verify MySQL backup and restore
+        if: matrix.database == 'mysql'
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+          MYSQL_PWD: local-ci-password
+        run: |
+          set -euo pipefail
+          database=academyos_ci
+          backup="$RUNNER_TEMP/academyos-ci-backup.sql"
+          mysql_ci() {
+            docker exec -i -e MYSQL_PWD "$MYSQL_CONTAINER" mysql -u academyos "$database" "$@"
+          }
+
+          mysql_ci -e "
+            INSERT INTO tenants (slug, name, type) VALUES ('restore-fixture', 'Fictional Restore Academy', 'academy');
+            INSERT INTO branches (tenant_id, code, name)
+              SELECT id, 'STAGE', 'Fictional Branch' FROM tenants WHERE slug = 'restore-fixture';
+          "
+          mysql_ci -Nse 'SELECT migration FROM migrations ORDER BY id' > "$RUNNER_TEMP/migrations-before.txt"
+          docker exec -e MYSQL_PWD "$MYSQL_CONTAINER" mysqldump -u academyos \
+            --single-transaction --no-tablespaces --set-gtid-purged=OFF "$database" > "$backup"
+          mysql_ci -e "UPDATE tenants SET name = 'After backup' WHERE slug = 'restore-fixture';"
+          [[ "$(mysql_ci -Nse "SELECT name FROM tenants WHERE slug = 'restore-fixture'")" == 'After backup' ]]
+          mysql_ci < "$backup"
+          [[ "$(mysql_ci -Nse "SELECT CONCAT(t.name, ' / ', b.name)
+                FROM tenants t JOIN branches b ON b.tenant_id = t.id WHERE t.slug = 'restore-fixture'")" == 'Fictional Restore Academy / Fictional Branch' ]]
+          mysql_ci -Nse 'SELECT migration FROM migrations ORDER BY id' > "$RUNNER_TEMP/migrations-restored.txt"
+          diff -u "$RUNNER_TEMP/migrations-before.txt" "$RUNNER_TEMP/migrations-restored.txt"
+          [[ "$(mysql_ci -Nse "SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS
+                WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'branches' AND REFERENCED_TABLE_NAME = 'tenants'")" == 1 ]]
       - name: Smoke-test the public entry point
         if: matrix.database == 'sqlite'
         run: |
