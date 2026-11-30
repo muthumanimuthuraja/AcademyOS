@@ -71,6 +71,14 @@ class AdmissionExamWorkflowTest extends TestCase
             'responses' => "001,A,B\n",
         ]))->assertNotFound();
 
+        $this->post($examUrl, array_replace($exam, [
+            'batch_id' => '',
+            'batch' => 'Manual batch',
+            'roster' => '001,Manual Student',
+            'responses' => '001,A,B',
+            'action' => 'preview',
+        ]))->assertOk()->assertSee('Manual Student');
+
         $this->assertDatabaseCount('exam_runs', 0);
 
         $this->post($examUrl, $exam + [
