@@ -37,6 +37,18 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > public/release-revision.txt
           tar -czf "$RUNNER_TEMP/academyos.tar.gz" \
             app artisan bootstrap composer.json composer.lock database/migrations public resources routes vendor
+      - name: Verify first staging installation and preservation on retry
+        run: |
+          set -euo pipefail
+          export HOME="$(mktemp -d)"
+          root="$HOME/academyos-staging"
+          mkdir "$root"
+          bash deploy/init-staging.sh "$RUNNER_TEMP/academyos.tar.gz" "$GITHUB_SHA"
+          [[ "$(cat "$root/current/public/release-revision.txt")" == "$GITHUB_SHA" ]]
+          (cd "$root/current" && php artisan migrate:status --no-interaction)
+          db_before="$(sha256sum "$root/shared/database.sqlite")"
+          if bash deploy/init-staging.sh "$RUNNER_TEMP/academyos.tar.gz" "$GITHUB_SHA"; then exit 1; fi
+          [[ "$(sha256sum "$root/shared/database.sqlite")" == "$db_before" ]]
       - name: Smoke-test the packaged demo and staff entry point
         run: |
           set -euo pipefail
@@ -60,10 +72,15 @@ jobs:
           grep -Fq '1,"Demo Student A",12,3,0,0' "$RUNNER_TEMP/academyos-score.csv"
           [[ "$(curl -fsS -o /dev/null -w '%{http_code}' "$origin/login")" == 200 ]]
           [[ "$(curl -fsS -o /dev/null -w '%{redirect_url}' "$origin/dashboard")" == "$origin/login" ]]
+      - name: Include matching staging installation scripts
+        run: cp deploy/{init-staging,activate-release}.sh "$RUNNER_TEMP/"
       - uses: actions/upload-artifact@v4
         with:
           name: academyos-release
-          path: ${{ runner.temp }}/academyos.tar.gz
+          path: |
+            ${{ runner.temp }}/academyos.tar.gz
+            ${{ runner.temp }}/init-staging.sh
+            ${{ runner.temp }}/activate-release.sh
           if-no-files-found: error
           retention-days: 14
 
