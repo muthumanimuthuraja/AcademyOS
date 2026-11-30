@@ -67,9 +67,49 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  stage:
+    if: github.ref == 'refs/heads/main' && vars.HOSTINGER_STAGING_ENABLED == 'true'
+    needs: package
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://staging.chakraa.online
+    concurrency:
+      group: academyos-staging
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: academyos-release
+      - name: Activate the tested release over SSH
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+        run: |
+          set -euo pipefail
+          [[ -n "$SSH_KEY" && -n "$SSH_KNOWN_HOSTS" && -n "$SSH_HOST" && -n "$SSH_USER" ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]] || {
+            echo "A newer main revision is available. Skipping this release."
+            exit 0
+          }
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
+            -l "$SSH_USER" -- "$SSH_HOST" \
+            "bash \"\$HOME/academyos-staging/bin/activate-release\" $GITHUB_SHA staging" < academyos.tar.gz
+
   deploy:
     if: github.ref == 'refs/heads/main' && vars.HOSTINGER_DEPLOY_ENABLED == 'true'
-    needs: package
+    needs: [package, stage]
     runs-on: ubuntu-latest
     environment:
       name: production
