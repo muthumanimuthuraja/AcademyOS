@@ -78,6 +78,15 @@ jobs:
       group: academyos-production
       cancel-in-progress: false
     steps:
+      - name: Verify this revision is healthy on staging before production
+        run: |
+          set -euo pipefail
+          origin=https://staging.chakraa.online
+          revision="$(curl --fail --silent --show-error --max-time 20 "$origin/release-revision.txt?rev=$GITHUB_SHA")"
+          [[ "$revision" == "$GITHUB_SHA" ]]
+          for route in up login; do
+            [[ "$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "$origin/$route")" == 200 ]]
+          done
       - uses: actions/download-artifact@v4
         with:
           name: academyos-release
