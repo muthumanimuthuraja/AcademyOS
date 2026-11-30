@@ -29,6 +29,8 @@ jobs:
           extensions: mbstring, pdo_mysql, pdo_sqlite, dom, curl, fileinfo
           tools: composer:v2
           coverage: none
+      - name: Rehearse activation and rollback in isolation
+        run: bash deploy/tests/rollback.sh
       - name: Build the production artifact
         run: |
           composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
