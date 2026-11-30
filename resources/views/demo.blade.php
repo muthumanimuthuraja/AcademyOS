@@ -81,6 +81,29 @@
             </section>
         @endif
 
+        @if ($section === 'analytics')
+            <section>
+                <h2>Question difficulty and accuracy</h2>
+                <p>Accuracy uses all submitted students, including skipped answers. Difficulty bands are illustrative, not official exam classifications.</p>
+                @foreach ($report['questions'] as $question)
+                    @php
+                        $total = $question['correct'] + $question['wrong'] + $question['skipped'];
+                        $accuracy = $total ? round(100 * $question['correct'] / $total) : 0;
+                        $difficulty = $accuracy >= 70 ? 'Easy' : ($accuracy >= 40 ? 'Moderate' : 'Hard');
+                    @endphp
+                    <div style="margin:1rem 0">
+                        <strong>Q{{ $question['number'] }} · {{ $question['subject'] }}</strong>
+                        <p>{{ $accuracy }}% accuracy · {{ $difficulty }} · {{ $question['wrong'] }} incorrect · {{ $question['skipped'] }} skipped</p>
+                        <meter min="0" max="100" value="{{ $accuracy }}" aria-label="Question {{ $question['number'] }} accuracy" style="width:100%;height:1.4rem">{{ $accuracy }}%</meter>
+                    </div>
+                @endforeach
+                <h2>Priority revision question</h2>
+                @if (count($report['hardest']))
+                    <p>Q{{ $report['hardest'][0]['number'] }} · {{ $report['hardest'][0]['subject'] }} — highest combined incorrect and skipped count.</p>
+                @endif
+            </section>
+        @endif
+
         <section>
             <h2>{{ $title }} records</h2>
             <form class="actions" action="{{ route('demo') }}">
