@@ -6,6 +6,15 @@ revision=${1:?Expected a Git commit SHA}
 [[ $revision =~ ^[0-9a-f]{40}$ ]]
 root="$HOME/academyos"
 base_url='https://chakraa.online'
+export ACADEMYOS_TARGET=${2:-production}
+case "$ACADEMYOS_TARGET" in
+    staging)
+        root="$HOME/academyos-staging"
+        base_url='https://staging.chakraa.online'
+        ;;
+    production) ;;
+    *) echo "Unknown deployment environment." >&2; exit 1 ;;
+esac
 php_bin=${ACADEMYOS_PHP:-php}
 cd "$root"
 exec 9> deploy.lock
@@ -17,17 +26,23 @@ previous="$(readlink current)"
 release="releases/$revision"
 # Retry an already active release with the same external smoke checks.
 smoke() {
-    local live_revision
-    live_revision="$(curl -fsS --max-time 15 -H 'Cache-Control: no-cache' "$base_url/release-revision.txt?rev=$revision")" &&
-        [[ $live_revision == "$revision" ]] &&
+    local expected=$1 live_revision
+    live_revision="$(curl -fsS --max-time 15 -H 'Cache-Control: no-cache' "$base_url/release-revision.txt?rev=$expected")" &&
+        [[ $live_revision == "$expected" ]] &&
         [[ "$(curl -fsS --max-time 15 -o /dev/null -w '%{http_code}' "$base_url/up")" == 200 ]] &&
         [[ "$(curl -fsS --max-time 15 -o /dev/null -w '%{http_code}' "$base_url/login")" == 200 ]]
 }
 if [[ "$previous" == "$release" || "$previous" == "$release".* ]]; then
     cat >/dev/null
-    smoke
+    smoke "$revision"
     exit
 fi
+
+previous_revision="$(cat current/public/release-revision.txt)"
+[[ $previous_revision =~ ^[0-9a-f]{40}$ ]] || {
+    echo "Previous release has no verifiable revision. Activation stopped." >&2
+    exit 1
+}
 
 candidate="$(mktemp -d "releases/.${revision}.XXXXXX")"
 pending_link="$candidate.link"
@@ -37,7 +52,17 @@ complete=false
 cleanup() {
     if [[ "$activated" == true && "$complete" == false ]]; then
         if ln -s "$previous" "$pending_link" && mv -Tf "$pending_link" current; then
-            echo "Restored $previous after the release failed." >&2
+            for attempt in {1..5}; do
+                if smoke "$previous_revision"; then
+                    echo "Verified rollback to $previous_revision." >&2
+                    break
+                fi
+                if [[ $attempt == 5 ]]; then
+                    echo "Previous release selected, but external recovery checks failed." >&2
+                else
+                    sleep 2
+                fi
+            done
         else
             echo "Automatic rollback failed. Restore current to $previous immediately." >&2
         fi
@@ -62,9 +87,18 @@ require 'vendor/autoload.php';
 $app = require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
-if (! $app->environment('production') || config('app.debug')) {
-    fwrite(STDERR, "Expected APP_ENV=production and APP_DEBUG=false.\n");
+if (! $app->environment(getenv('ACADEMYOS_TARGET')) || config('app.debug')) {
+    fwrite(STDERR, "Release environment mismatch or debugging enabled.\n");
     exit(1);
+}
+
+if ($app->environment('staging')) {
+    $expected = realpath(getenv('HOME').'/academyos-staging/shared/database.sqlite');
+    $actual = realpath((string) config('database.connections.sqlite.database'));
+    if (config('database.default') !== 'sqlite' || !$expected || $actual !== $expected) {
+        fwrite(STDERR, "Staging requires its own persistent SQLite database.\n");
+        exit(1);
+    }
 }
 
 $migrator = $app->make('migrator');
@@ -87,7 +121,7 @@ ln -s "$release" "$pending_link"
 activated=true
 mv -Tf "$pending_link" current
 for attempt in {1..5}; do
-    if smoke; then
+    if smoke "$revision"; then
         complete=true
         echo "Activated $revision"
         exit 0
