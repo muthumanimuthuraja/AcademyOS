@@ -131,10 +131,11 @@ class StudentRecordsController
         try {
             $created = DB::transaction(function () use ($batch, $application, $data) {
                 $query = DB::table('admission_applications')->where('academic_batch_id', $batch)->where('id', $application);
-                // Acquire the SQLite write reservation before reading the application state.
-                $claimed = (clone $query)->whereNull('student_record_id')->update(['updated_at' => now()]);
-                $record = $query->first() ?? abort(404);
-                if (!$claimed) {
+                // Acquire the SQLite write reservation before reading. MySQL may report
+                // zero changed rows when updated_at already contains this timestamp.
+                (clone $query)->whereNull('student_record_id')->update(['updated_at' => now()]);
+                $record = $query->lockForUpdate()->first() ?? abort(404);
+                if ($record->student_record_id !== null) {
                     return false;
                 }
                 $id = DB::table('student_records')->insertGetId([

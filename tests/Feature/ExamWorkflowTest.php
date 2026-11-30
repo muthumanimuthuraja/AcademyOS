@@ -28,8 +28,9 @@ class ExamWorkflowTest extends TestCase
         $run = ExamRun::sole();
         $this->assertSame(37, $run->report['students'][0]['score']);
         $this->assertSame(60, $run->report['maximum']);
-        $this->assertSame(['correct' => 10, 'wrong' => 3, 'skipped' => 2, 'score' => 37],
-            $run->report['students'][0]['subjects']['Biology']);
+        $biology = $run->report['students'][0]['subjects']['Biology'];
+        ksort($biology);
+        $this->assertSame(['correct' => 10, 'score' => 37, 'skipped' => 2, 'wrong' => 3], $biology);
         $this->get("$url/{$run->id}/students/0")->assertOk()->assertSee('37 / 60');
     }
 

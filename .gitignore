@@ -12,3 +12,5 @@
 .vscode/
 *.sql
 *.sqlite
+
+/.phpunit.result.cache
