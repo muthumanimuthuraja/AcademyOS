@@ -40,13 +40,23 @@ class AdmissionExamWorkflowTest extends TestCase
         $this->post("$batchUrl/students", ['name' => 'Demo Peer', 'roll' => '002'])->assertRedirect();
         $this->post("$batchUrl/students", ['name' => 'Demo Third', 'roll' => '003'])->assertRedirect();
 
-        $roster = $this->get("$batchUrl/roster")->assertOk()->streamedContent();
+        $this->post('/t/other/records/branches', ['code' => 'MAIN', 'name' => 'Main'])->assertRedirect();
+        $this->post('/t/other/records/batches', [
+            'branch_id' => $other->branches()->sole()->id,
+            'academic_year' => '2026-2027',
+            'name' => 'Grade 12',
+        ])->assertRedirect();
+        $otherBatch = DB::table('academic_batches')->where('branch_id', $other->branches()->sole()->id)->sole();
+        $this->post("/t/other/records/batches/$otherBatch->id/students", ['name' => 'Other Student', 'roll' => '001'])->assertRedirect();
+
+        $this->get('/t/demo/exams')->assertOk()
+            ->assertSee('Grade 12 · Main · 2026-2027')
+            ->assertDontSee('<option value="'.$otherBatch->id.'"', false);
         $examUrl = '/t/demo/exams';
         $exam = [
             'title' => 'Synthetic weekly test',
-            'batch' => $batch->name,
+            'batch_id' => $batch->id,
             'key' => "Biology,A\nPhysics,B",
-            'roster' => $roster,
             'correct' => 4,
             'wrong' => -1,
             'skipped' => 0,
@@ -56,12 +66,32 @@ class AdmissionExamWorkflowTest extends TestCase
         $this->post($examUrl, $exam + [
             'file' => UploadedFile::fake()->createWithContent('invalid.csv', "999,A,B\n"),
         ])->assertSessionHasErrors('responses');
+        $this->post($examUrl, array_replace($exam, [
+            'batch_id' => $otherBatch->id,
+            'responses' => "001,A,B\n",
+        ]))->assertNotFound();
+
+        $this->post($examUrl, array_replace($exam, [
+            'batch_id' => '',
+            'batch' => 'Manual batch',
+            'roster' => '001,Manual Student',
+            'responses' => '001,A,B',
+            'action' => 'preview',
+        ]))->assertOk()->assertSee('Manual Student');
+
         $this->assertDatabaseCount('exam_runs', 0);
 
         $this->post($examUrl, $exam + [
             'file' => UploadedFile::fake()->createWithContent('responses.csv', "001,A,B\n002,A,B\n003,D,\n"),
         ])->assertRedirect();
+        $this->post($examUrl, $exam + [
+            'batch' => 'Ignored manual batch',
+            'roster' => '001,Ignored manual student',
+            'responses' => "001,A,B\n002,A,B\n003,D,\n",
+        ])->assertRedirect();
+
         $run = ExamRun::sole();
+        $this->assertSame($batch->id, $run->report['academic_batch_id']);
 
         $this->assertSame(8, $run->report['maximum']);
         $this->assertSame(['001', '002', '003'], array_column($run->report['students'], 'roll'));
