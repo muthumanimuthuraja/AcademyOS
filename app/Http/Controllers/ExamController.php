@@ -39,10 +39,11 @@ class ExamController
     public function store(Request $request, Tenant $tenant, ExamScorer $scorer)
     {
         $this->authorizeExam($request);
+        $manualRosterRule = $request->filled('batch_id') ? 'exclude' : 'required';
         $data = $request->validate([
-            'title' => 'required|string|max:120', 'batch' => 'exclude_with:batch_id|required|string|max:80',
+            'title' => 'required|string|max:120', 'batch' => [$manualRosterRule, 'string', 'max:80'],
             'batch_id' => 'nullable|integer',
-            'key' => 'required|string|max:25000', 'roster' => 'exclude_with:batch_id|required|string|max:100000',
+            'key' => 'required|string|max:25000', 'roster' => [$manualRosterRule, 'string', 'max:100000'],
             'responses' => 'nullable|string|max:500000',
             'file' => 'nullable|file|mimes:csv,txt|max:488',
             'correct' => 'required|integer|min:1|max:20', 'wrong' => 'required|integer|min:-20|max:0',
