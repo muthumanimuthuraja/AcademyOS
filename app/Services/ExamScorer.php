@@ -6,11 +6,12 @@ use Illuminate\Validation\ValidationException;
 
 class ExamScorer
 {
-    public function score(array $key, string $roster, string $responses, array $marks): array
+    public function score(array $key, string|array $roster, string $responses, array $marks): array
     {
         $students = [];
         $errors = [];
-        foreach ($this->rows($roster) as $line => $row) {
+        $rosterRows = is_string($roster) ? $this->rows($roster) : array_slice([null, ...$roster], 1, null, true);
+        foreach ($rosterRows as $line => $row) {
             [$roll, $name] = array_pad($row, 2, '');
             if (count($row) !== 2 || $roll === '' || $name === '' || isset($students[$roll])) {
                 $errors[] = "Roster row $line needs a unique roll number and a student name.";
