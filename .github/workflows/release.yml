@@ -72,10 +72,15 @@ jobs:
           grep -Fq '1,"Demo Student A",12,3,0,0' "$RUNNER_TEMP/academyos-score.csv"
           [[ "$(curl -fsS -o /dev/null -w '%{http_code}' "$origin/login")" == 200 ]]
           [[ "$(curl -fsS -o /dev/null -w '%{redirect_url}' "$origin/dashboard")" == "$origin/login" ]]
+      - name: Include matching staging installation scripts
+        run: cp deploy/{init-staging,activate-release}.sh "$RUNNER_TEMP/"
       - uses: actions/upload-artifact@v4
         with:
           name: academyos-release
-          path: ${{ runner.temp }}/academyos.tar.gz
+          path: |
+            ${{ runner.temp }}/academyos.tar.gz
+            ${{ runner.temp }}/init-staging.sh
+            ${{ runner.temp }}/activate-release.sh
           if-no-files-found: error
           retention-days: 14
 
