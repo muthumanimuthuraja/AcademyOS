@@ -70,10 +70,12 @@ class ExamController
                 ->first(['academic_batches.id', 'academic_batches.name']) ?? abort(404);
             $batch = $record->name;
             $roster = DB::table('student_records')->where('academic_batch_id', $record->id)
-                ->orderBy('roll')->get(['roll', 'name'])->map(fn ($student) => [$student->roll, $student->name])->all();
-            if (!$roster) {
+                ->orderBy('roll')->get(['id', 'roll', 'name']);
+            if ($roster->isEmpty()) {
                 throw ValidationException::withMessages(['batch_id' => 'Enroll at least one student in the selected batch.']);
             }
+            $studentIdsByRoll = $roster->pluck('id', 'roll');
+            $roster = $roster->map(fn ($student) => [$student->roll, $student->name])->all();
         } else {
             $batch = $data['batch'];
             $roster = $data['roster'];
@@ -85,6 +87,10 @@ class ExamController
         $title = $data['title'];
         if ($batchId !== null) {
             $report['academic_batch_id'] = (int) $batchId;
+            foreach ($report['students'] as &$result) {
+                $result['student_record_id'] = (int) $studentIdsByRoll->get($result['roll']);
+            }
+            unset($result);
         }
         if ($data['action'] === 'preview') {
             return view('exams.report', compact('tenant', 'title', 'batch', 'report'));
