@@ -115,5 +115,35 @@ class AdmissionExamWorkflowTest extends TestCase
             ->assertSee('>Wrong</td>', false)->assertSee('>Omitted</td>', false)
             ->assertDontSee('Demo Peer');
         $this->get("/t/other/exams/$run->id/students/0")->assertNotFound();
+
+        $student = User::factory()->create();
+        $studentRecordId = $studentIdsByRoll['001'];
+        DB::table('student_account_links')->insert([
+            'tenant_id' => $tenant->id,
+            'student_record_id' => $studentRecordId,
+            'user_id' => $student->id,
+            'verified_by' => $owner->id,
+            'verified_at' => now(),
+        ]);
+
+        $this->actingAs($student)->get('/my-results')->assertOk()->assertDontSee($run->title);
+        $this->get('/my-results/1')->assertNotFound();
+
+        $publication = DB::table('exam_result_publications')->insertGetId([
+            'exam_run_id' => $run->id,
+            'student_record_id' => $studentRecordId,
+            'result_index' => 0,
+            'published_by' => $owner->id,
+            'published_at' => now(),
+        ]);
+
+        $this->get('/my-results')->assertOk()->assertSee($run->title);
+        $this->get("/my-results/$publication")->assertOk()
+            ->assertSee('Demo Applicant')->assertSee('Question review')->assertDontSee('Demo Peer');
+        $this->actingAs(User::factory()->create())->get("/my-results/$publication")->assertNotFound();
+
+        DB::table('exam_result_publications')->where('id', $publication)->update(['withdrawn_at' => now()]);
+        $this->actingAs($student)->get("/my-results/$publication")->assertNotFound();
+        $this->get('/my-results')->assertOk()->assertDontSee($run->title);
     }
 }
