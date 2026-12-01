@@ -64,7 +64,11 @@ jobs:
           origin=http://127.0.0.1:8000
           curl -fsS --retry 5 --retry-connrefused "$origin/up" >/dev/null
           [[ "$(curl -fsS "$origin/release-revision.txt")" == "$GITHUB_SHA" ]]
-          curl -fsS "$origin/" > "$RUNNER_TEMP/academyos-demo.html"
+          curl -fsS "$origin/" > "$RUNNER_TEMP/academyos-home.html"
+          for label in 'For students' 'For academies' 'For schools'; do
+            grep -Fq "$label" "$RUNNER_TEMP/academyos-home.html"
+          done
+          curl -fsS "$origin/demo" > "$RUNNER_TEMP/academyos-demo.html"
           grep -Fq 'Fictional records' "$RUNNER_TEMP/academyos-demo.html"
           curl -fsS "$origin/demo?section=examinations&program=jee&answer=B" > "$RUNNER_TEMP/academyos-score.html"
           grep -Fq '12 / 12' "$RUNNER_TEMP/academyos-score.html"
