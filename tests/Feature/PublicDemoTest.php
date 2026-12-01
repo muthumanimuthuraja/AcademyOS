@@ -9,7 +9,13 @@ class PublicDemoTest extends TestCase
 {
     public function test_public_workspace_does_not_query_the_database_or_create_a_session(): void
     {
-        $this->get('/')->assertOk()->assertSee('Fictional records')->assertCookieMissing(config('session.cookie'));
+        $home = $this->get('/')->assertOk()->assertCookieMissing(config('session.cookie'));
+        foreach (['For students' => 'examinations', 'For academies' => 'admissions', 'For schools' => 'reports'] as $label => $section) {
+            $url = route('demo', ['section' => $section]);
+            $home->assertSee($label)->assertSee('href="'.e($url).'"', false);
+            $this->get($url)->assertOk()->assertSee('Fictional records')->assertCookieMissing(config('session.cookie'));
+        }
+        $home->assertSee('href="'.e(route('login')).'"', false);
         $this->get('/demo?section=students&q=D001')->assertOk()->assertSee('Demo Student A')->assertDontSee('Demo Student B');
         $this->get('/demo?section=students&q=missing')->assertOk()->assertSee('No sample records');
         $this->get('/demo?section=unknown')->assertNotFound();
