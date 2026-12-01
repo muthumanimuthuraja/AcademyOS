@@ -10,6 +10,33 @@
 <tr><td>{{ $name }}</td><td>{{ $subject['correct'] }}</td><td>{{ $subject['wrong'] }}</td><td>{{ $subject['skipped'] }}</td><td>{{ $subject['score'] }}</td></tr>
 @endforeach
 </tbody></table></div>
+<h2>Question review</h2>
+<div class="table"><table>
+<thead><tr><th>Question</th><th>Subject</th><th>Student answer</th><th>Answer key</th><th>Outcome</th></tr></thead>
+<tbody>
+@foreach($exam->report['questions'] ?? [] as $index => $question)
+    @php
+        $answer = $result['answers'][$index] ?? null;
+        $outcome = match ($answer['status'] ?? null) {
+            'correct' => 'Correct',
+            'wrong' => 'Wrong',
+            'skipped' => 'Omitted',
+            default => 'Unavailable',
+        };
+    @endphp
+    <tr>
+        <td>{{ $question['number'] }}</td>
+        <td>{{ $question['subject'] }}</td>
+        <td>{{ ($answer['value'] ?? '') === '' ? '—' : $answer['value'] }}</td>
+        <td>{{ $question['answer'] }}</td>
+        <td>{{ $outcome }}</td>
+    </tr>
+@endforeach
+</tbody>
+</table></div>
+@if(empty($exam->report['questions']))
+    <p>Question-level details are unavailable for this saved report.</p>
+@endif
 <div class="actions"><button type="button" onclick="window.print()">Print or save PDF</button></div>
 </section>
 @endsection
