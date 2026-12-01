@@ -93,6 +93,14 @@ class AdmissionExamWorkflowTest extends TestCase
         $run = ExamRun::sole();
         $this->assertSame($batch->id, $run->report['academic_batch_id']);
 
+        $studentIdsByRoll = DB::table('student_records')->where('academic_batch_id', $batch->id)
+            ->pluck('id', 'roll');
+        $this->assertSame([
+            (int) $studentIdsByRoll['001'],
+            (int) $studentIdsByRoll['002'],
+            (int) $studentIdsByRoll['003'],
+        ], array_column($run->report['students'], 'student_record_id'));
+
         $this->assertSame(8, $run->report['maximum']);
         $this->assertSame(['001', '002', '003'], array_column($run->report['students'], 'roll'));
         $this->assertSame([8, 8, -1], array_column($run->report['students'], 'score'));
