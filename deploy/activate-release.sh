@@ -79,7 +79,7 @@ ln -s "$root/shared/.env" "$candidate/.env"
 ln -s "$root/shared/storage" "$candidate/storage"
 
 # Schema changes require a separate backup and migration window.
-(
+preflight=$(
     cd "$candidate"
     "$php_bin" <<'PHP'
 <?php
@@ -88,7 +88,7 @@ $app = require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 
 if (! $app->environment(getenv('ACADEMYOS_TARGET')) || config('app.debug')) {
-    fwrite(STDERR, "Release environment mismatch or debugging enabled.\n");
+    fwrite(fopen('php://stderr', 'w'), "Release environment mismatch or debugging enabled.\n");
     exit(1);
 }
 
@@ -96,7 +96,7 @@ if ($app->environment('staging')) {
     $expected = realpath(getenv('HOME').'/academyos-staging/shared/database.sqlite');
     $actual = realpath((string) config('database.connections.sqlite.database'));
     if (config('database.default') !== 'sqlite' || !$expected || $actual !== $expected) {
-        fwrite(STDERR, "Staging requires its own persistent SQLite database.\n");
+        fwrite(fopen('php://stderr', 'w'), "Staging requires its own persistent SQLite database.\n");
         exit(1);
     }
 }
@@ -105,11 +105,19 @@ $migrator = $app->make('migrator');
 $repository = $migrator->getRepository();
 if (! $repository->repositoryExists()
     || array_diff(array_keys($migrator->getMigrationFiles([database_path('migrations')])), $repository->getRan())) {
-    fwrite(STDERR, "Scheduled database migration required before this release can be activated.\n");
+    fwrite(fopen('php://stderr', 'w'), "Scheduled database migration required before this release can be activated.\n");
     exit(1);
 }
+echo "AcademyOS preflight passed\n";
 PHP
-)
+) || {
+    printf '%s\n' "$preflight" >&2
+    exit 1
+}
+if [[ "$preflight" != 'AcademyOS preflight passed' ]]; then
+    printf 'Deployment preflight did not confirm success.\n%s\n' "$preflight" >&2
+    exit 1
+fi
 
 # Preserve existing release directories for rollback. Use a unique path when retrying
 # a SHA whose earlier activation failed, since an active reader may still hold files.
