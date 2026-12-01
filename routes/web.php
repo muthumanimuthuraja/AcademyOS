@@ -43,6 +43,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/exams', [ExamController::class, 'index'])->name('exams.index');
         Route::post('/exams', [ExamController::class, 'store'])->middleware('throttle:20,1')->name('exams.store');
         Route::get('/exams/{run}', [ExamController::class, 'show'])->whereNumber('run')->name('exams.show');
+        Route::post('/exams/{run}/students/{student}/publish', [ExamController::class, 'publish'])->whereNumber(['run', 'student'])->name('exams.publish');
         Route::get('/exams/{run}/students/{student}', [ExamController::class, 'student'])->whereNumber(['run', 'student'])->name('exams.student');
         Route::get('/branches/{branch}', [DashboardController::class, 'branch'])->name('branch');
     });
