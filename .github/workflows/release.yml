@@ -145,6 +145,12 @@ jobs:
           origin=https://staging.chakraa.online
           revision="$(curl --fail --silent --show-error --max-time 20 "$origin/release-revision.txt?rev=$GITHUB_SHA")"
           [[ "$revision" == "$GITHUB_SHA" ]]
+          curl -fsS --max-time 20 "$origin/?rev=$GITHUB_SHA" > "$RUNNER_TEMP/home.html"
+          for section in examinations admissions reports; do
+            grep -Fq "/demo?section=$section" "$RUNNER_TEMP/home.html"
+            curl -fsS --max-time 20 "$origin/demo?section=$section" > "$RUNNER_TEMP/demo.html"
+            grep -Fq 'Fictional records' "$RUNNER_TEMP/demo.html"
+          done
           for route in up login; do
             [[ "$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "$origin/$route")" == 200 ]]
           done
