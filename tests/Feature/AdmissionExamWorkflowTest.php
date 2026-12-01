@@ -117,14 +117,18 @@ class AdmissionExamWorkflowTest extends TestCase
         $this->get("/t/other/exams/$run->id/students/0")->assertNotFound();
 
         $student = User::factory()->create();
-        $studentRecordId = $studentIdsByRoll['001'];
-        DB::table('student_account_links')->insert([
-            'tenant_id' => $tenant->id,
-            'student_record_id' => $studentRecordId,
+        $accountUrl = "$examUrl/$run->id/students/0/account";
+        $link = ['student_email' => $student->email, 'identity_confirmed' => '1'];
+        $this->post($accountUrl, ['student_email' => $student->email])->assertSessionHasErrors('identity_confirmed');
+        $this->post($accountUrl, $link)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('student_account_links', [
+            'student_record_id' => $studentIdsByRoll['001'],
             'user_id' => $student->id,
             'verified_by' => $owner->id,
-            'verified_at' => now(),
         ]);
+        $this->post($accountUrl, array_replace($link, ['student_email' => $owner->email]))
+            ->assertSessionHasErrors('student_email');
+        $this->assertDatabaseCount('student_account_links', 1);
 
         $this->actingAs($student)->get('/my-results')->assertOk()->assertDontSee($run->title);
         $this->get('/my-results/1')->assertNotFound();
