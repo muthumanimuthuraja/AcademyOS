@@ -129,13 +129,13 @@ class AdmissionExamWorkflowTest extends TestCase
         $this->actingAs($student)->get('/my-results')->assertOk()->assertDontSee($run->title);
         $this->get('/my-results/1')->assertNotFound();
 
-        $publication = DB::table('exam_result_publications')->insertGetId([
-            'exam_run_id' => $run->id,
-            'student_record_id' => $studentRecordId,
-            'result_index' => 0,
-            'published_by' => $owner->id,
-            'published_at' => now(),
-        ]);
+        $publishUrl = "$examUrl/$run->id/students/0/publish";
+        $this->post($publishUrl)->assertForbidden();
+        $this->actingAs($owner)->post($publishUrl)->assertRedirect();
+        $this->post($publishUrl)->assertRedirect();
+        $this->assertDatabaseCount('exam_result_publications', 1);
+        $publication = DB::table('exam_result_publications')->sole()->id;
+        $this->actingAs($student);
 
         $this->get('/my-results')->assertOk()->assertSee($run->title);
         $this->get("/my-results/$publication")->assertOk()
