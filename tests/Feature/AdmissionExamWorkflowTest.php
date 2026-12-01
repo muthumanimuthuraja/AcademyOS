@@ -101,6 +101,11 @@ class AdmissionExamWorkflowTest extends TestCase
             (int) $studentIdsByRoll['003'],
         ], array_column($run->report['students'], 'student_record_id'));
 
+        $this->get("$examUrl/$run->id")->assertOk()
+            ->assertSee('Subject revision priorities')
+            ->assertSee('Accuracy')
+            ->assertSee('66.7%');
+
         $this->assertSame(8, $run->report['maximum']);
         $this->assertSame(['001', '002', '003'], array_column($run->report['students'], 'roll'));
         $this->assertSame([8, 8, -1], array_column($run->report['students'], 'score'));
