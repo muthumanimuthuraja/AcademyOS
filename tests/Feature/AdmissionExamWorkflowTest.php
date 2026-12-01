@@ -110,6 +110,10 @@ class AdmissionExamWorkflowTest extends TestCase
         $this->assertSame([0, 1], array_column($run->report['questions'], 'skipped'));
 
         $this->get("$examUrl/$run->id/students/0")->assertOk()->assertSee('Demo Applicant')->assertSee('8 / 8');
+        $this->get("$examUrl/$run->id/students/2")->assertOk()
+            ->assertSee('Question review')->assertSee('Demo Third')
+            ->assertSee('>Wrong</td>', false)->assertSee('>Omitted</td>', false)
+            ->assertDontSee('Demo Peer');
         $this->get("/t/other/exams/$run->id/students/0")->assertNotFound();
     }
 }
