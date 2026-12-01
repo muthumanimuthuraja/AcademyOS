@@ -12,7 +12,7 @@ Route::withoutMiddleware([
     \Illuminate\View\Middleware\ShareErrorsFromSession::class,
     \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
 ])->group(function () {
-    Route::get('/', DemoController::class)->name('home');
+    Route::view('/', 'home')->name('home');
     Route::get('/demo', DemoController::class)->name('demo');
 });
 Route::middleware('guest')->group(function () {
