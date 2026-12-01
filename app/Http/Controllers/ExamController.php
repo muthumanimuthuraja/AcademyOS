@@ -113,6 +113,36 @@ class ExamController
         return view('exams.report', compact('tenant', 'exam', 'title', 'batch', 'report'));
     }
 
+    public function publish(Request $request, Tenant $tenant, int $run, int $student)
+    {
+        $this->authorizeExam($request);
+        $exam = ExamRun::where('tenant_id', $tenant->id)->findOrFail($run);
+        $studentRecordId = $exam->report['students'][$student]['student_record_id'] ?? abort(404);
+        $verified = DB::table('student_account_links as links')
+            ->join('student_records', 'student_records.id', '=', 'links.student_record_id')
+            ->join('academic_batches', 'academic_batches.id', '=', 'student_records.academic_batch_id')
+            ->join('branches', 'branches.id', '=', 'academic_batches.branch_id')
+            ->where('links.student_record_id', $studentRecordId)
+            ->where('links.tenant_id', $tenant->id)
+            ->where('branches.tenant_id', $tenant->id)
+            ->where('academic_batches.id', $exam->report['academic_batch_id'] ?? 0)
+            ->exists();
+
+        if (! $verified) {
+            throw ValidationException::withMessages(['publication' => 'Verify the student account before publishing.']);
+        }
+
+        DB::table('exam_result_publications')->insertOrIgnore([
+            'exam_run_id' => $exam->id,
+            'student_record_id' => $studentRecordId,
+            'result_index' => $student,
+            'published_by' => $request->user()->id,
+            'published_at' => now(),
+        ]);
+
+        return redirect()->route('tenant.exams.student', [$tenant, $run, $student]);
+    }
+
     public function student(Request $request, Tenant $tenant, int $run, int $student)
     {
         $this->authorizeExam($request);
