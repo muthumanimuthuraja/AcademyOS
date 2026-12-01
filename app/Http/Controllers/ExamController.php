@@ -43,6 +43,7 @@ class ExamController
         $data = $request->validate([
             'title' => 'required|string|max:120', 'batch' => [$manualRosterRule, 'string', 'max:80'],
             'batch_id' => 'nullable|integer',
+            'paper_set' => ['nullable', 'string', 'max:24', 'regex:/\A[A-Za-z0-9][A-Za-z0-9_-]*\z/'],
             'key' => 'required|string|max:25000', 'roster' => [$manualRosterRule, 'string', 'max:100000'],
             'responses' => 'nullable|string|max:500000',
             'file' => 'nullable|file|mimes:csv,txt|max:488',
@@ -85,6 +86,9 @@ class ExamController
             'correct' => (int) $data['correct'], 'wrong' => (int) $data['wrong'], 'skipped' => (int) $data['skipped'],
         ]);
         $title = $data['title'];
+        if (isset($data['paper_set'])) {
+            $report['paper_set'] = strtoupper($data['paper_set']);
+        }
         if ($batchId !== null) {
             $report['academic_batch_id'] = (int) $batchId;
             foreach ($report['students'] as &$result) {
