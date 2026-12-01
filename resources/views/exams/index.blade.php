@@ -12,6 +12,7 @@
 @csrf
 <div class="grid">
 <div><label for="title">Exam name</label><input id="title" name="title" maxlength="120" required value="{{ old('title') }}"></div>
+<div><label for="paper_set">Paper set code (optional)</label><input id="paper_set" name="paper_set" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" placeholder="A" value="{{ old('paper_set') }}"><small>Use the set code printed on the paper. Upload responses for this set only.</small></div>
 <div><label for="batch_id">Saved batch</label>
 <select id="batch_id" name="batch_id">
 <option value="">Enter a batch and roster manually</option>

@@ -2,6 +2,7 @@
 @section('title', $title)
 @section('content')
 <h1>{{ $title }}</h1>
+@if(isset($report['paper_set']))<p>Paper set {{ $report['paper_set'] }}</p>@endif
 <p>{{ $batch }} · {{ count($report['students']) }} scored · {{ $report['maximum'] }} maximum marks · {{ isset($exam) ? 'Saved' : 'Preview' }}</p>
 <section><h2>Rank list</h2><div class="table"><table><thead><tr><th>Rank</th><th>Roll</th><th>Student</th><th>Marks</th><th>Correct</th><th>Wrong</th><th>Skipped</th></tr></thead><tbody>
 @foreach($report['students'] as $i=>$student)
