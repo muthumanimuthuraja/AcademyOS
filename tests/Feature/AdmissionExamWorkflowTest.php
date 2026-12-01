@@ -52,6 +52,24 @@ class AdmissionExamWorkflowTest extends TestCase
         $this->get('/t/demo/exams')->assertOk()
             ->assertSee('Grade 12 · Main · 2026-2027')
             ->assertDontSee('<option value="'.$otherBatch->id.'"', false);
+        $registrations = '/t/demo/exam-registrations';
+        $schedule = ['batch_id' => $batch->id, 'title' => 'Synthetic sitting', 'exam_date' => '2026-12-12', 'paper_sets' => 'A, B'];
+        $this->get($registrations)->assertOk();
+        $this->post($registrations, array_replace($schedule, ['batch_id' => $otherBatch->id]))->assertNotFound();
+        $this->post($registrations, $schedule)->assertRedirect();
+        $sitting = DB::table('exam_sittings')->sole();
+        $student = DB::table('student_records')->where('academic_batch_id', $batch->id)->where('roll', '001')->sole();
+        $otherStudent = DB::table('student_records')->where('academic_batch_id', $otherBatch->id)->sole();
+        $assignment = "$registrations/$sitting->id/assign";
+        $this->get("/t/other/exam-registrations/$sitting->id")->assertNotFound();
+        $this->post($assignment, ['student_record_id' => $otherStudent->id, 'paper_set' => 'A'])->assertNotFound();
+        $this->post($assignment, ['student_record_id' => $student->id, 'paper_set' => 'C'])->assertSessionHasErrors('paper_set');
+        $this->post($assignment, ['student_record_id' => $student->id, 'paper_set' => 'A'])->assertRedirect();
+        $this->post($assignment, ['student_record_id' => $student->id, 'paper_set' => 'B'])->assertRedirect();
+        $this->assertDatabaseCount('exam_registrations', 1);
+        $this->assertDatabaseHas('exam_registrations', ['student_record_id' => $student->id, 'paper_set' => 'B']);
+        $this->get("$registrations/$sitting->id")->assertOk()->assertSee('Demo Applicant')->assertDontSee('Other Student');
+
         $examUrl = '/t/demo/exams';
         $exam = [
             'title' => 'Synthetic weekly test',
