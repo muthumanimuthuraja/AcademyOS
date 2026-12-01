@@ -2,6 +2,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\ExamController;
+use App\Http\Controllers\ExamRegistrationController;
 use App\Http\Controllers\StudentRecordsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Middleware\ResolveTenant;
@@ -36,6 +37,12 @@ Route::middleware('auth')->group(function () {
             Route::get('/batches/{batch}/attendance', 'attendance')->whereNumber('batch')->name('attendance');
             Route::post('/batches/{batch}/attendance', 'saveAttendance')->whereNumber('batch')->name('attendance.save');
             Route::get('/batches/{batch}/roster', 'roster')->whereNumber('batch')->name('roster');
+        });
+        Route::prefix('/exam-registrations')->name('exam-registrations.')->controller(ExamRegistrationController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{sitting}', 'show')->whereNumber('sitting')->name('show');
+            Route::post('/{sitting}/assign', 'assign')->whereNumber('sitting')->name('assign');
         });
         Route::get('/exams', [ExamController::class, 'index'])->name('exams.index');
         Route::post('/exams', [ExamController::class, 'store'])->middleware('throttle:20,1')->name('exams.store');
