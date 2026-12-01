@@ -55,6 +55,7 @@ class AdmissionExamWorkflowTest extends TestCase
         $examUrl = '/t/demo/exams';
         $exam = [
             'title' => 'Synthetic weekly test',
+            'paper_set' => 'a',
             'batch_id' => $batch->id,
             'key' => "Biology,A\nPhysics,B",
             'correct' => 4,
@@ -92,6 +93,7 @@ class AdmissionExamWorkflowTest extends TestCase
 
         $run = ExamRun::sole();
         $this->assertSame($batch->id, $run->report['academic_batch_id']);
+        $this->assertSame('A', $run->report['paper_set']);
 
         $studentIdsByRoll = DB::table('student_records')->where('academic_batch_id', $batch->id)
             ->pluck('id', 'roll');
@@ -102,6 +104,7 @@ class AdmissionExamWorkflowTest extends TestCase
         ], array_column($run->report['students'], 'student_record_id'));
 
         $this->get("$examUrl/$run->id")->assertOk()
+            ->assertSee('Paper set A')
             ->assertSee('Subject revision priorities')
             ->assertSee('Accuracy')
             ->assertSee('66.7%');
@@ -120,5 +123,11 @@ class AdmissionExamWorkflowTest extends TestCase
             ->assertSee('>Wrong</td>', false)->assertSee('>Omitted</td>', false)
             ->assertDontSee('Demo Peer');
         $this->get("/t/other/exams/$run->id/students/0")->assertNotFound();
+
+        $this->post($examUrl, array_replace($exam, [
+            'paper_set' => 'B',
+            'responses' => "001,A,B\n002,A,B\n003,D,\n",
+        ]))->assertRedirect();
+        $this->assertDatabaseCount('exam_runs', 2);
     }
 }
