@@ -149,6 +149,6 @@ class ExamController
         $exam = ExamRun::where('tenant_id', $tenant->id)->findOrFail($run);
         $result = $exam->report['students'][$student] ?? abort(404);
 
-        return view('exams.student', compact('tenant', 'exam', 'result'));
+        return view('exams.student', compact('tenant', 'exam', 'result') + ['resultIndex' => $student]);
     }
 }
