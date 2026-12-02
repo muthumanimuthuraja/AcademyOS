@@ -19,8 +19,8 @@ class QuestionPaperTest extends TestCase
         $data = [
             'title' => 'NEET Weekly Test',
             'duration' => 180,
-            'questions' => "subject,question,option_a,option_b,option_c,option_d,answer\n"
-                ."Physics,\"Force, in SI units, is measured in?\",Joule,Newton,Watt,Pascal,b\n"
+            'questions' => "subject,question,option_a,option_b,option_c,option_d,answer,solution\n"
+                ."Physics,\"Force, in SI units, is measured in?\",Joule,Newton,Watt,Pascal,b,Force uses newtons.\n"
                 ."Botany,<script>alert(1)</script>,Root,Stem,Leaf,Flower,D",
         ];
 
@@ -30,11 +30,18 @@ class QuestionPaperTest extends TestCase
             ->assertSeeInOrder(['3 Hrs', 'Force, in SI units, is measured in?', '(b) Newton'])
             ->assertSee('<script>alert(1)</script>')
             ->assertDontSee('<script>alert(1)</script>', false)
-            ->assertDontSee('Answer key');
+            ->assertDontSee('Answer key')->assertDontSee('Force uses newtons.');
 
         $this->post($url, $data + ['output' => 'key'])->assertOk()
-            ->assertSeeInOrder(['Answer key', 'Physics', '<td>B</td>', 'Botany', '<td>D</td>'], false)
-            ->assertDontSee('Newton');
+            ->assertSeeInOrder(['Answer key', 'Physics', 'Answer B', 'Botany', 'Answer D'])
+            ->assertDontSee('Newton')->assertDontSee('Force uses newtons.');
+
+        $this->post($url, $data + ['output' => 'solutions'])->assertOk()
+            ->assertSeeInOrder(['Solutions', 'Answer B', 'Force uses newtons.'])
+            ->assertDontSee('(b) Newton');
+
+        $this->post($url, $data + ['output' => 'teacher'])->assertOk()
+            ->assertSeeInOrder(['Teacher’s copy', '(b) Newton', 'Answer B', 'Force uses newtons.']);
 
         $this->post($url, $data + ['output' => 'scoring'])->assertOk()
             ->assertDownload('academyos-scoring-key.csv')
