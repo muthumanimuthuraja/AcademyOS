@@ -61,7 +61,7 @@
 @if($missedByTopic)
     <h2>Topics to revise</h2>
     <div class="table"><table>
-        <thead><tr><th>Subject</th><th>Syllabus</th><th>Portion</th><th>Topic</th><th>Wrong</th><th>Omitted</th></tr></thead>
+        <thead><tr><th>Subject</th><th>Syllabus</th><th>Portion</th><th>Topic</th><th>Wrong</th><th>Omitted</th><th>What to do next</th></tr></thead>
         <tbody>
         @foreach($missedByTopic as $group)
             <tr>
@@ -75,6 +75,15 @@
                         @endforelse
                     </td>
                 @endforeach
+                <td style="white-space:normal;min-width:13rem">
+                    @if(!empty($group['wrong']) && !empty($group['skipped']))
+                        Rework the incorrect answers with the key, then attempt the omitted questions.
+                    @elseif(!empty($group['wrong']))
+                        Review the concept, then rework each incorrect answer and compare it with the key.
+                    @else
+                        Attempt the omitted questions before checking the key.
+                    @endif
+                </td>
             </tr>
         @endforeach
         </tbody>
@@ -82,7 +91,7 @@
 @endif
 <h2>Question review</h2>
 <div class="table"><table>
-<thead><tr><th>Question</th><th>Subject</th><th>Student answer</th><th>Answer key</th><th>Outcome</th></tr></thead>
+<thead><tr><th>Question</th><th>Subject</th><th>Student answer</th><th>Answer key</th><th>Outcome</th><th>Marks earned</th></tr></thead>
 <tbody>
 @foreach($questions as $index => $question)
     @php
@@ -100,6 +109,7 @@
         <td>{{ ($answer['value'] ?? '') === '' ? '—' : $answer['value'] }}</td>
         <td>{{ $question['answer'] }}</td>
         <td>{{ $outcome }}</td>
+        <td>{{ $exam->report['marks'][$answer['status'] ?? ''] ?? '—' }}</td>
     </tr>
 @endforeach
 </tbody>

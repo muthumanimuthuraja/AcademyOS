@@ -24,7 +24,7 @@
         .type { margin: 0 0 .55em; }
         .content { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .55em; }
         .prompt, .option, .explanation { white-space: pre-wrap; }
-        .options { display: flex; flex-wrap: wrap; column-gap: 1em; list-style: none; margin: .3em 0; padding: 0; }
+        .options { display: grid; grid-template-columns: repeat(var(--option-columns, 2), minmax(0, 1fr)); gap: .15em .6em; list-style: none; margin: .3em 0; padding: 0; }
         .option { max-width: 100%; }
         .solution { margin-top: .35em; }
         .key .question { margin-bottom: .2em; }
@@ -62,7 +62,11 @@
                     <div>
                         @if(in_array($output, ['paper', 'teacher'], true))
                             <div class="prompt">{{ $question['prompt'] }}</div>
-                            <ul class="options">
+                            @php
+                                $longestOption = max(array_map('mb_strwidth', $question['options']));
+                                $columns = $longestOption <= 5 ? 4 : ($longestOption <= 19 ? 2 : 1);
+                            @endphp
+                            <ul class="options" style="--option-columns:{{ $columns }}">
                                 @foreach($question['options'] as $option)
                                     <li class="option">({{ ['a', 'b', 'c', 'd'][$loop->index] }}) {{ $option }}</li>
                                 @endforeach

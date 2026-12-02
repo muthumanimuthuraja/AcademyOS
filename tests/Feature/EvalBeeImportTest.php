@@ -30,7 +30,9 @@ class EvalBeeImportTest extends TestCase
         $this->assertSame(['correct', 'wrong', 'skipped'], array_column($student['answers'], 'status'));
         $this->assertSame('A,D', $student['answers'][1]['value']);
         $this->get("$url/{$run->id}/students/0")->assertOk()
-            ->assertSeeInOrder(['Topics to revise', 'Equilibrium', 'Buffer solutions', 'Q2', 'Cell structure', 'Membrane transport', 'Q3']);
+            ->assertSeeInOrder(['Topics to revise', 'Equilibrium', 'Buffer solutions', 'Q2', 'Cell structure', 'Membrane transport', 'Q3'])
+            ->assertSee('Attempt the omitted questions before checking the key.')
+            ->assertSee('Marks earned');
     }
 
     public function test_a_different_answer_key_is_rejected_before_saving_results(): void
