@@ -14,7 +14,17 @@ printf '%s\n' "$old" > "$root/releases/$old/public/release-revision.txt"
 printf '%s\n' "$new" > "$sandbox/artifact/public/release-revision.txt"
 ln -s "releases/$old" "$root/current"
 tar -C "$sandbox/artifact" -czf "$sandbox/release.tgz" .
-export ACADEMYOS_PHP=cat
+export ACADEMYOS_PHP="$sandbox/bin/php"
+cat > "$ACADEMYOS_PHP" <<'SH'
+#!/usr/bin/env bash
+cat >/dev/null
+if [[ ${PREFLIGHT_BROKEN:-} == yes ]]; then
+    echo 'Simulated PHP error with a zero exit code'
+else
+    echo 'AcademyOS preflight passed'
+fi
+SH
+chmod +x "$ACADEMYOS_PHP"
 export PATH="$sandbox/bin:$PATH"
 export FAIL_REVISION="$new"
 cat > "$sandbox/bin/curl" <<'SH'
@@ -29,6 +39,12 @@ case "${!#}" in
 esac
 SH
 chmod +x "$sandbox/bin/curl"
+if PREFLIGHT_BROKEN=yes bash "$launcher" "$new" < "$sandbox/release.tgz" > "$sandbox/result" 2>&1; then
+    echo "Expected activation to fail without an explicit PHP success response"
+    exit 1
+fi
+[[ "$(readlink "$root/current")" == "releases/$old" ]]
+grep -Fq 'Deployment preflight did not confirm success.' "$sandbox/result"
 if bash "$launcher" "$new" < "$sandbox/release.tgz" > "$sandbox/result" 2>&1; then
     echo "Expected candidate activation to fail"
     exit 1
