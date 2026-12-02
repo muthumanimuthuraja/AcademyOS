@@ -12,8 +12,16 @@
 <form method="post" enctype="multipart/form-data" action="{{ route('tenant.exams.store',$tenant) }}">
 @csrf
 <div class="grid">
+<div><label for="exam_sitting_id">Scheduled exam (optional)</label>
+<select id="exam_sitting_id" name="exam_sitting_id">
+<option value="">Score without a scheduled exam</option>
+@foreach($sittings as $sitting)
+<option value="{{ $sitting->id }}" @selected((string) old('exam_sitting_id') === (string) $sitting->id)>{{ $sitting->title }} · {{ $sitting->batch_name }} · {{ $sitting->exam_date }} · Sets {{ implode(', ', json_decode($sitting->paper_sets, true)) }}</option>
+@endforeach
+</select>
+<small>For a scheduled exam, use its assigned set code and the matching answer key.</small></div>
 <div><label for="title">Exam name</label><input id="title" name="title" maxlength="120" required value="{{ old('title') }}"></div>
-<div><label for="paper_set">Paper set code (optional)</label><input id="paper_set" name="paper_set" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" placeholder="A" value="{{ old('paper_set') }}"><small>Use the set code printed on the paper. Upload responses for this set only.</small></div>
+<div><label for="paper_set">Paper set code</label><input id="paper_set" name="paper_set" maxlength="24" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" placeholder="A" value="{{ old('paper_set') }}"><small>Use the set code printed on the paper. Upload responses for this set only.</small></div>
 <div><label for="batch_id">Saved batch</label>
 <select id="batch_id" name="batch_id">
 <option value="">Enter a batch and roster manually</option>
@@ -44,18 +52,26 @@
 </ul>{{ $runs->links() }}</section>
 <script>
 const savedBatch = document.getElementById('batch_id');
+const scheduledExam = document.getElementById('exam_sitting_id');
 function updateRosterInputs() {
+    const scheduled = scheduledExam.value !== '';
+    savedBatch.disabled = scheduled;
+    document.getElementById('title').disabled = scheduled;
+    document.getElementById('paper_set').required = scheduled;
     for (const id of ['batch', 'roster']) {
         const field = document.getElementById(id);
-        field.disabled = savedBatch.value !== '';
+        field.disabled = scheduled || savedBatch.value !== '';
         field.required = !field.disabled;
     }
 }
+scheduledExam.addEventListener('change', updateRosterInputs);
 savedBatch.addEventListener('change', updateRosterInputs);
 updateRosterInputs();
 
 document.getElementById('demo').onclick = () => {
+    scheduledExam.value = '';
     savedBatch.value = '';
+    document.getElementById('paper_set').value = '';
     updateRosterInputs();
     const answers = ['A','B','C','D','A','B','C','D','A','B','C','D','A','B','C'];
     const rolls = Array.from({length:10}, (_, i) => String(i + 1).padStart(3,'0'));
