@@ -1,7 +1,17 @@
 @extends('exams.layout')
 @section('title', $result['name'])
 @section('content')
-<section>
+<style>
+    .student-report td { white-space: normal; overflow-wrap: anywhere; }
+    @media print {
+        .student-report .table { overflow: visible; }
+        .student-report th, .student-report td { white-space: normal; padding: 5px; font-size: 9pt; }
+        .student-report thead { display: table-header-group; }
+        .student-report tr { break-inside: avoid; }
+        .student-report h2 { break-after: avoid; }
+    }
+</style>
+<section class="student-report">
 <h1>{{ $result['name'] }}</h1>
 <p>{{ $tenant->name }} · {{ $exam->title }} · {{ $exam->batch }}</p>
 <p>Roll {{ $result['roll'] }} · Rank {{ $result['rank'] }} · {{ $result['score'] }} / {{ $exam->report['maximum'] }} marks</p>
@@ -75,7 +85,7 @@
                         @endforelse
                     </td>
                 @endforeach
-                <td style="white-space:normal;min-width:13rem">
+                <td>
                     @if(!empty($group['wrong']) && !empty($group['skipped']))
                         Rework the incorrect answers with the key, then attempt the omitted questions.
                     @elseif(!empty($group['wrong']))
