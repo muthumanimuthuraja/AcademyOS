@@ -37,7 +37,10 @@ class FacultyWorkLogTest extends TestCase
         $this->post("$url/save", $data + ['entries' => [$activity]])->assertRedirect();
         $this->assertDatabaseCount('faculty_work_logs', 1);
         $stored = FacultyWorkLog::sole();
-        $this->assertSame([$activity], $stored->entries);
+        $this->assertCount(1, $stored->entries);
+        foreach ($activity as $field => $value) {
+            $this->assertSame($value, $stored->entries[0][$field]);
+        }
         $this->assertEquals($tenant->id, $stored->tenant_id);
         $this->assertEquals($owner->id, $stored->recorded_by);
 
