@@ -1,9 +1,11 @@
 <?php
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\StudentResultsController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\ExamController;
+use App\Http\Controllers\QuestionPaperController;
+use App\Http\Controllers\ExamRegistrationController;
 use App\Http\Controllers\StudentRecordsController;
-use App\Http\Controllers\StudentResultsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Middleware\ResolveTenant;
 use Illuminate\Support\Facades\Route;
@@ -40,8 +42,16 @@ Route::middleware('auth')->group(function () {
             Route::post('/batches/{batch}/attendance', 'saveAttendance')->whereNumber('batch')->name('attendance.save');
             Route::get('/batches/{batch}/roster', 'roster')->whereNumber('batch')->name('roster');
         });
+        Route::prefix('/exam-registrations')->name('exam-registrations.')->controller(ExamRegistrationController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{sitting}', 'show')->whereNumber('sitting')->name('show');
+            Route::post('/{sitting}/assign', 'assign')->whereNumber('sitting')->name('assign');
+        });
         Route::get('/exams', [ExamController::class, 'index'])->name('exams.index');
         Route::post('/exams', [ExamController::class, 'store'])->middleware('throttle:20,1')->name('exams.store');
+        Route::get('/exams/paper-builder', [QuestionPaperController::class, 'index'])->name('exams.paper.index');
+        Route::post('/exams/paper-builder', [QuestionPaperController::class, 'render'])->middleware('throttle:30,1')->name('exams.paper.render');
         Route::get('/exams/{run}', [ExamController::class, 'show'])->whereNumber('run')->name('exams.show');
         Route::post('/exams/{run}/students/{student}/account', [ExamController::class, 'linkStudentAccount'])->whereNumber(['run', 'student'])->name('exams.link-account');
         Route::post('/exams/{run}/students/{student}/publish', [ExamController::class, 'publish'])->whereNumber(['run', 'student'])->name('exams.publish');

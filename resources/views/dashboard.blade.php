@@ -1,6 +1,40 @@
 @extends('layouts.workspace')
-@section('title','Institutions')
+@section('title', 'Your workspaces')
 @section('content')
-<p class="muted">YOUR WORKSPACE</p><h1>Your institutions</h1><p class="muted">Choose an institution to manage academic operations.</p><div class="grid">@forelse($memberships as $membership)<a class="panel tile" href="{{ route('tenant.dashboard',$membership->tenant) }}"><small>INSTITUTION</small><h2>{{ $membership->tenant->name }}</h2><span>Open workspace →</span></a>@empty<section>No active institution access assigned.</section>@endforelse</div>
-<p><a href="{{ route('student.results.index') }}">My exam results</a></p>
+@php($portalLabels = \App\Support\PortalAccess::LABELS)
+<div class="workspace-hero">
+    <h1>{{ $portal === null ? 'Your workspaces' : $portalLabels[$portal].' workspaces' }}</h1>
+    <p>Choose one of the institutions assigned to your account.</p>
+</div>
+<nav class="workspace-filters" aria-label="Filter workspaces">
+    <a href="{{ route('dashboard') }}" @if($portal === null) aria-current="page" @endif>All</a>
+    @foreach($portalLabels as $key => $label)
+        <a href="{{ route('dashboard', ['portal' => $key]) }}" @if($portal === $key) aria-current="page" @endif>{{ $label }}</a>
+    @endforeach
+</nav>
+@if($portal === 'student' || $portal === null)
+    <a class="panel tile workspace-tile" href="{{ route('student.results.index') }}">
+        <h2>My exam results</h2>
+        <p>Open the results your institution has shared with you.</p>
+        <span>View results <span aria-hidden="true">→</span></span>
+    </a>
+@endif
+<div class="grid workspace-tiles">
+    @forelse($memberships as $membership)
+        <a class="panel tile workspace-tile" href="{{ route('tenant.dashboard', $membership->tenant) }}">
+            <small>{{ \App\Support\PortalAccess::roleLabel($membership->role) }}</small>
+            <h2>{{ $membership->tenant->name }}</h2>
+            <span>Open workspace <span aria-hidden="true">→</span></span>
+        </a>
+    @empty
+        <section>
+            @if($portal)
+                <p>Your account has no active assignments for this workspace.</p>
+                <a href="{{ route('dashboard') }}">See all assigned workspaces</a>
+            @else
+                <p>Your account has no active institution assignments. Contact your institution’s administrator for access.</p>
+            @endif
+        </section>
+    @endforelse
+</div>
 @endsection

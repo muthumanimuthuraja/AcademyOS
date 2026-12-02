@@ -1,16 +1,26 @@
 @extends('layouts.workspace')
 @section('title', 'My exam results')
 @section('content')
-<h1>My exam results</h1>
-<div class="grid">
+<div class="workspace-hero">
+    <h1>My exam results</h1>
+    <p>Open a published result to review marks, answers and what to practise.</p>
+</div>
+<div class="grid workspace-tiles">
 @forelse($publications as $publication)
-    <a class="panel tile" href="{{ route('student.results.show', $publication->id) }}">
+    <a class="panel tile workspace-tile" href="{{ route('student.results.show', $publication->id) }}">
+        <small>{{ $publication->institution }}</small>
         <h2>{{ $publication->title }}</h2>
-        <p>{{ $publication->institution }} · {{ $publication->batch }}</p>
+        <p>{{ $publication->batch }}</p>
+        <span>Open result <span aria-hidden="true">→</span></span>
     </a>
 @empty
-    <p>No published exam results are available for this account.</p>
+    <section>There are no published results linked to your account.</section>
 @endforelse
 </div>
-{{ $publications->links() }}
+@if($publications->hasPages())
+    <nav class="actions" aria-label="Result pages">
+        @if($publications->previousPageUrl())<a href="{{ $publications->previousPageUrl() }}">Previous results</a>@endif
+        @if($publications->nextPageUrl())<a href="{{ $publications->nextPageUrl() }}">More results</a>@endif
+    </nav>
+@endif
 @endsection

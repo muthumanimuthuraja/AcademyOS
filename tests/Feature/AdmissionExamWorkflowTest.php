@@ -52,9 +52,28 @@ class AdmissionExamWorkflowTest extends TestCase
         $this->get('/t/demo/exams')->assertOk()
             ->assertSee('Grade 12 · Main · 2026-2027')
             ->assertDontSee('<option value="'.$otherBatch->id.'"', false);
+        $registrations = '/t/demo/exam-registrations';
+        $schedule = ['batch_id' => $batch->id, 'title' => 'Synthetic sitting', 'exam_date' => '2026-12-12', 'paper_sets' => 'A, B'];
+        $this->get($registrations)->assertOk();
+        $this->post($registrations, array_replace($schedule, ['batch_id' => $otherBatch->id]))->assertNotFound();
+        $this->post($registrations, $schedule)->assertRedirect();
+        $sitting = DB::table('exam_sittings')->sole();
+        $student = DB::table('student_records')->where('academic_batch_id', $batch->id)->where('roll', '001')->sole();
+        $otherStudent = DB::table('student_records')->where('academic_batch_id', $otherBatch->id)->sole();
+        $assignment = "$registrations/$sitting->id/assign";
+        $this->get("/t/other/exam-registrations/$sitting->id")->assertNotFound();
+        $this->post($assignment, ['student_record_id' => $otherStudent->id, 'paper_set' => 'A'])->assertNotFound();
+        $this->post($assignment, ['student_record_id' => $student->id, 'paper_set' => 'C'])->assertSessionHasErrors('paper_set');
+        $this->post($assignment, ['student_record_id' => $student->id, 'paper_set' => 'A'])->assertRedirect();
+        $this->post($assignment, ['student_record_id' => $student->id, 'paper_set' => 'B'])->assertRedirect();
+        $this->assertDatabaseCount('exam_registrations', 1);
+        $this->assertDatabaseHas('exam_registrations', ['student_record_id' => $student->id, 'paper_set' => 'B']);
+        $this->get("$registrations/$sitting->id")->assertOk()->assertSee('Demo Applicant')->assertDontSee('Other Student');
+
         $examUrl = '/t/demo/exams';
         $exam = [
             'title' => 'Synthetic weekly test',
+            'paper_set' => 'a',
             'batch_id' => $batch->id,
             'key' => "Biology,A\nPhysics,B",
             'correct' => 4,
@@ -92,6 +111,7 @@ class AdmissionExamWorkflowTest extends TestCase
 
         $run = ExamRun::sole();
         $this->assertSame($batch->id, $run->report['academic_batch_id']);
+        $this->assertSame('A', $run->report['paper_set']);
 
         $studentIdsByRoll = DB::table('student_records')->where('academic_batch_id', $batch->id)
             ->pluck('id', 'roll');
@@ -101,6 +121,12 @@ class AdmissionExamWorkflowTest extends TestCase
             (int) $studentIdsByRoll['003'],
         ], array_column($run->report['students'], 'student_record_id'));
 
+        $this->get("$examUrl/$run->id")->assertOk()
+            ->assertSee('Paper set A')
+            ->assertSee('Subject revision priorities')
+            ->assertSee('Accuracy')
+            ->assertSee('66.7%');
+
         $this->assertSame(8, $run->report['maximum']);
         $this->assertSame(['001', '002', '003'], array_column($run->report['students'], 'roll'));
         $this->assertSame([8, 8, -1], array_column($run->report['students'], 'score'));
@@ -109,13 +135,43 @@ class AdmissionExamWorkflowTest extends TestCase
         $this->assertSame([1, 0], array_column($run->report['questions'], 'wrong'));
         $this->assertSame([0, 1], array_column($run->report['questions'], 'skipped'));
 
-        $this->get("$examUrl/$run->id/students/0")->assertOk()->assertSee('Demo Applicant')->assertSee('8 / 8');
+        $this->get("$examUrl/$run->id/students/0")->assertOk()->assertSee('Demo Applicant')->assertSee('8 / 8')
+            ->assertSee('All questions were answered correctly in this exam.');
         $this->get("$examUrl/$run->id/students/2")->assertOk()
             ->assertSee('Question review')->assertSee('Demo Third')
+            ->assertSee('Revision plan')
+            ->assertSee('Rework incorrect answers')->assertSee('Attempt omitted questions')
+            ->assertSee('href="#question-1"', false)->assertSee('href="#question-2"', false)
             ->assertSee('>Wrong</td>', false)->assertSee('>Omitted</td>', false)
             ->assertDontSee('Demo Peer');
         $this->get("/t/other/exams/$run->id/students/0")->assertNotFound();
 
+        $this->post($examUrl, array_replace($exam, [
+            'paper_set' => 'B',
+            'responses' => "001,A,B\n002,A,B\n003,D,\n",
+        ]))->assertRedirect();
+        $this->assertDatabaseCount('exam_runs', 2);
+
+        $scheduled = array_replace($exam, [
+            'exam_sitting_id' => $sitting->id, 'paper_set' => 'B', 'responses' => '001,A,B',
+        ]);
+        unset($scheduled['title'], $scheduled['batch_id']);
+        $this->get($examUrl)->assertOk()->assertSee('Synthetic sitting');
+        $this->post($examUrl, array_replace($scheduled, ['paper_set' => 'A']))
+            ->assertSessionHasErrors(['responses' => 'Response row 1: roll 001 is assigned to set B, not A.']);
+        $this->post($examUrl, array_replace($scheduled, ['responses' => '002,A,B']))
+            ->assertSessionHasErrors(['responses' => 'Response row 1: roll 002 is not registered for this exam.']);
+        $this->post($examUrl, array_replace($scheduled, ['responses' => "001,A,B\n001,A,B"]))
+            ->assertSessionHasErrors('responses');
+        $this->post('/t/other/exams', $scheduled)->assertNotFound();
+        $this->assertDatabaseCount('exam_runs', 2);
+        $this->post($examUrl, array_replace($scheduled, ['action' => 'preview']))
+            ->assertOk()->assertSee('Synthetic sitting')->assertSee('Paper set B');
+        $this->post($examUrl, $scheduled)->assertRedirect();
+        $saved = ExamRun::where('title', 'Synthetic sitting')->sole();
+        $this->assertSame((int) $sitting->id, $saved->report['exam_sitting_id']);
+        $this->assertSame('B', $saved->report['paper_set']);
+        $this->assertSame(8, $saved->report['students'][0]['score']);
         $student = User::factory()->create();
         $accountUrl = "$examUrl/$run->id/students/0/account";
         $link = ['student_email' => $student->email, 'identity_confirmed' => '1'];
@@ -141,6 +197,7 @@ class AdmissionExamWorkflowTest extends TestCase
         $publication = DB::table('exam_result_publications')->sole()->id;
         $this->actingAs($student);
 
+        $this->get('/dashboard?portal=student')->assertOk()->assertSee('My exam results');
         $this->get('/my-results')->assertOk()->assertSee($run->title);
         $this->get("/my-results/$publication")->assertOk()
             ->assertSee('Demo Applicant')->assertSee('Question review')->assertDontSee('Demo Peer');

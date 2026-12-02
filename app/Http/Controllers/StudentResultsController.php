@@ -32,7 +32,8 @@ class StudentResultsController
             ->orderByDesc('publications.published_at')->orderByDesc('publications.id')
             ->paginate(20, ['publications.id', 'exam_runs.title', 'exam_runs.batch', 'tenants.name as institution']);
 
-        return view('exams.published', compact('publications'));
+        return response()->view('exams.published', compact('publications'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function show(Request $request, int $publication)
@@ -44,7 +45,7 @@ class StudentResultsController
         $result = $exam->report['students'][$published->result_index] ?? abort(404);
         abort_unless((int) ($result['student_record_id'] ?? 0) === (int) $published->student_record_id, 404);
 
-        return response()->view('exams.student', compact('tenant', 'exam', 'result'))
+        return response()->view('exams.student', compact('exam', 'result') + ['institutionName' => $tenant->name])
             ->header('Cache-Control', 'private, no-store');
     }
 }

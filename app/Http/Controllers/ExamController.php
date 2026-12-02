@@ -34,16 +34,24 @@ class ExamController
             ->orderBy('branches.name')->orderByDesc('academic_year')->orderBy('academic_batches.name')
             ->get(['academic_batches.*', 'branches.name as branch_name']);
 
-        return view('exams.index', compact('tenant', 'runs', 'batches'));
+        $sittings = $this->availableBatches($tenant)
+            ->join('exam_sittings', 'exam_sittings.academic_batch_id', '=', 'academic_batches.id')
+            ->orderByDesc('exam_sittings.exam_date')->orderByDesc('exam_sittings.id')
+            ->get(['exam_sittings.*', 'academic_batches.name as batch_name']);
+
+        return view('exams.index', compact('tenant', 'runs', 'batches', 'sittings'));
     }
 
     public function store(Request $request, Tenant $tenant, ExamScorer $scorer)
     {
         $this->authorizeExam($request);
-        $manualRosterRule = $request->filled('batch_id') ? 'exclude' : 'required';
+        $scheduled = $request->filled('exam_sitting_id');
+        $manualRosterRule = ($scheduled || $request->filled('batch_id')) ? 'exclude' : 'required';
         $data = $request->validate([
-            'title' => 'required|string|max:120', 'batch' => [$manualRosterRule, 'string', 'max:80'],
-            'batch_id' => 'nullable|integer',
+            'title' => [$scheduled ? 'exclude' : 'required', 'string', 'max:120'], 'batch' => [$manualRosterRule, 'string', 'max:80'],
+            'batch_id' => [$scheduled ? 'exclude' : 'nullable', 'integer'],
+            'exam_sitting_id' => 'nullable|integer',
+            'paper_set' => [$scheduled ? 'required' : 'nullable', 'string', 'max:24', 'regex:/\A[A-Za-z0-9][A-Za-z0-9_-]*\z/'],
             'key' => 'required|string|max:25000', 'roster' => [$manualRosterRule, 'string', 'max:100000'],
             'responses' => 'nullable|string|max:500000',
             'file' => 'nullable|file|mimes:csv,txt|max:488',
@@ -65,7 +73,18 @@ class ExamController
         if (!mb_check_encoding($responses, 'UTF-8')) {
             throw ValidationException::withMessages(['responses' => 'Save the response sheet as CSV UTF-8.']);
         }
-        $batchId = $data['batch_id'] ?? null;
+        $paperSet = isset($data['paper_set']) ? strtoupper($data['paper_set']) : null;
+        $sitting = null;
+        if ($scheduled) {
+            $sitting = $this->availableBatches($tenant)
+                ->join('exam_sittings', 'exam_sittings.academic_batch_id', '=', 'academic_batches.id')
+                ->where('exam_sittings.id', $data['exam_sitting_id'])->first(['exam_sittings.*']) ?? abort(404);
+            if (! in_array($paperSet, json_decode($sitting->paper_sets, true, flags: JSON_THROW_ON_ERROR), true)) {
+                throw ValidationException::withMessages(['paper_set' => 'Choose a paper set defined for this scheduled exam.']);
+            }
+        }
+
+        $batchId = $sitting->academic_batch_id ?? $data['batch_id'] ?? null;
         if ($batchId !== null) {
             $record = $this->availableBatches($tenant)->where('academic_batches.id', $batchId)
                 ->first(['academic_batches.id', 'academic_batches.name']) ?? abort(404);
@@ -74,6 +93,28 @@ class ExamController
                 ->orderBy('roll')->get(['id', 'roll', 'name']);
             if ($roster->isEmpty()) {
                 throw ValidationException::withMessages(['batch_id' => 'Enroll at least one student in the selected batch.']);
+            }
+            if ($sitting) {
+                $assignments = DB::table('exam_registrations')->where('exam_sitting_id', $sitting->id)
+                    ->pluck('paper_set', 'student_record_id');
+                $studentsByRoll = $roster->keyBy('roll');
+                $errors = [];
+                foreach ($scorer->rows($responses) as $line => $cells) {
+                    $roll = $cells[0];
+                    $candidate = $studentsByRoll->get($roll);
+                    $assignedSet = $candidate ? $assignments->get($candidate->id) : null;
+                    if ($assignedSet === null) {
+                        $errors[] = "Response row $line: roll $roll is not registered for this exam.";
+                    } elseif ($assignedSet !== $paperSet) {
+                        $errors[] = "Response row $line: roll $roll is assigned to set $assignedSet, not $paperSet.";
+                    }
+                    if (count($errors) >= 20) {
+                        break;
+                    }
+                }
+                if ($errors) {
+                    throw ValidationException::withMessages(['responses' => $errors]);
+                }
             }
             $studentIdsByRoll = $roster->pluck('id', 'roll');
             $roster = $roster->map(fn ($student) => [$student->roll, $student->name])->all();
@@ -85,7 +126,14 @@ class ExamController
         $report = $scorer->score($key, $roster, $responses, [
             'correct' => (int) $data['correct'], 'wrong' => (int) $data['wrong'], 'skipped' => (int) $data['skipped'],
         ]);
-        $title = $data['title'];
+        $title = $sitting->title ?? $data['title'];
+        if ($paperSet !== null) {
+            $report['paper_set'] = $paperSet;
+        }
+        if ($sitting) {
+            $report['exam_sitting_id'] = (int) $sitting->id;
+            $report['exam_date'] = $sitting->exam_date;
+        }
         if ($batchId !== null) {
             $report['academic_batch_id'] = (int) $batchId;
             foreach ($report['students'] as &$result) {
