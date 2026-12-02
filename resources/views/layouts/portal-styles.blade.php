@@ -1,0 +1,56 @@
+<style>
+.entry-page {
+    margin: 0;
+    --ink: #221945;
+    --muted: #635c79;
+    --accent: #4d32bd;
+    --line: #e1dced;
+    background: #f7f5fb;
+    color: var(--ink);
+    font: 16px/1.55 system-ui, sans-serif;
+}
+.entry-page *, .entry-page *::before, .entry-page *::after { box-sizing: border-box; }
+.entry-wrap { width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
+.entry-header { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding-block: .9rem; }
+.entry-brand { display: inline-flex; align-items: center; gap: .75rem; color: inherit; font-size: 1.28rem; font-weight: 800; letter-spacing: -.035em; text-decoration: none; }
+.entry-logo { width: 2.4rem; min-height: 2.4rem; background: #4d32bd; color: #fff; border-radius: 12px; display: grid; place-items: center; font-size: 1.05rem; letter-spacing: 0; }
+.entry-link, .entry-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .45rem .85rem; border-radius: 10px; font-weight: 700; }
+.entry-link { color: var(--accent); text-underline-offset: 3px; }
+.entry-button { background: var(--accent); color: white; text-decoration: none; border: 1px solid transparent; }
+.entry-button:hover { background: #38238e; }
+.entry-hero { background: #251954; color: white; border-radius: 30px; margin: 1rem 0 2rem; padding: clamp(1.5rem, 5vw, 4.2rem); display: grid; grid-template-columns: 1fr 16rem; gap: clamp(1.2rem, 4vw, 3rem); align-items: end; }
+.entry-hero h1 { font-size: clamp(2.4rem, 6vw, 5.15rem); line-height: 1.02; max-width: 13ch; letter-spacing: -.065em; margin: 0 0 1.15rem; }
+.entry-hero p { color: #e0d9fd; margin: 0; max-width: 40ch; font-size: clamp(1rem, 2vw, 1.16rem); }
+.entry-preview { align-self: end; padding: 1.2rem; border-radius: 18px; background: #3a2972; border: 1px solid #705aaa; }
+.entry-preview h2 { margin: 0 0 .25rem; color: #fff; font-size: 1.18rem; }
+.entry-preview p { font-size: .94rem; }
+.entry-preview a { color: #271a52; background: #f9d9c4; width: 100%; margin-top: .85rem; }
+.entry-preview a:hover { color: #271a52; background: #ffe5d4; }
+.entry-section { margin-bottom: 2rem; }
+.entry-section h2 { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.12; letter-spacing: -.045em; margin: 0 0 .75rem; }
+.entry-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .8rem; }
+.entry-card { display: grid; grid-template-rows: auto auto 1fr auto; gap: .55rem; align-content: start; min-height: 205px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 17px; padding: 1rem; text-decoration: none; box-shadow: 0 3px 9px #2419550a; }
+.entry-card:hover { border-color: var(--accent); }
+.entry-card strong { font-size: 1.13rem; line-height: 1.2; letter-spacing: -.03em; }
+.entry-card span:nth-child(3) { color: var(--muted); font-size: .89rem; }
+.entry-card span:last-child { color: var(--accent); font-size: .87rem; font-weight: 750; }
+.entry-glyph { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 10px; color: #342170; background: #ede5ff; }
+.entry-glyph svg { width: 1.35rem; height: 1.35rem; }
+.entry-card:nth-child(2) .entry-glyph { background: #d8f1eb; color: #164f4a; }
+.entry-card:nth-child(3) .entry-glyph { background: #e3e9ff; color: #323d7b; }
+.entry-card:nth-child(4) .entry-glyph { background: #ffe6d5; color: #763517; }
+.entry-card:nth-child(5) .entry-glyph { background: #fbe6f2; color: #722651; }
+.entry-samples { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem 1rem; color: var(--muted); padding-block: .65rem 1.6rem; border-top: 1px solid var(--line); }
+.entry-samples a { color: var(--accent); min-height: 44px; display: inline-flex; align-items: center; text-underline-offset: 3px; }
+.entry-page :focus-visible { outline: 3px solid #9b4c13; outline-offset: 4px; }
+.entry-skip { position: absolute; top: .5rem; left: .5rem; padding: .6rem 1rem; color: var(--ink); background: white; z-index: 4; transform: translateY(-150%); }
+.entry-skip:focus { transform: none; }
+@media (max-width: 1000px) { .entry-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media (max-width: 650px) {
+    .entry-wrap { width: calc(100% - 28px); }
+    .entry-hero { grid-template-columns: 1fr; border-radius: 20px; margin-top: .4rem; }
+    .entry-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .entry-card { min-height: 0; }
+}
+@media (max-width: 360px) { .entry-grid { grid-template-columns: 1fr; } }
+</style>
