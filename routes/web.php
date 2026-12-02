@@ -2,6 +2,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\ExamController;
+use App\Http\Controllers\QuestionPaperController;
 use App\Http\Controllers\ExamRegistrationController;
 use App\Http\Controllers\StudentRecordsController;
 use App\Http\Controllers\DashboardController;
@@ -46,6 +47,8 @@ Route::middleware('auth')->group(function () {
         });
         Route::get('/exams', [ExamController::class, 'index'])->name('exams.index');
         Route::post('/exams', [ExamController::class, 'store'])->middleware('throttle:20,1')->name('exams.store');
+        Route::get('/exams/paper-builder', [QuestionPaperController::class, 'index'])->name('exams.paper.index');
+        Route::post('/exams/paper-builder', [QuestionPaperController::class, 'render'])->middleware('throttle:30,1')->name('exams.paper.render');
         Route::get('/exams/{run}', [ExamController::class, 'show'])->whereNumber('run')->name('exams.show');
         Route::get('/exams/{run}/students/{student}', [ExamController::class, 'student'])->whereNumber(['run', 'student'])->name('exams.student');
         Route::get('/branches/{branch}', [DashboardController::class, 'branch'])->name('branch');

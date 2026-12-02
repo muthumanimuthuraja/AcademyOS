@@ -1,0 +1,86 @@
+@php
+    $label = match ($output) {
+        'paper' => 'Question paper',
+        'key' => 'Answer key',
+        'solutions' => 'Solutions',
+        'teacher' => 'Teacher’s copy',
+    };
+@endphp
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $title }} · {{ $label }}</title>
+    <style>
+        body { max-width: 210mm; margin: auto; padding: 16px; color: #172033; font: 16px/1.45 Georgia, serif; overflow-wrap: anywhere; }
+        header { text-align: center; padding-bottom: 10px; border-bottom: 1px solid; }
+        h1 { margin: 0; font-size: 1.65rem; }
+        header p { margin: 4px 0; }
+        .print { padding: 8px 14px; margin-bottom: 16px; font: inherit; cursor: pointer; }
+        .questions { margin-top: 1em; }
+        .question { break-inside: avoid; margin-bottom: 1em; }
+        .topic { font-size: 1.2em; margin: 0 0 .1em; }
+        .type { margin: 0 0 .55em; }
+        .content { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .55em; }
+        .prompt, .option, .explanation { white-space: pre-wrap; }
+        .options { display: flex; flex-wrap: wrap; column-gap: 1em; list-style: none; margin: .3em 0; padding: 0; }
+        .option { max-width: 100%; }
+        .solution { margin-top: .35em; }
+        .key .question { margin-bottom: .2em; }
+        .key .topic { margin-top: .55em; }
+        @media screen and (min-width: 720px) {
+            .questions { column-count: 2; column-gap: 2.5em; column-rule: 1px solid #ccc; }
+        }
+        @media print {
+            @page { size: A4; margin: 14mm; }
+            body { padding: 0; color: black; font-size: 11pt; }
+            .print { display: none; }
+            .questions { column-count: 2; column-gap: 2.5em; column-rule: 1px solid #999; }
+        }
+    </style>
+</head>
+<body>
+    <button class="print" type="button" onclick="window.print()">Print or save PDF</button>
+    <header>
+        <p>{{ $tenant->name }}</p>
+        <h1>{{ $title }}</h1>
+        <p>{{ $label }} · {{ $output === 'paper' ? 'NEET practice' : 'Staff use' }} · {{ count($questions) }} questions</p>
+        @if(in_array($output, ['paper', 'teacher'], true))
+            <p>Duration {{ $duration === 180 ? '3 Hrs' : $duration.' minutes' }}</p>
+        @endif
+    </header>
+    <main class="questions {{ $output === 'key' ? 'key' : '' }}">
+        @foreach($questions as $question)
+            <article class="question">
+                @if($loop->first || $questions[$loop->index - 1]['subject'] !== $question['subject'])
+                    <h2 class="topic">{{ $question['subject'] }}</h2>
+                    <p class="type">Single Correct MCQ</p>
+                @endif
+                <div class="content">
+                    <strong>{{ $question['number'] }}.</strong>
+                    <div>
+                        @if(in_array($output, ['paper', 'teacher'], true))
+                            <div class="prompt">{{ $question['prompt'] }}</div>
+                            <ul class="options">
+                                @foreach($question['options'] as $option)
+                                    <li class="option">({{ ['a', 'b', 'c', 'd'][$loop->index] }}) {{ $option }}</li>
+                                @endforeach
+                            </ul>
+                        @endif
+                        @if($output !== 'paper')
+                            <div class="solution">
+                                @if($output === 'teacher')<strong>Solution</strong> @endif
+                                <span aria-label="Answer {{ $question['answer'] }}">({{ strtolower($question['answer']) }})</span>
+                                @if($output !== 'key' && $question['solution'] !== '')
+                                    <span class="explanation">{{ $question['solution'] }}</span>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </article>
+        @endforeach
+    </main>
+</body>
+</html>
