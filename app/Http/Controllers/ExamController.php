@@ -52,19 +52,30 @@ class ExamController
             'batch_id' => [$scheduled ? 'exclude' : 'nullable', 'integer'],
             'exam_sitting_id' => 'nullable|integer',
             'paper_set' => [$scheduled ? 'required' : 'nullable', 'string', 'max:24', 'regex:/\A[A-Za-z0-9][A-Za-z0-9_-]*\z/'],
-            'key' => 'required|string|max:25000', 'roster' => [$manualRosterRule, 'string', 'max:100000'],
+            'key' => 'required|string|max:100000', 'roster' => [$manualRosterRule, 'string', 'max:100000'],
             'responses' => 'nullable|string|max:500000',
             'file' => 'nullable|file|mimes:csv,txt|max:488',
             'correct' => 'required|integer|min:1|max:20', 'wrong' => 'required|integer|min:-20|max:0',
             'skipped' => 'required|integer|min:-20|max:0', 'action' => 'required|in:preview,save',
         ]);
+        if (!mb_check_encoding($data['key'], 'UTF-8')) {
+            throw ValidationException::withMessages(['key' => 'Save the answer key as UTF-8.']);
+        }
         $key = [];
         foreach ($scorer->rows($data['key']) as $line => $cells) {
-            if (count($cells) !== 2 || !preg_match('/^[\pL\pN][\pL\pN .&-]{0,39}$/uD', $cells[0])
+            if (!in_array(count($cells), [2, 5], true) || !preg_match('/^[\pL\pN][\pL\pN .&-]{0,39}$/uD', $cells[0])
                 || !preg_match('/^(?:[A-D]|-?\d{1,8}(?:\.\d{1,6})?)$/D', strtoupper($cells[1]))) {
                 throw ValidationException::withMessages(['key' => "Invalid answer key at row $line."]);
             }
-            $key[] = [$cells[0], strtoupper($cells[1])];
+            $row = [$cells[0], strtoupper($cells[1])];
+            if (count($cells) === 5) {
+                $labels = array_slice($cells, 2);
+                if (collect($labels)->contains(fn ($label) => $label === '' || mb_strlen($label) > 100)) {
+                    throw ValidationException::withMessages(['key' => "Enter the syllabus, portion and topic at row $line. Use up to 100 characters per label."]);
+                }
+                $row[] = array_combine(['syllabus', 'portion', 'topic'], $labels);
+            }
+            $key[] = $row;
         }
         if (!$key || count($key) > 250) {
             throw ValidationException::withMessages(['key' => 'Enter between 1 and 250 questions.']);

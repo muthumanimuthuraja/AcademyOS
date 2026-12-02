@@ -21,9 +21,10 @@ class ExamScorer
         }
 
         $questions = [];
-        foreach ($key as $index => [$subject, $answer]) {
+        foreach ($key as $index => $entry) {
+            [$subject, $answer] = $entry;
             $questions[$index] = ['number' => $index + 1, 'subject' => $subject,
-                'answer' => $answer, 'correct' => 0, 'wrong' => 0, 'skipped' => 0];
+                'answer' => $answer, 'correct' => 0, 'wrong' => 0, 'skipped' => 0] + ($entry[2] ?? []);
         }
 
         $results = [];

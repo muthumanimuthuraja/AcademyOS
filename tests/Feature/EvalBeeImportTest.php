@@ -22,12 +22,15 @@ class EvalBeeImportTest extends TestCase
         );
 
         $this->post($url, $data)->assertRedirect();
-        $student = ExamRun::sole()->report['students'][0];
-        $this->assertCount(1, ExamRun::sole()->report['students']);
+        $run = ExamRun::sole();
+        $student = $run->report['students'][0];
+        $this->assertCount(1, $run->report['students']);
         $this->assertSame('Roster Student', $student['name']);
         $this->assertSame(3, $student['score']);
         $this->assertSame(['correct', 'wrong', 'skipped'], array_column($student['answers'], 'status'));
         $this->assertSame('A,D', $student['answers'][1]['value']);
+        $this->get("$url/{$run->id}/students/0")->assertOk()
+            ->assertSeeInOrder(['Topics to revise', 'Equilibrium', 'Buffer solutions', 'Q2', 'Cell structure', 'Membrane transport', 'Q3']);
     }
 
     public function test_a_different_answer_key_is_rejected_before_saving_results(): void
@@ -54,7 +57,7 @@ class EvalBeeImportTest extends TestCase
         return [
             'title' => 'Synthetic NEET exam',
             'batch' => 'Grade 11',
-            'key' => "Physics,A\nChemistry,C\nBiology,B",
+            'key' => "Physics,A\nChemistry,C,Grade 11 NEET,Equilibrium,Buffer solutions\nBiology,B,Grade 11 NEET,Cell structure,Membrane transport",
             'roster' => "001,Roster Student\n002,Unscanned Student",
             'responses' => "Exam,Exam Set,Roll No,Name,Total Marks,Q 1 Options,Q 1 Key,Q 1 Marks,Q 2 Options,Q 2 Key,Q 2 Marks,Q 3 Options,Q 3 Key,Q 3 Marks\n".$responses,
             'correct' => 4,

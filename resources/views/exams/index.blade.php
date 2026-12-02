@@ -37,7 +37,7 @@
 @endforeach
 </div>
 <div class="grid">
-<div><label for="key">Answer key</label><small>One subject and answer per line, in question order. No header.</small><textarea id="key" name="key" rows="7" required placeholder="Physics,A">{{ old('key') }}</textarea></div>
+<div><label for="key">Answer key</label><small>One subject and answer per line, in question order. To show topics in individual results, add syllabus, portion and topic after the answer. No header.</small><textarea id="key" name="key" rows="7" required placeholder="Physics,A">{{ old('key') }}</textarea></div>
 <div><label for="roster">Manual roster</label><small>Leave blank for a saved batch. For manual entry, enter one roll number and student name per line without a header.</small><textarea id="roster" name="roster" rows="7" placeholder="001,Demo Student">{{ old('roster') }}</textarea></div>
 </div>
 <label for="file">Upload response CSV</label><input type="file" id="file" name="file" accept=".csv,.txt">
