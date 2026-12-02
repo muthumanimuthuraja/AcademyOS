@@ -147,5 +147,26 @@ class AdmissionExamWorkflowTest extends TestCase
             'responses' => "001,A,B\n002,A,B\n003,D,\n",
         ]))->assertRedirect();
         $this->assertDatabaseCount('exam_runs', 2);
+
+        $scheduled = array_replace($exam, [
+            'exam_sitting_id' => $sitting->id, 'paper_set' => 'B', 'responses' => '001,A,B',
+        ]);
+        unset($scheduled['title'], $scheduled['batch_id']);
+        $this->get($examUrl)->assertOk()->assertSee('Synthetic sitting');
+        $this->post($examUrl, array_replace($scheduled, ['paper_set' => 'A']))
+            ->assertSessionHasErrors(['responses' => 'Response row 1: roll 001 is assigned to set B, not A.']);
+        $this->post($examUrl, array_replace($scheduled, ['responses' => '002,A,B']))
+            ->assertSessionHasErrors(['responses' => 'Response row 1: roll 002 is not registered for this exam.']);
+        $this->post($examUrl, array_replace($scheduled, ['responses' => "001,A,B\n001,A,B"]))
+            ->assertSessionHasErrors('responses');
+        $this->post('/t/other/exams', $scheduled)->assertNotFound();
+        $this->assertDatabaseCount('exam_runs', 2);
+        $this->post($examUrl, array_replace($scheduled, ['action' => 'preview']))
+            ->assertOk()->assertSee('Synthetic sitting')->assertSee('Paper set B');
+        $this->post($examUrl, $scheduled)->assertRedirect();
+        $saved = ExamRun::where('title', 'Synthetic sitting')->sole();
+        $this->assertSame((int) $sitting->id, $saved->report['exam_sitting_id']);
+        $this->assertSame('B', $saved->report['paper_set']);
+        $this->assertSame(8, $saved->report['students'][0]['score']);
     }
 }
