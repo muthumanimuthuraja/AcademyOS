@@ -1,5 +1,6 @@
 <?php
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\FacultyWorkController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\QuestionPaperController;
@@ -44,6 +45,11 @@ Route::middleware('auth')->group(function () {
             Route::post('/', 'store')->name('store');
             Route::get('/{sitting}', 'show')->whereNumber('sitting')->name('show');
             Route::post('/{sitting}/assign', 'assign')->whereNumber('sitting')->name('assign');
+        });
+        Route::prefix('/faculty-work')->name('faculty-work.')->controller(FacultyWorkController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'preview')->middleware('throttle:30,1')->name('preview');
+            Route::post('/save', 'store')->middleware('throttle:30,1')->name('store');
         });
         Route::get('/exams', [ExamController::class, 'index'])->name('exams.index');
         Route::post('/exams', [ExamController::class, 'store'])->middleware('throttle:20,1')->name('exams.store');
