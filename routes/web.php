@@ -76,6 +76,9 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         Route::post('/demo-workspace', [DemoWorkspaceController::class, 'store'])->middleware('throttle:6,1')->name('demo-workspace.store');
         Route::prefix('/records')->name('records.')->controller(StudentRosterImportController::class)->group(function () {
             Route::get('/import', 'index')->name('import');
+            Route::get('/passwords', 'passwords')->name('passwords');
+            Route::get('/passwords/template', 'passwordTemplate')->name('passwords.template');
+            Route::post('/passwords', 'updatePasswords')->middleware('throttle:5,1')->name('passwords.update');
             Route::get('/import/credentials/{export}', 'downloadCredentials')->whereNumber('export')->middleware('throttle:5,1')->name('import.credentials');
             Route::post('/import/preview', 'preview')->middleware('throttle:10,1')->name('import.preview');
             Route::post('/import', 'store')->middleware('throttle:10,1')->name('import.store');

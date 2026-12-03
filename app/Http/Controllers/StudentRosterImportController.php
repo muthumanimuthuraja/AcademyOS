@@ -8,12 +8,12 @@ use App\Services\StudentRosterSheet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class StudentRosterImportController
 {
     private const EXCLUDED_CLASS = 'GR-12-NCRT (2026-2027)';
+    private const INITIAL_STUDENT_PASSWORD = 'simplify';
 
     private function authorizeImport(Request $request): void
     {
@@ -55,10 +55,8 @@ class StudentRosterImportController
         $this->assertNoDuplicateRolls($records);
         $byClass = collect($records)->groupBy('class');
         $timestamp = now();
-        $credentialRows = [];
-        $exportId = null;
 
-        DB::transaction(function () use ($byClass, $branch, $data, $timestamp, $tenant, $request, &$credentialRows, &$exportId) {
+        DB::transaction(function () use ($byClass, $branch, $data, $timestamp, $tenant, $request) {
             foreach ($byClass as $class => $students) {
                 DB::table('academic_batches')->insertOrIgnore([
                     'branch_id' => $branch->id,
@@ -97,18 +95,20 @@ class StudentRosterImportController
 
                 foreach ($students as $student) {
                     $record = $recordsByRoll->get($student['roll']);
-                    $linked = DB::table('student_account_links')
-                        ->where('student_record_id', $record->id)->exists();
-                    if ($linked) {
+                    $link = DB::table('student_account_links')
+                        ->where('tenant_id', $tenant->id)
+                        ->where('student_record_id', $record->id)->first();
+
+                    if ($link) {
+                        // A roster re-import must not undo a later admin password update.
                         continue;
                     }
 
-                    $temporaryPassword = Str::random(32);
                     $user = User::create([
                         'name' => $student['name'],
                         'email' => 'student-'.$record->id.'@accounts.simplify.invalid',
-                        'password' => $temporaryPassword,
-                        'must_change_password' => true,
+                        'password' => self::INITIAL_STUDENT_PASSWORD,
+                        'must_change_password' => false,
                     ]);
 
                     DB::table('student_account_links')->insert([
@@ -120,40 +120,91 @@ class StudentRosterImportController
                         'created_at' => $timestamp,
                         'updated_at' => $timestamp,
                     ]);
-
-                    $credentialRows[] = [$student['class'], $student['roll'], $student['name'], $temporaryPassword];
                 }
-            }
-
-            if ($credentialRows) {
-                $csv = fopen('php://temp', 'w+');
-                fputcsv($csv, ['Class', 'Roll number (username)', 'Student name', 'Temporary password']);
-                foreach ($credentialRows as $row) {
-                    fputcsv($csv, $row);
-                }
-                rewind($csv);
-                $payload = stream_get_contents($csv);
-                fclose($csv);
-
-                $exportId = DB::table('student_credential_exports')->insertGetId([
-                    'tenant_id' => $tenant->id,
-                    'created_by' => $request->user()->id,
-                    'encrypted_payload' => Crypt::encryptString($payload),
-                    'expires_at' => now()->addDay(),
-                    'created_at' => $timestamp,
-                    'updated_at' => $timestamp,
-                ]);
             }
         }, 3);
 
-        $message = count($records).' students imported across '.$byClass->count().' classes; '.$excluded.' NCRT-class rows excluded.';
-        if (!$credentialRows) {
-            $message .= ' Existing linked accounts were preserved; no passwords were reset.';
+        $message = count($records).' students imported across '.$byClass->count().' classes; '.$excluded
+            .' NCRT-class rows excluded. New student logins use class + roll number and the shared temporary password simplify. Existing linked passwords were preserved.';
+
+        return redirect()->route('tenant.records.index', $tenant)->with('status', $message);
+    }
+
+    public function passwords(Request $request, Tenant $tenant)
+    {
+        $this->authorizeImport($request);
+
+        return view('records.passwords', [
+            'tenant' => $tenant,
+            'branches' => $tenant->branches()->where('active', true)->orderBy('name')->get(),
+        ]);
+    }
+
+    public function passwordTemplate(Request $request, Tenant $tenant)
+    {
+        $this->authorizeImport($request);
+
+        return response("CLASS,ROLLNO,NAME,PASSWORD\n", 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="student-password-update-template.csv"',
+            'Cache-Control' => 'no-store, private',
+        ]);
+    }
+
+    public function updatePasswords(Request $request, Tenant $tenant, StudentRosterSheet $reader)
+    {
+        $this->authorizeImport($request);
+        $data = $this->validateUpload($request, true);
+        $branch = $tenant->branches()->where('active', true)->findOrFail($data['branch_id']);
+        [$records, $excluded] = $this->includedRecords($reader->read($request->file('file')));
+        $this->assertNoDuplicateRolls($records);
+
+        foreach ($records as $student) {
+            if ($student['password'] === '' || strlen($student['password']) > 72) {
+                throw ValidationException::withMessages([
+                    'file' => 'Every included row needs a password of 1–72 bytes in the PASSWORD column.',
+                ]);
+            }
         }
 
+        $updated = 0;
+        $byClass = collect($records)->groupBy('class');
+        DB::transaction(function () use ($byClass, $branch, $data, $tenant, &$updated) {
+            foreach ($byClass as $class => $students) {
+                $batchId = DB::table('academic_batches')
+                    ->where('branch_id', $branch->id)
+                    ->where('academic_year', $data['academic_year'])
+                    ->where('name', $class)->value('id');
+                if (!$batchId) {
+                    throw ValidationException::withMessages(['file' => "The class $class was not found in the selected campus and academic year."]);
+                }
+
+                foreach ($students as $student) {
+                    $record = DB::table('student_records')
+                        ->where('academic_batch_id', $batchId)
+                        ->where('roll', $student['roll'])->first();
+                    if (!$record) {
+                        throw ValidationException::withMessages(['file' => "A roll number in class $class was not found. No passwords were changed."]);
+                    }
+
+                    $link = DB::table('student_account_links')
+                        ->where('tenant_id', $tenant->id)
+                        ->where('student_record_id', $record->id)->first();
+                    if (!$link) {
+                        throw ValidationException::withMessages(['file' => "A student in class $class has no linked login yet. No passwords were changed."]);
+                    }
+
+                    $user = User::findOrFail($link->user_id);
+                    $user->password = $student['password'];
+                    $user->must_change_password = false;
+                    $user->save();
+                    $updated++;
+                }
+            }
+        }, 3);
+
         return redirect()->route('tenant.records.index', $tenant)
-            ->with('status', $message)
-            ->with('credential_export_id', $exportId);
+            ->with('status', $updated.' student passwords updated; '.$excluded.' NCRT-class rows excluded.');
     }
 
     public function downloadCredentials(Request $request, Tenant $tenant, int $export)

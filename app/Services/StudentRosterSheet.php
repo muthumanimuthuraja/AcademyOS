@@ -29,6 +29,7 @@ class StudentRosterSheet
             'name' => ['NAME', 'STUDENT NAME'],
             'phone' => ['PHONENO', 'PHONE NO', 'PHONE', 'MOBILE', 'MOBILE NO'],
             'email' => ['EMAILID', 'EMAIL ID', 'EMAIL'],
+            'password' => ['PASSWORD', 'NEW PASSWORD', 'TEMPORARY PASSWORD'],
         ] as $field => $aliases) {
             foreach ($headers as $index => $header) {
                 if (in_array($header, $aliases, true)) {
@@ -47,7 +48,7 @@ class StudentRosterSheet
         $records = [];
         foreach (array_slice($rows, 1) as $offset => $row) {
             $values = [];
-            foreach (['roll', 'class', 'name', 'phone', 'email'] as $field) {
+            foreach (['roll', 'class', 'name', 'phone', 'email', 'password'] as $field) {
                 $values[$field] = isset($columns[$field])
                     ? trim((string) ($row[$columns[$field]] ?? ''))
                     : '';
@@ -61,7 +62,7 @@ class StudentRosterSheet
             }
             if (mb_strlen($values['roll']) > 40 || mb_strlen($values['class']) > 80
                 || mb_strlen($values['name']) > 120 || mb_strlen($values['phone']) > 40
-                || mb_strlen($values['email']) > 255) {
+                || mb_strlen($values['email']) > 255 || strlen($values['password']) > 72) {
                 throw ValidationException::withMessages(['file' => "Row $line has a value longer than the supported field size."]);
             }
             if ($values['email'] !== '' && !filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {

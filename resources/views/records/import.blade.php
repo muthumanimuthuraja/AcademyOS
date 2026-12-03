@@ -17,7 +17,7 @@
         <tr><td>{{ $class['name'] }}</td><td>{{ $class['count'] }}</td></tr>
     @endforeach
     </tbody></table></div>
-    <p>Import updates matching class and roll records in place, preserving IDs and linked exam history. New accounts use class + roll number and each receives a unique temporary password. Students must change it on first sign-in. Existing linked accounts keep their current passwords. The NCRT class is excluded; no existing records are deleted.</p>
+    <p>Import updates matching class and roll records in place, preserving IDs and linked exam history. New student logins use the selected class + roll number and the shared temporary password <strong>simplify</strong>. Existing linked passwords are preserved. The NCRT class is excluded; no existing records are deleted.</p>
     <form action="{{ route('tenant.records.import.store', $tenant) }}" method="post" enctype="multipart/form-data">
         @csrf
         <input type="hidden" name="branch_id" value="{{ $branchId }}">
