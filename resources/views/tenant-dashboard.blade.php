@@ -10,6 +10,7 @@
     <p>{{ $branches->count() }} {{ \Illuminate\Support\Str::plural('assigned branch', $branches->count()) }} · {{ ucfirst($tenant->status) }}</p>
 </div>
 @if($admin)
+    @include('components.institution-setup', ['steps' => $setupSteps])
     <h2 id="overview-quick-actions">Quick actions</h2>
     @include('components.workflow-map', ['heading' => 'overview-quick-actions', 'steps' => [
         [route('tenant.records.index', $tenant), 'Student records', 'Manage batches, admissions and attendance.'],

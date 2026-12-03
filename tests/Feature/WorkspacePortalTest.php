@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\ExamRun;
 use App\Models\Tenant;
 use App\Models\TenantMembership;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class WorkspacePortalTest extends TestCase
@@ -40,10 +42,48 @@ class WorkspacePortalTest extends TestCase
             ->assertSee('Sample Institute')->assertDontSee('Sample School');
         $this->get('/dashboard?portal=student')->assertOk()
             ->assertSee('no active assignments')->assertDontSee('Sample Institute');
-        $this->get(route('tenant.dashboard', $school))->assertOk()->assertDontSee('Quick actions');
+        $this->get(route('tenant.dashboard', $school))->assertOk()->assertDontSee('Quick actions')->assertDontSee('Set up your institution');
         $this->get(route('tenant.dashboard', $institute))->assertOk()
             ->assertSee('Quick actions')->assertSee('NEET paper builder')
             ->assertSee(route('tenant.exam-registrations.index', $institute));
+    }
+
+    public function test_institution_setup_progress_follows_real_batch_activity(): void
+    {
+        $owner = User::factory()->create();
+        $tenant = $this->membership($owner, 'New School', 'school', 'owner');
+        $records = route('tenant.records.index', $tenant);
+        $overview = route('tenant.dashboard', $tenant);
+        $this->actingAs($owner)->get($overview)->assertOk()
+            ->assertSee('0 of 5 steps complete')->assertSee($records.'#add-branch');
+
+        $this->post($records.'/branches', ['code' => 'HQ', 'name' => 'Main campus'])->assertRedirect();
+        $this->get($overview)->assertSee('1 of 5 steps complete');
+        $this->post($records.'/batches', [
+            'branch_id' => $tenant->branches()->sole()->id, 'name' => 'Grade 12', 'academic_year' => '2026-2027',
+        ])->assertRedirect();
+        $batch = DB::table('academic_batches')->value('id');
+        $batchUrl = route('tenant.records.show', [$tenant, $batch]);
+        $this->get($overview)->assertSee('2 of 5 steps complete')->assertSee($batchUrl.'#add-student');
+
+        $this->post($batchUrl.'/students', ['roll' => '001', 'name' => 'Sample Student'])->assertRedirect();
+        $this->get($overview)->assertSee('3 of 5 steps complete')->assertSee($batchUrl.'/attendance');
+        $this->post($batchUrl.'/attendance', [
+            'date' => '2026-12-01', 'marks' => [DB::table('student_records')->value('id') => 'present'],
+        ])->assertRedirect();
+        $this->get($overview)->assertSee('4 of 5 steps complete');
+
+        $other = $this->membership($owner, 'Other School', 'school', 'owner');
+        ExamRun::create([
+            'tenant_id' => $other->id, 'title' => 'Mock', 'batch' => 'Grade 12',
+            'fingerprint' => hash('sha256', 'mock'), 'report' => [],
+        ]);
+        $this->get($overview)->assertSee('4 of 5 steps complete');
+        ExamRun::create([
+            'tenant_id' => $tenant->id, 'title' => 'Mock', 'batch' => 'Grade 12',
+            'fingerprint' => hash('sha256', 'mock'), 'report' => [],
+        ]);
+        $this->get($overview)->assertDontSee('Set up your institution')->assertSee('Quick actions');
     }
 
     private function membership(User $user, string $name, string $type, string $role): Tenant
