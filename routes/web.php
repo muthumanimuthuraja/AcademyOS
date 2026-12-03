@@ -13,6 +13,7 @@ use App\Http\Controllers\ExamController;
 use App\Http\Controllers\QuestionPaperController;
 use App\Http\Controllers\ExamRegistrationController;
 use App\Http\Controllers\StudentRecordsController;
+use App\Http\Controllers\StudentRosterImportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Middleware\ResolveTenant;
 use Illuminate\Support\Facades\Route;
