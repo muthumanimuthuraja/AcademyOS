@@ -2,6 +2,10 @@
 @section('title', 'Faculty work log')
 @section('content')
 <h1>Faculty work log</h1>
+<nav class="visual-jump" aria-label="Faculty work log sections">
+    @unless($retryDraft)<a href="#add-update">Add a work update</a>@endunless
+    <a href="#daily-reports">Daily reports</a>
+</nav>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if($errors->any())
     <section class="error" role="alert"><ul>
@@ -13,7 +17,7 @@
     @include('faculty-work.review-form', $retryDraft)
 @else
     <section>
-        <h2>Add a work update</h2>
+        <h2 id="add-update">Add a work update</h2>
         <p>Paste one faculty member’s message. Choose the school and the date the work was done.</p>
         @if($branches->contains('active', true))
             <form method="post" action="{{ route('tenant.faculty-work.preview', $tenant) }}">
@@ -43,7 +47,7 @@
 @endif
 
 <section>
-    <h2>Daily reports</h2>
+    <h2 id="daily-reports">Daily reports</h2>
     <form method="get" action="{{ route('tenant.faculty-work.index', $tenant) }}">
         <div class="grid">
             <div><label for="filter-date">Report date</label><input id="filter-date" type="date" name="date" value="{{ $date }}" required></div>

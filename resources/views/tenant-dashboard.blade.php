@@ -3,13 +3,6 @@
 @section('content')
 @php
     $admin = in_array($membership->role, ['owner', 'org_admin'], true);
-    $shortcuts = [
-        ['tenant.records.index', 'Student records', 'Manage batches, admissions and attendance.'],
-        ['tenant.exam-registrations.index', 'Exam registrations', 'Schedule exams and assign paper sets.'],
-        ['tenant.exams.paper.index', 'NEET paper builder', 'Prepare question papers, keys and solutions.'],
-        ['tenant.exams.index', 'Exam intelligence', 'Score responses and review student results.'],
-        ['tenant.faculty-work.index', 'Faculty work log', 'Review daily work updates by school and grade.'],
-    ];
 @endphp
 <div class="workspace-hero">
     <p class="workspace-role">{{ \App\Support\PortalAccess::roleLabel($membership->role) }}</p>
@@ -17,18 +10,14 @@
     <p>{{ $branches->count() }} {{ \Illuminate\Support\Str::plural('assigned branch', $branches->count()) }} · {{ ucfirst($tenant->status) }}</p>
 </div>
 @if($admin)
-    <h2>Quick actions</h2>
-    <div class="grid workspace-tiles">
-        @foreach($shortcuts as [$name, $label, $description])
-            @if(Route::has($name))
-                <a class="panel tile workspace-tile" href="{{ route($name, $tenant) }}">
-                    <h3>{{ $label }}</h3>
-                    <p>{{ $description }}</p>
-                    <span>Open <span aria-hidden="true">→</span></span>
-                </a>
-            @endif
-        @endforeach
-    </div>
+    <h2 id="overview-quick-actions">Quick actions</h2>
+    @include('components.workflow-map', ['heading' => 'overview-quick-actions', 'steps' => [
+        [route('tenant.records.index', $tenant), 'Student records', 'Manage batches, admissions and attendance.'],
+        [route('tenant.exam-registrations.index', $tenant), 'Exam registrations', 'Schedule exams and assign paper sets.'],
+        [route('tenant.exams.paper.index', $tenant), 'NEET paper builder', 'Prepare papers, keys and solutions.'],
+        [route('tenant.exams.index', $tenant), 'Exam intelligence', 'Score responses and review student results.'],
+        [route('tenant.faculty-work.index', $tenant), 'Faculty work log', 'Review daily work updates by school and grade.'],
+    ]])
 @endif
 @if(in_array($membership->role, ['owner', 'org_admin', 'branch_admin', 'faculty', 'teacher'], true) && Route::has('tenant.team.index'))
     <h2>Team</h2>

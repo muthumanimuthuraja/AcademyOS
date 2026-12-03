@@ -2,17 +2,22 @@
 @section('title', 'Student records')
 @section('content')
 <h1>Student records</h1>
+<nav class="visual-jump" aria-label="Student records sections">
+    <a href="#batches">Browse batches</a>
+    <a href="#add-branch">Add a branch</a>
+    <a href="#add-batch">Add a batch</a>
+</nav>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<section class="error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>@endif
 <div class="grid">
-<section><h2>Add a branch</h2>
+<section><h2 id="add-branch">Add a branch</h2>
 <form action="{{ route('tenant.records.branch', $tenant) }}" method="post">
 @csrf
 <label for="branch-code">Branch code</label><input id="branch-code" name="code" required maxlength="30">
 <label for="branch-name">Branch name</label><input id="branch-name" name="name" required maxlength="120">
 <div class="actions"><button>Add branch</button></div>
 </form></section>
-<section><h2>Add a batch</h2>
+<section><h2 id="add-batch">Add a batch</h2>
 @if($branches->isEmpty())<p>Add a branch to create its first batch.</p>@else
 <form action="{{ route('tenant.records.batch', $tenant) }}" method="post">
 @csrf
@@ -23,9 +28,12 @@
 </form>@endif
 </section>
 </div>
-<section><h2>Batches</h2><ul>
+<section><h2 id="batches">Batches</h2><ul class="visual-chart">
 @forelse($batches as $batch)
-<li><a href="{{ route('tenant.records.show', [$tenant, $batch->id]) }}">{{ $batch->name }}</a> · {{ $batch->branch_name }} · {{ $batch->academic_year }}</li>
+<li><a href="{{ route('tenant.records.show', [$tenant, $batch->id]) }}">
+    <strong>{{ $batch->name }} <span aria-hidden="true">→</span></strong>
+    <small>{{ $batch->branch_name }} · {{ $batch->academic_year }}</small>
+</a></li>
 @empty<li>No batches yet.</li>@endforelse
 </ul></section>
 @endsection

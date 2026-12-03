@@ -14,6 +14,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>AcademyOS · Choose your workspace</title>
     @include('layouts.portal-styles')
+    @include('layouts.visual-styles')
 </head>
 <body class="entry-page">
     <a class="entry-skip" href="#main">Skip to content</a>
@@ -49,6 +50,15 @@
                     </a>
                 @endforeach
             </nav>
+        </section>
+
+        <section class="entry-section" aria-labelledby="demo-roadmap">
+            <h2 id="demo-roadmap">Explore the student journey</h2>
+            @include('components.workflow-map', ['heading' => 'demo-roadmap', 'steps' => [
+                [route('demo', ['section' => 'admissions']), 'Admissions', 'Follow a student from application to enrolment.'],
+                [route('demo', ['section' => 'examinations']), 'Exams and scoring', 'Score a sample exam and explore the results.'],
+                [route('demo', ['section' => 'reports']), 'Performance reports', 'See how schools can track progress.'],
+            ]])
         </section>
 
         <nav class="entry-samples" aria-label="Sample workflows">

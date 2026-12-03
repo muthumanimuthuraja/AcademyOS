@@ -7,7 +7,7 @@
 </div>
 <div class="grid workspace-tiles">
 @forelse($publications as $publication)
-    <a class="panel tile workspace-tile" href="{{ route('student.results.show', $publication->id) }}">
+    <a class="panel tile workspace-tile visual-link-card" href="{{ route('student.results.show', $publication->id) }}">
         <small>{{ $publication->institution }}</small>
         <h2>{{ $publication->title }}</h2>
         <p>{{ $publication->batch }}</p>

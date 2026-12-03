@@ -8,6 +8,7 @@
 <style>
     .team-shell{display:grid;grid-template-columns:minmax(140px,190px) minmax(0,1fr);gap:1rem;align-items:start}
     .team-nav a{display:block;padding:.6rem .75rem;margin-bottom:.2rem;border-radius:8px;min-height:44px}
+    .team-nav a small{display:block;color:inherit;line-height:1.35}
     .team-nav a[aria-current]{background:#ece4ff;color:#4625a6;font-weight:750}
     .team-feed{display:grid;gap:.65rem;margin:1rem 0}
     .team-post{padding:.7rem .85rem;border:1px solid var(--line);border-radius:11px}
@@ -20,8 +21,8 @@
 <p class="muted">Visible to authorized staff at {{ $tenant->name }}.</p>
 <div class="team-shell">
     <nav class="panel team-nav" aria-label="Team channels">
-        @foreach($channels as $key => [$label, $unused])
-            <a href="{{ route('tenant.team.index', [$tenant, $key]) }}" @if($channel === $key) aria-current="location" @endif>{{ $label }}</a>
+        @foreach($channels as $key => [$label, $channelDescription])
+            <a href="{{ route('tenant.team.index', [$tenant, $key]) }}" @if($channel === $key) aria-current="location" @endif><strong>{{ $label }}</strong><small>{{ $channelDescription }}</small></a>
         @endforeach
     </nav>
     <section>
@@ -38,6 +39,7 @@
             <ul class="error" role="alert">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
         @endif
         <div class="actions">
+            <a href="#team-message">{{ $thread ? 'Write a reply' : 'Write an update' }}</a>
             @if($messages->nextPageUrl())<a href="{{ $messages->nextPageUrl() }}">Older messages</a>@endif
             @if($messages->previousPageUrl())<a href="{{ $messages->previousPageUrl() }}">Newer messages</a>@endif
         </div>

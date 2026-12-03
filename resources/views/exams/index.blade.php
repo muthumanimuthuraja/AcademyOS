@@ -2,13 +2,24 @@
 @section('title', 'Exam intelligence')
 @section('content')
 <h1>Exam intelligence</h1>
-<p><a href="{{ route('tenant.exam-registrations.index', $tenant) }}">Exam registration</a> · <a href="{{ route('tenant.exams.paper.index', $tenant) }}">NEET paper builder</a> · <a href="{{ route('tenant.exams.omr.index', $tenant) }}">Review OMR scans</a> · <a href="{{ route('tenant.exams.written.index', $tenant) }}">Moderate written answers</a></p>
+<h2 id="exam-workflow">Exam workflow</h2>
+@include('components.workflow-map', ['heading' => 'exam-workflow', 'steps' => [
+    [route('tenant.exam-registrations.index', $tenant), 'Register candidates', 'Schedule exams and assign paper sets.'],
+    [route('tenant.exams.paper.index', $tenant), 'Build a paper', 'Prepare a NEET paper and answer key.'],
+    [route('tenant.exams.omr.index', $tenant), 'Review OMR scans', 'Check scanned answers before scoring.'],
+    [route('tenant.exams.written.index', $tenant), 'Moderate written answers', 'Review rubric marks and publish feedback.'],
+    ['#saved-score-runs', 'Open score reports', 'Find saved results and student question reviews.'],
+]])
+<nav class="visual-jump" aria-label="Score run sections">
+    <a href="#new-score-run">New score run</a>
+    <a href="#saved-score-runs">Saved score runs</a>
+</nav>
 <p>Score a weekly test and review where your batch needs help.</p>
 @if($errors->any())
 <section class="error" role="alert"><h2>Check the import</h2><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>
 @endif
 <section>
-<h2>New score run</h2>
+<h2 id="new-score-run">New score run</h2>
 <form method="post" enctype="multipart/form-data" action="{{ route('tenant.exams.store',$tenant) }}">
 @csrf
 <div class="grid">
@@ -47,7 +58,7 @@
 <div class="actions"><button name="action" value="preview">Preview scores</button><button name="action" value="save">Validate and save</button><button type="button" id="demo">Load demo data</button></div>
 </form>
 </section>
-<section><h2>Saved score runs</h2><ul>
+<section><h2 id="saved-score-runs">Saved score runs</h2><ul>
 @forelse($runs as $run)<li><a href="{{ route('tenant.exams.show',[$tenant,$run->id]) }}">{{ $run->title }}</a> · {{ $run->batch }}</li>
 @empty<li>No saved score runs.</li>@endforelse
 </ul>{{ $runs->links() }}</section>

@@ -18,6 +18,7 @@ class WorkspacePortalTest extends TestCase
         $this->membership($user, 'Sample School', 'school', 'faculty');
 
         $home = $this->get('/')->assertOk();
+        $home->assertSee('Explore the student journey')->assertSee(route('demo', ['section' => 'admissions']));
         foreach (['school', 'institute', 'admin', 'faculty', 'student'] as $portal) {
             $home->assertSee(route('dashboard', ['portal' => $portal]));
         }
@@ -41,7 +42,8 @@ class WorkspacePortalTest extends TestCase
             ->assertSee('no active assignments')->assertDontSee('Sample Institute');
         $this->get(route('tenant.dashboard', $school))->assertOk()->assertDontSee('Quick actions');
         $this->get(route('tenant.dashboard', $institute))->assertOk()
-            ->assertSee('Quick actions')->assertSee('NEET paper builder');
+            ->assertSee('Quick actions')->assertSee('NEET paper builder')
+            ->assertSee(route('tenant.exam-registrations.index', $institute));
     }
 
     private function membership(User $user, string $name, string $type, string $role): Tenant
