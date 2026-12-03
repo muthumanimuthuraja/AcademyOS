@@ -8,6 +8,7 @@ use App\Services\StudentRosterSheet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class StudentRosterImportController
@@ -55,8 +56,11 @@ class StudentRosterImportController
         $this->assertNoDuplicateRolls($records);
         $byClass = collect($records)->groupBy('class');
         $timestamp = now();
+        // Hash the shared first-login password once. Hashing it once per student
+        // made larger roster imports exceed the production request timeout.
+        $initialPasswordHash = Hash::make(self::INITIAL_STUDENT_PASSWORD);
 
-        DB::transaction(function () use ($byClass, $branch, $data, $timestamp, $tenant, $request) {
+        DB::transaction(function () use ($byClass, $branch, $data, $timestamp, $tenant, $request, $initialPasswordHash) {
             foreach ($byClass as $class => $students) {
                 DB::table('academic_batches')->insertOrIgnore([
                     'branch_id' => $branch->id,
@@ -107,8 +111,8 @@ class StudentRosterImportController
                     $user = User::create([
                         'name' => $student['name'],
                         'email' => 'student-'.$record->id.'@accounts.simplify.invalid',
-                        'password' => self::INITIAL_STUDENT_PASSWORD,
-                        'must_change_password' => false,
+                        'password' => $initialPasswordHash,
+                        'must_change_password' => true,
                     ]);
 
                     DB::table('student_account_links')->insert([
@@ -125,7 +129,7 @@ class StudentRosterImportController
         }, 3);
 
         $message = count($records).' students imported across '.$byClass->count().' classes; '.$excluded
-            .' NCRT-class rows excluded. New student logins use class + roll number and the shared temporary password simplify. Existing linked passwords were preserved.';
+            .' NCRT-class rows excluded. New student logins must change their temporary password at first sign-in. Existing linked passwords were preserved.';
 
         return redirect()->route('tenant.records.index', $tenant)->with('status', $message);
     }
