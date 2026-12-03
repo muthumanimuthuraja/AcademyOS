@@ -6,6 +6,7 @@ use App\Http\Controllers\TeamChannelController;
 use App\Http\Controllers\FacultyWorkController;
 use App\Http\Controllers\StudentResultsController;
 use App\Http\Controllers\DemoController;
+use App\Http\Controllers\DemoWorkspaceController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\QuestionPaperController;
 use App\Http\Controllers\ExamRegistrationController;
@@ -34,6 +35,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::prefix('/t/{tenant:slug}')->middleware(ResolveTenant::class)->name('tenant.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'tenant'])->name('dashboard');
+        Route::post('/demo-workspace', [DemoWorkspaceController::class, 'store'])->middleware('throttle:6,1')->name('demo-workspace.store');
         Route::prefix('/records')->name('records.')->controller(StudentRecordsController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/branches', 'branch')->name('branch');
