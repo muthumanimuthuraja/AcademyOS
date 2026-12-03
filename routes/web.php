@@ -29,6 +29,7 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 Route::middleware('auth')->group(function () {
     Route::get('/my-results', [StudentResultsController::class, 'index'])->name('student.results.index');
+    Route::get('/my-results/progress', [StudentResultsController::class, 'progress'])->name('student.results.progress');
     Route::get('/my-results/{publication}', [StudentResultsController::class, 'show'])->whereNumber('publication')->name('student.results.show');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::prefix('/t/{tenant:slug}')->middleware(ResolveTenant::class)->name('tenant.')->group(function () {

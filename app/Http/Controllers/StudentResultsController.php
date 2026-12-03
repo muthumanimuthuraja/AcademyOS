@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ExamRun;
 use App\Models\Tenant;
+use App\Services\StudentExamProgress;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -33,6 +34,20 @@ class StudentResultsController
             ->paginate(20, ['publications.id', 'exam_runs.title', 'exam_runs.batch', 'tenants.name as institution']);
 
         return response()->view('exams.published', compact('publications'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function progress(Request $request, StudentExamProgress $progress)
+    {
+        $publications = $this->publications($request)
+            ->whereNull('exam_runs.report->written_moderation')
+            ->orderByDesc('publications.published_at')->orderByDesc('publications.id')
+            ->limit(12)->get([
+                'publications.id', 'publications.published_at', 'publications.student_record_id', 'publications.result_index',
+                'exam_runs.title', 'exam_runs.report', 'tenants.name as institution',
+            ]);
+
+        return response()->view('exams.progress', ['groups' => $progress->summarize($publications)])
             ->header('Cache-Control', 'private, no-store');
     }
 
