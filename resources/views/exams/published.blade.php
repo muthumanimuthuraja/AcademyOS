@@ -4,6 +4,9 @@
 <div class="workspace-hero">
     <h1>My exam results</h1>
     <p>Open a published result to review marks, answers and what to practise.</p>
+    @if($publications->isNotEmpty())
+        <a class="button" href="{{ route('student.results.progress') }}">Compare exam progress</a>
+    @endif
 </div>
 <div class="grid workspace-tiles">
 @forelse($publications as $publication)
