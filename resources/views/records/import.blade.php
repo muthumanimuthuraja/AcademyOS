@@ -10,22 +10,22 @@
 @if($preview)
 <section class="panel">
     <h2>Check the roster before importing</h2>
-    <p>{{ number_format($preview['total']) }} student rows across {{ count($preview['classes']) }} classes.</p>
+    <p>{{ number_format($preview['total']) }} student rows across {{ count($preview['classes']) }} classes will be included. {{ number_format($preview['excluded']) }} rows from <strong>{{ $preview['excluded_class'] }}</strong> will be excluded.</p>
     <p>{{ number_format($preview['missing_phone']) }} rows have no phone number. {{ number_format($preview['missing_email']) }} rows have no email.</p>
     <div class="table"><table><thead><tr><th>Class</th><th>Students</th></tr></thead><tbody>
     @foreach($preview['classes'] as $class)
         <tr><td>{{ $class['name'] }}</td><td>{{ $class['count'] }}</td></tr>
     @endforeach
     </tbody></table></div>
-    <p>Import updates matching class and roll records in place, preserving their IDs and linked exam history. It does not delete demo, historical, or other existing records. Student login accounts are created separately.</p>
+    <p>Import updates matching class and roll records in place, preserving IDs and linked exam history. New accounts use class + roll number and each receives a unique temporary password. Students must change it on first sign-in. Existing linked accounts keep their current passwords. The NCRT class is excluded; no existing records are deleted.</p>
     <form action="{{ route('tenant.records.import.store', $tenant) }}" method="post" enctype="multipart/form-data">
         @csrf
         <input type="hidden" name="branch_id" value="{{ $branchId }}">
         <input type="hidden" name="academic_year" value="{{ $academicYear }}">
-        <label for="confirm-roster">Select the same roster file again to confirm</label>
+        <label for="confirm-roster">Select the same roster file again to confirm the roster and create eligible student accounts</label>
         <input id="confirm-roster" type="file" name="file" accept=".xlsx,.csv,.txt" required>
         <label class="check"><input type="checkbox" name="confirm" value="1" required> I checked the class totals and want to import these records.</label>
-        <div class="actions"><button type="submit">Import roster</button></div>
+        <div class="actions"><button type="submit">Import roster and create student logins</button></div>
     </form>
 </section>
 @else
