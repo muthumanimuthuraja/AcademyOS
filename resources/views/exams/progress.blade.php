@@ -6,6 +6,13 @@
     .progress-exams a { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px 18px; align-items:center; }
     .progress-exams .progress-outcomes { display:grid; gap:6px; }
     .progress-exams .progress-marks { font-weight:700; }
+    .revision-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:12px; margin:0 0 24px; padding:0; list-style:none; }
+    .revision-card { padding:14px; border:1px solid var(--line); border-inline-start:4px solid #bc465c; border-radius:10px; overflow-wrap:anywhere; }
+    .revision-card h4,.revision-card p { margin:0 0 6px; }
+    .revision-card .revision-exam { display:inline-flex; align-items:center; min-height:44px; }
+    .revision-questions { display:flex; gap:6px; flex-wrap:wrap; padding:0; margin:0 0 10px; list-style:none; }
+    .revision-questions a { display:grid; place-items:center; min-height:44px; min-width:44px; padding:4px 8px; border:1px solid var(--line); border-radius:8px; }
+    .revision-questions a:hover { border-color:var(--accent); }
     .progress-topics td { white-space:normal; overflow-wrap:anywhere; min-width:114px; }
     .progress-topics a { display:inline-block; padding:8px 0; }
     @media(max-width:640px) { .progress-exams a { grid-template-columns:1fr; } }
@@ -19,6 +26,7 @@
 @forelse($groups as $group)
     <section>
         <h2>{{ $group['student'] }} · {{ $group['institution'] }}</h2>
+        @include('exams.revision-priorities', ['topics' => $group['revisionTopics']])
         <h3>Exam results</h3>
         <ul class="visual-chart progress-exams">
             @foreach($group['exams'] as $exam)

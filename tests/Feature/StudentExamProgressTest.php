@@ -16,20 +16,37 @@ class StudentExamProgressTest extends TestCase
     public function test_progress_tracks_repeated_topic_gaps_and_links_to_the_filtered_report(): void
     {
         [$tenant, $student, $record] = $this->student('practice');
-        $this->publish($tenant, $record, 'First mock', 'wrong', -1, now()->subDays(3));
-        $this->publish($tenant, $record, 'Second mock', 'skipped', 0, now()->subDays(2));
+        $wrong = $this->publish($tenant, $record, 'First mock', 'wrong', -1, now()->subDays(3));
+        $omitted = $this->publish($tenant, $record, 'Second mock', 'skipped', 0, now()->subDays(2));
         $latest = $this->publish($tenant, $record, 'Third mock', 'correct', 4, now()->subDay());
 
         $this->actingAs($student)->get('/my-results')->assertOk()->assertSee('Compare exam progress');
         $this->get('/my-results/progress')->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
-            ->assertSeeInOrder(['Third mock', 'Second mock', 'First mock'])
+            ->assertSeeInOrder(['Exam results', 'Third mock', 'Second mock', 'First mock'])
+            ->assertSee('Missed in 2 of 3 exams')
+            ->assertSee('Rework incorrect answers')->assertSee('Attempt omitted questions')
+            ->assertSee(route('student.results.show', $wrong).'#question-1')
+            ->assertSee(route('student.results.show', $omitted).'#question-1')
+            ->assertDontSee(route('student.results.show', $latest).'#question-1')
             ->assertSee('-1 / 4 marks')->assertSee('100.0% vs 0.0%')
             ->assertSee('2 of 3 exams')->assertSee('Wrong in 1 · Omitted in 1')
             ->assertSee(route('student.results.show', [
                 'publication' => $latest, 'subject' => 'Biology', 'syllabus' => 'NEET',
                 'portion' => 'Genetics', 'topic' => 'DNA',
             ]).'#question-map');
+    }
+
+    public function test_a_single_missed_topic_is_available_to_revise_without_a_trend(): void
+    {
+        [$tenant, $student, $record] = $this->student('practice');
+        $publication = $this->publish($tenant, $record, 'First mock', 'wrong', -1, now()->subDay());
+
+        $this->actingAs($student)->get('/my-results/progress')->assertOk()
+            ->assertSee('Missed in 1 of 1 exam')
+            ->assertSee(route('student.results.show', $publication).'#question-1')
+            ->assertDontSee('Attempt omitted questions')
+            ->assertSee('at least two published exams');
     }
 
     public function test_progress_excludes_other_accounts_withdrawn_future_and_written_results(): void
@@ -46,6 +63,7 @@ class StudentExamProgressTest extends TestCase
         $this->get('/my-results/progress')->assertRedirect('/login');
         $this->actingAs($student)->get('/my-results/progress')->assertOk()
             ->assertSee('Visible objective result')->assertSee('at least two published exams')
+            ->assertSee('No missed questions with curriculum tags')
             ->assertDontSee('Other account result')->assertDontSee('Future result')
             ->assertDontSee('Withdrawn result')->assertDontSee('Written result');
     }
