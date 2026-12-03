@@ -20,6 +20,18 @@ Route::withoutMiddleware([
     \Illuminate\View\Middleware\ShareErrorsFromSession::class,
     \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
 ])->group(function () {
+    Route::get('/brand/{file}', function (string $file) {
+        return response()->file(resource_path('brand/'.$file), [
+            'Cache-Control' => 'public, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Type' => match ($file) {
+                'simplify-connect.css' => 'text/css; charset=UTF-8',
+                'simplify-connect-touch.png' => 'image/png',
+                default => 'image/webp',
+            },
+        ]);
+    })->whereIn('file', ['simplify-connect.css', 'simplify-connect.webp', 'simplify-connect-square.webp', 'simplify-connect-touch.png'])->name('brand.asset');
+
     Route::view('/', 'home')->name('home');
     Route::get('/demo', DemoController::class)->name('demo');
 });

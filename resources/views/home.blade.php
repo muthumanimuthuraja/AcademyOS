@@ -12,44 +12,45 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AcademyOS · Choose your workspace</title>
+    <title>Simplify Connect · Choose your workspace</title>
     @include('layouts.portal-styles')
     @include('layouts.visual-styles')
+    @include('layouts.brand-head')
 </head>
 <body class="entry-page">
     <a class="entry-skip" href="#main">Skip to content</a>
     <header class="entry-header entry-wrap">
-        <a class="entry-brand" href="{{ route('home') }}"><span class="entry-logo" aria-hidden="true">A</span>AcademyOS</a>
+        <a class="entry-brand" href="{{ route('home') }}">@include('components.brand-logo')</a>
         <a class="entry-link" href="{{ route('login') }}">Sign in</a>
     </header>
     <main id="main" class="entry-wrap">
         <section class="entry-hero" aria-labelledby="welcome">
-            <div>
-                <h1 id="welcome">Your school and academy workspace</h1>
-                <p>Manage admissions, classes and examinations. Choose a workspace to get started.</p>
+            <div class="entry-intro">
+                <p class="sc-eyebrow">School, academy and student portal</p>
+                <h1 id="welcome">Your academic world, <em>connected.</em></h1>
+                <p>Run your institution, manage exams and see where every student can improve.</p>
+                <div class="entry-actions">
+                    <a class="entry-button" href="#choose">Choose your workspace</a>
+                    <a class="entry-link" href="{{ route('demo', ['section' => 'examinations']) }}">Try the exam demo <span aria-hidden="true">↗</span></a>
+                </div>
             </div>
-            <aside class="entry-preview">
-                <h2>Explore the demo</h2>
-                <p>Try scoring an exam and reviewing the results with sample data.</p>
-                <a class="entry-button" href="{{ route('demo', ['section' => 'examinations']) }}">Open exam demo</a>
-            </aside>
-        </section>
-
-        <section class="entry-section" aria-labelledby="choose">
-            <h2 id="choose">Choose your workspace</h2>
-            <nav class="entry-grid" aria-label="Workspace entry points">
-                @foreach ($portals as $key => [$description, $icon])
-                    @php($label = \App\Support\PortalAccess::LABELS[$key])
-                    <a class="entry-card" href="{{ route('dashboard', ['portal' => $key]) }}">
-                        <span class="entry-glyph" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="{{ $icon }}"/></svg>
-                        </span>
-                        <strong>{{ $label }}</strong>
-                        <span>{{ ucfirst($description) }}</span>
-                        <span>Open workspace <span aria-hidden="true">→</span></span>
-                    </a>
-                @endforeach
-            </nav>
+            <div class="entry-workspaces">
+                <h2 id="choose">Choose your workspace</h2>
+                <nav class="sc-stack" aria-label="Workspace entry points">
+                    @foreach (array_reverse($portals, true) as $key => [$description, $icon])
+                        <a class="sc-layer sc-layer-{{ $key }}" href="{{ route('dashboard', ['portal' => $key]) }}">
+                            <span class="entry-glyph" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="{{ $icon }}"/></svg>
+                            </span>
+                            <span class="sc-layer-text">
+                                <strong>{{ \App\Support\PortalAccess::LABELS[$key] }}</strong>
+                                <small>{{ ucfirst($description) }}</small>
+                            </span>
+                            <span class="sc-layer-arrow" aria-hidden="true">↗</span>
+                        </a>
+                    @endforeach
+                </nav>
+            </div>
         </section>
 
         <section class="entry-section" aria-labelledby="demo-roadmap">
@@ -68,5 +69,6 @@
             <a href="{{ route('demo', ['section' => 'examinations']) }}">For students</a>
         </nav>
     </main>
+    <footer class="entry-wrap sc-footer"><img src="{{ route('brand.asset', ['file' => 'simplify-connect-square.webp'], false) }}" width="44" height="44" alt="Simplify Connect"></footer>
 </body>
 </html>
