@@ -53,4 +53,13 @@
     .entry-card { min-height: 0; }
 }
 @media (max-width: 360px) { .entry-grid { grid-template-columns: 1fr; } }
+
+.entry-card:hover{border-color:#f47b36;box-shadow:0 0 0 3px #f47b3620,0 12px 24px #24195514;transform:translateY(-2px)}
+.entry-card,.sc-layer,.entry-button{transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease,background-color .2s ease}
+.entry-page .sc-layer:hover{border-color:#f47b36;box-shadow:0 0 0 3px #f47b3620,0 10px 24px #24195518;transform:translateY(-2px)}
+.entry-page .entry-button:hover{box-shadow:0 0 0 3px #f47b3655,0 10px 24px #24195522;transform:translateY(-2px)}
+.entry-page .mock-entry{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;padding:1.25rem 1.5rem;border:1px solid #e5deef;border-radius:18px;background:white;transition:.2s ease}
+.entry-page .mock-entry:hover{border-color:#f47b36;box-shadow:0 0 0 4px #f47b3620;transform:translateY(-2px)}
+.entry-page .mock-entry h2,.entry-page .mock-entry p{margin:.25rem 0}
+@media(max-width:650px){.entry-page .mock-entry{align-items:flex-start;flex-direction:column}}
 </style>

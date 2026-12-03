@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\DB;
+
+class NeetMockAttempts
+{
+    public function __construct(private NeetMockPaper $papers)
+    {
+    }
+
+    public function get(object $mock, int $record): ?object
+    {
+        return $this->query($mock, $record)->first();
+    }
+
+    public function start(object $mock, int $record, string $roll): void
+    {
+        DB::table('neet_attempts')->insertOrIgnore([
+            'neet_mock_id' => $mock->id, 'student_record_id' => $record, 'started_at' => now()->timestamp,
+            'paper_set' => $this->papers->setForRoll($roll), 'state' => '{}',
+        ]);
+    }
+
+    public function paper(object $mock, object $attempt): array
+    {
+        return $this->papers->forSet(json_decode($mock->questions, true, flags: JSON_THROW_ON_ERROR), $attempt->paper_set, $mock->seed);
+    }
+
+    public function update(object $mock, int $record, array $command = []): object
+    {
+        return DB::transaction(function () use ($mock, $record, $command) {
+            $query = $this->query($mock, $record);
+            // Acquire SQLite's write reservation before reading answers; serializes concurrent saves on MySQL too.
+            (clone $query)->whereNull('submitted_at')->update(['state' => DB::raw('state')]);
+            $attempt = (clone $query)->first() ?? abort(404);
+            if ($attempt->submitted_at !== null) {
+                return $attempt;
+            }
+            $now = now()->timestamp;
+            $unlock = $attempt->started_at + NeetMockPaper::READING;
+            $end = $unlock + NeetMockPaper::WRITING;
+            $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
+            if ($now < $unlock) {
+                abort_if($command !== [], 409, 'Answers unlock when reading time ends.');
+                return $attempt;
+            }
+
+            $active = $now < $end;
+            if (isset($state['focus'], $state['seen']) && ($command || !$active)) {
+                $focus = $state['focus'];
+                $state['seconds'][$focus] = ($state['seconds'][$focus] ?? 0) + min(30, max(0, min($end, $now) - $state['seen']));
+                $state['seen'] = min($end, $now);
+            }
+            if ($active && isset($command['focus'])) {
+                $state['focus'] = $command['focus'];
+                $state['seen'] = $now;
+            }
+            if ($active && isset($command['question'])) {
+                $index = $command['question'];
+                if (array_key_exists('answer', $command)) {
+                    $answer = $command['answer'];
+                    $question = $this->paper($mock, $attempt)[$index];
+                    if ($answer === null) {
+                        unset($state['answers'][$index]);
+                    } else {
+                        abort_unless($question['kind'] === 'mcq'
+                            ? in_array($answer, ['A', 'B', 'C', 'D'], true)
+                            : preg_match('/\A-?\d{1,9}\z/D', $answer), 422, 'Choose a valid answer.');
+                        $state['answers'][$index] = $question['kind'] === 'mcq' ? $answer : (string) (int) $answer;
+                    }
+                }
+                if (array_key_exists('review', $command)) {
+                    $state['review'][$index] = (bool) $command['review'];
+                }
+            }
+            $update = ['state' => json_encode($state, JSON_THROW_ON_ERROR)];
+            if (!$active || ($command['finish'] ?? false)) {
+                $result = $this->papers->results($this->paper($mock, $attempt), $state);
+                $update['submitted_at'] = min($now, $end);
+                $update['score'] = $result['totals']['marks'];
+            }
+            $query->update($update);
+
+            return $query->first();
+        }, 3);
+    }
+
+    public function finalizeExpired(): void
+    {
+        DB::table('neet_attempts')->whereNull('submitted_at')
+            ->where('started_at', '<=', now()->timestamp - NeetMockPaper::READING - NeetMockPaper::WRITING)
+            ->chunkById(50, function ($attempts) {
+                $mocks = DB::table('neet_mocks')->whereIn('id', $attempts->pluck('neet_mock_id'))->get()->keyBy('id');
+                foreach ($attempts as $attempt) {
+                    if (isset($mocks[$attempt->neet_mock_id])) {
+                        $this->update($mocks[$attempt->neet_mock_id], $attempt->student_record_id);
+                    }
+                }
+            });
+    }
+
+    private function query(object $mock, int $record)
+    {
+        return DB::table('neet_attempts')->where('neet_mock_id', $mock->id)->where('student_record_id', $record);
+    }
+}

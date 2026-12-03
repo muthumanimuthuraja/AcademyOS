@@ -53,6 +53,12 @@
             </div>
         </section>
 
+        <section class="entry-section mock-entry" aria-labelledby="mock-tests">
+            <div><p class="sc-eyebrow">For Class 11 and 12</p><h2 id="mock-tests">Practice your next mock test</h2>
+            <p>Choose JEE or NEET, select your class and enter your roll number.</p></div>
+            <a class="entry-button" href="{{ route('mock.tests.index') }}">Open mock tests <span aria-hidden="true">→</span></a>
+        </section>
+
         <section class="entry-section" aria-labelledby="demo-roadmap">
             <h2 id="demo-roadmap">Explore the student journey</h2>
             @include('components.workflow-map', ['heading' => 'demo-roadmap', 'steps' => [

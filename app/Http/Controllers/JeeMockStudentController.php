@@ -14,7 +14,10 @@ class JeeMockStudentController
     public function index(Request $request, DemoAccess $demoAccess)
     {
         $records = $this->records($request)->get(['s.id', 's.roll', 's.name', 't.id as tenant_id', 't.name as institution']);
-        $mocks = DB::table('jee_mocks')->whereIn('tenant_id', $records->pluck('tenant_id'))->orderByDesc('id')->paginate(20,
+        $mockQuery = DB::table('jee_mocks')->whereIn('tenant_id', $records->pluck('tenant_id'))->orderByDesc('id');
+        $scoped = $request->session()->get('mock_test_access');
+        if (is_array($scoped) && ($scoped['track'] ?? null) === 'jee') $mockQuery->where('id', (int) $scoped['mock_id']);
+        $mocks = $mockQuery->paginate(20,
             ['id', 'tenant_id', 'title', 'grade', 'candidates']);
         $available = [];
         foreach ($mocks as $mock) {
@@ -26,7 +29,7 @@ class JeeMockStudentController
             }
         }
 
-        $canOpenDemo = $demoAccess->canOpen($request->user());
+        $canOpenDemo = $request->user() ? $demoAccess->canOpen($request->user()) : false;
 
         return response()->view('jee.lobby', compact('available', 'mocks', 'canOpenDemo'))->header('Cache-Control', 'private, no-store');
     }
@@ -91,6 +94,10 @@ class JeeMockStudentController
 
     private function access(Request $request, int $mock, int $record): array
     {
+        $scoped = $request->session()->get('mock_test_access');
+        if (is_array($scoped) && ($scoped['track'] ?? null) === 'jee') {
+            abort_unless((int) ($scoped['student_record_id'] ?? 0) === $record && (int) ($scoped['mock_id'] ?? 0) === $mock, 404);
+        }
         $student = $this->records($request)->where('s.id', $record)->first(['s.id', 's.roll', 's.name', 't.id as tenant_id']) ?? abort(404);
         $exam = DB::table('jee_mocks')->where('tenant_id', $student->tenant_id)->find($mock) ?? abort(404);
         $candidates = json_decode($exam->candidates, true, flags: JSON_THROW_ON_ERROR);
@@ -101,6 +108,13 @@ class JeeMockStudentController
 
     private function records(Request $request)
     {
+        $scoped = $request->session()->get('mock_test_access');
+        if (is_array($scoped) && ($scoped['track'] ?? null) === 'jee') {
+            return DB::table('student_records as s')->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
+                ->join('branches as campus', 'campus.id', '=', 'b.branch_id')->join('tenants as t', 't.id', '=', 'campus.tenant_id')
+                ->where('s.id', (int) $scoped['student_record_id'])->where('campus.active', true)->whereIn('t.status', ['active', 'trial']);
+        }
+        abort_unless($request->user(), 401);
         return DB::table('student_account_links as links')->join('student_records as s', 's.id', '=', 'links.student_record_id')
             ->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
             ->join('branches as campus', 'campus.id', '=', 'b.branch_id')

@@ -13,9 +13,10 @@
     @endforeach
 </nav>
 @if($portal === 'student' || $portal === null)
-    <a class="panel tile workspace-tile visual-link-card" href="{{ route('jee.index') }}">
-        <h2>JEE mock tests</h2>
-        <p>Open the online tests assigned to your student account.</p>
+    <a class="panel tile workspace-tile visual-link-card" href="{{ route('mock.tests.index') }}">
+        <h2>JEE and NEET mock tests</h2>
+        <p>Choose your class, select JEE or NEET, and enter your roll number to start an assigned mock.</p>
+        <span>Open mock tests <span aria-hidden="true">→</span></span>
     </a>
     <a class="panel tile workspace-tile visual-link-card" href="{{ route('student.results.index') }}">
         <h2>My exam results</h2>
