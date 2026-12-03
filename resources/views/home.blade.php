@@ -69,6 +69,6 @@
             <a href="{{ route('demo', ['section' => 'examinations']) }}">For students</a>
         </nav>
     </main>
-    <footer class="entry-wrap sc-footer"><img src="{{ route('brand.asset', ['file' => 'simplify-connect-square.webp'], false) }}" width="44" height="44" alt="Simplify Connect"></footer>
+    <footer class="entry-wrap sc-footer"><img src="{{ route('brand.asset', ['file' => 'square'], false) }}" width="44" height="44" alt="Simplify Connect"></footer>
 </body>
 </html>
