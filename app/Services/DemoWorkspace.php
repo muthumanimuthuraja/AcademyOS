@@ -157,7 +157,7 @@ class DemoWorkspace
     {
         DB::table('exam_result_publications')->insert([
             'exam_run_id' => $run->id, 'student_record_id' => $student, 'result_index' => $position,
-            'published_by' => $owner->id, 'published_at' => $date, 'created_at' => $date, 'updated_at' => $date,
+            'published_by' => $owner->id, 'published_at' => $date,
         ]);
     }
 }
