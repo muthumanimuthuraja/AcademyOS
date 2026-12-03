@@ -3,7 +3,9 @@
     <p>Start with the topics missed in the most exams. Each question opens its original answer and marks.</p>
     <ol class="revision-cards" role="list">
         @foreach($topics as $topic)
-            @php($labels = $topic['labels'])
+            @php
+                $labels = $topic['labels'];
+            @endphp
             <li class="revision-card">
                 <h4>{{ $labels['topic'] }}</h4>
                 <p><small>{{ $labels['subject'] }} / {{ $labels['syllabus'] }} / {{ $labels['portion'] }}</small></p>
