@@ -1,5 +1,6 @@
 <?php
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\WrittenModerationController;
 use App\Http\Controllers\OmrReviewController;
 use App\Http\Controllers\TeamChannelController;
 use App\Http\Controllers\FacultyWorkController;
@@ -67,6 +68,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'preview')->middleware('throttle:30,1')->name('preview');
             Route::post('/export', 'export')->middleware('throttle:30,1')->name('export');
+        });
+        Route::prefix('/exams/written-moderation')->name('exams.written.')->controller(WrittenModerationController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'preview')->middleware('throttle:30,1')->name('preview');
         });
         Route::get('/exams/paper-builder', [QuestionPaperController::class, 'index'])->name('exams.paper.index');
         Route::post('/exams/paper-builder', [QuestionPaperController::class, 'render'])->middleware('throttle:30,1')->name('exams.paper.render');
