@@ -56,7 +56,7 @@ class StudentRosterImportController
         $byClass = collect($records)->groupBy('class');
         $timestamp = now();
 
-        DB::transaction(function () use ($byClass, $branch, $data, $timestamp, $tenant, $request, $initialPasswordHash) {
+        DB::transaction(function () use ($byClass, $branch, $data, $timestamp, $tenant, $request) {
             foreach ($byClass as $class => $students) {
                 DB::table('academic_batches')->insertOrIgnore([
                     'branch_id' => $branch->id,
