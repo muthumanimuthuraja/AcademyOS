@@ -89,21 +89,20 @@ tar -xzf - -C "$candidate"
 ln -s "$root/shared/.env" "$candidate/.env"
 ln -s "$root/shared/storage" "$candidate/storage"
 
-# Schema changes require a separate backup and migration window.
+
+# Validate target environment, take a staging SQLite backup, and run pending migrations.
 preflight=$(
     cd "$candidate"
-    "$php_bin" <<'PHP'
+    ACADEMYOS_DB_BACKUP="${backup_file:-}" "$php_bin" <<'PHP'
 <?php
 require 'vendor/autoload.php';
 $app = require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-
 if (! $app->environment(getenv('ACADEMYOS_TARGET')) || config('app.debug')) {
     fwrite(fopen('php://stderr', 'w'), "Release environment mismatch or debugging enabled.\n");
     exit(1);
 }
-
-if ($app->environment('staging')) {
+if (getenv('ACADEMYOS_TARGET') === 'staging') {
     $expected = realpath(getenv('HOME').'/academyos-staging/shared/database.sqlite');
     $actual = realpath((string) config('database.connections.sqlite.database'));
     if (config('database.default') !== 'sqlite' || !$expected || $actual !== $expected) {
@@ -111,23 +110,45 @@ if ($app->environment('staging')) {
         exit(1);
     }
 }
-
-$migrator = $app->make('migrator');
-$repository = $migrator->getRepository();
-if (! $repository->repositoryExists()
-    || array_diff(array_keys($migrator->getMigrationFiles([database_path('migrations')])), $repository->getRan())) {
-    fwrite(fopen('php://stderr', 'w'), "Scheduled database migration required before this release can be activated.\n");
-    exit(1);
-}
 echo "AcademyOS preflight passed\n";
 PHP
-) || {
-    printf '%s\n' "$preflight" >&2
-    exit 1
+) || { printf '%s\n' "$preflight" >&2; exit 1; }
+[[ "$preflight" == 'AcademyOS preflight passed' ]] || { echo "Deployment preflight failed." >&2; exit 1; }
+
+if [[ "$ACADEMYOS_TARGET" == "staging" ]]; then
+    mkdir -p "$root/shared/backups"
+    backup_file="$root/shared/backups/$revision-$(date -u +%Y%m%dT%H%M%SZ).sqlite"
+    export ACADEMYOS_DB_BACKUP="$backup_file"
+    "$php_bin" <<'PHP'
+<?php
+require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$pdo = Illuminate\Support\Facades\DB::connection()->getPdo();
+$target = getenv('ACADEMYOS_DB_BACKUP');
+$pdo->exec('VACUUM INTO '.$pdo->quote($target));
+$copy = new PDO('sqlite:'.$target);
+if ($copy->query('PRAGMA integrity_check')->fetchColumn() !== 'ok') {
+    fwrite(fopen('php://stderr', 'w'), "Staging backup integrity check failed.\n");
+    exit(1);
 }
-if [[ "$preflight" != 'AcademyOS preflight passed' ]]; then
-    printf 'Deployment preflight did not confirm success.\n%s\n' "$preflight" >&2
-    exit 1
+echo "Staging backup integrity verified\n";
+PHP
+    [[ -s "$backup_file" ]]
+    "$php_bin" "$candidate/artisan" migrate --force --no-interaction
+    "$php_bin" "$candidate/artisan" migrate:status --no-interaction
+else
+    backup_file="$root/shared/backups/$revision-$(date -u +%Y%m%dT%H%M%SZ).sql"
+    mkdir -p "$root/shared/backups"
+    if [[ -z "${PRODUCTION_DB_BACKUP:-}" || ! -f "$PRODUCTION_DB_BACKUP" ]]; then
+        echo "Production migration requires a verified database backup file." >&2
+        exit 1
+    fi
+    install -m 600 "$PRODUCTION_DB_BACKUP" "$backup_file"
+    [[ -s "$backup_file" ]]
+    export ACADEMYOS_DB_BACKUP="$backup_file"
+    "$php_bin" "$candidate/artisan" migrate --force --no-interaction
+    "$php_bin" "$candidate/artisan" migrate:status --no-interaction
 fi
 
 # Preserve existing release directories for rollback. Use a unique path when retrying
