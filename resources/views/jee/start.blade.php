@@ -12,10 +12,14 @@
             <li>You then have 180 minutes to answer. The server deadline keeps running if you leave the page.</li>
             <li>Each correct answer earns 4 marks. A wrong answer costs 1 mark. Skipping earns 0.</li>
         </ul>
+        @if(!session()->has('mock_test_access'))
         @error('roll')<p class="error" role="alert">{{ $message }}</p>@enderror
+        @endif
         <form method="post" action="{{ route('jee.start', [$exam->id, $student->id]) }}">
             @csrf
+            @if(!session()->has('mock_test_access'))
             <label for="roll">Your roll number</label><input id="roll" name="roll" maxlength="40" required autocomplete="off" value="{{ old('roll', $student->roll) }}">
+            @endif
             <div class="actions"><button>Start 15-minute reading time</button></div>
         </form>
     </section>

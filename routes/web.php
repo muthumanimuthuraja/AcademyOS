@@ -2,6 +2,9 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\StudentPasswordController;
 use App\Http\Controllers\JeeMockAdminController;
+use App\Http\Controllers\NeetMockAdminController;
+use App\Http\Controllers\NeetMockStudentController;
+use App\Http\Controllers\MockTestPortalController;
 use App\Http\Controllers\JeeMockStudentController;
 use App\Http\Controllers\WrittenModerationController;
 use App\Http\Controllers\OmrReviewController;
@@ -42,6 +45,9 @@ Route::withoutMiddleware([
     Route::view('/', 'home')->name('home');
     Route::get('/demo', DemoController::class)->name('demo');
 });
+Route::get('/mock-tests', [MockTestPortalController::class, 'index'])->name('mock.tests.index');
+Route::post('/mock-tests/access', [MockTestPortalController::class, 'enter'])->middleware('throttle:10,1')->name('mock.tests.access');
+Route::post('/mock-tests/exit', [MockTestPortalController::class, 'exit'])->name('mock.tests.exit');
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'show'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
@@ -54,12 +60,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'password.change'])->group(function () {
     Route::post('/demo-workspace', [DemoWorkspaceController::class, 'create'])
         ->middleware('throttle:3,1')->name('demo-workspace.open');
-    Route::prefix('/jee')->name('jee.')->controller(JeeMockStudentController::class)->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::get('/{mock}/{record}', 'show')->whereNumber(['mock', 'record'])->name('attempt');
-        Route::post('/{mock}/{record}/start', 'start')->whereNumber(['mock', 'record'])->middleware('throttle:10,1')->name('start');
-        Route::post('/{mock}/{record}', 'save')->whereNumber(['mock', 'record'])->middleware('throttle:180,1')->name('save');
-    });
+
     Route::get('/my-results', [StudentResultsController::class, 'index'])->name('student.results.index');
     Route::get('/my-results/progress', [StudentResultsController::class, 'progress'])->name('student.results.progress');
     Route::get('/my-results/{publication}', [StudentResultsController::class, 'show'])->whereNumber('publication')->name('student.results.show');
@@ -67,6 +68,13 @@ Route::middleware(['auth', 'password.change'])->group(function () {
     Route::prefix('/t/{tenant:slug}')->middleware(ResolveTenant::class)->name('tenant.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'tenant'])->name('dashboard');
         Route::prefix('/jee-mocks')->name('jee.')->controller(JeeMockAdminController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/template', 'template')->name('template');
+            Route::get('/sample', 'sample')->name('sample');
+            Route::post('/questions', 'import')->middleware('throttle:15,1')->name('import');
+            Route::post('/publish', 'publish')->middleware('throttle:10,1')->name('publish');
+        });
+        Route::prefix('/neet-mocks')->name('neet.')->controller(NeetMockAdminController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/template', 'template')->name('template');
             Route::get('/sample', 'sample')->name('sample');
@@ -132,5 +140,20 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         Route::post('/exams/{run}/students/{student}/publish', [ExamController::class, 'publish'])->whereNumber(['run', 'student'])->name('exams.publish');
         Route::get('/exams/{run}/students/{student}', [ExamController::class, 'student'])->whereNumber(['run', 'student'])->name('exams.student');
         Route::get('/branches/{branch}', [DashboardController::class, 'branch'])->name('branch');
+    });
+});
+
+Route::middleware('mock.portal')->group(function () {
+    Route::prefix('/jee')->name('jee.')->controller(JeeMockStudentController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{mock}/{record}', 'show')->whereNumber(['mock', 'record'])->name('attempt');
+        Route::post('/{mock}/{record}/start', 'start')->whereNumber(['mock', 'record'])->middleware('throttle:10,1')->name('start');
+        Route::post('/{mock}/{record}', 'save')->whereNumber(['mock', 'record'])->middleware('throttle:180,1')->name('save');
+    });
+    Route::prefix('/neet')->name('neet.')->controller(NeetMockStudentController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{mock}/{record}', 'show')->whereNumber(['mock', 'record'])->name('attempt');
+        Route::post('/{mock}/{record}/start', 'start')->whereNumber(['mock', 'record'])->middleware('throttle:10,1')->name('start');
+        Route::post('/{mock}/{record}', 'save')->whereNumber(['mock', 'record'])->middleware('throttle:180,1')->name('save');
     });
 });
