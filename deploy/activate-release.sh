@@ -38,6 +38,17 @@ if [[ "$previous" == "$release" || "$previous" == "$release".* ]]; then
     exit
 fi
 
+# Keep the live release available for rollback and reclaim only inactive release
+# directories from this AcademyOS root before unpacking a new full artifact.
+while IFS= read -r -d '' stale; do
+    [[ "$stale" == "$previous" ]] && continue
+    name=${stale##*/}
+    if [[ $name =~ ^[0-9a-f]{40}$ || $name =~ ^\\.[0-9a-f]{40}\\.[A-Za-z0-9_-]+$ ]]; then
+        rm -rf -- "$stale"
+        printf 'Removed inactive AcademyOS release folder: %s\\n' "$name"
+    fi
+done < <(find releases -mindepth 1 -maxdepth 1 -type d -print0)
+
 previous_revision="$(cat current/public/release-revision.txt)"
 [[ $previous_revision =~ ^[0-9a-f]{40}$ ]] || {
     echo "Previous release has no verifiable revision. Activation stopped." >&2
