@@ -76,15 +76,13 @@ class StudentRosterImportController
                         'name' => $student['name'],
                         'phone' => $student['phone'] !== '' ? $student['phone'] : null,
                         'email' => $student['email'] !== '' ? mb_strtolower($student['email']) : null,
-                        'created_at' => $timestamp,
-                        'updated_at' => $timestamp,
                     ];
                 }
                 foreach (array_chunk($rows, 500) as $chunk) {
                     DB::table('student_records')->upsert(
                         $chunk,
                         ['academic_batch_id', 'roll'],
-                        ['name', 'phone', 'email', 'updated_at']
+                        ['name', 'phone', 'email']
                     );
                 }
 
