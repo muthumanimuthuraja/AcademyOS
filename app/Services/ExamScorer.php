@@ -6,7 +6,7 @@ use Illuminate\Validation\ValidationException;
 
 class ExamScorer
 {
-    public function score(array $key, string|array $roster, string $responses, array $marks): array
+    public function score(array $key, string|array $roster, string $responses, array $marks, bool $acceptMultipleMarks = false): array
     {
         $students = [];
         $errors = [];
@@ -21,9 +21,10 @@ class ExamScorer
         }
 
         $questions = [];
-        foreach ($key as $index => [$subject, $answer]) {
+        foreach ($key as $index => $entry) {
+            [$subject, $answer] = $entry;
             $questions[$index] = ['number' => $index + 1, 'subject' => $subject,
-                'answer' => $answer, 'correct' => 0, 'wrong' => 0, 'skipped' => 0];
+                'answer' => $answer, 'correct' => 0, 'wrong' => 0, 'skipped' => 0] + ($entry[2] ?? []);
         }
 
         $results = [];
@@ -40,7 +41,9 @@ class ExamScorer
             foreach ($row as $index => $value) {
                 $value = strtoupper($value);
                 [$subject, $answer] = $key[$index];
-                if ($value !== '' && !preg_match('/^(?:[A-D]|-?\d{1,8}(?:\.\d{1,6})?)$/D', $value)) {
+                $multipleMarks = $acceptMultipleMarks && preg_match('/\A[A-D](?:,[A-D]){1,3}\z/', $value)
+                    && count(array_unique(explode(',', $value))) === substr_count($value, ',') + 1;
+                if ($value !== '' && !$multipleMarks && !preg_match('/^(?:[A-D]|-?\d{1,8}(?:\.\d{1,6})?)$/D', $value)) {
                     $errors[] = 'Invalid answer in response row '.$line.', question '.($index + 1).'.';
                     continue;
                 }

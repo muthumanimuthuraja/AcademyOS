@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ExamRun;
 use App\Models\Tenant;
+use App\Services\EvalBeeResponseImport;
 use App\Services\ExamScorer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -41,7 +42,7 @@ class ExamController
         return view('exams.index', compact('tenant', 'runs', 'batches', 'sittings'));
     }
 
-    public function store(Request $request, Tenant $tenant, ExamScorer $scorer)
+    public function store(Request $request, Tenant $tenant, ExamScorer $scorer, EvalBeeResponseImport $evalBee)
     {
         $this->authorizeExam($request);
         $scheduled = $request->filled('exam_sitting_id');
@@ -51,19 +52,30 @@ class ExamController
             'batch_id' => [$scheduled ? 'exclude' : 'nullable', 'integer'],
             'exam_sitting_id' => 'nullable|integer',
             'paper_set' => [$scheduled ? 'required' : 'nullable', 'string', 'max:24', 'regex:/\A[A-Za-z0-9][A-Za-z0-9_-]*\z/'],
-            'key' => 'required|string|max:25000', 'roster' => [$manualRosterRule, 'string', 'max:100000'],
+            'key' => 'required|string|max:100000', 'roster' => [$manualRosterRule, 'string', 'max:100000'],
             'responses' => 'nullable|string|max:500000',
             'file' => 'nullable|file|mimes:csv,txt|max:488',
             'correct' => 'required|integer|min:1|max:20', 'wrong' => 'required|integer|min:-20|max:0',
             'skipped' => 'required|integer|min:-20|max:0', 'action' => 'required|in:preview,save',
         ]);
+        if (!mb_check_encoding($data['key'], 'UTF-8')) {
+            throw ValidationException::withMessages(['key' => 'Save the answer key as UTF-8.']);
+        }
         $key = [];
         foreach ($scorer->rows($data['key']) as $line => $cells) {
-            if (count($cells) !== 2 || !preg_match('/^[\pL\pN][\pL\pN .&-]{0,39}$/uD', $cells[0])
+            if (!in_array(count($cells), [2, 5], true) || !preg_match('/^[\pL\pN][\pL\pN .&-]{0,39}$/uD', $cells[0])
                 || !preg_match('/^(?:[A-D]|-?\d{1,8}(?:\.\d{1,6})?)$/D', strtoupper($cells[1]))) {
                 throw ValidationException::withMessages(['key' => "Invalid answer key at row $line."]);
             }
-            $key[] = [$cells[0], strtoupper($cells[1])];
+            $row = [$cells[0], strtoupper($cells[1])];
+            if (count($cells) === 5) {
+                $labels = array_slice($cells, 2);
+                if (collect($labels)->contains(fn ($label) => $label === '' || mb_strlen($label) > 100)) {
+                    throw ValidationException::withMessages(['key' => "Enter the syllabus, portion and topic at row $line. Use up to 100 characters per label."]);
+                }
+                $row[] = array_combine(['syllabus', 'portion', 'topic'], $labels);
+            }
+            $key[] = $row;
         }
         if (!$key || count($key) > 250) {
             throw ValidationException::withMessages(['key' => 'Enter between 1 and 250 questions.']);
@@ -82,6 +94,9 @@ class ExamController
                 throw ValidationException::withMessages(['paper_set' => 'Choose a paper set defined for this scheduled exam.']);
             }
         }
+
+        $evalBeeResponses = $evalBee->normalize($responses, $key, $paperSet, $scorer);
+        $responses = $evalBeeResponses ?? $responses;
 
         $batchId = $sitting->academic_batch_id ?? $data['batch_id'] ?? null;
         if ($batchId !== null) {
@@ -124,7 +139,7 @@ class ExamController
 
         $report = $scorer->score($key, $roster, $responses, [
             'correct' => (int) $data['correct'], 'wrong' => (int) $data['wrong'], 'skipped' => (int) $data['skipped'],
-        ]);
+        ], acceptMultipleMarks: $evalBeeResponses !== null);
         $title = $sitting->title ?? $data['title'];
         if ($paperSet !== null) {
             $report['paper_set'] = $paperSet;

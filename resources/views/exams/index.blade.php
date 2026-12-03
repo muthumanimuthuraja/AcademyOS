@@ -37,10 +37,11 @@
 @endforeach
 </div>
 <div class="grid">
-<div><label for="key">Answer key</label><small>One subject and answer per line, in question order. No header.</small><textarea id="key" name="key" rows="7" required placeholder="Physics,A">{{ old('key') }}</textarea></div>
+<div><label for="key">Answer key</label><small>One subject and answer per line, in question order. To show topics in individual results, add syllabus, portion and topic after the answer. No header.</small><textarea id="key" name="key" rows="7" required placeholder="Physics,A">{{ old('key') }}</textarea></div>
 <div><label for="roster">Manual roster</label><small>Leave blank for a saved batch. For manual entry, enter one roll number and student name per line without a header.</small><textarea id="roster" name="roster" rows="7" placeholder="001,Demo Student">{{ old('roster') }}</textarea></div>
 </div>
-<label for="file">Upload Excel-exported CSV</label><input type="file" id="file" name="file" accept=".csv,.txt">
+<label for="file">Upload response CSV</label><input type="file" id="file" name="file" accept=".csv,.txt">
+<small>For an EvalBee workbook, save its Reports sheet as CSV UTF-8 with the headers intact. Use the approved answer key for the same paper.</small>
 <label for="responses">Or paste CSV responses</label><small>Start each row with the roll number. Use one column per answer, including blanks for skips. No header.</small>
 <textarea id="responses" name="responses" rows="5" placeholder="001,A,B,,C">{{ old('responses') }}</textarea>
 <div class="actions"><button name="action" value="preview">Preview scores</button><button name="action" value="save">Validate and save</button><button type="button" id="demo">Load demo data</button></div>

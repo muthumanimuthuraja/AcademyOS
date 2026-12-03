@@ -1,7 +1,17 @@
 @extends('exams.layout')
 @section('title', $result['name'])
 @section('content')
-<section>
+<style>
+    .student-report td { white-space: normal; overflow-wrap: anywhere; }
+    @media print {
+        .student-report .table { overflow: visible; }
+        .student-report th, .student-report td { white-space: normal; padding: 5px; font-size: 9pt; }
+        .student-report thead { display: table-header-group; }
+        .student-report tr { break-inside: avoid; }
+        .student-report h2 { break-after: avoid; }
+    }
+</style>
+<section class="student-report">
 <h1>{{ $result['name'] }}</h1>
 <p>{{ $tenant->name }} · {{ $exam->title }} · {{ $exam->batch }}</p>
 <p>Roll {{ $result['roll'] }} · Rank {{ $result['rank'] }} · {{ $result['score'] }} / {{ $exam->report['maximum'] }} marks</p>
@@ -13,12 +23,21 @@
 @php
     $questions = $exam->report['questions'] ?? [];
     $missedBySubject = [];
+    $missedByTopic = [];
     foreach ($questions as $index => $question) {
         $status = $result['answers'][$index]['status'] ?? null;
         if (in_array($status, ['wrong', 'skipped'], true)) {
             $missedBySubject[$question['subject']][$status][] = $question['number'];
+            if (isset($question['topic'])) {
+                $labels = [$question['subject'], $question['syllabus'], $question['portion'], $question['topic']];
+                $group = json_encode($labels, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+                $missedByTopic[$group]['labels'] = $labels;
+                $missedByTopic[$group][$status][] = $question['number'];
+            }
         }
     }
+    uasort($missedByTopic, fn ($left, $right) => count($right['wrong'] ?? []) + count($right['skipped'] ?? [])
+        <=> count($left['wrong'] ?? []) + count($left['skipped'] ?? []));
     uasort($missedBySubject, fn ($left, $right) => count($right['wrong'] ?? []) + count($right['skipped'] ?? [])
         <=> count($left['wrong'] ?? []) + count($left['skipped'] ?? []));
 @endphp
@@ -49,9 +68,40 @@
 @else
     <p>There are no question-level revision items available from this saved result.</p>
 @endif
+@if($missedByTopic)
+    <h2>Topics to revise</h2>
+    <div class="table"><table>
+        <thead><tr><th>Subject</th><th>Syllabus</th><th>Portion</th><th>Topic</th><th>Wrong</th><th>Omitted</th><th>What to do next</th></tr></thead>
+        <tbody>
+        @foreach($missedByTopic as $group)
+            <tr>
+                @foreach($group['labels'] as $label)<td>{{ $label }}</td>@endforeach
+                @foreach(['wrong', 'skipped'] as $status)
+                    <td>
+                        @forelse($group[$status] ?? [] as $number)
+                            <a href="#question-{{ $number }}">Q{{ $number }}</a>@unless($loop->last), @endunless
+                        @empty
+                            —
+                        @endforelse
+                    </td>
+                @endforeach
+                <td>
+                    @if(!empty($group['wrong']) && !empty($group['skipped']))
+                        Rework the incorrect answers with the key, then attempt the omitted questions.
+                    @elseif(!empty($group['wrong']))
+                        Review the concept, then rework each incorrect answer and compare it with the key.
+                    @else
+                        Attempt the omitted questions before checking the key.
+                    @endif
+                </td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table></div>
+@endif
 <h2>Question review</h2>
 <div class="table"><table>
-<thead><tr><th>Question</th><th>Subject</th><th>Student answer</th><th>Answer key</th><th>Outcome</th></tr></thead>
+<thead><tr><th>Question</th><th>Subject</th><th>Student answer</th><th>Answer key</th><th>Outcome</th><th>Marks earned</th></tr></thead>
 <tbody>
 @foreach($questions as $index => $question)
     @php
@@ -65,10 +115,11 @@
     @endphp
     <tr id="question-{{ $question['number'] }}">
         <td>{{ $question['number'] }}</td>
-        <td>{{ $question['subject'] }}</td>
+        <td>{{ $question['subject'] }}@isset($question['topic'])<br><small>{{ $question['syllabus'] }} / {{ $question['portion'] }} / {{ $question['topic'] }}</small>@endisset</td>
         <td>{{ ($answer['value'] ?? '') === '' ? '—' : $answer['value'] }}</td>
         <td>{{ $question['answer'] }}</td>
         <td>{{ $outcome }}</td>
+        <td>{{ $exam->report['marks'][$answer['status'] ?? ''] ?? '—' }}</td>
     </tr>
 @endforeach
 </tbody>
