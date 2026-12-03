@@ -28,11 +28,12 @@ class StudentExamProgress
         }
 
         foreach ($groups as &$group) {
-            $comparableTopics = array_filter($group['topics'], fn ($topic) => count($topic['exams']) > 1);
-            $group['topics'] = array_map($this->compareTopic(...), array_values($comparableTopics));
-            usort($group['topics'], fn ($a, $b) => ($b['missedExams'] <=> $a['missedExams'])
+            $topics = array_map($this->compareTopic(...), array_values($group['topics']));
+            usort($topics, fn ($a, $b) => ($b['missedExams'] <=> $a['missedExams'])
                 ?: ($a['latestAccuracy'] <=> $b['latestAccuracy'])
                 ?: strcmp($a['labels']['topic'], $b['labels']['topic']));
+            $group['topics'] = array_filter($topics, fn ($topic) => $topic['examCount'] > 1);
+            $group['revisionTopics'] = array_slice(array_filter($topics, fn ($topic) => $topic['missedExams'] > 0), 0, 12);
         }
         unset($group);
 
@@ -58,9 +59,14 @@ class StudentExamProgress
             $key = json_encode($labels, JSON_THROW_ON_ERROR);
             $topics[$key] ??= ['labels' => $labels, 'exams' => []];
             $topics[$key]['exams'][$publication->id] ??= [
-                'title' => $publication->title, 'correct' => 0, 'wrong' => 0, 'skipped' => 0,
+                'title' => $publication->title, 'correct' => 0, 'wrong' => 0, 'skipped' => 0, 'missedQuestions' => [],
             ];
-            $topics[$key]['exams'][$publication->id][$status]++;
+            $attempt = &$topics[$key]['exams'][$publication->id];
+            $attempt[$status]++;
+            if ($status !== 'correct') {
+                $attempt['missedQuestions'][$status][] = $question['number'];
+            }
+            unset($attempt);
         }
     }
 
@@ -68,8 +74,16 @@ class StudentExamProgress
     {
         $exams = $topic['exams'];
         $latestId = array_key_first($exams);
-        [$latest, $previous] = array_values($exams);
+        [$latest, $previous] = array_pad(array_values($exams), 2, null);
         $accuracy = fn ($exam) => 100 * $exam['correct'] / ($exam['correct'] + $exam['wrong'] + $exam['skipped']);
+        $latestAccuracy = $accuracy($latest);
+        $previousAccuracy = $previous ? $accuracy($previous) : null;
+        $practice = [];
+        foreach ($exams as $id => $exam) {
+            foreach ($exam['missedQuestions'] as $status => $numbers) {
+                $practice[$status] ??= ['id' => $id, 'title' => $exam['title'], 'numbers' => $numbers];
+            }
+        }
 
         return [
             'labels' => $topic['labels'], 'latestId' => $latestId, 'latestTitle' => $latest['title'],
@@ -77,8 +91,9 @@ class StudentExamProgress
             'missedExams' => count(array_filter($exams, fn ($exam) => $exam['wrong'] > 0 || $exam['skipped'] > 0)),
             'wrongExams' => count(array_filter($exams, fn ($exam) => $exam['wrong'] > 0)),
             'omittedExams' => count(array_filter($exams, fn ($exam) => $exam['skipped'] > 0)),
-            'previousAccuracy' => $accuracy($previous), 'latestAccuracy' => $accuracy($latest),
-            'change' => round($accuracy($latest) - $accuracy($previous), 1),
+            'previousAccuracy' => $previousAccuracy, 'latestAccuracy' => $latestAccuracy,
+            'change' => $previous ? round($latestAccuracy - $previousAccuracy, 1) : null,
+            'practice' => $practice,
         ];
     }
 }
