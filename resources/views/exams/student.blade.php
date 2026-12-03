@@ -2,8 +2,23 @@
 @section('title', $result['name'])
 @section('content')
 <style>
+    .question-map { margin:20px 0; }
+    .question-map h2 { margin-bottom:5px; }
+    .question-map p { margin:0 0 12px; }
+    .question-groups { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); align-items:start; gap:10px; }
+    .question-group { border:1px solid var(--line); border-inline-start:4px solid var(--group-color,#64748b); border-radius:10px; background:var(--panel); }
+    .question-group[data-outcome=wrong] { --group-color:#bc465c; }
+    .question-group[data-outcome=skipped] { --group-color:#c48424; }
+    .question-group[data-outcome=correct] { --group-color:#008676; }
+    .question-group summary { cursor:pointer; min-height:44px; padding:10px 12px; font-weight:700; }
+    .question-group summary:hover { text-decoration:underline; }
+    .question-links { display:flex; flex-wrap:wrap; gap:6px; list-style:none; margin:0; padding:0 12px 12px; }
+    .question-links a { display:grid; min-width:44px; min-height:44px; place-items:center; padding:4px 8px; border:1px solid var(--line); border-radius:8px; color:var(--ink); text-decoration:none; font-variant-numeric:tabular-nums; }
+    .question-links a:hover { border-color:var(--accent); text-decoration:underline; }
+    .question-map-return { display:inline-flex; align-items:center; min-height:44px; }
     .student-report td { white-space: normal; overflow-wrap: anywhere; }
     @media print {
+        .question-map,.question-map-return { display:none; }
         .student-report .table { overflow: visible; }
         .student-report th, .student-report td { white-space: normal; padding: 5px; font-size: 9pt; }
         .student-report thead { display: table-header-group; }
@@ -17,6 +32,7 @@
 <p>Roll {{ $result['roll'] }} · Rank {{ $result['rank'] }} · {{ $result['score'] }} / {{ $exam->report['maximum'] }} marks</p>
 <nav class="visual-jump" aria-label="Student report sections">
     <a href="#subject-scores">Subject scores</a>
+    @if(!empty($exam->report['questions']))<a href="#question-map">Question map</a>@endif
     <a href="#revision-plan">Revision plan</a>
     <a href="#question-review">Question review</a>
 </nav>
@@ -36,10 +52,14 @@
 </tbody></table></div>
 @php
     $questions = $exam->report['questions'] ?? [];
+    $outcomeLabels = ['wrong' => 'Wrong', 'skipped' => 'Omitted', 'correct' => 'Correct', 'unavailable' => 'Unavailable'];
+    $questionsByOutcome = array_fill_keys(array_keys($outcomeLabels), []);
     $missedBySubject = [];
     $missedByTopic = [];
     foreach ($questions as $index => $question) {
         $status = $result['answers'][$index]['status'] ?? null;
+        $outcome = isset($outcomeLabels[$status]) ? $status : 'unavailable';
+        $questionsByOutcome[$outcome][] = $question['number'];
         if (in_array($status, ['wrong', 'skipped'], true)) {
             $missedBySubject[$question['subject']][$status][] = $question['number'];
             if (isset($question['topic'])) {
@@ -55,6 +75,25 @@
     uasort($missedBySubject, fn ($left, $right) => count($right['wrong'] ?? []) + count($right['skipped'] ?? [])
         <=> count($left['wrong'] ?? []) + count($left['skipped'] ?? []));
 @endphp
+@if($questions)
+    <div class="question-map" aria-labelledby="question-map" role="region">
+        <h2 id="question-map">Question map</h2>
+        <p>Choose a question to see your answer, the answer key and the marks earned.</p>
+        <div class="question-groups">
+            @foreach($questionsByOutcome as $status => $numbers)
+                @continue($numbers === [])
+                <details class="question-group" data-outcome="{{ $status }}" @if(in_array($status, ['wrong', 'skipped'], true)) open @endif>
+                    <summary>{{ $outcomeLabels[$status] }} ({{ count($numbers) }})</summary>
+                    <ul class="question-links" role="list">
+                        @foreach($numbers as $number)
+                            <li><a href="#question-{{ $number }}" aria-label="Question {{ $number }} · {{ $outcomeLabels[$status] }}">Q{{ $number }}</a></li>
+                        @endforeach
+                    </ul>
+                </details>
+            @endforeach
+        </div>
+    </div>
+@endif
 <h2 id="revision-plan">Revision plan</h2>
 @if($missedBySubject)
     <p>Start with the subjects with the most missed questions. Use the original paper to retry the questions, then check your answers below.</p>
@@ -118,18 +157,14 @@
 @endif
 @include('exams.publication-actions')
 <h2 id="question-review">Question review</h2>
+@if($questions)<a class="question-map-return" href="#question-map">Back to question map</a>@endif
 <div class="table"><table>
 <thead><tr><th>Question</th><th>Subject</th><th>Student answer</th><th>Answer key</th><th>Outcome</th><th>Marks earned</th></tr></thead>
 <tbody>
 @foreach($questions as $index => $question)
     @php
         $answer = $result['answers'][$index] ?? null;
-        $outcome = match ($answer['status'] ?? null) {
-            'correct' => 'Correct',
-            'wrong' => 'Wrong',
-            'skipped' => 'Omitted',
-            default => 'Unavailable',
-        };
+        $outcome = $outcomeLabels[$answer['status'] ?? ''] ?? $outcomeLabels['unavailable'];
     @endphp
     <tr id="question-{{ $question['number'] }}" tabindex="-1">
         <td>{{ $question['number'] }}</td>
