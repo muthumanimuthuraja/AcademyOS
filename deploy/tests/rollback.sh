@@ -64,4 +64,4 @@ grep -Fqx "Verified rollback to $old." "$sandbox/result"
 export FAIL_REVISION=''
 bash "$launcher" "$new" staging < "$sandbox/release.tgz" > "$sandbox/result"
 [[ "$(cat "$root/current/public/release-revision.txt")" == "$new" ]]
-bash "$launcher" "$new" < "$sandbox/release.tgz"
+bash "$launcher" "$new" staging < "$sandbox/release.tgz"
