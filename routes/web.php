@@ -1,5 +1,6 @@
 <?php
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\StudentPasswordController;
 use App\Http\Controllers\JeeMockAdminController;
 use App\Http\Controllers\JeeMockStudentController;
 use App\Http\Controllers\WrittenModerationController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\ExamController;
 use App\Http\Controllers\QuestionPaperController;
 use App\Http\Controllers\ExamRegistrationController;
 use App\Http\Controllers\StudentRecordsController;
+use App\Http\Controllers\StudentRosterImportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Middleware\ResolveTenant;
 use Illuminate\Support\Facades\Route;
@@ -46,6 +48,10 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 Route::middleware('auth')->group(function () {
+    Route::get('/password/change', [StudentPasswordController::class, 'edit'])->name('password.edit');
+    Route::post('/password/change', [StudentPasswordController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
+});
+Route::middleware(['auth', 'password.change'])->group(function () {
     Route::post('/demo-workspace', [DemoWorkspaceController::class, 'create'])
         ->middleware('throttle:3,1')->name('demo-workspace.open');
     Route::prefix('/jee')->name('jee.')->controller(JeeMockStudentController::class)->group(function () {
@@ -68,6 +74,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/publish', 'publish')->middleware('throttle:10,1')->name('publish');
         });
         Route::post('/demo-workspace', [DemoWorkspaceController::class, 'store'])->middleware('throttle:6,1')->name('demo-workspace.store');
+        Route::prefix('/records')->name('records.')->controller(StudentRosterImportController::class)->group(function () {
+            Route::get('/import', 'index')->name('import');
+            Route::get('/import/credentials/{export}', 'downloadCredentials')->whereNumber('export')->middleware('throttle:5,1')->name('import.credentials');
+            Route::post('/import/preview', 'preview')->middleware('throttle:10,1')->name('import.preview');
+            Route::post('/import', 'store')->middleware('throttle:10,1')->name('import.store');
+        });
         Route::prefix('/records')->name('records.')->controller(StudentRecordsController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/branches', 'branch')->name('branch');

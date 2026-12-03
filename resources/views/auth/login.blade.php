@@ -68,14 +68,18 @@
                         <span>Faculty / Admin</span>
                     </label>
                 </fieldset>
-                <div class="field">
+                <div class="field" id="email-field">
                     <label class="field-label" for="email">Email address</label>
-                    <input class="text-input" id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="username" required>
+                    <input class="text-input" id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="username">
+                </div>
+                <div class="field" id="student-class-field" hidden>
+                    <label class="field-label" for="class_name">Class name</label>
+                    <input class="text-input" id="class_name" type="text" name="class_name" value="{{ old('class_name') }}" autocomplete="organization-title" maxlength="80">
                 </div>
                 <div class="field" id="student-roll-field" @if(old('account_type') !== 'student') hidden @endif>
                     <label class="field-label" for="roll">Student roll number</label>
-                    <input class="text-input" id="roll" type="text" name="roll" value="{{ old('roll') }}" autocomplete="off" maxlength="40" @required(old('account_type') === 'student')>
-                    <p class="help">Enter the roll number your institution linked to this account.</p>
+                    <input class="text-input" id="roll" type="text" name="roll" value="{{ old('roll') }}" autocomplete="username" maxlength="40">
+                    <p class="help">Use the class name and roll number exactly as provided by your institute.</p>
                 </div>
                 <div class="field">
                     <label class="field-label" for="password">Password</label>
@@ -83,23 +87,30 @@
                 </div>
                 @foreach($errors->all() as $error)<p class="error" role="alert">{{ $error }}</p>@endforeach
                 <button class="submit" type="submit">Sign in</button>
-                <p class="security-note">Student access requires the email, password, and roll number linked by your institution.</p>
+                <p class="security-note" id="signin-note">Students sign in with class, roll number, and password.</p>
             </form>
         </div>
     </main>
 </div>
 <script>
 (() => {
+    const emailField = document.getElementById('email-field');
+    const emailInput = document.getElementById('email');
+    const classField = document.getElementById('student-class-field');
+    const classInput = document.getElementById('class_name');
     const rollField = document.getElementById('student-roll-field');
     const rollInput = document.getElementById('roll');
-    document.querySelectorAll('input[name="account_type"]').forEach(input => {
-        input.addEventListener('change', () => {
-            const student = input.checked && input.value === 'student';
-            if (!input.checked) return;
-            rollField.hidden = !student;
-            rollInput.required = student;
-        });
-    });
+    const sync = () => {
+        const student = document.querySelector('input[name="account_type"]:checked')?.value === 'student';
+        emailField.hidden = student;
+        emailInput.required = !student;
+        classField.hidden = !student;
+        classInput.required = student;
+        rollField.hidden = !student;
+        rollInput.required = student;
+    };
+    document.querySelectorAll('input[name="account_type"]').forEach(input => input.addEventListener('change', sync));
+    sync();
 })();
 </script>
 </body>

@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -17,34 +19,41 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $data = $request->validate([
-            'account_type' => ['sometimes', 'in:staff,student'],
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-            'roll' => ['required_if:account_type,student', 'nullable', 'string', 'max:40'],
-        ]);
-        $accountType = $data['account_type'] ?? 'staff';
-
-        if (!Auth::attempt(['email' => $data['email'], 'password' => $data['password']], false)) {
-            throw ValidationException::withMessages(['email' => 'Invalid credentials.']);
-        }
+        $request->validate(['account_type' => ['sometimes', 'in:staff,student']]);
+        $accountType = $request->input('account_type', 'staff');
 
         if ($accountType === 'student') {
-            $linked = DB::table('student_account_links as links')
+            $data = $request->validate([
+                'class_name' => ['required', 'string', 'max:80'],
+                'roll' => ['required', 'string', 'max:40'],
+                'password' => ['required', 'string'],
+            ]);
+
+            $candidates = DB::table('student_account_links as links')
+                ->join('users', 'users.id', '=', 'links.user_id')
                 ->join('student_records as students', 'students.id', '=', 'links.student_record_id')
                 ->join('academic_batches as batches', 'batches.id', '=', 'students.academic_batch_id')
                 ->join('branches as campuses', 'campuses.id', '=', 'batches.branch_id')
                 ->join('tenants', 'tenants.id', '=', 'campuses.tenant_id')
-                ->where('links.user_id', Auth::id())
                 ->whereColumn('links.tenant_id', 'tenants.id')
                 ->where('students.roll', trim($data['roll']))
+                ->where('batches.name', trim($data['class_name']))
                 ->where('campuses.active', true)
                 ->whereIn('tenants.status', ['trial', 'active'])
-                ->exists();
+                ->get(['users.id', 'users.password']);
 
-            if (!$linked) {
-                Auth::logout();
+            $matched = $candidates->first(fn ($candidate) => Hash::check($data['password'], $candidate->password));
+            if (!$matched) {
+                throw ValidationException::withMessages(['password' => 'Invalid class, roll number, or password.']);
+            }
 
+            Auth::loginUsingId($matched->id, false);
+        } else {
+            $data = $request->validate([
+                'email' => ['required', 'email'],
+                'password' => ['required', 'string'],
+            ]);
+            if (!Auth::attempt(['email' => $data['email'], 'password' => $data['password']], false)) {
                 throw ValidationException::withMessages(['email' => 'Invalid credentials.']);
             }
         }
