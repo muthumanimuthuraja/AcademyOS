@@ -1,5 +1,7 @@
 <?php
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\JeeMockAdminController;
+use App\Http\Controllers\JeeMockStudentController;
 use App\Http\Controllers\WrittenModerationController;
 use App\Http\Controllers\OmrReviewController;
 use App\Http\Controllers\TeamChannelController;
@@ -44,12 +46,25 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 Route::middleware('auth')->group(function () {
+    Route::prefix('/jee')->name('jee.')->controller(JeeMockStudentController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{mock}/{record}', 'show')->whereNumber(['mock', 'record'])->name('attempt');
+        Route::post('/{mock}/{record}/start', 'start')->whereNumber(['mock', 'record'])->middleware('throttle:10,1')->name('start');
+        Route::post('/{mock}/{record}', 'save')->whereNumber(['mock', 'record'])->middleware('throttle:180,1')->name('save');
+    });
     Route::get('/my-results', [StudentResultsController::class, 'index'])->name('student.results.index');
     Route::get('/my-results/progress', [StudentResultsController::class, 'progress'])->name('student.results.progress');
     Route::get('/my-results/{publication}', [StudentResultsController::class, 'show'])->whereNumber('publication')->name('student.results.show');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::prefix('/t/{tenant:slug}')->middleware(ResolveTenant::class)->name('tenant.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'tenant'])->name('dashboard');
+        Route::prefix('/jee-mocks')->name('jee.')->controller(JeeMockAdminController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/template', 'template')->name('template');
+            Route::get('/sample', 'sample')->name('sample');
+            Route::post('/questions', 'import')->middleware('throttle:15,1')->name('import');
+            Route::post('/publish', 'publish')->middleware('throttle:10,1')->name('publish');
+        });
         Route::post('/demo-workspace', [DemoWorkspaceController::class, 'store'])->middleware('throttle:6,1')->name('demo-workspace.store');
         Route::prefix('/records')->name('records.')->controller(StudentRecordsController::class)->group(function () {
             Route::get('/', 'index')->name('index');

@@ -1,0 +1,121 @@
+@extends('layouts.workspace')
+@section('title', 'JEE mock results')
+@section('content')
+@include('jee.style')
+@include('jee.math')
+@php
+    $total = $result['totals'];
+    $attempted = $total['correct'] + $total['wrong'];
+@endphp
+<div class="jee-surface jee-result-play">
+    <nav class="visual-jump" aria-label="Result sections">
+        <a href="{{ route('jee.index') }}">My mocks</a>
+        <a href="#jee-review">Question review</a>
+        <a href="#jee-mastery">Topic heatmap</a>
+        <a href="#jee-revision">Revision priorities</a>
+    </nav>
+    <div class="jee-hero"><h1>{{ $exam->title }} results</h1><p>Class {{ $exam->grade }} · Set {{ $attempt->paper_set }}</p></div>
+    <section>
+        <h2>Scorecard</h2>
+        <ul class="visual-chart jee-stats" role="list">
+            @foreach([
+                'Marks' => $total['marks'].' / 300',
+                'All-batch rank' => $rank.' / '.$cohort,
+                'Mock percentile' => number_format($percentile, 2),
+                'Accuracy' => $attempted ? number_format($total['correct'] * 100 / $attempted, 1).'%' : '—',
+                'Attempted' => $attempted, 'Correct' => $total['correct'], 'Wrong' => $total['wrong'], 'Omitted' => $total['omitted'],
+            ] as $label => $value)
+                <li><div class="visual-bar-card"><span>{{ $label }}</span><strong>{{ $value }}</strong></div></li>
+            @endforeach
+        </ul>
+        <p class="jee-legend">Rank and percentile use submitted attempts across the selected batches and update as others finish. Accuracy measures correct answers among attempted questions.</p>
+        <div class="visual-chart"><div class="visual-bar-card">
+            <strong>Attempt efficiency</strong>
+            @include('components.answer-outcome-bar', $total)
+        </div></div>
+    </section>
+
+    <section id="jee-review">
+        <h2>Review any question</h2>
+        <p class="jee-legend">Correct · Wrong · Omitted. Every question includes the answer and worked solution.</p>
+        <div class="jee-palette">
+            @foreach($result['review'] as $index => $row)
+                <button type="button" data-open="{{ $index }}" data-state="{{ $row['outcome'] }}" aria-label="Question {{ $index + 1 }}, {{ $row['outcome'] }}">{{ $index + 1 }}</button>
+            @endforeach
+        </div>
+    </section>
+
+    <section>
+        <h2>Subject performance</h2>
+        <ul class="visual-chart" role="list">
+            @foreach($result['subjects'] as $subject => $stats)
+                @php
+                    $subjectAttempts = $stats['correct'] + $stats['wrong'];
+                @endphp
+                <li><div class="visual-bar-card">
+                    <strong>{{ $subject }} · {{ $stats['marks'] }} / 100</strong>
+                    @include('components.answer-outcome-bar', $stats)
+                    <small>{{ $subjectAttempts ? number_format(100 * $stats['correct'] / $subjectAttempts, 1).'%' : '—' }} accuracy · {{ gmdate('H:i:s', $stats['seconds']) }} active time</small>
+                </div></li>
+            @endforeach
+        </ul>
+        <p class="jee-legend">Active time is estimated from navigation and save activity while the test is open.</p>
+    </section>
+
+    <section id="jee-mastery">
+        <h2>Chapter and portion heatmap</h2>
+        <p class="jee-legend">Based on this mock’s questions, including omissions. Strong 80%+, Moderate 50–79%, Needs practice below 50%.</p>
+        <ul class="visual-chart" role="list">
+            @foreach($result['topics'] as $topic)
+                @php
+                    $percent = 100 * $topic['correct'] / ($topic['correct'] + $topic['wrong'] + $topic['omitted']);
+                    $level = $percent >= 80 ? 'strong' : ($percent >= 50 ? 'moderate' : 'weak');
+                @endphp
+                <li class="jee-topic" data-level="{{ $level }}">
+                    <strong>{{ $topic['label'] }}</strong><br>
+                    {{ $topic['subject'] }} · Class {{ $topic['grade'] }} · {{ $topic['portion'] }}<br>
+                    {{ number_format($percent, 0) }}% correct · {{ $level === 'weak' ? 'Needs practice' : ucfirst($level) }}
+                </li>
+            @endforeach
+        </ul>
+    </section>
+    <section id="jee-revision">
+        <h2>Priority revision plan</h2>
+        @forelse(array_slice(array_filter($result['topics'], fn ($topic) => $topic['missed']), 0, 5) as $topic)
+            <div class="panel">
+                <h3>{{ $topic['label'] }} · {{ $topic['portion'] }}</h3>
+                <p>{{ $topic['wrong'] }} wrong · {{ $topic['omitted'] }} omitted. Retry the questions before opening the worked solution.</p>
+                <div class="jee-palette">
+                    @foreach($topic['missed'] as $index)
+                        <button type="button" data-open="{{ $index }}" data-state="{{ $result['review'][$index]['outcome'] }}" aria-label="Review question {{ $index + 1 }}">Q{{ $index + 1 }}</button>
+                    @endforeach
+                </div>
+            </div>
+        @empty
+            <p>No missed questions on this mock.</p>
+        @endforelse
+    </section>
+
+    @foreach($result['review'] as $index => $row)
+        <dialog class="jee-dialog" id="jee-review-{{ $index }}" aria-labelledby="jee-review-title-{{ $index }}">
+            <header><h2 id="jee-review-title-{{ $index }}">Question {{ $index + 1 }} · {{ $row['subject'] }}</h2>
+                <form method="dialog"><button class="secondary" aria-label="Close question review">Close</button></form>
+            </header>
+            <p class="jee-math">{{ $row['question'] }}</p>
+            @isset($row['options'])
+                <ol type="A">@foreach($row['options'] as $letter => $option)
+                    <li class="jee-math">{{ $option }} @if($letter === $row['answer'])<strong> · Correct option</strong>@endif</li>
+                @endforeach</ol>
+            @endisset
+            <p>Class {{ $row['grade'] }} · {{ $row['chapter'] }} · {{ $row['portion'] }}</p>
+            <p><strong>Your answer</strong> {{ $row['selected'] ?? 'Omitted' }} · <strong>Correct answer</strong> {{ $row['answer'] }} · {{ $row['marks'] }} marks</p>
+            <h3>Worked solution</h3><p class="jee-math">{{ $row['solution'] }}</p>
+        </dialog>
+    @endforeach
+</div>
+<script>
+document.querySelectorAll('.jee-result-play [data-open]').forEach(button => {
+    button.addEventListener('click', () => document.getElementById('jee-review-' + button.dataset.open).showModal());
+});
+</script>
+@endsection

@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\JeeMockAttempts;
+use App\Services\JeeMockPaper;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class JeeMockStudentController
+{
+    public function index(Request $request)
+    {
+        $records = $this->records($request)->get(['s.id', 's.roll', 's.name', 't.id as tenant_id', 't.name as institution']);
+        $mocks = DB::table('jee_mocks')->whereIn('tenant_id', $records->pluck('tenant_id'))->orderByDesc('id')->paginate(20,
+            ['id', 'tenant_id', 'title', 'grade', 'candidates']);
+        $available = [];
+        foreach ($mocks as $mock) {
+            $candidates = json_decode($mock->candidates, true, flags: JSON_THROW_ON_ERROR);
+            foreach ($records as $record) {
+                if ((int) $mock->tenant_id === (int) $record->tenant_id && in_array((int) $record->id, $candidates, true)) {
+                    $available[] = [$mock, $record];
+                }
+            }
+        }
+
+        return response()->view('jee.lobby', compact('available', 'mocks'))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function start(Request $request, int $mock, int $record, JeeMockAttempts $attempts)
+    {
+        [$exam, $student] = $this->access($request, $mock, $record);
+        $roll = $request->validate(['roll' => 'required|string|max:40'])['roll'];
+        if ($roll !== $student->roll) {
+            throw ValidationException::withMessages(['roll' => 'Use the roll number assigned to this student.']);
+        }
+        $attempts->start($exam, $record, $student->roll);
+
+        return redirect()->route('jee.attempt', [$mock, $record]);
+    }
+
+    public function show(Request $request, int $mock, int $record, JeeMockAttempts $attempts, JeeMockPaper $papers)
+    {
+        [$exam, $student] = $this->access($request, $mock, $record);
+        $attempt = $attempts->get($exam, $record);
+        if (!$attempt) {
+            return response()->view('jee.start', compact('exam', 'student'))->header('Cache-Control', 'private, no-store');
+        }
+        $now = now()->timestamp;
+        $unlock = $attempt->started_at + JeeMockPaper::READING;
+        $deadline = $unlock + JeeMockPaper::WRITING;
+        if ($attempt->submitted_at === null && $now >= $deadline) {
+            $attempt = $attempts->update($exam, $record);
+        }
+        $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
+        $paper = $attempts->paper($exam, $attempt);
+        if ($attempt->submitted_at !== null) {
+            $result = $papers->results($paper, $state);
+            $submitted = DB::table('jee_attempts')->where('jee_mock_id', $mock)->whereNotNull('submitted_at');
+            $cohort = (clone $submitted)->count();
+            $rank = 1 + (clone $submitted)->where('score', '>', $attempt->score)->count();
+            $percentile = 100 * $submitted->where('score', '<=', $attempt->score)->count() / max(1, $cohort);
+
+            return response()->view('jee.result', compact('exam', 'result', 'attempt', 'rank', 'percentile', 'cohort'))
+                ->header('Cache-Control', 'private, no-store');
+        }
+        $questions = array_map(fn ($row) => array_intersect_key($row, array_flip(['subject', 'question', 'kind', 'options'])), $paper);
+
+        return response()->view('jee.console', compact('exam', 'student', 'attempt', 'questions', 'state', 'now', 'unlock', 'deadline'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function save(Request $request, int $mock, int $record, JeeMockAttempts $attempts)
+    {
+        [$exam] = $this->access($request, $mock, $record);
+        $data = $request->validate([
+            'question' => 'sometimes|required|integer|min:0|max:74',
+            'answer' => 'sometimes|nullable|string|max:12',
+            'review' => 'sometimes|required|boolean',
+            'focus' => 'sometimes|required|integer|min:0|max:74',
+            'finish' => 'sometimes|required|boolean',
+        ]);
+        $attempt = $attempts->update($exam, $record, $data);
+
+        return response()->json(['submitted' => $attempt->submitted_at !== null])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function access(Request $request, int $mock, int $record): array
+    {
+        $student = $this->records($request)->where('s.id', $record)->first(['s.id', 's.roll', 's.name', 't.id as tenant_id']) ?? abort(404);
+        $exam = DB::table('jee_mocks')->where('tenant_id', $student->tenant_id)->find($mock) ?? abort(404);
+        $candidates = json_decode($exam->candidates, true, flags: JSON_THROW_ON_ERROR);
+        abort_unless(in_array($record, $candidates, true), 404);
+
+        return [$exam, $student];
+    }
+
+    private function records(Request $request)
+    {
+        return DB::table('student_account_links as links')->join('student_records as s', 's.id', '=', 'links.student_record_id')
+            ->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
+            ->join('branches as campus', 'campus.id', '=', 'b.branch_id')
+            ->join('tenants as t', 't.id', '=', 'campus.tenant_id')
+            ->where('links.user_id', $request->user()->id)->whereColumn('links.tenant_id', 't.id')
+            ->where('campus.active', true)->whereIn('t.status', ['active', 'trial']);
+    }
+}
