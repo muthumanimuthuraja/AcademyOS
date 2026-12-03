@@ -173,6 +173,7 @@ jobs:
           SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
           SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
           SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+          PRODUCTION_DB_BACKUP: ${{ secrets.HOSTINGER_PRODUCTION_DB_BACKUP }}
         run: |
           set -euo pipefail
           [[ -n "$SSH_KEY" && -n "$SSH_KNOWN_HOSTS" && -n "$SSH_HOST" && -n "$SSH_USER" ]]
@@ -189,4 +190,5 @@ jobs:
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
             -l "$SSH_USER" -- "$SSH_HOST" \
-            "bash \"\$HOME/academyos/bin/activate-release\" $GITHUB_SHA" < academyos.tar.gz
+            "bash \"\$HOME/academyos/bin/activate-release\" $GITHUB_SHA production" < academyos.tar.gz
+
