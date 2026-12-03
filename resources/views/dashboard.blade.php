@@ -36,7 +36,11 @@
                 <p>Your account has no active assignments for this workspace.</p>
                 <a href="{{ route('dashboard') }}">See all assigned workspaces</a>
             @else
-                <p>Your account has no active institution assignments. Contact your institution’s administrator for access.</p>
+                <p>Your account has no active institution assignments. Start with a fictional workspace to explore AcademyOS.</p>
+                <form method="post" action="{{ route('demo-workspace.open') }}">
+                    @csrf
+                    <button type="submit">Open demo workspace</button>
+                </form>
             @endif
         </section>
     @endforelse
