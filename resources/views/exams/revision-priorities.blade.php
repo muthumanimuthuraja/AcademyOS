@@ -8,10 +8,9 @@
                 <h4>{{ $labels['topic'] }}</h4>
                 <p><small>{{ $labels['subject'] }} / {{ $labels['syllabus'] }} / {{ $labels['portion'] }}</small></p>
                 <p>Missed in {{ $topic['missedExams'] }} of {{ $topic['examCount'] }} {{ $topic['examCount'] === 1 ? 'exam' : 'exams' }}</p>
-                @foreach(['wrong' => 'Rework incorrect answers', 'skipped' => 'Attempt omitted questions'] as $status => $action)
-                    @continue(!isset($topic['practice'][$status]))
+                @foreach($topic['practice'] as $status => $exam)
                     @php
-                        $exam = $topic['practice'][$status];
+                        $action = $status === 'wrong' ? 'Rework incorrect answers' : 'Attempt omitted questions';
                         $examUrl = route('student.results.show', ['publication' => $exam['id']]);
                         $topicUrl = route('student.results.show', ['publication' => $exam['id']] + $labels);
                     @endphp
