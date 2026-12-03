@@ -144,7 +144,7 @@ class StudentRosterImportController
     {
         $this->authorizeImport($request);
 
-        return response("CLASS,ROLLNO,NAME,PASSWORD\\n", 200, [
+        return response("CLASS,ROLLNO,NAME,PASSWORD\n", 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="student-password-update-template.csv"',
             'Cache-Control' => 'no-store, private',
