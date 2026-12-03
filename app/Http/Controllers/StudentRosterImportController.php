@@ -56,8 +56,9 @@ class StudentRosterImportController
         $byClass = collect($records)->groupBy('class');
         $timestamp = now();
         $credentialRows = [];
+        $exportId = null;
 
-        DB::transaction(function () use ($byClass, $branch, $data, $timestamp, $tenant, $request, &$credentialRows) {
+        DB::transaction(function () use ($byClass, $branch, $data, $timestamp, $tenant, $request, &$credentialRows, &$exportId) {
             foreach ($byClass as $class => $students) {
                 DB::table('academic_batches')->insertOrIgnore([
                     'branch_id' => $branch->id,
@@ -144,12 +145,6 @@ class StudentRosterImportController
                 ]);
             }
         }, 3);
-
-        $export = DB::table('student_credential_exports')
-            ->where('tenant_id', $tenant->id)
-            ->where('created_by', $request->user()->id)
-            ->where('created_at', '>=', $timestamp)
-            ->latest('id')->first();
 
         $message = count($records).' students imported across '.$byClass->count().' classes; '.$excluded.' NCRT-class rows excluded.';
         if (!$credentialRows) {
