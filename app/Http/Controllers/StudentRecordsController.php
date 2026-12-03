@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Tenant;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -204,6 +206,75 @@ class StudentRecordsController
             ->with('status', $rows ? 'Attendance saved.' : 'Select a status for at least one student.');
     }
 
+    public function attendanceReport(Request $request, Tenant $tenant, int $batch)
+    {
+        $this->authorizeRecords($request);
+        $record = $this->batches($tenant)->where('academic_batches.id', $batch)
+            ->first(['academic_batches.*', 'branches.name as branch_name']) ?? abort(404);
+        $filters = $request->validate([
+            'month' => 'sometimes|required|date_format:Y-m',
+            'students' => 'sometimes|required|in:all,absences',
+            'format' => 'sometimes|required|in:csv',
+        ]);
+        $month = $filters['month'] ?? now($tenant->timezone)->format('Y-m');
+        $start = Carbon::createFromFormat('!Y-m', $month, $tenant->timezone);
+        $marked = DB::table('daily_attendance')
+            ->join('student_records', 'student_records.id', '=', 'daily_attendance.student_record_id')
+            ->where('student_records.academic_batch_id', $batch)
+            ->where('attendance_date', '>=', $start->toDateString())
+            ->where('attendance_date', '<', $start->copy()->addMonth()->toDateString());
+        $byStudent = $this->attendanceCounts(clone $marked)
+            ->addSelect('student_record_id')->groupBy('student_record_id');
+        $students = DB::table('student_records')
+            ->where('academic_batch_id', $batch)
+            ->leftJoinSub($byStudent, 'recorded', 'recorded.student_record_id', '=', 'student_records.id')
+            ->select(['student_records.roll', 'student_records.name'])
+            ->selectRaw('COALESCE(recorded.present, 0) as present, COALESCE(recorded.absent, 0) as absent,
+                COALESCE(recorded.late, 0) as late, COALESCE(recorded.excused, 0) as excused')
+            ->orderBy('student_records.roll')->orderBy('student_records.id');
+        $studentFilter = $filters['students'] ?? 'all';
+        if ($studentFilter === 'absences') {
+            $students->where('recorded.absent', '>', 0);
+        }
+
+        if (isset($filters['format'])) {
+            return response()->streamDownload(function () use ($students) {
+                $stream = fopen('php://output', 'w');
+                fputcsv($stream, ['Roll', 'Student', 'Present', 'Absent', 'Late', 'Excused', 'Attendance %'], ',', '"', '');
+                foreach ($students->cursor() as $student) {
+                    $attended = $student->present + $student->late;
+                    $required = $attended + $student->absent;
+                    fputcsv($stream, [
+                        $this->csvCell($student->roll), $this->csvCell($student->name),
+                        $student->present, $student->absent, $student->late, $student->excused,
+                        $required ? number_format(100 * $attended / $required, 1, '.', '') : '',
+                    ], ',', '"', '');
+                }
+                fclose($stream);
+            }, "attendance-$month.csv", ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);
+        }
+
+        $days = $this->attendanceCounts($marked)->addSelect('attendance_date')
+            ->groupBy('attendance_date')->orderBy('attendance_date')->get();
+        $students = $students->paginate(50)->appends(['month' => $month, 'students' => $studentFilter]);
+
+        return response()->view('records.attendance-report', compact('tenant', 'record', 'month', 'studentFilter', 'days', 'students'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    private function attendanceCounts(Builder $query): Builder
+    {
+        return $query->selectRaw("SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present,
+            SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absent,
+            SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as late,
+            SUM(CASE WHEN status = 'excused' THEN 1 ELSE 0 END) as excused");
+    }
+
+    private function csvCell(string $value): string
+    {
+        return preg_match('/^(?:[\\x09\\x0a\\x0d]|\\s*[=+@\\x2d])/u', $value) ? "'".$value : $value;
+    }
+
     public function roster(Request $request, Tenant $tenant, int $batch)
     {
         $this->authorizeRecords($request);
@@ -213,8 +284,7 @@ class StudentRecordsController
         return response()->streamDownload(function () use ($students) {
             $stream = fopen('php://output', 'w');
             foreach ($students as $student) {
-                $name = preg_match('/^[=+@\x2d\x09\x0a\x0d]/', $student->name) ? "'".$student->name : $student->name;
-                fputcsv($stream, [$student->roll, $name], ',', '"', '');
+                fputcsv($stream, [$this->csvCell($student->roll), $this->csvCell($student->name)], ',', '"', '');
             }
             fclose($stream);
         }, 'batch-roster.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'private, no-store']);

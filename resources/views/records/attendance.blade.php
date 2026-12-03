@@ -10,7 +10,10 @@
 <form method="get" action="{{ route('tenant.records.attendance', [$tenant, $record->id]) }}">
 <label for="attendance-date">Attendance date</label>
 <input type="date" name="date" id="attendance-date" value="{{ $date }}" required>
-<div class="actions"><button>Open register</button></div>
+<div class="actions">
+    <button>Open register</button>
+    <a class="button secondary" href="{{ route('tenant.records.attendance.report', [$tenant, $record->id, 'month' => substr($date, 0, 7)]) }}">Monthly attendance report</a>
+</div>
 </form>
 </section>
 <section>
