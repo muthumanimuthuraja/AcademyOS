@@ -124,3 +124,17 @@ html[data-theme=dark] .sc-workspace .secondary { background: var(--panel); color
     .sc-workspace .workspace-hero, .sc-demo, .sc-demo section, .sc-demo .hero { background: #fff; color: #161a25; box-shadow: none; }
     .sc-demo .hero p { color: #434b5c; }
 }
+
+@media screen and (hover: hover) {
+    :is(.sc-layer, .workspace-tile, nav a[href], a.button, button:enabled, label:has(input[type="radio"]:enabled)):hover {
+        outline: 2px solid #ff892f;
+        outline-offset: 2px;
+        box-shadow: 0 0 12px rgb(255 117 24 / 30%);
+    }
+}
+@media screen {
+    :is(.sc-layer, .workspace-tile, nav a[href], a.button, button:enabled, label:has(input[type="radio"]:enabled)):focus-visible, label:has(input[type="radio"]:focus-visible) {
+        outline: 3px solid #ff892f;
+        outline-offset: 3px;
+    }
+}
