@@ -2,14 +2,14 @@
 @section('title', 'Student records')
 @section('content')
 <h1>Student records</h1>
-<p class="actions"><a class="button" href="{{ route('tenant.records.import', $tenant) }}">Import EvalBee roster</a></p>
+<p class="actions"><a class="button" href="{{ route('tenant.records.import', $tenant) }}">Import EvalBee roster</a> <a class="button" href="{{ route('tenant.records.passwords', $tenant) }}">Bulk update student passwords</a></p>
 <nav class="visual-jump" aria-label="Student records sections">
     <a href="#batches">Browse batches</a>
     <a href="#add-branch">Add a branch</a>
     <a href="#add-batch">Add a batch</a>
 </nav>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
-@if(session('credential_export_id'))<p><a class="button" href="{{ route('tenant.records.import.credentials', [$tenant, session('credential_export_id')]) }}">Download new student temporary logins (available for 24 hours)</a></p>@endif
+
 @if($errors->any())<section class="error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>@endif
 <div class="grid">
 <section><h2 id="add-branch">Add a branch</h2>
