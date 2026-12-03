@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/batches/{batch}/admissions', 'apply')->whereNumber('batch')->name('admissions.apply');
             Route::post('/batches/{batch}/admissions/{application}/enroll', 'enroll')->whereNumber(['batch', 'application'])->name('admissions.enroll');
             Route::get('/batches/{batch}/attendance', 'attendance')->whereNumber('batch')->name('attendance');
+            Route::get('/batches/{batch}/attendance/report', 'attendanceReport')->whereNumber('batch')->name('attendance.report');
             Route::post('/batches/{batch}/attendance', 'saveAttendance')->whereNumber('batch')->name('attendance.save');
             Route::get('/batches/{batch}/roster', 'roster')->whereNumber('batch')->name('roster');
         });

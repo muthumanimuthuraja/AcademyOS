@@ -61,4 +61,45 @@ class StudentRecordsTest extends TestCase
         $this->get($attendance)->assertSee('New Applicant');
         $this->get("/t/other/records/batches/$batch/roster")->assertNotFound();
     }
+    public function test_monthly_attendance_reports_filter_and_export_only_the_selected_batch(): void
+    {
+        $tenant = Tenant::create(['slug' => 'demo', 'name' => 'Demo', 'type' => 'academy']);
+        $other = Tenant::create(['slug' => 'other', 'name' => 'Other', 'type' => 'academy']);
+        $owner = User::factory()->create();
+        $faculty = User::factory()->create();
+        foreach ([$tenant, $other] as $organization) {
+            TenantMembership::create(['tenant_id' => $organization->id, 'user_id' => $owner->id, 'role' => 'owner']);
+        }
+        TenantMembership::create(['tenant_id' => $tenant->id, 'user_id' => $faculty->id, 'role' => 'faculty']);
+        $branch = $tenant->branches()->create(['code' => 'HQ', 'name' => 'Main branch']);
+        $batch = DB::table('academic_batches')->insertGetId([
+            'branch_id' => $branch->id, 'name' => 'Grade 12', 'academic_year' => '2026-2027',
+        ]);
+        $student = DB::table('student_records')->insertGetId([
+            'academic_batch_id' => $batch, 'roll' => '001', 'name' => '=Sample Student',
+        ]);
+        DB::table('student_records')->insert([
+            'academic_batch_id' => $batch, 'roll' => '002', 'name' => 'Unmarked Student',
+        ]);
+        foreach (['2026-11-01' => 'present', '2026-11-02' => 'absent', '2026-11-03' => 'late',
+            '2026-11-04' => 'excused', '2026-12-01' => 'absent'] as $date => $status) {
+            DB::table('daily_attendance')->insert([
+                'student_record_id' => $student, 'attendance_date' => $date, 'status' => $status,
+            ]);
+        }
+
+        $report = "/t/demo/records/batches/$batch/attendance/report";
+        $this->actingAs($owner)->get($report.'?month=2026-11')->assertOk()
+            ->assertSee('4 days with recorded attendance')->assertSee('66.7%')->assertSee('Unmarked Student')
+            ->assertSee("/attendance?date=2026-11-02")->assertDontSee('2026-12-01');
+        $this->get($report.'?month=2026-11&students=absences')->assertOk()->assertDontSee('Unmarked Student');
+        $csv = $this->get($report.'?month=2026-11&students=absences&format=csv')->assertOk()->assertDownload('attendance-2026-11.csv');
+        $content = $csv->streamedContent();
+        $this->assertStringContainsString("001,\"'=Sample Student\",1,1,1,1,66.7", $content);
+        $this->assertStringNotContainsString('Unmarked Student', $content);
+        $this->get($report.'?month=2026-10')->assertOk()->assertSee('No attendance has been recorded for this month.');
+        $this->getJson($report.'?month=2026-13')->assertUnprocessable()->assertJsonValidationErrors('month');
+        $this->get("/t/other/records/batches/$batch/attendance/report?format=csv")->assertNotFound();
+        $this->actingAs($faculty)->get($report.'?format=csv')->assertForbidden();
+    }
 }
