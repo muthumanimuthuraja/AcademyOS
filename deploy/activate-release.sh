@@ -30,7 +30,8 @@ smoke() {
     live_revision="$(curl -fsS --max-time 15 -H 'Cache-Control: no-cache' "$base_url/release-revision.txt?rev=$expected")" &&
         [[ $live_revision == "$expected" ]] &&
         [[ "$(curl -fsS --max-time 15 -o /dev/null -w '%{http_code}' "$base_url/up")" == 200 ]] &&
-        [[ "$(curl -fsS --max-time 15 -o /dev/null -w '%{http_code}' "$base_url/login")" == 200 ]]
+        [[ "$(curl -fsS --max-time 15 -o /dev/null -w '%{http_code}' "$base_url/login")" == 200 ]] &&
+        [[ "$(curl -fsS --max-time 15 -o /dev/null -w '%{http_code}' "$base_url/mock-tests")" == 200 ]]
 }
 if [[ "$previous" == "$release" || "$previous" == "$release".* ]]; then
     cat >/dev/null
@@ -102,54 +103,53 @@ if (! $app->environment(getenv('ACADEMYOS_TARGET')) || config('app.debug')) {
     fwrite(fopen('php://stderr', 'w'), "Release environment mismatch or debugging enabled.\n");
     exit(1);
 }
-if (getenv('ACADEMYOS_TARGET') === 'staging') {
-    $expected = realpath(getenv('HOME').'/academyos-staging/shared/database.sqlite');
-    $actual = realpath((string) config('database.connections.sqlite.database'));
-    if (config('database.default') !== 'sqlite' || !$expected || $actual !== $expected) {
-        fwrite(fopen('php://stderr', 'w'), "Staging requires its own persistent SQLite database.\n");
-        exit(1);
-    }
+$target = getenv('ACADEMYOS_TARGET');
+$root = getenv('HOME').($target === 'staging' ? '/academyos-staging' : '/academyos');
+$expectedUrl = $target === 'staging' ? 'https://staging.chakraa.online' : 'https://chakraa.online';
+$expected = realpath($root.'/shared/database.sqlite');
+$staging = realpath(getenv('HOME').'/academyos-staging/shared/database.sqlite');
+$actual = realpath((string) config('database.connections.sqlite.database'));
+$pdo = Illuminate\Support\Facades\DB::connection()->getPdo();
+$files = array_column($pdo->query('PRAGMA database_list')->fetchAll(PDO::FETCH_ASSOC), 'file', 'name');
+if (config('database.default') !== 'sqlite'
+    || rtrim((string) config('app.url'), '/') !== $expectedUrl
+    || !$expected || !$actual || $actual !== $expected
+    || empty($files['main']) || realpath($files['main']) !== $expected
+    || ($target === 'production' && $expected === $staging)) {
+    fwrite(fopen('php://stderr', 'w'), "Target database/environment verification failed. No migration was run.\n");
+    exit(1);
 }
 echo "AcademyOS preflight passed\n";
 PHP
 ) || { printf '%s\n' "$preflight" >&2; exit 1; }
 [[ "$preflight" == 'AcademyOS preflight passed' ]] || { echo "Deployment preflight failed." >&2; exit 1; }
 
-if [[ "$ACADEMYOS_TARGET" == "staging" ]]; then
-    mkdir -p "$root/shared/backups"
-    backup_file="$root/shared/backups/$revision-$(date -u +%Y%m%dT%H%M%SZ).sqlite"
-    export ACADEMYOS_DB_BACKUP="$backup_file"
+mkdir -p "$root/shared/backups"
+backup_file="$root/shared/backups/$revision-$(date -u +%Y%m%dT%H%M%SZ).sqlite"
+export ACADEMYOS_DB_BACKUP="$backup_file"
+(
+    cd "$candidate"
     "$php_bin" <<'PHP'
 <?php
 require 'vendor/autoload.php';
 $app = require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+if (! $app->environment(getenv('ACADEMYOS_TARGET'))) {
+    throw new RuntimeException('Target environment changed after preflight.');
+}
 $pdo = Illuminate\Support\Facades\DB::connection()->getPdo();
 $target = getenv('ACADEMYOS_DB_BACKUP');
 $pdo->exec('VACUUM INTO '.$pdo->quote($target));
 $copy = new PDO('sqlite:'.$target);
 if ($copy->query('PRAGMA integrity_check')->fetchColumn() !== 'ok') {
-    fwrite(fopen('php://stderr', 'w'), "Staging backup integrity check failed.\n");
-    exit(1);
+    throw new RuntimeException('Database backup integrity check failed.');
 }
-echo "Staging backup integrity verified\n";
+echo "Database backup integrity verified\n";
 PHP
-    [[ -s "$backup_file" ]]
-    "$php_bin" "$candidate/artisan" migrate --force --no-interaction
-    "$php_bin" "$candidate/artisan" migrate:status --no-interaction
-else
-    backup_file="$root/shared/backups/$revision-$(date -u +%Y%m%dT%H%M%SZ).sql"
-    mkdir -p "$root/shared/backups"
-    if [[ -z "${PRODUCTION_DB_BACKUP:-}" || ! -f "$PRODUCTION_DB_BACKUP" ]]; then
-        echo "Production migration requires a verified database backup file." >&2
-        exit 1
-    fi
-    install -m 600 "$PRODUCTION_DB_BACKUP" "$backup_file"
-    [[ -s "$backup_file" ]]
-    export ACADEMYOS_DB_BACKUP="$backup_file"
-    "$php_bin" "$candidate/artisan" migrate --force --no-interaction
-    "$php_bin" "$candidate/artisan" migrate:status --no-interaction
-fi
+)
+[[ -s "$backup_file" ]]
+"$php_bin" "$candidate/artisan" migrate --force --no-interaction
+"$php_bin" "$candidate/artisan" migrate:status --no-interaction
 
 # Preserve existing release directories for rollback. Use a unique path when retrying
 # a SHA whose earlier activation failed, since an active reader may still hold files.
