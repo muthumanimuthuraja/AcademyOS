@@ -111,7 +111,7 @@ class StudentRosterImportController
                     $user = User::create([
                         'name' => $student['name'],
                         'email' => 'student-'.$record->id.'@accounts.simplify.invalid',
-                        'password' => $initialPasswordHash,
+                        'password' => self::INITIAL_STUDENT_PASSWORD,
                         'must_change_password' => true,
                     ]);
 
