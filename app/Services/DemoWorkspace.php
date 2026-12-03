@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 class DemoWorkspace
 {
-    public function __construct(private ExamScorer $scorer, private WrittenMarkSummary $written)
+    public function __construct(private ExamScorer $scorer, private WrittenMarkSummary $written, private JeeMockPaper $jeePapers)
     {
     }
 
