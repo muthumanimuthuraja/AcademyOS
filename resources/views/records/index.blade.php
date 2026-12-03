@@ -2,6 +2,7 @@
 @section('title', 'Student records')
 @section('content')
 <h1>Student records</h1>
+<p class="actions"><a class="button" href="{{ route('tenant.records.import', $tenant) }}">Import EvalBee roster</a></p>
 <nav class="visual-jump" aria-label="Student records sections">
     <a href="#batches">Browse batches</a>
     <a href="#add-branch">Add a branch</a>
