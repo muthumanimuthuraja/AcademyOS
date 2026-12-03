@@ -46,6 +46,7 @@ Route::middleware('auth')->group(function () {
         Route::prefix('/jee-mocks')->name('jee.')->controller(JeeMockAdminController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/template', 'template')->name('template');
+            Route::get('/sample', 'sample')->name('sample');
             Route::post('/questions', 'import')->middleware('throttle:15,1')->name('import');
             Route::post('/publish', 'publish')->middleware('throttle:10,1')->name('publish');
         });

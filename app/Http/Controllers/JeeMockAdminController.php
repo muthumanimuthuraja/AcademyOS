@@ -86,6 +86,35 @@ class JeeMockAdminController
         ]);
     }
 
+    public function sample(Request $request, Tenant $tenant)
+    {
+        $this->batches($request, $tenant);
+        $grade = (int) $request->validate(['grade' => 'required|integer|in:11,12'])['grade'];
+        $questions = [];
+        foreach (JeeMockPaper::SUBJECTS as $subject) {
+            for ($i = 1; $i <= 25; $i++) {
+                [$chapter, $portion, $question, $solution, $answer] = match ($subject) {
+                    'Physics' => ['Kinematics', 'Speed and distance', "A cart travels ".(6 * $i)." m in 6 s at constant speed. Find its speed in m/s.",
+                        "Divide distance by time, giving $i m/s.", $i],
+                    'Chemistry' => ['Mole concept', 'Avogadro constant', "How many moles of carbon are in ".(12 * $i)." g of carbon? Use a molar mass of 12 g/mol.",
+                        "Divide the mass by the molar mass, giving $i mol.", $i],
+                    default => ['Linear equations', 'Solving for x', "Find the integer x that satisfies \(3x + 2 = ".(3 * $i + 2)."\).",
+                        "Subtract 2 from both sides and divide by 3, giving x = $i.", $i],
+                };
+                $kind = $i <= 20 ? 'mcq' : 'numerical';
+                $questions[] = [
+                    'subject' => $subject, 'grade' => $grade, 'chapter' => $chapter, 'portion' => $portion,
+                    'difficulty' => 'easy', 'kind' => $kind, 'question' => $question,
+                    'option_a' => (string) ($answer + 3), 'option_b' => (string) $answer,
+                    'option_c' => (string) ($answer + 1), 'option_d' => (string) ($answer + 2),
+                    'answer' => $kind === 'mcq' ? 'B' : (string) $answer, 'solution' => $solution,
+                ];
+            }
+        }
+
+        return response()->json($questions)->header('Content-Disposition', "attachment; filename=jee-sandbox-class-$grade.json");
+    }
+
     private function batches(Request $request, Tenant $tenant)
     {
         abort_unless(in_array($request->attributes->get('tenantMembership')->role, ['owner', 'org_admin'], true), 403);

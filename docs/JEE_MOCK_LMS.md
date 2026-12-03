@@ -27,4 +27,10 @@ The visual system uses the existing AcademyOS system UI typography and light/dar
 3. Use the existing production backup and migration procedure before activation. Configure Hostinger's scheduler to run Laravel schedule:run every minute, or schedule the jee:finalize Artisan command. This finalizes expired attempts when a student's browser is closed. The browser submits at the deadline while connected and the server finalizes expired attempts on reopen even without the scheduler.
 4. Use immediate solution review for practice mocks. Because questions are shared across sets and results are instant, these mocks are not proctored high-stakes exams.
 
-Architecture references are the NTA JEE Main 2026 Information Bulletin, Moodle Quiz timing and review settings, KaTeX security guidance, and Chart.js accessibility guidance.
+## References
+
+- [NTA JEE Main 2026 Information Bulletin](https://jeemain.nta.nic.in/document/ib-2026/)
+- [Moodle Quiz timing and review settings](https://docs.moodle.org/501/en/Quiz_configuration)
+- [KaTeX rendering security guidance](https://katex.org/docs/security)
+- [Chart.js guidance on accessible chart alternatives](https://www.chartjs.org/docs/latest/general/accessibility.html)
+

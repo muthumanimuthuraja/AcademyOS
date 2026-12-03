@@ -64,6 +64,9 @@ class JeeWorkbook
                         if ($cells->query('./*[local-name()="f"]', $cell)->length) {
                             $this->invalid('Replace Excel formulas with their plain values before importing.');
                         }
+                        if (strlen($value) > 24000) {
+                            $this->invalid('A cell is too long for the question template.');
+                        }
                         if ($value === '') {
                             continue;
                         }
@@ -74,6 +77,9 @@ class JeeWorkbook
                     }
                     if (implode('', $values) !== '') {
                         fputcsv($stream, $values, ',', '"', '');
+                        if (ftell($stream) > 2 * 1024 * 1024) {
+                            $this->invalid('Split the workbook into smaller imports.');
+                        }
                     }
                 }
                 rewind($stream);
