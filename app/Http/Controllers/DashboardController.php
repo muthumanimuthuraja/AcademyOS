@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, DemoAccess $demoAccess)
     {
         $memberships = $request->user()->memberships()->where('active', true)
             ->whereHas('tenant', fn ($query) => $query->whereIn('status', ['trial', 'active']))
@@ -25,7 +25,9 @@ class DashboardController extends Controller
             $memberships = $memberships->filter(fn ($member) => PortalAccess::matches($portal, $member));
         }
 
-        return view('dashboard', compact('memberships', 'portal'));
+        $canOpenDemo = $demoAccess->canOpen($request->user());
+
+        return view('dashboard', compact('memberships', 'portal', 'canOpenDemo'));
     }
 
     public function tenant(Request $request, Tenant $tenant)
