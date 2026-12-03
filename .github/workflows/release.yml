@@ -134,6 +134,11 @@ jobs:
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
             -l "$SSH_USER" -- "$SSH_HOST" \
+            "umask 077; cat > \"\$HOME/academyos-staging/bin/activate-release.new\" && chmod 700 \"\$HOME/academyos-staging/bin/activate-release.new\" && mv -f \"\$HOME/academyos-staging/bin/activate-release.new\" \"\$HOME/academyos-staging/bin/activate-release\"" < activate-release.sh
+          ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
+            -l "$SSH_USER" -- "$SSH_HOST" \
             "bash \"\$HOME/academyos-staging/bin/activate-release\" $GITHUB_SHA staging" < academyos.tar.gz
 
   deploy:
@@ -185,6 +190,11 @@ jobs:
           trap 'rm -rf "$ssh_dir"' EXIT
           printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
+            -l "$SSH_USER" -- "$SSH_HOST" \
+            "umask 077; cat > \"\$HOME/academyos/bin/activate-release.new\" && chmod 700 \"\$HOME/academyos/bin/activate-release.new\" && mv -f \"\$HOME/academyos/bin/activate-release.new\" \"\$HOME/academyos/bin/activate-release\"" < activate-release.sh
           ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" \
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
