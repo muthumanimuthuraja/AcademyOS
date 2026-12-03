@@ -68,7 +68,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/publish', 'publish')->middleware('throttle:10,1')->name('publish');
         });
         Route::post('/demo-workspace', [DemoWorkspaceController::class, 'store'])->middleware('throttle:6,1')->name('demo-workspace.store');
-        Route::prefix('/records')->name('records.')->controller(StudentRecordsController::class)->group(function () {
+        Route::prefix('/records')->name('records.')->controller(StudentRosterImportController::class)->group(function () {\n            Route::get('/import', 'index')->name('import');\n            Route::post('/import/preview', 'preview')->middleware('throttle:10,1')->name('import.preview');\n            Route::post('/import', 'store')->middleware('throttle:10,1')->name('import.store');\n        });\n        Route::prefix('/records')->name('records.')->controller(StudentRecordsController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/branches', 'branch')->name('branch');
             Route::post('/batches', 'batch')->name('batch');
