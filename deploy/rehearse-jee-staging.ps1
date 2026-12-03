@@ -1,0 +1,78 @@
+$ErrorActionPreference = 'Stop'
+$folder = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid().ToString())
+$null = New-Item -ItemType Directory -Path $folder
+Push-Location $folder
+try {
+    # cmd redirects the zip as bytes on Windows PowerShell 5.1.
+    cmd.exe /d /c 'gh api repos/muthumanimuthuraja/AcademyOS/actions/artifacts/15739318324/zip > release.zip'
+    if ($LASTEXITCODE -ne 0) { throw 'GitHub artifact download failed.' }
+    if ((Get-FileHash release.zip).Hash -ne '5e2bfe2b9a70534bdad1ecf84c607bbc08b8067e567e6567b2f9140c15984566') {
+        throw 'Downloaded release failed its GitHub SHA-256 check.'
+    }
+    Expand-Archive release.zip -DestinationPath extracted
+    $archive = (Resolve-Path extracted/academyos.tar.gz).Path
+    $script = @'
+set -euo pipefail
+umask 077
+root="$HOME/academyos-staging"
+cd "$root"
+work=$(mktemp -d "$root/jee-rehearsal.XXXXXXXX")
+archive="$work/release.tgz"
+base64 -di > "$archive"
+trap 'rm -f -- "$archive"' EXIT
+echo "__DIGEST__  $archive" | sha256sum -c -
+revision=$(tar -xOzf "$archive" public/release-revision.txt)
+case "$revision" in
+  4bb8ff2217d50a1535267e5ae3eb1a00a3cec254|4066ec207c79e1983ba619012b8d6d76b08d1ac1) ;;
+  *) echo "Unexpected archive revision: $revision"; exit 1 ;;
+esac
+file=2026_12_03_000003_create_jee_mock_tables.php
+tar -xOzf "$archive" "database/migrations/$file" > "$work/$file"
+test "$(git hash-object "$work/$file")" = 899d69de578cfacaa9f65feed727e73c2652dcf3
+php -l "$work/$file"
+(
+  flock -w 30 9
+  cd "$root/current"
+  current=$(cat public/release-revision.txt)
+  if [[ "$current" != 2d5c0ffc8a9c4a32c509435a795394b980edf0d6 && "$current" != "$revision" ]]; then
+    echo "Staging has a different release: $current. Recheck before publishing."
+    exit 1
+  fi
+  export JEE_BACKUP="$work/database-before.sqlite"
+  php <<'PHP'
+<?php
+require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$expected = realpath(getenv('HOME').'/academyos-staging/shared/database.sqlite');
+$pdo = Illuminate\Support\Facades\DB::connection()->getPdo();
+$main = array_column($pdo->query('PRAGMA database_list')->fetchAll(PDO::FETCH_ASSOC), 'file', 'name')['main'] ?? '';
+if (!$app->environment('staging') || config('app.debug') || config('database.default') !== 'sqlite' ||
+    !$expected || realpath($main) !== $expected || rtrim(config('app.url'), '/') !== 'https://staging.chakraa.online') {
+    throw new RuntimeException('Staging database identity check failed.');
+}
+$path = getenv('JEE_BACKUP');
+$pdo->exec('VACUUM INTO '.$pdo->quote($path));
+if ((new PDO('sqlite:'.$path))->query('PRAGMA integrity_check')->fetchColumn() !== 'ok') {
+    throw new RuntimeException('Backup integrity check failed.');
+}
+echo "Verified staging backup at $path\n";
+PHP
+  php artisan migrate --force --realpath --path="$work/$file"
+  php artisan migrate:status --realpath --path="$work/$file"
+) 9>"$root/deploy.lock"
+bash "$root/bin/activate-release" "$revision" staging < "$archive"
+test "$(curl -fsS --max-time 20 "https://staging.chakraa.online/release-revision.txt?verify=$revision")" = "$revision"
+cd "$root/current"
+php artisan route:list --path=jee | grep -F 'jee'
+echo "AcademyOS JEE staging release verified."
+'@
+    $script = $script.Replace('__DIGEST__', (Get-FileHash $archive).Hash.ToLowerInvariant()).Replace("`r",'')
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($script))
+    $command = 'umask 077; f=$(mktemp) || exit 1; printf %s ' + $encoded + ' | base64 -d > "$f" && bash -n "$f" && bash "$f"; code=$?; rm -f -- "$f"; exit $code'
+    [Convert]::ToBase64String([IO.File]::ReadAllBytes($archive), [Base64FormattingOptions]::InsertLineBreaks) | ssh -T -o StrictHostKeyChecking=yes -p 65002 u849866291@46.28.45.92 $command
+    if ($LASTEXITCODE -ne 0) { throw 'Staging rehearsal stopped. See the last server message above.' }
+} finally {
+    Pop-Location
+    Remove-Item -LiteralPath $folder -Recurse -Force
+}
