@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Tenant;
 use App\Services\DemoWorkspace;
+use App\Support\DemoAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
