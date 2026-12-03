@@ -215,7 +215,7 @@ class DemoWorkspace
         $title = 'DEMO · JEE Main Practice · Class 12 · 75 questions';
         $mock = DB::table('jee_mocks')->where('tenant_id', $tenant->id)->where('title', $title)->first();
         if (!$mock) {
-            $seed = hash('sha256', 'academyos-demo-jee-v1:'.$tenant->id);
+            $seed = substr(hash('sha256', 'academyos-demo-jee-v1:'.$tenant->id), 0, 40);
             DB::table('jee_mocks')->insert([
                 'tenant_id' => $tenant->id, 'title' => $title, 'grade' => 12, 'seed' => $seed,
                 'questions' => json_encode($this->jeePapers->generate($bank, $seed), JSON_THROW_ON_ERROR),
