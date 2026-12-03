@@ -31,6 +31,7 @@ smoke() {
         [[ $live_revision == "$expected" ]] &&
         [[ "$(curl -fsS --max-time 15 -o /dev/null -w '%{http_code}' "$base_url/up")" == 200 ]] &&
         [[ "$(curl -fsS --max-time 15 -o /dev/null -w '%{http_code}' "$base_url/login")" == 200 ]]
+        [[ "$(curl -fsS --max-time 15 -o /dev/null -w '%{http_code}' "$base_url/mock-tests")" == 200 ]]
 }
 if [[ "$previous" == "$release" || "$previous" == "$release".* ]]; then
     cat >/dev/null

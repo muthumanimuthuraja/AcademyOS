@@ -44,6 +44,7 @@ case "${!#}" in
     */release-revision.txt*) echo "$active" ;;
     */up) [[ "$active" != "$FAIL_REVISION" ]] && echo 200 ;;
     */login) echo 200 ;;
+    */mock-tests) echo 200 ;;
     *) exit 1 ;;
 esac
 SH

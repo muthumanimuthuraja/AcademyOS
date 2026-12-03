@@ -159,7 +159,7 @@ jobs:
             curl -fsS --max-time 20 "$origin/demo?section=$section" > "$RUNNER_TEMP/demo.html"
             grep -Fq 'Fictional records' "$RUNNER_TEMP/demo.html"
           done
-          for route in up login; do
+          for route in up login mock-tests; do
             [[ "$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "$origin/$route")" == 200 ]]
           done
       - uses: actions/download-artifact@v4
