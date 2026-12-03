@@ -172,5 +172,39 @@ class AdmissionExamWorkflowTest extends TestCase
         $this->assertSame((int) $sitting->id, $saved->report['exam_sitting_id']);
         $this->assertSame('B', $saved->report['paper_set']);
         $this->assertSame(8, $saved->report['students'][0]['score']);
+        $student = User::factory()->create();
+        $accountUrl = "$examUrl/$run->id/students/0/account";
+        $link = ['student_email' => $student->email, 'identity_confirmed' => '1'];
+        $this->post($accountUrl, ['student_email' => $student->email])->assertSessionHasErrors('identity_confirmed');
+        $this->post($accountUrl, $link)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('student_account_links', [
+            'student_record_id' => $studentIdsByRoll['001'],
+            'user_id' => $student->id,
+            'verified_by' => $owner->id,
+        ]);
+        $this->post($accountUrl, array_replace($link, ['student_email' => $owner->email]))
+            ->assertSessionHasErrors('student_email');
+        $this->assertDatabaseCount('student_account_links', 1);
+
+        $this->actingAs($student)->get('/my-results')->assertOk()->assertDontSee($run->title);
+        $this->get('/my-results/1')->assertNotFound();
+
+        $publishUrl = "$examUrl/$run->id/students/0/publish";
+        $this->post($publishUrl)->assertForbidden();
+        $this->actingAs($owner)->post($publishUrl)->assertRedirect();
+        $this->post($publishUrl)->assertRedirect();
+        $this->assertDatabaseCount('exam_result_publications', 1);
+        $publication = DB::table('exam_result_publications')->sole()->id;
+        $this->actingAs($student);
+
+        $this->get('/dashboard?portal=student')->assertOk()->assertSee('My exam results');
+        $this->get('/my-results')->assertOk()->assertSee($run->title);
+        $this->get("/my-results/$publication")->assertOk()
+            ->assertSee('Demo Applicant')->assertSee('Question review')->assertDontSee('Demo Peer');
+        $this->actingAs(User::factory()->create())->get("/my-results/$publication")->assertNotFound();
+
+        DB::table('exam_result_publications')->where('id', $publication)->update(['withdrawn_at' => now()]);
+        $this->actingAs($student)->get("/my-results/$publication")->assertNotFound();
+        $this->get('/my-results')->assertOk()->assertDontSee($run->title);
     }
 }

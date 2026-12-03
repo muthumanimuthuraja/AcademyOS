@@ -36,6 +36,12 @@
         <h3>Team channels</h3><p>Read and post updates in your institution.</p>
     </a>
 @endif
+@if($membership->role === 'student')
+    <h2>Learning</h2>
+    <a class="panel tile workspace-tile" href="{{ route('student.results.index') }}">
+        <h3>My exam results</h3><p>Review results published to your account.</p>
+    </a>
+@endif
 <h2>Assigned branches</h2>
 <div class="grid workspace-tiles">
     @forelse($branches as $branch)

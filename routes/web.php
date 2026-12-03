@@ -1,5 +1,8 @@
 <?php
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\TeamChannelController;
+use App\Http\Controllers\FacultyWorkController;
+use App\Http\Controllers\StudentResultsController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\QuestionPaperController;
@@ -23,6 +26,8 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 Route::middleware('auth')->group(function () {
+    Route::get('/my-results', [StudentResultsController::class, 'index'])->name('student.results.index');
+    Route::get('/my-results/{publication}', [StudentResultsController::class, 'show'])->whereNumber('publication')->name('student.results.show');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::prefix('/t/{tenant:slug}')->middleware(ResolveTenant::class)->name('tenant.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'tenant'])->name('dashboard');
@@ -45,11 +50,23 @@ Route::middleware('auth')->group(function () {
             Route::get('/{sitting}', 'show')->whereNumber('sitting')->name('show');
             Route::post('/{sitting}/assign', 'assign')->whereNumber('sitting')->name('assign');
         });
+        Route::prefix('/faculty-work')->name('faculty-work.')->controller(FacultyWorkController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'preview')->middleware('throttle:30,1')->name('preview');
+            Route::post('/save', 'store')->middleware('throttle:30,1')->name('store');
+        });
+        Route::prefix('/team')->name('team.')->controller(TeamChannelController::class)->group(function () {
+            Route::get('/{channel?}', 'index')->name('index');
+            Route::get('/{channel}/threads/{thread}', 'thread')->whereNumber('thread')->name('thread');
+            Route::post('/{channel}', 'store')->middleware('throttle:30,1')->name('store');
+        });
         Route::get('/exams', [ExamController::class, 'index'])->name('exams.index');
         Route::post('/exams', [ExamController::class, 'store'])->middleware('throttle:20,1')->name('exams.store');
         Route::get('/exams/paper-builder', [QuestionPaperController::class, 'index'])->name('exams.paper.index');
         Route::post('/exams/paper-builder', [QuestionPaperController::class, 'render'])->middleware('throttle:30,1')->name('exams.paper.render');
         Route::get('/exams/{run}', [ExamController::class, 'show'])->whereNumber('run')->name('exams.show');
+        Route::post('/exams/{run}/students/{student}/account', [ExamController::class, 'linkStudentAccount'])->whereNumber(['run', 'student'])->name('exams.link-account');
+        Route::post('/exams/{run}/students/{student}/publish', [ExamController::class, 'publish'])->whereNumber(['run', 'student'])->name('exams.publish');
         Route::get('/exams/{run}/students/{student}', [ExamController::class, 'student'])->whereNumber(['run', 'student'])->name('exams.student');
         Route::get('/branches/{branch}', [DashboardController::class, 'branch'])->name('branch');
     });

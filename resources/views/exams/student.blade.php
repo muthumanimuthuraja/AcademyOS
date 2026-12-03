@@ -13,7 +13,7 @@
 </style>
 <section class="student-report">
 <h1>{{ $result['name'] }}</h1>
-<p>{{ $tenant->name }} · {{ $exam->title }} · {{ $exam->batch }}</p>
+<p>{{ $institutionName ?? $tenant->name }} · {{ $exam->title }} · {{ $exam->batch }}</p>
 <p>Roll {{ $result['roll'] }} · Rank {{ $result['rank'] }} · {{ $result['score'] }} / {{ $exam->report['maximum'] }} marks</p>
 <div class="table"><table><thead><tr><th>Subject</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Marks</th></tr></thead><tbody>
 @foreach($result['subjects'] as $name=>$subject)
@@ -98,6 +98,34 @@
         @endforeach
         </tbody>
     </table></div>
+@endif
+@if(isset($institutionName))
+    <p><a href="{{ route('student.results.index') }}">Back to my results</a></p>
+@endif
+@if(isset($resultIndex) && !empty($result['student_record_id']))
+    @if(session('student_account_status'))
+        <p role="status">{{ session('student_account_status') }}</p>
+    @endif
+    <form method="post" action="{{ route('tenant.exams.link-account', [$tenant, $exam->id, $resultIndex]) }}">
+        @csrf
+        <label for="student-email">Verified AcademyOS account email</label>
+        <input id="student-email" name="student_email" type="email" value="{{ old('student_email') }}" required>
+        @error('student_email')
+            <p role="alert">{{ $message }}</p>
+        @enderror
+        <label><input name="identity_confirmed" type="checkbox" value="1" required> I verified this account belongs to this student.</label>
+        @error('identity_confirmed')
+            <p role="alert">{{ $message }}</p>
+        @enderror
+        <button type="submit">Link student account</button>
+    </form>
+    @error('publication')
+        <p role="alert">{{ $message }}</p>
+    @enderror
+    <form method="post" action="{{ route('tenant.exams.publish', [$tenant, $exam->id, $resultIndex]) }}">
+        @csrf
+        <button type="submit">Publish to student</button>
+    </form>
 @endif
 <h2>Question review</h2>
 <div class="table"><table>
