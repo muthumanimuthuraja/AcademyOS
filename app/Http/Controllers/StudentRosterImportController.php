@@ -134,7 +134,7 @@ class StudentRosterImportController
                 $payload = stream_get_contents($csv);
                 fclose($csv);
 
-                DB::table('student_credential_exports')->insert([
+                $exportId = DB::table('student_credential_exports')->insertGetId([
                     'tenant_id' => $tenant->id,
                     'created_by' => $request->user()->id,
                     'encrypted_payload' => Crypt::encryptString($payload),
@@ -158,7 +158,7 @@ class StudentRosterImportController
 
         return redirect()->route('tenant.records.index', $tenant)
             ->with('status', $message)
-            ->with('credential_export_id', $export->id ?? null);
+            ->with('credential_export_id', $exportId);
     }
 
     public function downloadCredentials(Request $request, Tenant $tenant, int $export)
