@@ -2,7 +2,7 @@
 @section('title', 'Exam intelligence')
 @section('content')
 <h1>Exam intelligence</h1>
-<p><a href="{{ route('tenant.exam-registrations.index', $tenant) }}">Exam registration</a> · <a href="{{ route('tenant.exams.paper.index', $tenant) }}">NEET paper builder</a> · <a href="{{ route('tenant.exams.omr.index', $tenant) }}">Review OMR scans</a></p>
+<p><a href="{{ route('tenant.exam-registrations.index', $tenant) }}">Exam registration</a> · <a href="{{ route('tenant.exams.paper.index', $tenant) }}">NEET paper builder</a> · <a href="{{ route('tenant.exams.omr.index', $tenant) }}">Review OMR scans</a> · <a href="{{ route('tenant.exams.written.index', $tenant) }}">Moderate written answers</a></p>
 <p>Score a weekly test and review where your batch needs help.</p>
 @if($errors->any())
 <section class="error" role="alert"><h2>Check the import</h2><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>
