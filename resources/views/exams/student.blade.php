@@ -102,31 +102,7 @@
 @if(isset($institutionName))
     <p><a href="{{ route('student.results.index') }}">Back to my results</a></p>
 @endif
-@if(isset($resultIndex) && !empty($result['student_record_id']))
-    @if(session('student_account_status'))
-        <p role="status">{{ session('student_account_status') }}</p>
-    @endif
-    <form method="post" action="{{ route('tenant.exams.link-account', [$tenant, $exam->id, $resultIndex]) }}">
-        @csrf
-        <label for="student-email">Verified AcademyOS account email</label>
-        <input id="student-email" name="student_email" type="email" value="{{ old('student_email') }}" required>
-        @error('student_email')
-            <p role="alert">{{ $message }}</p>
-        @enderror
-        <label><input name="identity_confirmed" type="checkbox" value="1" required> I verified this account belongs to this student.</label>
-        @error('identity_confirmed')
-            <p role="alert">{{ $message }}</p>
-        @enderror
-        <button type="submit">Link student account</button>
-    </form>
-    @error('publication')
-        <p role="alert">{{ $message }}</p>
-    @enderror
-    <form method="post" action="{{ route('tenant.exams.publish', [$tenant, $exam->id, $resultIndex]) }}">
-        @csrf
-        <button type="submit">Publish to student</button>
-    </form>
-@endif
+@include('exams.publication-actions')
 <h2>Question review</h2>
 <div class="table"><table>
 <thead><tr><th>Question</th><th>Subject</th><th>Student answer</th><th>Answer key</th><th>Outcome</th><th>Marks earned</th></tr></thead>

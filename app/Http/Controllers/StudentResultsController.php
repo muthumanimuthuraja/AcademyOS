@@ -45,6 +45,15 @@ class StudentResultsController
         $result = $exam->report['students'][$published->result_index] ?? abort(404);
         abort_unless((int) ($result['student_record_id'] ?? 0) === (int) $published->student_record_id, 404);
 
+        if ($exam->isWrittenReview()) {
+            $written = $exam->report['written_moderation'];
+            abort_unless(isset($written['summary']['eligible_total']), 404);
+
+            return response()->view('exams.written-published', [
+                'exam' => $exam, 'result' => $result, 'written' => $written, 'institutionName' => $tenant->name,
+            ])->header('Cache-Control', 'private, no-store');
+        }
+
         return response()->view('exams.student', compact('exam', 'result') + ['institutionName' => $tenant->name])
             ->header('Cache-Control', 'private, no-store');
     }
