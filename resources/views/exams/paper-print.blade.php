@@ -39,6 +39,7 @@
             .questions { column-count: 2; column-gap: 2.5em; column-rule: 1px solid #999; }
         }
     </style>
+    <link rel="icon" type="image/webp" href="{{ route('brand.asset', ['file' => 'square'], false) }}">
 </head>
 <body>
     <button class="print" type="button" onclick="window.print()">Print or save PDF</button>

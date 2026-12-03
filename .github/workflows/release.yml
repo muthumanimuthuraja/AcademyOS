@@ -8,6 +8,7 @@ on:
       - '.github/workflows/ci.yml'
       - '.github/workflows/release.yml'
       - 'deploy/**'
+      - 'resources/brand/**'
       - 'database/migrations/**'
   workflow_dispatch:
 
@@ -69,6 +70,10 @@ jobs:
           for label in 'For students' 'For academies' 'For schools'; do
             grep -Fq "$label" "$RUNNER_TEMP/academyos-home.html"
           done
+          curl -fsS "$origin/brand/stylesheet" | grep -F '.sc-stack' >/dev/null
+          curl -fsS "$origin/brand/horizontal" -o "$RUNNER_TEMP/logo.webp"
+          test -s "$RUNNER_TEMP/logo.webp"
+          grep -Fq 'alt="Simplify Connect"' "$RUNNER_TEMP/academyos-home.html"
           curl -fsS "$origin/demo" > "$RUNNER_TEMP/academyos-demo.html"
           grep -Fq 'Fictional records' "$RUNNER_TEMP/academyos-demo.html"
           curl -fsS "$origin/demo?section=examinations&program=jee&answer=B" > "$RUNNER_TEMP/academyos-score.html"

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title }} · AcademyOS demo</title>
+    <title>{{ $title }} · Simplify Connect demo</title>
     <style>
         :root{font:16px/1.55 system-ui,sans-serif;color:#17243b;background:#f1f5f6;--line:#d6e2e4;--accent:#086359}
         *{box-sizing:border-box}body{margin:0}a{color:var(--accent)}a,input,button{font:inherit}
@@ -30,12 +30,13 @@
         fieldset{border:1px solid var(--line);border-radius:.5rem;margin:0 0 1rem}fieldset label{display:inline-block;margin:.35rem .8rem .35rem 0}
         @media(max-width:700px){.shell{grid-template-columns:minmax(0,1fr)}aside{padding:1rem}nav{display:flex;flex-wrap:wrap;margin-top:.65rem}nav a{padding:.4rem .6rem}}
     </style>
+    @include('layouts.brand-head')
 </head>
-<body>
+<body class="sc-demo">
 <a class="skip" href="#workspace">Skip to content</a>
 <div class="shell">
     <aside>
-        <a class="brand" href="{{ route('demo') }}">AcademyOS</a>
+        <a class="brand" href="{{ route('demo') }}">@include('components.brand-logo')</a>
         <nav aria-label="Demo workspace">
             @foreach ($sections as $key => [$label])
                 <a href="{{ route('demo', ['section' => $key, 'program' => $program, 'answer' => $selectedAnswer ?: null]) }}" @if ($section === $key) aria-current="page" @endif>{{ $label }}</a>
