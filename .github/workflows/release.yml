@@ -60,6 +60,8 @@ jobs:
           cp .env.example "$release/.env"
           cd "$release"
           php artisan key:generate --force
+          touch database/database.sqlite
+          php artisan migrate --force
           php -S 127.0.0.1:8000 -t public > "$RUNNER_TEMP/academyos-release-http.log" 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
