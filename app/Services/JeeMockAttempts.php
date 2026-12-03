@@ -34,7 +34,7 @@ class JeeMockAttempts
             $query = $this->query($mock, $record);
             // Acquire SQLite's write reservation before reading answers; serializes concurrent saves on MySQL too.
             (clone $query)->whereNull('submitted_at')->update(['state' => DB::raw('state')]);
-            $attempt = $query->first() ?? abort(404);
+            $attempt = (clone $query)->first() ?? abort(404);
             if ($attempt->submitted_at !== null) {
                 return $attempt;
             }
