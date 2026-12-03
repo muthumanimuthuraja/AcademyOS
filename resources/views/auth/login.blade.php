@@ -1,1 +1,104 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · Simplify Connect</title><style>*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui;color:#172033;background:#f6f4fa}.shell{min-height:100vh;display:grid;grid-template-columns:1fr 1fr}.hero{background:#251954;color:white;padding:clamp(30px,7vw,100px);display:flex;flex-direction:column;justify-content:center}.brand{font-weight:800;font-size:24px;color:white;text-decoration:none}.brand:focus-visible{outline:3px solid #f9d9c4;outline-offset:5px}.hero h1{font-size:clamp(36px,5vw,64px);line-height:1.08;letter-spacing:-.05em}.hero p{color:#cbd5e1}.formside{display:grid;place-items:center;padding:30px}.card{width:min(100%,420px)}label{display:block;font-weight:600;margin:18px 0 6px}input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px;font:inherit}button{width:100%;background:#4d32bd;color:white;border:0;border-radius:9px;padding:13px;margin-top:24px;font:inherit;font-weight:700;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #818cf8;outline-offset:3px}.error{color:#be123c}.muted{color:#64748b}@media(max-width:760px){.shell{grid-template-columns:1fr}.hero{padding:28px}.hero h1{font-size:32px}.formside{padding:32px 24px}}</style>@include('layouts.brand-head')</head><body class="sc-login"><div class="shell"><aside class="hero"><a class="brand" href="{{ route('home') }}">@include('components.brand-logo')</a><h1>Sign in to Simplify Connect</h1><p>Use your institution account to open your assigned workspaces.</p></aside><main class="formside"><div class="card"><h2>Welcome back</h2><form method="POST" action="{{ route('login.submit') }}">@csrf<label for="email">Email address</label><input id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required>@foreach($errors->all() as $error)<p class="error" role="alert">{{ $error }}</p>@endforeach<button type="submit">Sign in</button></form></div></main></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in · Simplify Connect</title>
+    <style>
+        *{box-sizing:border-box}
+        body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:#172033;background:#f5f4fb}
+        .shell{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,1fr)}
+        .hero{background:radial-gradient(ellipse at 88% 14%,#6855ad 0,transparent 42%),linear-gradient(145deg,#18173b,#282052 62%,#392456);color:#fff;padding:clamp(30px,7vw,100px);display:flex;flex-direction:column;justify-content:center}
+        .brand{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:8px 12px;border-radius:13px;background:#fff}
+        .brand:focus-visible{outline:3px solid #ffd0b1;outline-offset:5px}
+        .hero h1{max-width:650px;margin:42px 0 14px;font-size:clamp(36px,5.2vw,68px);line-height:1.04;letter-spacing:-.055em}
+        .hero p{max-width:560px;color:#e5e4f6;font-size:1.1rem}
+        .hero-note{display:flex;gap:12px;align-items:center;margin-top:26px;color:#d8d4f0;font-size:.9rem}
+        .hero-dot{width:10px;height:10px;border-radius:50%;background:#fe8542;box-shadow:0 0 16px #fe8542}
+        .formside{display:grid;place-items:center;padding:clamp(24px,5vw,56px)}
+        .card{width:min(100%,480px)}
+        .eyebrow{color:#6554bd;font-size:.76rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+        .card h2{margin:8px 0 4px;font-size:2rem;letter-spacing:-.04em}
+        .intro{margin:0 0 20px;color:#667085}
+        .account-types{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 20px;padding:5px;border:1px solid #dedbea;border-radius:13px;background:#eceaf3}
+        .account-type{position:relative}
+        .account-type input{position:absolute;opacity:0;width:1px;height:1px}
+        .account-type span{display:grid;place-items:center;min-height:46px;padding:8px;border:1px solid transparent;border-radius:9px;color:#50596d;font-weight:700;text-align:center;cursor:pointer}
+        .account-type input:checked+span{border-color:#d8d2f4;background:#fff;color:#4030a4;box-shadow:0 2px 8px #201a4512}
+        .account-type input:focus-visible+span{outline:3px solid #8a7df0;outline-offset:2px}
+        .field{margin:16px 0}
+        label.field-label{display:block;margin:0 0 6px;font-size:.92rem;font-weight:700}
+        input.text-input{width:100%;min-height:50px;padding:12px 14px;border:1px solid #cfd3df;border-radius:10px;background:#fff;color:#172033;font:inherit}
+        input.text-input:focus-visible{outline:3px solid #8a7df0;outline-offset:2px;border-color:#6654d0}
+        .help{margin:6px 0 0;color:#687386;font-size:.83rem}
+        .error{color:#b4233e}
+        .submit{width:100%;min-height:52px;margin-top:12px;border:0;border-radius:11px;background:linear-gradient(110deg,#5941c4,#4934ae);color:#fff;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 7px 18px #503cbd30}
+        .submit:hover{filter:brightness(1.08)}
+        .submit:focus-visible{outline:3px solid #9288ff;outline-offset:3px}
+        .security-note{margin:16px 0 0;color:#697386;font-size:.82rem;text-align:center}
+        [hidden]{display:none!important}
+        @media(max-width:820px){.shell{grid-template-columns:1fr}.hero{padding:28px 24px 34px}.hero h1{margin-top:28px;font-size:38px}.hero p{font-size:1rem}.formside{padding:34px 24px}}
+    </style>
+    @include('layouts.brand-head')
+</head>
+<body class="sc-login">
+<div class="shell">
+    <aside class="hero">
+        <a class="brand" href="{{ route('home') }}">@include('components.brand-logo')</a>
+        <h1>One learning space. Every next step.</h1>
+        <p>Sign in to reach your classes, JEE mocks, published results, and institution workspace.</p>
+        <div class="hero-note"><span class="hero-dot" aria-hidden="true"></span><span>Choose Student or Faculty / Admin to continue.</span></div>
+    </aside>
+    <main class="formside">
+        <div class="card">
+            <div class="eyebrow">Simplify Connect</div>
+            <h2>Welcome back</h2>
+            <p class="intro">Use the account details linked to your institution.</p>
+            <form method="POST" action="{{ route('login.submit') }}">
+                @csrf
+                <fieldset class="account-types" aria-label="Account type">
+                    <label class="account-type">
+                        <input type="radio" name="account_type" value="student" @checked(old('account_type') === 'student')>
+                        <span>Student</span>
+                    </label>
+                    <label class="account-type">
+                        <input type="radio" name="account_type" value="staff" @checked(old('account_type', 'staff') === 'staff')>
+                        <span>Faculty / Admin</span>
+                    </label>
+                </fieldset>
+                <div class="field">
+                    <label class="field-label" for="email">Email address</label>
+                    <input class="text-input" id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="username" required>
+                </div>
+                <div class="field" id="student-roll-field" @if(old('account_type') !== 'student') hidden @endif>
+                    <label class="field-label" for="roll">Student roll number</label>
+                    <input class="text-input" id="roll" type="text" name="roll" value="{{ old('roll') }}" autocomplete="off" maxlength="40" @required(old('account_type') === 'student')>
+                    <p class="help">Enter the roll number your institution linked to this account.</p>
+                </div>
+                <div class="field">
+                    <label class="field-label" for="password">Password</label>
+                    <input class="text-input" id="password" type="password" name="password" autocomplete="current-password" required>
+                </div>
+                @foreach($errors->all() as $error)<p class="error" role="alert">{{ $error }}</p>@endforeach
+                <button class="submit" type="submit">Sign in</button>
+                <p class="security-note">Student access requires the email, password, and roll number linked by your institution.</p>
+            </form>
+        </div>
+    </main>
+</div>
+<script>
+(() => {
+    const rollField = document.getElementById('student-roll-field');
+    const rollInput = document.getElementById('roll');
+    document.querySelectorAll('input[name="account_type"]').forEach(input => {
+        input.addEventListener('change', () => {
+            const student = input.checked && input.value === 'student';
+            if (!input.checked) return;
+            rollField.hidden = !student;
+            rollInput.required = student;
+        });
+    });
+})();
+</script>
+</body>
+</html>
