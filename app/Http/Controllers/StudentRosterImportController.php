@@ -39,8 +39,13 @@ class StudentRosterImportController
         $records = $reader->read($request->file('file'));
         $preview = $this->summarize($records);
 
-        return view('records.import', compact('tenant', 'branches', 'preview') + ['branches' => $tenant->branches()->where('active', true)->orderBy('name')->get(),
-            'branchId' => $branch->id, 'academicYear' => $data['academic_year']]);
+        return view('records.import', [
+            'tenant' => $tenant,
+            'branches' => $tenant->branches()->where('active', true)->orderBy('name')->get(),
+            'preview' => $preview,
+            'branchId' => $branch->id,
+            'academicYear' => $data['academic_year'],
+        ]);
     }
 
     public function store(Request $request, Tenant $tenant, StudentRosterSheet $reader)
