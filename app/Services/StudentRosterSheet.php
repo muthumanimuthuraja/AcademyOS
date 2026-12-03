@@ -138,6 +138,7 @@ class StudentRosterSheet
             $sheet->registerXPathNamespace('x', self::MAIN_NS);
             $rows = [];
             foreach ($sheet->xpath('/x:worksheet/x:sheetData/x:row') ?: [] as $rowNode) {
+                $rowNode->registerXPathNamespace('x', self::MAIN_NS);
                 $rowValues = [];
                 foreach ($rowNode->xpath('./x:c') ?: [] as $cell) {
                     $attributes = $cell->attributes();
@@ -164,8 +165,7 @@ class StudentRosterSheet
                     $rowValues[$column - 1] = $value;
                 }
                 if ($rowValues) {
-                    ksort($rowValues);
-                    $rows[] = array_values($rowValues);
+                    $rows[] = $rowValues;
                 }
             }
 
