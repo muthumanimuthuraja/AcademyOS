@@ -43,21 +43,21 @@ class DemoWorkspace
         $batchName = 'Demo NEET Grade 12';
         $batch = DB::table('academic_batches')->insertGetId([
             'branch_id' => $campus->id, 'academic_year' => $year.'-'.($year + 1), 'name' => $batchName,
-        ] + $stamp);
+        ]);
         $secondBatch = DB::table('academic_batches')->insertGetId([
             'branch_id' => $secondCampus->id, 'academic_year' => $year.'-'.($year + 1), 'name' => 'Demo JEE Grade 11',
-        ] + $stamp);
+        ]);
 
         $roster = [['DEMO-001', 'Demo Learner A'], ['DEMO-002', 'Demo Learner B'], ['DEMO-003', 'Demo Learner C'], ['DEMO-004', 'Demo Learner D']];
         $students = [];
         foreach ($roster as [$roll, $name]) {
             $students[$roll] = DB::table('student_records')->insertGetId([
                 'academic_batch_id' => $batch, 'roll' => $roll, 'name' => $name,
-            ] + $stamp);
+            ]);
         }
         DB::table('student_records')->insert([
             'academic_batch_id' => $secondBatch, 'roll' => 'DEMO-101', 'name' => 'Demo Learner E',
-        ] + $stamp);
+        ]);
         DB::table('admission_applications')->insert([
             ['academic_batch_id' => $batch, 'reference' => 'DEMO-A01', 'applicant' => 'Demo Learner A', 'student_record_id' => $students['DEMO-001']] + $stamp,
             ['academic_batch_id' => $batch, 'reference' => 'DEMO-A02', 'applicant' => 'Demo Applicant F', 'student_record_id' => null] + $stamp,
@@ -128,7 +128,7 @@ class DemoWorkspace
                 'fingerprint' => hash('sha256', $title), 'report' => $report,
             ]);
             $position = array_search($previewStudent, array_column($report['students'], 'student_record_id'), true);
-            $this->publish($run, $previewStudent, $position, $owner, $date);
+            $this->publish($run, $previewStudent, $position, $owner, $date->copy()->utc());
         }
 
         $data = [
@@ -150,7 +150,7 @@ class DemoWorkspace
                 'written_moderation' => ['revision' => (string) Str::uuid(), 'data' => $data, 'summary' => $summary],
             ],
         ]);
-        $this->publish($review, $previewStudent, 0, $owner, $today);
+        $this->publish($review, $previewStudent, 0, $owner, $today->copy()->utc());
     }
 
     private function publish(ExamRun $run, int $student, int $position, User $owner, \DateTimeInterface $date): void
