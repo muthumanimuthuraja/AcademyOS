@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Services\StudentRosterSheet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -101,11 +100,7 @@ class StudentRosterImportController
                         ->where('student_record_id', $record->id)->first();
 
                     if ($link) {
-                        $user = User::findOrFail($link->user_id);
-                        $user->name = $student['name'];
-                        $user->password = self::INITIAL_STUDENT_PASSWORD;
-                        $user->must_change_password = false;
-                        $user->save();
+                        // A roster re-import must not undo a later admin password update.
                         continue;
                     }
 
@@ -130,7 +125,7 @@ class StudentRosterImportController
         }, 3);
 
         $message = count($records).' students imported across '.$byClass->count().' classes; '.$excluded
-            .' NCRT-class rows excluded. Student logins use class + roll number and the shared temporary password simplify.';
+            .' NCRT-class rows excluded. New student logins use class + roll number and the shared temporary password simplify. Existing linked passwords were preserved.';
 
         return redirect()->route('tenant.records.index', $tenant)->with('status', $message);
     }
