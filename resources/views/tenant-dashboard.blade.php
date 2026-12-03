@@ -13,9 +13,11 @@
     @if(str_starts_with($tenant->slug, 'demo-workspace-'))
         <section>
             <h2>Demo workspace</h2>
-            <p>Everything here uses fictional records. Try admissions and attendance in Student records, or open the sample exams and written review.</p>
+            <p>Everything here uses fictional records, including a 75-question JEE console walkthrough. The sample questions are for product demonstration; use faculty-reviewed content before a real exam.</p>
             <div class="actions">
-                <a class="button" href="{{ route('student.results.index') }}">Open sample student reports</a>
+                <a class="button" href="{{ route('jee.index') }}">Try the JEE mock console</a>
+                <a class="button secondary" href="{{ route('tenant.jee.index', $tenant) }}">Manage JEE mock bank</a>
+                <a class="button secondary" href="{{ route('student.results.index') }}">Open sample student reports</a>
                 <a class="button secondary" href="{{ route('tenant.exams.omr.index', $tenant) }}">Try OMR review</a>
                 <a class="button secondary" href="{{ route('tenant.exams.written.index', $tenant) }}">Open written moderation</a>
             </div>
