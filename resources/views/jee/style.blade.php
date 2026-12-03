@@ -1,5 +1,14 @@
 <style>
 .jee-surface{--jee-purple:#5946d8;--jee-green:#08765b;--jee-red:#b32f46;--jee-amber:#865410;--jee-blue:#225bbb;color:var(--ink)}
+.jee-surface .jee-empty-state{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;padding:clamp(18px,3vw,28px);border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,var(--panel),color-mix(in srgb,var(--accent) 8%,var(--panel)));list-style:none}
+.jee-empty-state h2{margin:0 0 6px;font-size:1.15rem}
+.jee-empty-state p{max-width:680px;margin:0 0 8px;color:var(--muted)}
+.jee-empty-state small{display:block;color:var(--muted);font-size:.86rem}
+.jee-empty-state form{margin:0}
+.jee-empty-state button{min-height:48px;padding:11px 16px;border:0;border-radius:11px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.jee-empty-state button:hover{filter:brightness(1.08)}
+.jee-empty-state button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media(max-width:600px){.jee-empty-state{align-items:stretch}.jee-empty-state form,.jee-empty-state button{width:100%}}
 .jee-surface .jee-hero{background:radial-gradient(ellipse at 82% 20%, #54328799, transparent 58%), linear-gradient(125deg,#142744,#202248 58%,#2b1640);border:1px solid #56578c;border-top-color:#aa8dfd;color:#fff;padding:clamp(20px,5vw,48px);border-radius:22px;margin-bottom:20px}
 .jee-hero p{color:#f1ecff;margin:8px 0 0}
 .jee-console{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,300px);gap:16px;align-items:start}
