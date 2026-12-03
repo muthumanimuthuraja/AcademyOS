@@ -2,7 +2,7 @@
 @section('title', 'Written-answer moderation')
 @section('content')
 @php
-    $values = $data ?? old();
+    $values = old('reference') !== null ? old() : ($data ?? []);
     $field = fn ($row, $key, $default = '') => is_scalar($row[$key] ?? null) ? (string) $row[$key] : $default;
     $sectionRows = array_values(array_filter((array) ($values['sections'] ?? []), 'is_array')) ?: [['code' => 'A']];
     $itemRows = array_values(array_filter((array) ($values['items'] ?? []), 'is_array')) ?: [['section' => 'A', 'question' => '1']];
@@ -18,6 +18,11 @@
 </style>
 <h1>Written-answer moderation</h1>
 <p class="written-nav"><a href="{{ route('tenant.exams.index', $tenant) }}">Back to Exam intelligence</a></p>
+@if(session('status'))<p role="status">{{ session('status') }}</p>@endif
+@if(isset($review))
+    <p><strong>{{ $review->report['students'][0]['name'] }}</strong> · Roll {{ $review->report['students'][0]['roll'] }} · {{ $review->batch }}</p>
+    @if($locked)<p>This result was published and is locked for editing.</p>@endif
+@endif
 @if($errors->any())
     <section class="error" role="alert"><ul>
         @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
@@ -76,14 +81,42 @@
         <div class="actions"><button type="button" onclick="window.print()">Print or save PDF</button></div>
     </section>
 @endif
-<form class="written-entry" method="post" action="{{ route('tenant.exams.written.preview', $tenant) }}">
+@if(isset($review) && !$locked)
+    <section class="written-entry">
+        <h2>Student account and publication</h2>
+        @include('exams.publication-actions', [
+            'exam' => $review, 'result' => $review->report['students'][0],
+            'resultIndex' => 0, 'canPublish' => $summary['eligible_total'] !== null,
+        ])
+        @if($summary['eligible_total'] === null)<p>Confirm the rubric and resolve pending marks before publishing.</p>@endif
+    </section>
+@endif
+@if(!($locked ?? false))
+<form id="written-entry" class="written-entry" method="post" action="{{ route('tenant.exams.written.preview', $tenant) }}">
     @csrf
+    <input type="hidden" name="review_id" value="{{ $review->id ?? $field($values, 'review_id') }}">
+    <input type="hidden" name="revision" value="{{ $review->report['written_moderation']['revision'] ?? $field($values, 'revision') }}">
+    <section>
+        <h2>Student and paper</h2>
+        <p>Choose the student’s batch and roll number to save this review. You can calculate a preview without selecting a student.</p>
+        <div class="grid">
+            <label>Batch
+                <select name="academic_batch_id">
+                    <option value="">Choose a batch</option>
+                    @foreach($batches as $batch)
+                        <option value="{{ $batch->id }}" @selected($field($values, 'academic_batch_id') === (string) $batch->id)>{{ $batch->branch_name }} · {{ $batch->name }} · {{ $batch->academic_year }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label>Student roll number <input name="roll" value="{{ $field($values, 'roll') }}" maxlength="40"></label>
+        </div>
+    </section>
     <section>
         <h2>Paper and rubric</h2>
         <p>Record only the selected option for an either-or question. For an unresolved choice, keep one pending row with the question’s maximum.</p>
         <div class="grid">
-            <label>Review reference <input name="reference" value="{{ $field($values, 'reference') }}" maxlength="120" placeholder="Mock test · Roll 024" required></label>
-            <label>Paper version <input name="paper_version" value="{{ $field($values, 'paper_version') }}" maxlength="80" required></label>
+            <label>Review reference <input name="reference" value="{{ $field($values, 'reference') }}" maxlength="120" placeholder="Mock test" @readonly(isset($review) || $field($values, 'review_id') !== '') required></label>
+            <label>Paper version <input name="paper_version" value="{{ $field($values, 'paper_version') }}" maxlength="80" @readonly(isset($review) || $field($values, 'review_id') !== '') required></label>
             <label>Rubric version <input name="rubric_version" value="{{ $field($values, 'rubric_version') }}" maxlength="80" required></label>
             <label>Declared maximum <input name="maximum" value="{{ $field($values, 'maximum') }}" maxlength="16" placeholder="70" required></label>
         </div>
@@ -108,7 +141,10 @@
             @endforeach
         </div>
         <button type="button" class="secondary" data-add-written="items">Add question</button>
-        <div class="actions"><button>Calculate moderation summary</button></div>
+        <div class="actions">
+            <button name="action" value="preview">Calculate moderation summary</button>
+            <button class="secondary" name="action" value="save">Save written review</button>
+        </div>
     </section>
 </form>
 <template id="sections-template">@include('exams.written-section-row', ['index' => '__INDEX__', 'row' => [], 'field' => $field])</template>
@@ -124,7 +160,7 @@
     };
 
     document.querySelectorAll('.written-group').forEach(syncRows);
-    document.querySelector('.written-entry').addEventListener('click', (event) => {
+    document.getElementById('written-entry').addEventListener('click', (event) => {
         if (event.target.matches('[data-add-written]')) {
             const group = document.getElementById(event.target.dataset.addWritten);
             if (group.childElementCount >= Number(group.dataset.max)) return;
@@ -144,4 +180,5 @@
         }
     });
 </script>
+@endif
 @endsection

@@ -72,6 +72,7 @@ Route::middleware('auth')->group(function () {
         Route::prefix('/exams/written-moderation')->name('exams.written.')->controller(WrittenModerationController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'preview')->middleware('throttle:30,1')->name('preview');
+            Route::get('/{run}', 'show')->whereNumber('run')->name('show');
         });
         Route::get('/exams/paper-builder', [QuestionPaperController::class, 'index'])->name('exams.paper.index');
         Route::post('/exams/paper-builder', [QuestionPaperController::class, 'render'])->middleware('throttle:30,1')->name('exams.paper.render');
