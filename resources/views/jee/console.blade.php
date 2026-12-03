@@ -3,59 +3,98 @@
 @section('content')
 @include('jee.style')
 @include('jee.math')
-<div class="jee-surface" id="jee-console">
-    <div class="jee-hero">
-        <h1>{{ $exam->title }}</h1><p>Class {{ $exam->grade }} · Set {{ $attempt->paper_set }} · 75 questions</p>
-        <p><span id="jee-phase">Connecting to timer</span> · <span id="jee-clock" class="jee-clock" role="timer" aria-live="off">--:--</span></p>
-    </div>
-    <div class="jee-console">
-        <section>
-            <nav class="jee-tabs actions" aria-label="Subjects">
-                @foreach(['Physics', 'Chemistry', 'Mathematics'] as $index => $subject)
-                    <button type="button" class="secondary" data-go="{{ $index * 25 }}" aria-pressed="false">{{ $subject }}</button>
-                @endforeach
-            </nav>
-            @foreach($questions as $index => $question)
-                <article class="jee-question" data-question="{{ $index }}" @if($index !== 0) hidden @endif>
-                    <h2 tabindex="-1">Question {{ $index + 1 }} · {{ $question['subject'] }}</h2>
-                    <p class="jee-math">{{ $question['question'] }}</p>
-                    <fieldset disabled>
-                        <legend>{{ $question['kind'] === 'mcq' ? 'Choose one option' : 'Enter an integer' }}</legend>
-                        @if($question['kind'] === 'mcq')
-                            <div class="jee-options">
-                                @foreach($question['options'] as $letter => $option)
-                                    <label><input type="radio" name="q{{ $index }}" value="{{ $letter }}" @checked(($state['answers'][$index] ?? null) === $letter)>
-                                    <strong>{{ $letter }}</strong><span class="jee-math">{{ $option }}</span></label>
-                                @endforeach
-                            </div>
-                        @else
-                            <input type="text" inputmode="text" data-number maxlength="10" autocomplete="off" aria-label="Integer answer"
-                                value="{{ $state['answers'][$index] ?? '' }}" placeholder="Example 24 or -7">
-                        @endif
-                        <div class="actions">
-                            <button type="button" class="secondary" data-clear>Clear answer</button>
-                            <button type="button" class="secondary" data-review aria-pressed="{{ !empty($state['review'][$index]) ? 'true' : 'false' }}">Mark for review</button>
-                        </div>
-                    </fieldset>
-                </article>
-            @endforeach
-            <div class="actions">
-                <button type="button" class="secondary" id="jee-prev">Previous</button>
-                <button type="button" class="secondary" id="jee-next">Next question</button>
+<div class="jee-surface jee-exam-shell" id="jee-console">
+    <header class="jee-exam-header">
+        <a class="jee-brand" href="{{ route('jee.index') }}" aria-label="Simplify Connect · Exit to my mock tests">
+            <img src="{{ route('brand.asset', ['file' => 'horizontal'], false) }}" width="172" height="54" alt="Simplify Connect">
+        </a>
+        <div class="jee-exam-context">
+            <strong>{{ $exam->title }}</strong>
+            <span>Class {{ $exam->grade }} <i aria-hidden="true"></i> Set {{ $attempt->paper_set }} <i aria-hidden="true"></i> 75 questions</span>
+        </div>
+        <div class="jee-timer-card" aria-label="Exam timer">
+            <span id="jee-phase" class="jee-phase">Connecting to timer</span>
+            <span id="jee-clock" class="jee-clock" role="timer" aria-live="off">--:--</span>
+        </div>
+    </header>
+    <div class="jee-main">
+        <div class="jee-progress-row">
+            <span>Progress</span>
+            <strong id="jee-progress-label">0 of 75 answered</strong>
+            <div class="jee-progress-track" role="progressbar" aria-label="Answered questions" aria-valuemin="0" aria-valuemax="75" aria-valuenow="0">
+                <span id="jee-progress-bar"></span>
             </div>
-            <p id="jee-save" role="status" aria-live="polite"></p>
-            <noscript><p>Enable JavaScript to use the timer and save answers.</p></noscript>
-        </section>
-        <section>
-            <h2>Question palette</h2>
-            <p class="jee-legend">Answered · Unanswered · Marked for review</p>
-            <div class="jee-palette">
+        </div>
+        <div class="jee-console">
+            <section class="jee-stage" aria-label="Exam question">
+                <nav class="jee-tabs" aria-label="Subjects">
+                    @foreach(['Physics', 'Chemistry', 'Mathematics'] as $index => $subject)
+                        <button type="button" class="jee-subject-tab" data-go="{{ $index * 25 }}" aria-pressed="false">
+                            <span class="jee-subject-dot" aria-hidden="true"></span>{{ $subject }}
+                        </button>
+                    @endforeach
+                </nav>
                 @foreach($questions as $index => $question)
-                    <button type="button" data-go="{{ $index }}" aria-label="Question {{ $index + 1 }}">{{ $index + 1 }}</button>
+                    <article class="jee-question" data-question="{{ $index }}" @if($index !== 0) hidden @endif>
+                        <div class="jee-question-meta">
+                            <span class="jee-question-number">Question {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="jee-subject-tag">{{ $question['subject'] }}</span>
+                            <span class="jee-kind-tag">{{ $question['kind'] === 'mcq' ? 'Single correct' : 'Numerical answer' }}</span>
+                        </div>
+                        <h2 tabindex="-1" class="jee-prompt-heading">Question {{ $index + 1 }}</h2>
+                        <div class="jee-question-copy jee-math">{{ $question['question'] }}</div>
+                        <fieldset disabled class="jee-answer-set">
+                            <legend>{{ $question['kind'] === 'mcq' ? 'Choose one answer' : 'Enter your numerical answer' }}</legend>
+                            @if($question['kind'] === 'mcq')
+                                <div class="jee-options">
+                                    @foreach($question['options'] as $letter => $option)
+                                        <label class="jee-option">
+                                            <input type="radio" name="q{{ $index }}" value="{{ $letter }}" @checked(($state['answers'][$index] ?? null) === $letter)>
+                                            <span class="jee-option-letter">{{ $letter }}</span>
+                                            <span class="jee-math jee-option-copy">{{ $option }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @else
+                                <label class="jee-numeric-label" for="jee-answer-{{ $index }}">Your answer</label>
+                                <input id="jee-answer-{{ $index }}" class="jee-numeric-input" type="text" inputmode="text" data-number maxlength="10" autocomplete="off" aria-label="Integer answer"
+                                    value="{{ $state['answers'][$index] ?? '' }}" placeholder="Enter an integer">
+                            @endif
+                            <div class="jee-question-tools">
+                                <button type="button" class="jee-tool-button" data-clear>Clear response</button>
+                                <button type="button" class="jee-tool-button" data-review aria-pressed="{{ !empty($state['review'][$index]) ? 'true' : 'false' }}">
+                                    <span aria-hidden="true">◇</span> Mark for review
+                                </button>
+                            </div>
+                        </fieldset>
+                    </article>
                 @endforeach
-            </div>
-            <div class="actions"><button type="button" id="jee-finish" disabled>Review and submit</button></div>
-        </section>
+                <div class="jee-question-navigation">
+                    <button type="button" class="jee-nav-button" id="jee-prev">← <span>Previous</span></button>
+                    <span class="jee-save-state" id="jee-save" role="status" aria-live="polite"></span>
+                    <button type="button" class="jee-nav-button jee-nav-primary" id="jee-next"><span>Save &amp; next</span> →</button>
+                </div>
+                <noscript><p>Enable JavaScript to use the timer and save answers.</p></noscript>
+            </section>
+            <aside class="jee-navigator">
+                <div class="jee-navigator-heading">
+                    <div><span class="jee-kicker">YOUR PAPER</span><h2>Question map</h2></div>
+                    <span class="jee-total-pill">75</span>
+                </div>
+                <div class="jee-legend" aria-label="Question status">
+                    <span><i class="jee-status-dot is-answered"></i> Answered</span>
+                    <span><i class="jee-status-dot is-review"></i> Review</span>
+                    <span><i class="jee-status-dot is-unanswered"></i> Unanswered</span>
+                </div>
+                <div class="jee-palette" aria-label="Choose a question">
+                    @foreach($questions as $index => $question)
+                        <button type="button" data-go="{{ $index }}" aria-label="Question {{ $index + 1 }}">{{ $index + 1 }}</button>
+                    @endforeach
+                </div>
+                <button type="button" class="jee-submit-open" id="jee-finish" disabled>Review and submit <span aria-hidden="true">→</span></button>
+                <p class="jee-save-note"><span aria-hidden="true">●</span> Answers save as you go</p>
+            </aside>
+        </div>
     </div>
     <dialog class="jee-dialog" id="jee-confirm">
         <h2>Submit this mock?</h2>
@@ -87,12 +126,18 @@
     const now = () => serverTime + (performance.now() - start) / 1000;
 
     function refreshPalette() {
+        let answered = 0;
         palette.forEach((button, index) => {
             const state = flagged[index] ? 'review' : (index in selected ? 'answered' : 'unanswered');
+            if (index in selected) answered++;
             button.dataset.state = state;
             button.setAttribute('aria-label', 'Question ' + (index + 1) + ', ' + (state === 'review' ? 'marked for review' : state));
             button.setAttribute('aria-current', String(index === current));
         });
+        document.getElementById('jee-progress-label').textContent = answered + ' of ' + panes.length + ' answered';
+        const progress = document.querySelector('.jee-progress-track');
+        progress.setAttribute('aria-valuenow', String(answered));
+        document.getElementById('jee-progress-bar').style.width = (answered / panes.length * 100) + '%';
     }
     function save(payload, quiet = false) {
         const key = 'question' in payload ? payload.question : null;
