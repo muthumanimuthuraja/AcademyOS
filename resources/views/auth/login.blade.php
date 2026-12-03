@@ -29,7 +29,7 @@
         .account-type input:focus-visible+span{outline:3px solid #8a7df0;outline-offset:2px}
         .field{margin:16px 0}
         label.field-label{display:block;margin:0 0 6px;font-size:.92rem;font-weight:700}
-        input.text-input{width:100%;min-height:50px;padding:12px 14px;border:1px solid #cfd3df;border-radius:10px;background:#fff;color:#172033;font:inherit}
+        input.text-input,select.text-input{width:100%;min-height:50px;padding:12px 14px;border:1px solid #cfd3df;border-radius:10px;background:#fff;color:#172033;font:inherit}
         input.text-input:focus-visible{outline:3px solid #8a7df0;outline-offset:2px;border-color:#6654d0}
         .help{margin:6px 0 0;color:#687386;font-size:.83rem}
         .error{color:#b4233e}
@@ -73,8 +73,13 @@
                     <input class="text-input" id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="username">
                 </div>
                 <div class="field" id="student-class-field" hidden>
-                    <label class="field-label" for="class_name">Class name</label>
-                    <input class="text-input" id="class_name" type="text" name="class_name" value="{{ old('class_name') }}" autocomplete="organization-title" maxlength="80">
+                    <label class="field-label" for="class_name">Class</label>
+                    <select class="text-input" id="class_name" name="class_name" autocomplete="organization-title">
+                        <option value="">Choose your class</option>
+                        @foreach($studentClasses as $studentClass)
+                            <option value="{{ $studentClass }}" @selected(old('class_name') === $studentClass)>{{ $studentClass }}</option>
+                        @endforeach
+                    </select>
                 </div>
                 <div class="field" id="student-roll-field" @if(old('account_type') !== 'student') hidden @endif>
                     <label class="field-label" for="roll">Student roll number</label>
@@ -87,7 +92,7 @@
                 </div>
                 @foreach($errors->all() as $error)<p class="error" role="alert">{{ $error }}</p>@endforeach
                 <button class="submit" type="submit">Sign in</button>
-                <p class="security-note" id="signin-note">Students sign in with class, roll number, and password.</p>
+                <p class="security-note" id="signin-note">Students use their class, roll number, and the password provided by the institute.</p>
             </form>
         </div>
     </main>
