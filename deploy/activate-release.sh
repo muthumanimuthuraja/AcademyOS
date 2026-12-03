@@ -108,14 +108,14 @@ $expectedUrl = $target === 'staging' ? 'https://staging.chakraa.online' : 'https
 $expected = realpath($root.'/shared/database.sqlite');
 $staging = realpath(getenv('HOME').'/academyos-staging/shared/database.sqlite');
 $actual = realpath((string) config('database.connections.sqlite.database'));
-$pdo = Illuminate\\Support\\Facades\\DB::connection()->getPdo();
+$pdo = Illuminate\Support\Facades\DB::connection()->getPdo();
 $files = array_column($pdo->query('PRAGMA database_list')->fetchAll(PDO::FETCH_ASSOC), 'file', 'name');
 if (config('database.default') !== 'sqlite'
     || rtrim((string) config('app.url'), '/') !== $expectedUrl
     || !$expected || !$actual || $actual !== $expected
     || empty($files['main']) || realpath($files['main']) !== $expected
     || ($target === 'production' && $expected === $staging)) {
-    fwrite(fopen('php://stderr', 'w'), "Target database/environment verification failed. No migration was run.\\n");
+    fwrite(fopen('php://stderr', 'w'), "Target database/environment verification failed. No migration was run.\n");
     exit(1);
 }
 echo "AcademyOS preflight passed\n";
@@ -132,18 +132,18 @@ export ACADEMYOS_DB_BACKUP="$backup_file"
 <?php
 require 'vendor/autoload.php';
 $app = require 'bootstrap/app.php';
-$app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 if (! $app->environment(getenv('ACADEMYOS_TARGET'))) {
     throw new RuntimeException('Target environment changed after preflight.');
 }
-$pdo = Illuminate\\Support\\Facades\\DB::connection()->getPdo();
+$pdo = Illuminate\Support\Facades\DB::connection()->getPdo();
 $target = getenv('ACADEMYOS_DB_BACKUP');
 $pdo->exec('VACUUM INTO '.$pdo->quote($target));
 $copy = new PDO('sqlite:'.$target);
 if ($copy->query('PRAGMA integrity_check')->fetchColumn() !== 'ok') {
     throw new RuntimeException('Database backup integrity check failed.');
 }
-echo "Database backup integrity verified\\n";
+echo "Database backup integrity verified\n";
 PHP
 )
 [[ -s "$backup_file" ]]
