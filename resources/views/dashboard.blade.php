@@ -13,7 +13,7 @@
     @endforeach
 </nav>
 @if($portal === 'student' || $portal === null)
-    <a class="panel tile workspace-tile" href="{{ route('student.results.index') }}">
+    <a class="panel tile workspace-tile visual-link-card" href="{{ route('student.results.index') }}">
         <h2>My exam results</h2>
         <p>Open the results your institution has shared with you.</p>
         <span>View results <span aria-hidden="true">→</span></span>

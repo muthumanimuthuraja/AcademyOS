@@ -31,7 +31,14 @@ class ExamWorkflowTest extends TestCase
         $biology = $run->report['students'][0]['subjects']['Biology'];
         ksort($biology);
         $this->assertSame(['correct' => 10, 'score' => 37, 'skipped' => 2, 'wrong' => 3], $biology);
-        $this->get("$url/{$run->id}/students/0")->assertOk()->assertSee('37 / 60');
+        $this->get("$url/{$run->id}")->assertOk()
+            ->assertSee('Score distribution')->assertSee('50% to under 75%')
+            ->assertSee('href="#rank-student-0"', false)->assertSee('id="rank-student-0"', false)
+            ->assertSee('href="#subject-priority-0"', false)
+            ->assertSee('href="#question-11"', false)->assertSee('id="question-11"', false);
+        $this->get("$url/{$run->id}/students/0")->assertOk()->assertSee('37 / 60')
+            ->assertSee('10 correct · 3 wrong · 2 omitted')
+            ->assertSee('href="#subject-score-0"', false)->assertSee('id="subject-score-0"', false);
     }
 
     public function test_bad_rows_are_rejected_and_saved_runs_are_tenant_scoped(): void

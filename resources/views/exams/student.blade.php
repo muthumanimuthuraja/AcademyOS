@@ -15,9 +15,23 @@
 <h1>{{ $result['name'] }}</h1>
 <p>{{ $institutionName ?? $tenant->name }} · {{ $exam->title }} · {{ $exam->batch }}</p>
 <p>Roll {{ $result['roll'] }} · Rank {{ $result['rank'] }} · {{ $result['score'] }} / {{ $exam->report['maximum'] }} marks</p>
+<nav class="visual-jump" aria-label="Student report sections">
+    <a href="#subject-scores">Subject scores</a>
+    <a href="#revision-plan">Revision plan</a>
+    <a href="#question-review">Question review</a>
+</nav>
+<h2 id="subject-scores">Subject scores</h2>
+<ul class="visual-chart">
+    @foreach($result['subjects'] as $name => $subject)
+        <li><a href="#subject-score-{{ $loop->index }}">
+            <span class="visual-bar-label"><strong>{{ $name }}</strong><small>{{ $subject['score'] }} marks</small></span>
+            @include('components.answer-outcome-bar', ['correct' => $subject['correct'], 'wrong' => $subject['wrong'], 'omitted' => $subject['skipped']])
+        </a></li>
+    @endforeach
+</ul>
 <div class="table"><table><thead><tr><th>Subject</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Marks</th></tr></thead><tbody>
 @foreach($result['subjects'] as $name=>$subject)
-<tr><td>{{ $name }}</td><td>{{ $subject['correct'] }}</td><td>{{ $subject['wrong'] }}</td><td>{{ $subject['skipped'] }}</td><td>{{ $subject['score'] }}</td></tr>
+<tr id="subject-score-{{ $loop->index }}" tabindex="-1"><td>{{ $name }}</td><td>{{ $subject['correct'] }}</td><td>{{ $subject['wrong'] }}</td><td>{{ $subject['skipped'] }}</td><td>{{ $subject['score'] }}</td></tr>
 @endforeach
 </tbody></table></div>
 @php
@@ -41,7 +55,7 @@
     uasort($missedBySubject, fn ($left, $right) => count($right['wrong'] ?? []) + count($right['skipped'] ?? [])
         <=> count($left['wrong'] ?? []) + count($left['skipped'] ?? []));
 @endphp
-<h2>Revision plan</h2>
+<h2 id="revision-plan">Revision plan</h2>
 @if($missedBySubject)
     <p>Start with the subjects with the most missed questions. Use the original paper to retry the questions, then check your answers below.</p>
     <div class="table"><table>
@@ -103,7 +117,7 @@
     <p><a href="{{ route('student.results.index') }}">Back to my results</a></p>
 @endif
 @include('exams.publication-actions')
-<h2>Question review</h2>
+<h2 id="question-review">Question review</h2>
 <div class="table"><table>
 <thead><tr><th>Question</th><th>Subject</th><th>Student answer</th><th>Answer key</th><th>Outcome</th><th>Marks earned</th></tr></thead>
 <tbody>
@@ -117,7 +131,7 @@
             default => 'Unavailable',
         };
     @endphp
-    <tr id="question-{{ $question['number'] }}">
+    <tr id="question-{{ $question['number'] }}" tabindex="-1">
         <td>{{ $question['number'] }}</td>
         <td>{{ $question['subject'] }}@isset($question['topic'])<br><small>{{ $question['syllabus'] }} / {{ $question['portion'] }} / {{ $question['topic'] }}</small>@endisset</td>
         <td>{{ ($answer['value'] ?? '') === '' ? '—' : $answer['value'] }}</td>
