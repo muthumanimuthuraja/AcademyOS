@@ -38,6 +38,10 @@ class ExamWorkflowTest extends TestCase
             ->assertSee('href="#question-11"', false)->assertSee('id="question-11"', false);
         $this->get("$url/{$run->id}/students/0")->assertOk()->assertSee('37 / 60')
             ->assertSee('10 correct · 3 wrong · 2 omitted')
+            ->assertSee('Wrong (3)')->assertSee('Omitted (2)')->assertSee('Correct (10)')
+            ->assertSee('href="#question-11" aria-label="Question 11 · Wrong"', false)
+            ->assertSee('href="#question-14" aria-label="Question 14 · Omitted"', false)
+            ->assertSee('id="question-14"', false)
             ->assertSee('href="#subject-score-0"', false)->assertSee('id="subject-score-0"', false);
     }
 
