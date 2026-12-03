@@ -45,6 +45,35 @@ class ExamWorkflowTest extends TestCase
             ->assertSee('href="#subject-score-0"', false)->assertSee('id="subject-score-0"', false);
     }
 
+    public function test_question_map_filters_match_the_complete_curriculum_selection(): void
+    {
+        [, $owner] = $this->institution('demo');
+        $url = '/t/demo/exams';
+        $data = array_replace($this->exam(), [
+            'key' => "Biology,A,NEET,Genetics,DNA\nBiology,A,NEET,Inheritance,DNA\nPhysics,A,NEET,Mechanics,Motion\nBiology,A",
+            'responses' => '001,B,,A,A',
+        ]);
+        $this->actingAs($owner)->post($url, $data + ['action' => 'save'])->assertRedirect();
+        $student = $url.'/'.ExamRun::sole()->id.'/students/0';
+
+        $this->get($student)->assertOk()
+            ->assertSee('Review DNA questions')
+            ->assertSee('Question 4 · Correct');
+
+        $this->get($student.'?subject=Biology&syllabus=NEET&portion=Genetics&topic=DNA')->assertOk()
+            ->assertSee('Showing 1 of 4 questions.')
+            ->assertSee('Question 1 · Wrong')
+            ->assertDontSee('Question 2 · Omitted')
+            ->assertDontSee('Question 4 · Correct')
+            ->assertSee('id="question-2"', false);
+
+        $this->get($student.'?subject=Physics&topic=DNA')->assertOk()
+            ->assertSee('No questions match this combination.');
+
+        $this->get($student.'?topic%5B%5D=DNA')->assertOk()
+            ->assertSee('Question 2 · Omitted')->assertSee('Question 4 · Correct');
+    }
+
     public function test_bad_rows_are_rejected_and_saved_runs_are_tenant_scoped(): void
     {
         [, $owner] = $this->institution('demo');
