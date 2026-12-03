@@ -27,7 +27,7 @@ class DemoWorkspaceTest extends TestCase
         $this->get(route('tenant.dashboard', $demo))->assertOk()->assertSee('Demo Main Campus')->assertSee('Open sample student reports');
         $this->post($route)->assertRedirect(route('tenant.dashboard', $demo));
         $this->assertDatabaseCount('tenants', 2);
-        $this->assertDatabaseCount('student_records', 5);
+        $this->assertDatabaseCount('student_records', 8);
         $this->assertDatabaseCount('exam_registrations', 12);
         $this->assertDatabaseCount('faculty_work_logs', 1);
         $this->assertDatabaseCount('team_messages', 3);
@@ -41,6 +41,7 @@ class DemoWorkspaceTest extends TestCase
         $this->get(route('tenant.exams.paper.index', $demo))->assertOk()->assertSee('Demo NEET Practice Paper');
         $this->get(route('tenant.exams.omr.index', [$demo, 'sample' => 1]))->assertOk()->assertSee('Unclear B');
         $this->get(route('student.results.progress'))->assertOk()->assertSee('Demo NEET Mock 2')->assertSee('Rework incorrect answers');
+        $this->get(route('jee.index'))->assertOk()->assertSee('DEMO · JEE Main Practice · Class 12 · 75 questions');
         $written = ExamRun::where('tenant_id', $demo->id)->where('title', 'Demo Written Review')->sole();
         $this->get(route('tenant.exams.written.show', [$demo, $written->id]))->assertOk()->assertSee('Demo Written Review');
 

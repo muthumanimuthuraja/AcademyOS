@@ -15,7 +15,7 @@
         @error('roll')<p class="error" role="alert">{{ $message }}</p>@enderror
         <form method="post" action="{{ route('jee.start', [$exam->id, $student->id]) }}">
             @csrf
-            <label for="roll">Your roll number</label><input id="roll" name="roll" maxlength="40" required autocomplete="off">
+            <label for="roll">Your roll number</label><input id="roll" name="roll" maxlength="40" required autocomplete="off" value="{{ old('roll', $student->roll) }}">
             <div class="actions"><button>Start 15-minute reading time</button></div>
         </form>
     </section>

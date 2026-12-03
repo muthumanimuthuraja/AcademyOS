@@ -46,6 +46,8 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 Route::middleware('auth')->group(function () {
+    Route::post('/demo-workspace', [DemoWorkspaceController::class, 'create'])
+        ->middleware('throttle:3,1')->name('demo-workspace.open');
     Route::prefix('/jee')->name('jee.')->controller(JeeMockStudentController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/{mock}/{record}', 'show')->whereNumber(['mock', 'record'])->name('attempt');
