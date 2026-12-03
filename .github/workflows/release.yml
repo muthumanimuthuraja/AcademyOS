@@ -130,11 +130,12 @@ jobs:
           trap 'rm -rf "$ssh_dir"' EXIT
           printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
-          ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" \
+          activator_payload="$(base64 -w0 activate-release.sh)"
+          printf 'umask 077\nmkdir -p "$HOME/academyos-staging/bin"\nprintf %%s %s | base64 -d > "$HOME/academyos-staging/bin/activate-release.new"\nchmod 700 "$HOME/academyos-staging/bin/activate-release.new"\nmv -f "$HOME/academyos-staging/bin/activate-release.new" "$HOME/academyos-staging/bin/activate-release"\n' "$activator_payload" > "$ssh_dir/install-activator.sh"
+          base64 -w0 "$ssh_dir/install-activator.sh" | ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" \
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
-            -l "$SSH_USER" -- "$SSH_HOST" \
-            "umask 077; cat > \"\$HOME/academyos-staging/bin/activate-release.new\" && chmod 700 \"\$HOME/academyos-staging/bin/activate-release.new\" && mv -f \"\$HOME/academyos-staging/bin/activate-release.new\" \"\$HOME/academyos-staging/bin/activate-release\"" < activate-release.sh
+            -l "$SSH_USER" -- "$SSH_HOST" "base64 -di | bash"
           ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" \
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
@@ -190,11 +191,12 @@ jobs:
           trap 'rm -rf "$ssh_dir"' EXIT
           printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"
           printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
-          ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" \
+          activator_payload="$(base64 -w0 activate-release.sh)"
+          printf 'umask 077\nmkdir -p "$HOME/academyos/bin"\nprintf %%s %s | base64 -d > "$HOME/academyos/bin/activate-release.new"\nchmod 700 "$HOME/academyos/bin/activate-release.new"\nmv -f "$HOME/academyos/bin/activate-release.new" "$HOME/academyos/bin/activate-release"\n' "$activator_payload" > "$ssh_dir/install-activator.sh"
+          base64 -w0 "$ssh_dir/install-activator.sh" | ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" \
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
-            -l "$SSH_USER" -- "$SSH_HOST" \
-            "umask 077; cat > \"\$HOME/academyos/bin/activate-release.new\" && chmod 700 \"\$HOME/academyos/bin/activate-release.new\" && mv -f \"\$HOME/academyos/bin/activate-release.new\" \"\$HOME/academyos/bin/activate-release\"" < activate-release.sh
+            -l "$SSH_USER" -- "$SSH_HOST" "base64 -di | bash"
           ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" \
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 \
