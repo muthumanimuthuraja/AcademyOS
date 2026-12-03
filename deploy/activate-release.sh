@@ -43,7 +43,7 @@ fi
 while IFS= read -r -d '' stale; do
     [[ "$stale" == "$previous" ]] && continue
     name=${stale##*/}
-    if [[ $name =~ ^[0-9a-f]{40}$ || $name =~ ^\.[0-9a-f]{40}\.[A-Za-z0-9_-]+$ ]]; then
+    if [[ $name =~ ^[0-9a-f]{40}(\.[A-Za-z0-9_-]+)?$ || $name =~ ^\.[0-9a-f]{40}\.[A-Za-z0-9_-]+$ ]]; then
         rm -rf -- "$stale"
         printf 'Removed inactive AcademyOS release folder: %s\n' "$name"
     fi
