@@ -13,6 +13,10 @@
     @endforeach
 </nav>
 @if($portal === 'student' || $portal === null)
+    <a class="panel tile workspace-tile visual-link-card" href="{{ route('jee.index') }}">
+        <h2>JEE mock tests</h2>
+        <p>Open the online tests assigned to your student account.</p>
+    </a>
     <a class="panel tile workspace-tile visual-link-card" href="{{ route('student.results.index') }}">
         <h2>My exam results</h2>
         <p>Open the results your institution has shared with you.</p>

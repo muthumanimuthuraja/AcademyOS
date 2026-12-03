@@ -36,6 +36,7 @@
         [route('tenant.records.index', $tenant), 'Student records', 'Manage batches, admissions and attendance.'],
         [route('tenant.exam-registrations.index', $tenant), 'Exam registrations', 'Schedule exams and assign paper sets.'],
         [route('tenant.exams.paper.index', $tenant), 'NEET paper builder', 'Prepare papers, keys and solutions.'],
+        [route('tenant.jee.index', $tenant), 'JEE Mock LMS', 'Import a question bank and publish online mocks.'],
         [route('tenant.exams.index', $tenant), 'Exam intelligence', 'Score responses and review student results.'],
         [route('tenant.faculty-work.index', $tenant), 'Faculty work log', 'Review daily work updates by school and grade.'],
     ]])
@@ -48,6 +49,7 @@
 @endif
 @if($membership->role === 'student')
     <h2>Learning</h2>
+    <a class="panel tile workspace-tile" href="{{ route('jee.index') }}"><h3>JEE mock tests</h3></a>
     <a class="panel tile workspace-tile" href="{{ route('student.results.index') }}">
         <h3>My exam results</h3><p>Review results published to your account.</p>
     </a>

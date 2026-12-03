@@ -1,0 +1,23 @@
+@extends('layouts.workspace')
+@section('title', 'Get ready for your mock')
+@section('content')
+@include('jee.style')
+<div class="jee-surface">
+    <nav class="visual-jump"><a href="{{ route('jee.index') }}">Back to my mocks</a></nav>
+    <div class="jee-hero"><h1>{{ $exam->title }}</h1><p>Class {{ $exam->grade }} · 75 questions · 300 marks</p></div>
+    <section>
+        <h2>Before you begin</h2>
+        <ul>
+            <li>Read and navigate for 15 minutes before answers unlock.</li>
+            <li>You then have 180 minutes to answer. The server deadline keeps running if you leave the page.</li>
+            <li>Each correct answer earns 4 marks. A wrong answer costs 1 mark. Skipping earns 0.</li>
+        </ul>
+        @error('roll')<p class="error" role="alert">{{ $message }}</p>@enderror
+        <form method="post" action="{{ route('jee.start', [$exam->id, $student->id]) }}">
+            @csrf
+            <label for="roll">Your roll number</label><input id="roll" name="roll" maxlength="40" required autocomplete="off">
+            <div class="actions"><button>Start 15-minute reading time</button></div>
+        </form>
+    </section>
+</div>
+@endsection
