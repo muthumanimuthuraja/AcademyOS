@@ -14,7 +14,19 @@ class AuthController extends Controller
 {
     public function show()
     {
-        return view('auth.login');
+        $studentClasses = DB::table('student_account_links as links')
+            ->join('student_records as students', 'students.id', '=', 'links.student_record_id')
+            ->join('academic_batches as batches', 'batches.id', '=', 'students.academic_batch_id')
+            ->join('branches as campuses', 'campuses.id', '=', 'batches.branch_id')
+            ->join('tenants', 'tenants.id', '=', 'campuses.tenant_id')
+            ->whereColumn('links.tenant_id', 'tenants.id')
+            ->where('campuses.active', true)
+            ->whereIn('tenants.status', ['trial', 'active'])
+            ->distinct()
+            ->orderBy('batches.name')
+            ->pluck('batches.name');
+
+        return view('auth.login', compact('studentClasses'));
     }
 
     public function login(Request $request)
@@ -42,12 +54,12 @@ class AuthController extends Controller
                 ->whereIn('tenants.status', ['trial', 'active'])
                 ->get(['users.id', 'users.password']);
 
-            $matched = $candidates->first(fn ($candidate) => Hash::check($data['password'], $candidate->password));
-            if (!$matched) {
+            $matches = $candidates->filter(fn ($candidate) => Hash::check($data['password'], $candidate->password));
+            if ($matches->count() !== 1) {
                 throw ValidationException::withMessages(['password' => 'Invalid class, roll number, or password.']);
             }
 
-            Auth::loginUsingId($matched->id, false);
+            Auth::loginUsingId($matches->first()->id, false);
         } else {
             $data = $request->validate([
                 'email' => ['required', 'email'],
