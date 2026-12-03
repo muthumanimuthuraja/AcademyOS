@@ -27,7 +27,7 @@ if [[ ${PREFLIGHT_BROKEN:-} == yes ]]; then
     echo 'Simulated PHP error with a zero exit code'
 elif [[ "$source" == *"VACUUM INTO"* ]]; then
     mkdir -p "$(dirname "$ACADEMYOS_DB_BACKUP")"
-    : > "$ACADEMYOS_DB_BACKUP"
+    printf ok > "$ACADEMYOS_DB_BACKUP"
     echo 'Database backup integrity verified'
 else
     echo 'AcademyOS preflight passed'
