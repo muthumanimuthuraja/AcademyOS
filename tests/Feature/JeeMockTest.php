@@ -41,7 +41,7 @@ class JeeMockTest extends TestCase
         $tenant->memberships()->create(['user_id' => $owner->id, 'role' => 'owner']);
         $branch = $tenant->branches()->create(['code' => 'MAIN', 'name' => 'Main campus']);
         $batch = DB::table('academic_batches')->insertGetId([
-            'branch_id' => $branch->id, 'academic_year' => '2026-2027', 'name' => 'Class 12 JEE',
+            'branch_id' => $branch->id, 'academic_year' => '2026-2027', 'name' => 'Class 12',
         ]);
         $record = DB::table('student_records')->insertGetId([
             'academic_batch_id' => $batch, 'roll' => 'JEE-008', 'name' => 'Demo Candidate',

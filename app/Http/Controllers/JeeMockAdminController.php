@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Tenant;
 use App\Services\ExamScorer;
 use App\Services\JeeMockPaper;
-use App\Support\MockClassEligibility;
 use App\Services\JeeWorkbook;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -59,12 +58,7 @@ class JeeMockAdminController
         ]);
         $ids = $batches->whereIn('academic_batches.id', $data['batches'])->pluck('academic_batches.id');
         abort_unless($ids->count() === count($data['batches']), 404);
-        $eligibility = app(MockClassEligibility::class);
-        $batchNames = DB::table('academic_batches')->whereIn('id', $ids)->pluck('name', 'id');
-        $candidates = DB::table('student_records')->whereIn('academic_batch_id', $ids)->orderBy('id')->limit(10001)
-            ->get(['id', 'academic_batch_id', 'roll'])
-            ->filter(fn ($student) => $eligibility->eligible($batchNames[$student->academic_batch_id] ?? '', $student->roll, 'JEE', $data['grade']))
-            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $candidates = DB::table('student_records')->whereIn('academic_batch_id', $ids)->orderBy('id')->limit(2001)->pluck('id')->map(fn ($id) => (int) $id)->all();
         if (!$candidates || count($candidates) > 2000) {
             throw ValidationException::withMessages(['batches' => 'Choose batches with a combined roster of 1–2,000 students.']);
         }
