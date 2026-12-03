@@ -21,6 +21,7 @@
         .card h2{margin:8px 0 4px;font-size:2rem;letter-spacing:-.04em}
         .intro{margin:0 0 20px;color:#667085}
         .account-types{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 20px;padding:5px;border:1px solid #dedbea;border-radius:13px;background:#eceaf3}
+        .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         .account-type{position:relative}
         .account-type input{position:absolute;opacity:0;width:1px;height:1px}
         .account-type span{display:grid;place-items:center;min-height:46px;padding:8px;border:1px solid transparent;border-radius:9px;color:#50596d;font-weight:700;text-align:center;cursor:pointer}
@@ -56,7 +57,8 @@
             <p class="intro">Use the account details linked to your institution.</p>
             <form method="POST" action="{{ route('login.submit') }}">
                 @csrf
-                <fieldset class="account-types" aria-label="Account type">
+                <fieldset class="account-types">
+                    <legend class="visually-hidden">Choose account type</legend>
                     <label class="account-type">
                         <input type="radio" name="account_type" value="student" @checked(old('account_type') === 'student')>
                         <span>Student</span>
