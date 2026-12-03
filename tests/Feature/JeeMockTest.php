@@ -9,10 +9,29 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
+use ZipArchive;
 
 class JeeMockTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_excel_uses_the_first_worksheet_and_preserves_empty_option_columns(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'jee-workbook-');
+        try {
+            $zip = new ZipArchive();
+            $zip->open($path, ZipArchive::OVERWRITE);
+            $zip->addFromString('xl/workbook.xml', '<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet r:id="first"/></sheets></workbook>');
+            $zip->addFromString('xl/_rels/workbook.xml.rels', '<Relationships><Relationship Id="first" Target="worksheets/sheet2.xml"/></Relationships>');
+            $zip->addFromString('xl/sharedStrings.xml', '<sst><si><t>Physics</t></si></sst>');
+            $zip->addFromString('xl/worksheets/sheet2.xml', '<worksheet><sheetData><row><c r="A1" t="s"><v>0</v></c><c r="L1"><v>-7</v></c><c r="M1" t="inlineStr"><is><t>Example</t></is></c></row></sheetData></worksheet>');
+            $zip->close();
+            $csv = app(\App\Services\JeeWorkbook::class)->csv($path);
+            $this->assertSame("Physics,,,,,,,,,,,-7,Example\n", $csv);
+        } finally {
+            unlink($path);
+        }
+    }
 
     public function test_import_publish_reading_autosave_and_expiration_follow_the_assigned_roster(): void
     {

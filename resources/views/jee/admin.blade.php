@@ -9,12 +9,12 @@
     <div class="grid">
         <section>
             <h2>Question bank</h2>
-            <p>Import CSV or JSON. In Excel, save as CSV UTF-8. Use Mathematics as the subject label for Maths.</p>
+            <p>Import CSV, Excel XLSX or JSON. For Excel, put the template columns on the first sheet. Use Mathematics as the subject label for Maths.</p>
             <a href="{{ route('tenant.jee.template', $tenant) }}">Download CSV template</a>
             <form method="post" enctype="multipart/form-data" action="{{ route('tenant.jee.import', $tenant) }}">
                 @csrf
                 <label for="questions">Question bank file</label>
-                <input id="questions" name="questions" type="file" accept=".csv,.json" required>
+                <input id="questions" name="questions" type="file" accept=".csv,.xlsx,.json" required>
                 <p><small>Use \( ... \) for inline math and \[ ... \] for display equations. Numerical answers must be integers.</small></p>
                 <button>Import questions</button>
             </form>

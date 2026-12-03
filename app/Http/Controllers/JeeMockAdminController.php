@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Tenant;
 use App\Services\ExamScorer;
 use App\Services\JeeMockPaper;
+use App\Services\JeeWorkbook;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -22,15 +23,16 @@ class JeeMockAdminController
         return response()->view('jee.admin', compact('tenant', 'batches', 'counts', 'mocks'))->header('Cache-Control', 'private, no-store');
     }
 
-    public function import(Request $request, Tenant $tenant, JeeMockPaper $paper, ExamScorer $csv)
+    public function import(Request $request, Tenant $tenant, JeeMockPaper $paper, ExamScorer $csv, JeeWorkbook $workbook)
     {
         $this->batches($request, $tenant);
         $file = $request->validate(['questions' => 'required|file|max:2048'])['questions'];
         $extension = strtolower($file->getClientOriginalExtension());
-        if (!in_array($extension, ['csv', 'json'], true)) {
-            throw ValidationException::withMessages(['questions' => 'Choose a CSV or JSON file. In Excel, use Save As → CSV UTF-8.']);
+        if (!in_array($extension, ['csv', 'xlsx', 'json'], true)) {
+            throw ValidationException::withMessages(['questions' => 'Choose a CSV, XLSX or JSON file.']);
         }
-        $questions = $paper->import($file->get(), $extension === 'csv', $csv);
+        $input = $extension === 'xlsx' ? $workbook->csv($file->getRealPath()) : $file->get();
+        $questions = $paper->import($input, $extension !== 'json', $csv);
         $added = DB::transaction(function () use ($tenant, $questions) {
             $new = 0;
             foreach ($questions as $row) {

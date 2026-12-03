@@ -13,7 +13,7 @@ The module runs in the same Laravel workspace as AcademyOS. It uses the existing
 
 ## Workflow and design
 
-1. Admin opens **JEE Mock LMS**, imports UTF-8 CSV or JSON, checks bank coverage and publishes to the intended class batches. Excel users can save as CSV UTF-8. The downloadable CSV is the field contract. JSON accepts an array with the same field names.
+1. Admin opens **JEE Mock LMS**, imports UTF-8 CSV, Excel XLSX, or JSON, checks bank coverage and publishes to the intended class batches. Direct XLSX import requires PHP ZIP and uses the first worksheet with template headers. The downloadable CSV is the field contract. JSON accepts an array with the same field names.
 2. A verified student opens **JEE mock tests** and confirms the assigned roll. Set assignment is deterministic. All four sets share the same balanced items to keep comparisons fair. Each set changes question ordering within subject and type, and shuffles MCQ options.
 3. The three subject tabs and numbered palette remain usable during the 15-minute reading period. The server accepts responses only during the 180-minute active period. The last saved responses are scored when the server deadline ends.
 4. The scorecard opens into question dialogs, subject outcome bars, chapter mastery and revision links. Accuracy excludes omissions in the scorecard, while mastery counts omissions in the total. Mock percentile is the share of submitted scores at or below the candidate score. Ties share a competition rank. Score and answers are available immediately after submission.
