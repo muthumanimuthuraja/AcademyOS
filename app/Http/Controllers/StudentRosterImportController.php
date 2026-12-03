@@ -8,7 +8,6 @@ use App\Services\StudentRosterSheet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class StudentRosterImportController
@@ -56,9 +55,6 @@ class StudentRosterImportController
         $this->assertNoDuplicateRolls($records);
         $byClass = collect($records)->groupBy('class');
         $timestamp = now();
-        // Hash the shared first-login password once. Hashing it once per student
-        // made larger roster imports exceed the production request timeout.
-        $initialPasswordHash = Hash::make(self::INITIAL_STUDENT_PASSWORD);
 
         DB::transaction(function () use ($byClass, $branch, $data, $timestamp, $tenant, $request, $initialPasswordHash) {
             foreach ($byClass as $class => $students) {
@@ -80,15 +76,13 @@ class StudentRosterImportController
                         'name' => $student['name'],
                         'phone' => $student['phone'] !== '' ? $student['phone'] : null,
                         'email' => $student['email'] !== '' ? mb_strtolower($student['email']) : null,
-                        'created_at' => $timestamp,
-                        'updated_at' => $timestamp,
                     ];
                 }
                 foreach (array_chunk($rows, 500) as $chunk) {
                     DB::table('student_records')->upsert(
                         $chunk,
                         ['academic_batch_id', 'roll'],
-                        ['name', 'phone', 'email', 'updated_at']
+                        ['name', 'phone', 'email']
                     );
                 }
 
