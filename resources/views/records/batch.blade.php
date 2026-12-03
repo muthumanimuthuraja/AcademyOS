@@ -6,7 +6,7 @@
 <p>{{ $record->branch_name }} · {{ $record->academic_year }}</p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if($errors->any())<section class="error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>@endif
-<section><h2>Add or update a student</h2>
+<section><h2 id="add-student">Add or update a student</h2>
 <form action="{{ route('tenant.records.student', [$tenant, $record->id]) }}" method="post">
 @csrf
 <div class="grid">
