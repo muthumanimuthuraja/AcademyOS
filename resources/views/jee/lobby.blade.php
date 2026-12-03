@@ -14,13 +14,19 @@
             <li class="jee-empty-state">
                 <div>
                     <h2>No JEE mocks assigned yet</h2>
-                    <p>Open a fictional demo workspace to try the timed 75-question console, answer saving, submission and result review.</p>
-                    <small>Demo records are separate from your institution data. Sample questions demonstrate the workflow; they are not exam-ready.</small>
+                    @if($canOpenDemo)
+                        <p>Open a fictional demo workspace to try the timed 75-question console, answer saving, submission and result review.</p>
+                        <small>Demo records are separate from your institution data. Sample questions demonstrate the workflow; they are not exam-ready.</small>
+                    @else
+                        <p>No JEE mock is assigned to your linked student account yet. Ask your institution administrator to publish a mock to your batch.</p>
+                    @endif
                 </div>
-                <form method="post" action="{{ route('demo-workspace.open') }}">
-                    @csrf
-                    <button type="submit">Open demo workspace <span aria-hidden="true">→</span></button>
-                </form>
+                @if($canOpenDemo)
+                    <form method="post" action="{{ route('demo-workspace.open') }}">
+                        @csrf
+                        <button type="submit">Open demo workspace <span aria-hidden="true">→</span></button>
+                    </form>
+                @endif
             </li>
         @endforelse
     </ul>
