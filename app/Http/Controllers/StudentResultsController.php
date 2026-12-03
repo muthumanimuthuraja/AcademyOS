@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ExamRun;
+use App\Models\Tenant;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class StudentResultsController
+{
+    private function publications(Request $request)
+    {
+        return DB::table('exam_result_publications as publications')
+            ->join('exam_runs', 'exam_runs.id', '=', 'publications.exam_run_id')
+            ->join('student_account_links as links', 'links.student_record_id', '=', 'publications.student_record_id')
+            ->join('student_records', 'student_records.id', '=', 'links.student_record_id')
+            ->join('academic_batches', 'academic_batches.id', '=', 'student_records.academic_batch_id')
+            ->join('branches', 'branches.id', '=', 'academic_batches.branch_id')
+            ->join('tenants', 'tenants.id', '=', 'branches.tenant_id')
+            ->where('links.user_id', $request->user()->id)
+            ->whereColumn('links.tenant_id', 'tenants.id')
+            ->whereColumn('exam_runs.tenant_id', 'tenants.id')
+            ->whereIn('tenants.status', ['trial', 'active'])
+            ->whereNull('publications.withdrawn_at')
+            ->where('publications.published_at', '<=', now());
+    }
+
+    public function index(Request $request)
+    {
+        $publications = $this->publications($request)
+            ->orderByDesc('publications.published_at')->orderByDesc('publications.id')
+            ->paginate(20, ['publications.id', 'exam_runs.title', 'exam_runs.batch', 'tenants.name as institution']);
+
+        return response()->view('exams.published', compact('publications'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function show(Request $request, int $publication)
+    {
+        $published = $this->publications($request)->where('publications.id', $publication)
+            ->first(['publications.*', 'exam_runs.tenant_id']) ?? abort(404);
+        $tenant = Tenant::findOrFail($published->tenant_id);
+        $exam = ExamRun::where('tenant_id', $tenant->id)->findOrFail($published->exam_run_id);
+        $result = $exam->report['students'][$published->result_index] ?? abort(404);
+        abort_unless((int) ($result['student_record_id'] ?? 0) === (int) $published->student_record_id, 404);
+
+        return response()->view('exams.student', compact('exam', 'result') + ['institutionName' => $tenant->name])
+            ->header('Cache-Control', 'private, no-store');
+    }
+}

@@ -12,6 +12,13 @@
         <a href="{{ route('dashboard', ['portal' => $key]) }}" @if($portal === $key) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
 </nav>
+@if($portal === 'student' || $portal === null)
+    <a class="panel tile workspace-tile" href="{{ route('student.results.index') }}">
+        <h2>My exam results</h2>
+        <p>Open the results your institution has shared with you.</p>
+        <span>View results <span aria-hidden="true">→</span></span>
+    </a>
+@endif
 <div class="grid workspace-tiles">
     @forelse($memberships as $membership)
         <a class="panel tile workspace-tile" href="{{ route('tenant.dashboard', $membership->tenant) }}">

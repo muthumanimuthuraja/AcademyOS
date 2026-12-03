@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ExamRun;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Services\EvalBeeResponseImport;
 use App\Services\ExamScorer;
 use Illuminate\Http\Request;
@@ -176,12 +177,80 @@ class ExamController
         return view('exams.report', compact('tenant', 'exam', 'title', 'batch', 'report'));
     }
 
+    public function linkStudentAccount(Request $request, Tenant $tenant, int $run, int $student)
+    {
+        $this->authorizeExam($request);
+        $exam = ExamRun::where('tenant_id', $tenant->id)->findOrFail($run);
+        $studentRecordId = $exam->report['students'][$student]['student_record_id'] ?? abort(404);
+        $batch = $this->availableBatches($tenant)->where('academic_batches.id', $exam->report['academic_batch_id'] ?? 0)
+            ->first(['academic_batches.id']) ?? abort(404);
+        abort_unless(DB::table('student_records')->where('id', $studentRecordId)
+            ->where('academic_batch_id', $batch->id)->exists(), 404);
+
+        $data = $request->validate([
+            'student_email' => 'required|email|max:255',
+            'identity_confirmed' => 'accepted',
+        ]);
+        $account = User::where('email', $data['student_email'])->whereNotNull('email_verified_at')->first();
+        if (! $account) {
+            throw ValidationException::withMessages(['student_email' => 'Use an existing account with a verified email address.']);
+        }
+
+        DB::table('student_account_links')->insertOrIgnore([
+            'tenant_id' => $tenant->id,
+            'student_record_id' => $studentRecordId,
+            'user_id' => $account->id,
+            'verified_by' => $request->user()->id,
+            'verified_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        if (! DB::table('student_account_links')->where('student_record_id', $studentRecordId)
+            ->where('tenant_id', $tenant->id)->where('user_id', $account->id)->exists()) {
+            throw ValidationException::withMessages(['student_email' => 'This student record already has a different account link.']);
+        }
+
+        return redirect()->route('tenant.exams.student', [$tenant, $run, $student])
+            ->with('student_account_status', 'Student account verified and linked.');
+    }
+
+    public function publish(Request $request, Tenant $tenant, int $run, int $student)
+    {
+        $this->authorizeExam($request);
+        $exam = ExamRun::where('tenant_id', $tenant->id)->findOrFail($run);
+        $studentRecordId = $exam->report['students'][$student]['student_record_id'] ?? abort(404);
+        $verified = DB::table('student_account_links as links')
+            ->join('student_records', 'student_records.id', '=', 'links.student_record_id')
+            ->join('academic_batches', 'academic_batches.id', '=', 'student_records.academic_batch_id')
+            ->join('branches', 'branches.id', '=', 'academic_batches.branch_id')
+            ->where('links.student_record_id', $studentRecordId)
+            ->where('links.tenant_id', $tenant->id)
+            ->where('branches.tenant_id', $tenant->id)
+            ->where('academic_batches.id', $exam->report['academic_batch_id'] ?? 0)
+            ->exists();
+
+        if (! $verified) {
+            throw ValidationException::withMessages(['publication' => 'Verify the student account before publishing.']);
+        }
+
+        DB::table('exam_result_publications')->insertOrIgnore([
+            'exam_run_id' => $exam->id,
+            'student_record_id' => $studentRecordId,
+            'result_index' => $student,
+            'published_by' => $request->user()->id,
+            'published_at' => now(),
+        ]);
+
+        return redirect()->route('tenant.exams.student', [$tenant, $run, $student]);
+    }
+
     public function student(Request $request, Tenant $tenant, int $run, int $student)
     {
         $this->authorizeExam($request);
         $exam = ExamRun::where('tenant_id', $tenant->id)->findOrFail($run);
         $result = $exam->report['students'][$student] ?? abort(404);
 
-        return view('exams.student', compact('tenant', 'exam', 'result'));
+        return view('exams.student', compact('tenant', 'exam', 'result') + ['resultIndex' => $student]);
     }
 }
