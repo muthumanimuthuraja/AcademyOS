@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\JeeMockAttempts;
 use App\Services\JeeMockPaper;
+use App\Support\DemoAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
