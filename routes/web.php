@@ -1,5 +1,6 @@
 <?php
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\OmrReviewController;
 use App\Http\Controllers\TeamChannelController;
 use App\Http\Controllers\FacultyWorkController;
 use App\Http\Controllers\StudentResultsController;
@@ -62,6 +63,11 @@ Route::middleware('auth')->group(function () {
         });
         Route::get('/exams', [ExamController::class, 'index'])->name('exams.index');
         Route::post('/exams', [ExamController::class, 'store'])->middleware('throttle:20,1')->name('exams.store');
+        Route::prefix('/exams/omr-review')->name('exams.omr.')->controller(OmrReviewController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'preview')->middleware('throttle:30,1')->name('preview');
+            Route::post('/export', 'export')->middleware('throttle:30,1')->name('export');
+        });
         Route::get('/exams/paper-builder', [QuestionPaperController::class, 'index'])->name('exams.paper.index');
         Route::post('/exams/paper-builder', [QuestionPaperController::class, 'render'])->middleware('throttle:30,1')->name('exams.paper.render');
         Route::get('/exams/{run}', [ExamController::class, 'show'])->whereNumber('run')->name('exams.show');

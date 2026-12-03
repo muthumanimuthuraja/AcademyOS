@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\EvalBeeResponseImport;
 use App\Services\ExamScorer;
+use App\Services\OmrReview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -43,7 +44,7 @@ class ExamController
         return view('exams.index', compact('tenant', 'runs', 'batches', 'sittings'));
     }
 
-    public function store(Request $request, Tenant $tenant, ExamScorer $scorer, EvalBeeResponseImport $evalBee)
+    public function store(Request $request, Tenant $tenant, ExamScorer $scorer, EvalBeeResponseImport $evalBee, OmrReview $omr)
     {
         $this->authorizeExam($request);
         $scheduled = $request->filled('exam_sitting_id');
@@ -96,8 +97,9 @@ class ExamController
             }
         }
 
-        $evalBeeResponses = $evalBee->normalize($responses, $key, $paperSet, $scorer);
-        $responses = $evalBeeResponses ?? $responses;
+        $scannerResponses = $omr->responses($responses, $key, $scorer)
+            ?? $evalBee->normalize($responses, $key, $paperSet, $scorer);
+        $responses = $scannerResponses ?? $responses;
 
         $batchId = $sitting->academic_batch_id ?? $data['batch_id'] ?? null;
         if ($batchId !== null) {
@@ -140,7 +142,7 @@ class ExamController
 
         $report = $scorer->score($key, $roster, $responses, [
             'correct' => (int) $data['correct'], 'wrong' => (int) $data['wrong'], 'skipped' => (int) $data['skipped'],
-        ], acceptMultipleMarks: $evalBeeResponses !== null);
+        ], acceptMultipleMarks: $scannerResponses !== null);
         $title = $sitting->title ?? $data['title'];
         if ($paperSet !== null) {
             $report['paper_set'] = $paperSet;
