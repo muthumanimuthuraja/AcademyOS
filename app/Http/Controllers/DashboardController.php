@@ -16,7 +16,12 @@ class DashboardController extends Controller
         $memberships = $request->user()->memberships()->where('active', true)
             ->whereHas('tenant', fn ($query) => $query->whereIn('status', ['trial', 'active'])->where('slug', 'not like', 'demo-%'))
             ->with('tenant')->get()->sortBy('tenant.name');
+        $hasStudentWorkspace = $memberships->contains('role', 'student') || DB::table('student_account_links')
+            ->join('tenants', 'tenants.id', '=', 'student_account_links.tenant_id')
+            ->where('student_account_links.user_id', $request->user()->id)
+            ->whereIn('tenants.status', ['trial', 'active'])->where('tenants.slug', 'not like', 'demo-%')->exists();
         $availablePortals = collect(PortalAccess::LABELS)->filter(fn ($label, $key) => $memberships->contains(fn ($member) => PortalAccess::matches($key, $member)));
+        if ($hasStudentWorkspace) $availablePortals->put('student', PortalAccess::LABELS['student']);
 
         $portal = $request->query('portal');
         if (!is_string($portal) || !isset(PortalAccess::LABELS[$portal])) {
@@ -27,7 +32,6 @@ class DashboardController extends Controller
         } else {
             $portal = null;
         }
-        $hasStudentWorkspace = $memberships->contains('role', 'student');
         return view('dashboard', compact('memberships', 'portal', 'availablePortals', 'hasStudentWorkspace'));
     }
 
