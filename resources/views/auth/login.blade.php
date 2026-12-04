@@ -81,6 +81,7 @@
                 <div class="field">
                     <label class="field-label" for="password">Password</label>
                     <input class="text-input" id="password" type="password" name="password" autocomplete="current-password" required>
+    @include('auth.password-visibility')
                 </div>
                 @foreach($errors->all() as $error)<p class="error" role="alert">{{ $error }}</p>@endforeach
                 <button class="submit" type="submit">Sign in</button>
