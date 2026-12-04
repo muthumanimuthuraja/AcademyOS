@@ -138,6 +138,17 @@
     let current = 0, active = false, ending = false, finished = false;
     let queue = Promise.resolve();
     const pending = new Map();
+    const offlineKey = 'academy-mock-pending:' + new URL(saveUrl, window.location.href).pathname;
+    try {
+        const stored = JSON.parse(sessionStorage.getItem(offlineKey) || '[]');
+        stored.forEach(([index, payload]) => pending.set(Number(index), payload));
+    } catch {
+        sessionStorage.removeItem(offlineKey);
+    }
+    function persistPending() {
+        if (pending.size) sessionStorage.setItem(offlineKey, JSON.stringify(Array.from(pending.entries())));
+        else sessionStorage.removeItem(offlineKey);
+    }
     const now = () => serverTime + (performance.now() - start) / 1000;
 
     function refreshPalette() {
@@ -163,22 +174,41 @@
     }
     function save(payload, quiet = false) {
         const key = 'question' in payload ? payload.question : null;
-        if (key !== null) pending.set(key, payload);
+        if (key !== null) {
+            pending.set(key, payload);
+            persistPending();
+        }
         const send = async () => {
             if (finished) return;
             try {
-                const response = await fetch(saveUrl, {method:'POST', headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token}, body:JSON.stringify(payload)});
-                if (!response.ok) throw new Error('Save failed');
-                const data = await response.json();
-                if (key !== null && pending.get(key) === payload) pending.delete(key);
-                if (data.submitted) {
-                    finished = true;
-                    window.location.reload();
-                } else if (!quiet && pending.size === 0) {
-                    message.textContent = 'Saved';
+                let response;
+                try {
+                    response = await fetch(saveUrl, {method:'POST', headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token}, body:JSON.stringify(payload)});
+                } catch {
+                    response = null;
+                }
+                if (response?.ok) {
+                    const data = await response.json();
+                    if (key !== null && pending.get(key) === payload) pending.delete(key);
+                    persistPending();
+                    if (pending.size === 0 && navigator.onLine) message.textContent = 'All answers saved';
+                    if (data.submitted) {
+                        finished = true;
+                        window.location.reload();
+                    } else if (!quiet && pending.size === 0) {
+                        message.textContent = 'Saved';
+                    }
+                    return;
+                }
+                if (key !== null && pending.get(key) === payload && !finished) {
+                    message.textContent = 'Connection interrupted. This answer is stored on this device and will retry.';
+                }
+                if (payload.finish) {
+                    submit.disabled = false;
+                    ending = false;
                 }
             } catch {
-                if (!quiet || pending.size) message.textContent = 'Connection issue. Unsaved changes will retry while this page stays open.';
+                if (!quiet || pending.size) message.textContent = 'Could not confirm the save. Your answer remains queued for retry.';
                 if (payload.finish) {
                     submit.disabled = false;
                     ending = false;
@@ -187,6 +217,16 @@
         };
         queue = queue.then(send, send);
     }
+    function retryPending() {
+        if (!navigator.onLine || finished) return;
+        for (const payload of pending.values()) save(payload, true);
+        if (pending.size === 0 && navigator.onLine) message.textContent = 'All answers saved';
+    }
+    window.addEventListener('online', retryPending);
+    window.addEventListener('pagehide', () => {
+        if (!active || finished || pending.size === 0) return;
+        persistPending();
+    });
     function go(index, focusHeading = true) {
         current = Math.max(0, Math.min(panes.length - 1, index));
         panes.forEach((pane, i) => pane.hidden = i !== current);
@@ -265,10 +305,12 @@
     });
     setInterval(() => {
         if (active && !document.hidden) {
-            for (const payload of pending.values()) save(payload, true);
+            retryPending();
             save({focus:current}, true);
+        } else if (active && pending.size) {
+            retryPending();
         }
-    }, 15000);
+    }, 5000);
     filter.addEventListener('change', refreshPalette);
     go({{ (int) ($state['focus'] ?? 0) }}, false);
     clock();
