@@ -1,11 +1,7 @@
 @php
-    $programme = strtoupper($module);
     $subjects = collect($questions)->pluck('subject')->unique()->values();
     $total = count($questions);
 @endphp
-@extends('layouts.workspace')
-@section('title', 'Live '.$programme.' mock')
-@section('content')
 @include($module.'.style')
 @include($module.'.math')
 <style>
@@ -279,4 +275,3 @@
     setInterval(clock, 1000);
 })();
 </script>
-@endsection
