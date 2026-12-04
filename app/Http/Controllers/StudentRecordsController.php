@@ -206,6 +206,37 @@ class StudentRecordsController
             ->with('status', $rows ? 'Attendance saved.' : 'Select a status for at least one student.');
     }
 
+    public function markAllPresent(Request $request, Tenant $tenant, int $batch)
+    {
+        $this->authorizeRecords($request);
+        abort_unless($this->batches($tenant)->where('academic_batches.id', $batch)->exists(), 404);
+        $date = $request->validate(['date' => 'required|date_format:Y-m-d'])['date'];
+        $markedBy = $request->user()->id;
+        $count = 0;
+
+        DB::transaction(function () use ($batch, $date, $markedBy, &$count) {
+            DB::table('student_records')->where('academic_batch_id', $batch)->orderBy('id')
+                ->chunkById(500, function ($students) use ($date, $markedBy, &$count) {
+                    $now = now();
+                    $rows = $students->map(fn ($student) => [
+                        'student_record_id' => $student->id,
+                        'attendance_date' => $date,
+                        'status' => 'present',
+                        'marked_by' => $markedBy,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ])->all();
+                    DB::table('daily_attendance')->upsert(
+                        $rows, ['student_record_id', 'attendance_date'], ['status', 'marked_by', 'updated_at']
+                    );
+                    $count += count($rows);
+                });
+        });
+
+        return redirect()->route('tenant.records.attendance', [$tenant, $batch, 'date' => $date])
+            ->with('status', "$count students marked present for $date.");
+    }
+
     public function attendanceReport(Request $request, Tenant $tenant, int $batch)
     {
         $this->authorizeRecords($request);
