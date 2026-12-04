@@ -7,7 +7,7 @@ use Dompdf\Options;
 
 class MockResultExport
 {
-    public function download(string $programme, object $exam, object $attempt, array $result, bool $includeAnswers)
+    public function download(string $programme, object $exam, object $attempt, array $result, array $standings, bool $includeAnswers)
     {
         $pdf = new Dompdf(new Options([
             'isRemoteEnabled' => false,
@@ -15,7 +15,7 @@ class MockResultExport
             'isJavascriptEnabled' => false,
             'defaultFont' => 'DejaVu Sans',
         ]));
-        $pdf->loadHtml(view('mock-tests.report-pdf', compact('programme', 'exam', 'attempt', 'result', 'includeAnswers'))->render(), 'UTF-8');
+        $pdf->loadHtml(view('mock-tests.report-pdf', compact('programme', 'exam', 'attempt', 'result', 'standings', 'includeAnswers'))->render(), 'UTF-8');
         $pdf->setPaper('A4');
         $pdf->render();
 

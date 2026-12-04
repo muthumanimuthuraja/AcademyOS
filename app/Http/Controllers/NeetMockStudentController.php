@@ -77,7 +77,7 @@ class NeetMockStudentController
             $result = $papers->results($paper, $state);
             $format = $request->query('format');
             if (in_array($format, ['scorecard', 'solutions'], true)) {
-                return $export->download('NEET', $exam, $attempt, $result, $format === 'solutions');
+                return $export->download('NEET', $exam, $attempt, $result, compact('rank', 'cohort', 'percentile'), $format === 'solutions');
             }
 
             return response()->view('neet.result', compact('exam', 'result', 'attempt', 'rank', 'percentile', 'cohort', 'record'))

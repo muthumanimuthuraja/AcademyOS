@@ -13,6 +13,7 @@ th,td{text-align:left;padding:6px;border-bottom:1px solid #ddd7e8}th{background:
 @php($totals = $result['totals'])
 <p class="metric">{{ $totals['marks'] }} / {{ count($result['review']) * 4 }} marks</p>
 <p>{{ $totals['correct'] }} correct · {{ $totals['wrong'] }} wrong · {{ $totals['omitted'] }} omitted</p>
+<p>Mock rank {{ $standings['rank'] }} of {{ $standings['cohort'] }} submitted attempts · Percentile {{ number_format($standings['percentile'], 2) }}</p>
 <h2>Subject breakdown</h2>
 <table><thead><tr><th>Subject</th><th>Marks</th><th>Correct</th><th>Wrong</th><th>Omitted</th></tr></thead><tbody>
 @foreach($result['subjects'] as $subject => $stats)
