@@ -13,6 +13,7 @@ class MockPortalAccess
         $access = $request->session()->get('mock_test_access');
         if (is_array($access) && in_array($access['track'] ?? null, ['jee', 'neet'], true)
             && (int) ($access['expires_at'] ?? 0) > now()->timestamp
+            && (int) ($access['user_id'] ?? 0) > 0
             && (int) ($access['student_record_id'] ?? 0) > 0 && (int) ($access['mock_id'] ?? 0) > 0) {
             return $next($request);
         }

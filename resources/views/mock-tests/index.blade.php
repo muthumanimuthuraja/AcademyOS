@@ -22,7 +22,7 @@
 <header class="mock-nav"><a href="{{ route('home') }}" class="entry-brand">@include('components.brand-logo')</a><a class="entry-link" href="{{ route('login') }}">Account sign in</a></header>
 <main class="mock-panel"><div class="mock-kicker">SIMPLIFY CONNECT · MOCK TESTS</div>
 <h1>Start your {{ strtoupper($track) }} mock</h1>
-<p class="mock-lede">Choose your exact class and enter your roll number. Only eligible Class 11 or Class 12 JEE/NEET rosters with a published mock can continue.</p>
+<p class="mock-lede">Choose your class and sign in to your assigned mock. {{ $track === 'jee' ? '75' : '180' }} questions.</p>
 <nav class="mock-switch" aria-label="Choose exam"><a href="{{ route('mock.tests.index', ['track' => 'jee']) }}" @if($track === 'jee') aria-current="page" @endif>JEE</a><a href="{{ route('mock.tests.index', ['track' => 'neet']) }}" @if($track === 'neet') aria-current="page" @endif>NEET</a></nav>
 @foreach($errors->all() as $error)<p class="mock-alert" role="alert">{{ $error }}</p>@endforeach
 <form method="post" action="{{ route('mock.tests.access') }}">@csrf<input type="hidden" name="track" value="{{ $track }}">
@@ -30,6 +30,7 @@
 @foreach($classes as $class)<option value="{{ $class->id }}" @selected((string) old('batch_id') === (string) $class->id)>{{ $class->label }}</option>@endforeach
 </select>@if($classes->isEmpty())<p class="mock-note">No eligible classes with a published mock are available yet. Ask your academy administrator to publish a {{ strtoupper($track) }} mock for Class 11 or 12.</p>@endif</div>
 <div class="mock-field"><label for="roll">Student roll number</label><input id="roll" name="roll" type="text" required maxlength="40" autocomplete="off" value="{{ old('roll') }}" placeholder="Enter your roll number"></div>
+<div class="mock-field"><label for="password">Password</label><input id="password" name="password" type="password" required maxlength="72" autocomplete="current-password"></div>
 <button class="mock-submit" type="submit">Continue to mock test <span aria-hidden="true">→</span></button>
-<p class="mock-note">Mock-test entry uses class and roll number only. It does not sign in to the student account workspace.</p></form>
+<p class="mock-note">Use the student password provided by your institution.</p></form>
 </main></div></body></html>

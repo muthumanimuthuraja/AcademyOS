@@ -8,12 +8,12 @@ use App\Services\StudentRosterSheet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class StudentRosterImportController
 {
     private const EXCLUDED_CLASS = 'GR-12-NCRT (2026-2027)';
-    private const INITIAL_STUDENT_PASSWORD = 'simplify';
 
     private function authorizeImport(Request $request): void
     {
@@ -56,7 +56,8 @@ class StudentRosterImportController
         $byClass = collect($records)->groupBy('class');
         $timestamp = now();
 
-        DB::transaction(function () use ($byClass, $branch, $data, $timestamp, $tenant, $request) {
+        $export = DB::transaction(function () use ($byClass, $branch, $data, $timestamp, $tenant, $request) {
+            $credentials = [];
             foreach ($byClass as $class => $students) {
                 DB::table('academic_batches')->insertOrIgnore([
                     'branch_id' => $branch->id,
@@ -102,10 +103,11 @@ class StudentRosterImportController
                         continue;
                     }
 
+                    $password = Str::random(24);
                     $user = User::create([
                         'name' => $student['name'],
                         'email' => 'student-'.$record->id.'@accounts.simplify.invalid',
-                        'password' => self::INITIAL_STUDENT_PASSWORD,
+                        'password' => $password,
                         'must_change_password' => true,
                     ]);
 
@@ -118,14 +120,32 @@ class StudentRosterImportController
                         'created_at' => $timestamp,
                         'updated_at' => $timestamp,
                     ]);
+                    $credentials[] = [$class, $record->roll, $password];
                 }
             }
+
+            if ($credentials === []) return null;
+
+            $csv = fopen('php://temp', 'w+');
+            foreach ([['Class', 'Roll number', 'Temporary password'], ...$credentials] as $row) {
+                fputcsv($csv, array_map(fn ($value) => preg_match('/^[=+@\-\t\r\n]/', (string) $value)
+                    ? "'".$value : $value, $row), ',', '"', '');
+            }
+            rewind($csv);
+            $payload = Crypt::encryptString(stream_get_contents($csv));
+            fclose($csv);
+
+            return DB::table('student_credential_exports')->insertGetId([
+                'tenant_id' => $tenant->id, 'created_by' => $request->user()->id, 'encrypted_payload' => $payload,
+                'expires_at' => $timestamp->copy()->addHour(), 'created_at' => $timestamp, 'updated_at' => $timestamp,
+            ]);
         }, 3);
 
         $message = count($records).' students imported across '.$byClass->count().' classes; '.$excluded
             .' NCRT-class rows excluded. New student logins must change their temporary password at first sign-in. Existing linked passwords were preserved.';
 
-        return redirect()->route('tenant.records.index', $tenant)->with('status', $message);
+        return redirect()->route('tenant.records.index', $tenant)->with('status', $message)
+            ->with('student_credential_export', $export);
     }
 
     public function passwords(Request $request, Tenant $tenant)
