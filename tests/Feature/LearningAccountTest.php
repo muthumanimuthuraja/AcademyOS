@@ -19,6 +19,7 @@ class LearningAccountTest extends TestCase
     public function test_verified_account_can_reset_its_password_once(): void
     {
         Notification::fake();
+        config(['mail.default' => 'smtp']);
         $user = User::factory()->create();
         $this->post('/forgot-password', ['email' => $user->email])->assertRedirect();
         Notification::assertSentTo($user, ResetPassword::class);
@@ -29,6 +30,13 @@ class LearningAccountTest extends TestCase
         $this->post('/reset-password', $data)->assertRedirect('/login');
         $this->assertTrue(Hash::check($password, $user->fresh()->password));
         $this->post('/reset-password', $data)->assertSessionHasErrors('email');
+    }
+
+    public function test_unconfigured_mail_does_not_claim_a_reset_link_was_sent(): void
+    {
+        config(['mail.default' => 'log']);
+        $this->post('/forgot-password', ['email' => 'user@example.com'])
+            ->assertSessionHasErrors('email');
     }
 
     public function test_student_profile_is_private_and_updates_personal_fields(): void
