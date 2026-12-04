@@ -28,6 +28,7 @@
         .option { max-width: 100%; }
         .solution { margin-top: .35em; }
         .key .question { margin-bottom: .2em; }
+        .paper-set + .paper-set { break-before: page; margin-top: 2em; }
         .key .topic { margin-top: .55em; }
         @media screen and (min-width: 720px) {
             .questions { column-count: 2; column-gap: 2.5em; column-rule: 1px solid #ccc; }
@@ -43,10 +44,12 @@
 </head>
 <body>
     <button class="print" type="button" onclick="window.print()">Print or save PDF</button>
+    @foreach($papers as $set => $questions)
+    <section class="paper-set">
     <header>
         <p>{{ $tenant->name }}</p>
         <h1>{{ $title }}</h1>
-        <p>{{ $label }} · {{ $output === 'paper' ? 'NEET practice' : 'Staff use' }} · {{ count($questions) }} questions</p>
+        <p>{{ $label }} · {{ $output === 'paper' ? ($classLabel ?: 'Practice paper') : 'Staff use' }} · Set {{ $set }} · {{ count($questions) }} questions</p>
         @if(in_array($output, ['paper', 'teacher'], true))
             <p>Duration {{ $duration === 180 ? '3 Hrs' : $duration.' minutes' }}</p>
         @endif
@@ -87,5 +90,7 @@
             </article>
         @endforeach
     </main>
+    </section>
+    @endforeach
 </body>
 </html>

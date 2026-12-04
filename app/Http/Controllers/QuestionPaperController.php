@@ -26,6 +26,9 @@ class QuestionPaperController
             'duration' => 'required|integer|min:1|max:600',
             'questions' => 'required|string|max:250000',
             'output' => 'required|in:paper,key,solutions,teacher,scoring',
+            'class_label' => 'nullable|string|max:80',
+            'sets' => 'sometimes|required|integer|min:1|max:4',
+            'scoring_set' => 'sometimes|required|in:A,B,C,D',
         ]);
         $questions = [];
         $validator->after(function ($validator) use ($scorer, &$questions) {
@@ -45,12 +48,12 @@ class QuestionPaperController
             }
 
             foreach ($rows as $line => $cells) {
-                $subject = ucfirst(strtolower($cells[0]));
+                $subject = ucfirst($cells[0]);
                 if (!in_array(count($cells), [7, 8], true)
-                    || !in_array($subject, ['Physics', 'Chemistry', 'Biology', 'Botany', 'Zoology'], true)
+                    || !preg_match('/\A[\pL\pN][\pL\pN .&-]{0,59}\z/u', $subject)
                     || in_array('', array_slice($cells, 1, 5), true)
                     || !in_array(strtoupper($cells[6]), ['A', 'B', 'C', 'D'], true)) {
-                    $validator->errors()->add('questions', "CSV row $line needs a NEET subject, question, four options and an answer from A to D.");
+                    $validator->errors()->add('questions', "CSV row $line needs a subject, question, four options and an answer from A to D.");
 
                     return;
                 }
@@ -74,8 +77,39 @@ class QuestionPaperController
         }
 
         $data = $validator->validated();
+        $count = (int) ($data['sets'] ?? 1);
+        $papers = ['A' => $questions];
+        if ($count > 1) {
+            $bySubject = collect($questions)->groupBy('subject')->all();
+            for ($index = 0; $index < $count; $index++) {
+                $label = chr(65 + $index);
+                $ordered = [];
+                foreach ($bySubject as $group) {
+                    $items = $group->all();
+                    usort($items, fn ($a, $b) => strcmp(
+                        hash('sha256', "$label:".$a['number']), hash('sha256', "$label:".$b['number'])
+                    ));
+                    foreach ($items as $question) {
+                        $question['number'] = count($ordered) + 1;
+                        $options = $question['options'];
+                        $question['options'] = [...array_slice($options, $index), ...array_slice($options, 0, $index)];
+                        $question['answer'] = 'ABCD'[(strpos('ABCD', $question['answer']) - $index + 4) % 4];
+                        $ordered[] = $question;
+                    }
+                }
+                $papers[$label] = $ordered;
+            }
+        }
         if ($data['output'] === 'scoring') {
-            $csv = implode("\n", array_map(fn ($question) => $question['subject'].','.$question['answer'], $questions));
+            $scoringSet = $data['scoring_set'] ?? 'A';
+            if (!isset($papers[$scoringSet])) {
+                return response()->view('exams.paper-builder', [
+                    'tenant' => $tenant, 'errors' => new \Illuminate\Support\MessageBag([
+                        'scoring_set' => ['Choose an answer key for a set included in this paper.'],
+                    ]),
+                ], 422)->header('Cache-Control', 'private, no-store');
+            }
+            $csv = implode("\n", array_map(fn ($question) => $question['subject'].','.$question['answer'], $papers[$scoringSet]));
 
             return response($csv."\n", 200, [
                 'Content-Type' => 'text/csv; charset=UTF-8',
@@ -88,7 +122,8 @@ class QuestionPaperController
             'tenant' => $tenant,
             'title' => $data['title'],
             'duration' => (int) $data['duration'],
-            'questions' => $questions,
+            'papers' => $papers,
+            'classLabel' => $data['class_label'] ?? null,
             'output' => $data['output'],
         ])->header('Cache-Control', 'private, no-store');
     }

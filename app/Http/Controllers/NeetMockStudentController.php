@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\NeetMockAttempts;
 use App\Services\NeetMockPaper;
+use App\Services\MockResultExport;
 use App\Support\DemoAccess;
 use App\Support\MockClassEligibility;
 use Illuminate\Http\Request;
@@ -50,7 +51,7 @@ class NeetMockStudentController
         return redirect()->route('neet.attempt', [$mock, $record]);
     }
 
-    public function show(Request $request, int $mock, int $record, NeetMockAttempts $attempts, NeetMockPaper $papers)
+    public function show(Request $request, int $mock, int $record, NeetMockAttempts $attempts, NeetMockPaper $papers, MockResultExport $export)
     {
         [$exam, $student] = $this->access($request, $mock, $record);
         $attempt = $attempts->get($exam, $record);
@@ -66,13 +67,20 @@ class NeetMockStudentController
         $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
         $paper = $attempts->paper($exam, $attempt);
         if ($attempt->submitted_at !== null) {
-            $result = $papers->results($paper, $state);
             $submitted = DB::table('neet_attempts')->where('neet_mock_id', $mock)->whereNotNull('submitted_at');
             $cohort = (clone $submitted)->count();
             $rank = 1 + (clone $submitted)->where('score', '>', $attempt->score)->count();
             $percentile = 100 * $submitted->where('score', '<=', $attempt->score)->count() / max(1, $cohort);
+            if ($request->query('format') === 'standings') {
+                return response()->json(compact('rank', 'cohort', 'percentile'))->header('Cache-Control', 'private, no-store');
+            }
+            $result = $papers->results($paper, $state);
+            $format = $request->query('format');
+            if (in_array($format, ['scorecard', 'solutions'], true)) {
+                return $export->download('NEET', $exam, $attempt, $result, compact('rank', 'cohort', 'percentile'), $format === 'solutions');
+            }
 
-            return response()->view('neet.result', compact('exam', 'result', 'attempt', 'rank', 'percentile', 'cohort'))
+            return response()->view('neet.result', compact('exam', 'result', 'attempt', 'rank', 'percentile', 'cohort', 'record'))
                 ->header('Cache-Control', 'private, no-store');
         }
         $questions = array_map(fn ($row) => array_intersect_key($row, array_flip(['subject', 'question', 'kind', 'options'])), $paper);

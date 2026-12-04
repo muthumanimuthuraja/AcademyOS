@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\JeeMockAttempts;
 use App\Services\JeeMockPaper;
+use App\Services\MockResultExport;
 use App\Support\DemoAccess;
 use App\Support\MockClassEligibility;
 use Illuminate\Http\Request;
@@ -50,7 +51,7 @@ class JeeMockStudentController
         return redirect()->route('jee.attempt', [$mock, $record]);
     }
 
-    public function show(Request $request, int $mock, int $record, JeeMockAttempts $attempts, JeeMockPaper $papers)
+    public function show(Request $request, int $mock, int $record, JeeMockAttempts $attempts, JeeMockPaper $papers, MockResultExport $export)
     {
         [$exam, $student] = $this->access($request, $mock, $record);
         $attempt = $attempts->get($exam, $record);
@@ -66,13 +67,20 @@ class JeeMockStudentController
         $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
         $paper = $attempts->paper($exam, $attempt);
         if ($attempt->submitted_at !== null) {
-            $result = $papers->results($paper, $state);
             $submitted = DB::table('jee_attempts')->where('jee_mock_id', $mock)->whereNotNull('submitted_at');
             $cohort = (clone $submitted)->count();
             $rank = 1 + (clone $submitted)->where('score', '>', $attempt->score)->count();
             $percentile = 100 * $submitted->where('score', '<=', $attempt->score)->count() / max(1, $cohort);
+            if ($request->query('format') === 'standings') {
+                return response()->json(compact('rank', 'cohort', 'percentile'))->header('Cache-Control', 'private, no-store');
+            }
+            $result = $papers->results($paper, $state);
+            $format = $request->query('format');
+            if (in_array($format, ['scorecard', 'solutions'], true)) {
+                return $export->download('JEE', $exam, $attempt, $result, compact('rank', 'cohort', 'percentile'), $format === 'solutions');
+            }
 
-            return response()->view('jee.result', compact('exam', 'result', 'attempt', 'rank', 'percentile', 'cohort'))
+            return response()->view('jee.result', compact('exam', 'result', 'attempt', 'rank', 'percentile', 'cohort', 'record'))
                 ->header('Cache-Control', 'private, no-store');
         }
         $questions = array_map(fn ($row) => array_intersect_key($row, array_flip(['subject', 'question', 'kind', 'options'])), $paper);

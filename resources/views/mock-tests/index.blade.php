@@ -16,6 +16,7 @@
 .mock-submit:hover{transform:translateY(-2px);box-shadow:0 0 0 3px #f47b3650,0 12px 28px #3b26772c}
 .mock-alert{padding:12px 14px;border:1px solid #f6ae84;border-radius:12px;background:#fff6f0;color:#842f08}
 .mock-note{margin:18px 0 0;padding-top:15px;border-top:1px solid #eee8f4;color:#6d657d;font-size:.88rem}.mock-kicker{font-size:.75rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:#5b45bc}
+.mock-classes{display:grid;gap:.75rem}.mock-classes a{display:flex;justify-content:space-between;padding:1rem;border:1px solid #dfd8eb;border-radius:12px;color:#392477;text-decoration:none;font-weight:750}.mock-classes a:hover,.mock-classes a:focus-visible{border-color:#f47b36;background:#fff6ef}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style></head>
 <body class="mock-page"><div class="mock-wrap">
@@ -25,12 +26,23 @@
 <p class="mock-lede">Choose your class and sign in to your assigned mock. {{ $track === 'jee' ? '75' : '180' }} questions.</p>
 <nav class="mock-switch" aria-label="Choose exam"><a href="{{ route('mock.tests.index', ['track' => 'jee']) }}" @if($track === 'jee') aria-current="page" @endif>JEE</a><a href="{{ route('mock.tests.index', ['track' => 'neet']) }}" @if($track === 'neet') aria-current="page" @endif>NEET</a></nav>
 @foreach($errors->all() as $error)<p class="mock-alert" role="alert">{{ $error }}</p>@endforeach
-<form method="post" action="{{ route('mock.tests.access') }}">@csrf<input type="hidden" name="track" value="{{ $track }}">
-<div class="mock-field"><label for="batch_id">Class</label><select id="batch_id" name="batch_id" required><option value="">Select your class</option>
-@foreach($classes as $class)<option value="{{ $class->id }}" @selected((string) old('batch_id') === (string) $class->id)>{{ $class->label }}</option>@endforeach
-</select>@if($classes->isEmpty())<p class="mock-note">No eligible classes with a published mock are available yet. Ask your academy administrator to publish a {{ strtoupper($track) }} mock for Class 11 or 12.</p>@endif</div>
+@if ($chosenClass)
+<p><strong>{{ $chosenClass->label }}</strong> · <a href="{{ route('mock.tests.index', ['track' => $track]) }}">Change class</a></p>
+<form method="post" action="{{ route('mock.tests.access') }}">@csrf
+<input type="hidden" name="track" value="{{ $track }}">
+<input type="hidden" name="batch_id" value="{{ $chosenClass->id }}">
 <div class="mock-field"><label for="roll">Student roll number</label><input id="roll" name="roll" type="text" required maxlength="40" autocomplete="off" value="{{ old('roll') }}" placeholder="Enter your roll number"></div>
 <div class="mock-field"><label for="password">Password</label><input id="password" name="password" type="password" required maxlength="72" autocomplete="current-password"></div>
 <button class="mock-submit" type="submit">Continue to mock test <span aria-hidden="true">→</span></button>
 <p class="mock-note">Use the student password provided by your institution.</p></form>
+<p class="mock-note"><a href="{{ route('password.request') }}">Forgot password?</a></p>
+@else
+<nav class="mock-classes" aria-label="Choose your class">
+@forelse ($classes as $class)
+    <a href="{{ route('mock.tests.index', ['track' => $track, 'class' => $class->id]) }}">{{ $class->label }} <span aria-hidden="true">→</span></a>
+@empty
+    <p>No eligible classes have a published {{ strtoupper($track) }} mock yet.</p>
+@endforelse
+</nav>
+@endif
 </main></div></body></html>

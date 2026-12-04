@@ -14,19 +14,7 @@ class AuthController extends Controller
 {
     public function show()
     {
-        $studentClasses = DB::table('student_account_links as links')
-            ->join('student_records as students', 'students.id', '=', 'links.student_record_id')
-            ->join('academic_batches as batches', 'batches.id', '=', 'students.academic_batch_id')
-            ->join('branches as campuses', 'campuses.id', '=', 'batches.branch_id')
-            ->join('tenants', 'tenants.id', '=', 'campuses.tenant_id')
-            ->whereColumn('links.tenant_id', 'tenants.id')
-            ->where('campuses.active', true)
-            ->whereIn('tenants.status', ['trial', 'active'])
-            ->distinct()
-            ->orderBy('batches.name')
-            ->pluck('batches.name');
-
-        return view('auth.login', compact('studentClasses'));
+        return view('auth.login');
     }
 
     public function login(Request $request)
@@ -36,7 +24,6 @@ class AuthController extends Controller
 
         if ($accountType === 'student') {
             $data = $request->validate([
-                'class_name' => ['required', 'string', 'max:80'],
                 'roll' => ['required', 'string', 'max:40'],
                 'password' => ['required', 'string'],
             ]);
@@ -49,14 +36,13 @@ class AuthController extends Controller
                 ->join('tenants', 'tenants.id', '=', 'campuses.tenant_id')
                 ->whereColumn('links.tenant_id', 'tenants.id')
                 ->where('students.roll', trim($data['roll']))
-                ->where('batches.name', trim($data['class_name']))
                 ->where('campuses.active', true)
                 ->whereIn('tenants.status', ['trial', 'active'])
                 ->get(['users.id', 'users.password']);
 
-            $matches = $candidates->filter(fn ($candidate) => Hash::check($data['password'], $candidate->password));
+            $matches = $candidates->unique('id')->filter(fn ($candidate) => Hash::check($data['password'], $candidate->password));
             if ($matches->count() !== 1) {
-                throw ValidationException::withMessages(['password' => 'Invalid class, roll number, or password.']);
+                throw ValidationException::withMessages(['password' => 'Invalid or ambiguous student login. Check your roll number and password.']);
             }
 
             Auth::loginUsingId($matches->first()->id, false);
