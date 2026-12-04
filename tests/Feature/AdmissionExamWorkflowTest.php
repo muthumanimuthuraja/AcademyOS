@@ -77,6 +77,10 @@ class AdmissionExamWorkflowTest extends TestCase
         $this->assertDatabaseCount('exam_registrations', 3);
         $this->get("$registrations/$sitting->id?registration=assigned&sort=name&direction=desc")
             ->assertOk()->assertSee('Select all students on this page');
+        DB::table('exam_registrations')->where('exam_sitting_id', $sitting->id)
+            ->where('student_record_id', '!=', $student->id)->delete();
+        DB::table('exam_registrations')->where('exam_sitting_id', $sitting->id)
+            ->where('student_record_id', $student->id)->update(['paper_set' => 'B']);
 
         $examUrl = '/t/demo/exams';
         $exam = [
