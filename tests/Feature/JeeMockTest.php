@@ -15,6 +15,19 @@ class JeeMockTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_original_class_12_bank_can_generate_a_complete_paper(): void
+    {
+        $service = app(JeeMockPaper::class);
+        $bank = $service->import(
+            file_get_contents(resource_path('question-banks/jee-class-12-original.json')),
+            false,
+            app(\App\Services\ExamScorer::class)
+        );
+        $this->assertCount(75, $bank);
+        $this->assertCount(75, $service->generate($bank, 'class-12-original'));
+        $this->assertSame([12], array_values(array_unique(array_column($bank, 'grade'))));
+    }
+
     public function test_excel_uses_the_first_worksheet_and_preserves_empty_option_columns(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'jee-workbook-');
