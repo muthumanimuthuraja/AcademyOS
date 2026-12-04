@@ -61,6 +61,17 @@ class OmrReviewTest extends TestCase
         $this->post($studentPath.'/omr-review/export')->assertForbidden();
     }
 
+    public function test_staff_can_review_evalbee_percentages_and_option_frequencies(): void
+    {
+        $path = $this->workspace('owner').'/omr-review/analysis';
+        $csv = "questionNumber,correctAnswer,inCorrectAnswer,unAttempted,partialCorrect,option1,optionCount1\n"
+            ."1,33.3%,50.0%,16.7%,0.0%,B,33.3%\n";
+        $file = fn () => UploadedFile::fake()->createWithContent('analysis.csv', $csv);
+        $this->post($path, ['file' => $file()])->assertOk()->assertSee('33.3%')->assertSee('B 33.3%');
+        $path = $this->workspace('student').'/omr-review/analysis';
+        $this->post($path, ['file' => $file()])->assertForbidden();
+    }
+
     private function workspace(string $role): string
     {
         $tenant = Tenant::create(['slug' => 'omr-'.$role, 'name' => 'Sample OMR', 'type' => 'school']);

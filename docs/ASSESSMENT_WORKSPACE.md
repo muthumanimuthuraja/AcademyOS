@@ -24,7 +24,7 @@
 
 ## Reference findings
 
-- The question-summary workbook has 180 question rows and separate correct, incorrect, unattempted, partial and option-frequency fields. The report with the XLS filename is an OOXML workbook with total and subject marks, ranks, and repeated option, key and marks columns. The question-summary import renders aggregate response counts.
+- The question-summary workbook has 180 question rows and separate correct, incorrect, unattempted, partial and option-frequency fields. The report with the XLS filename is an OOXML workbook with total and subject marks, ranks, and repeated option, key and marks columns. The question-summary import renders aggregate counts or percentages and option distributions.
 - Both OMR samples are single-page PDFs. The blank sample did not match the existing reader's registration geometry. A compatible blank template and approved key must be verified before scoring the filled sheet.
 - The descriptive review PDFs demonstrate per-question marks, worked reasoning and separate faculty moderation. The current written moderation accepts a reviewer-entered rubric and evidence. Automatic handwritten PDF grading remains open.
 - ExamGOAL and Aakash illustrate chapter reporting and question drill-down. EvalBee documents scanner review, reports and file exchange.
