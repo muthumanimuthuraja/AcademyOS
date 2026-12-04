@@ -113,6 +113,12 @@ html[data-theme=dark] { --bg: #0d162a; --panel: #15223c; --ink: #f0f5ff; --muted
 .sc-workspace .workspace-tile:hover { border-color: var(--accent); }
 html[data-theme=dark] .sc-workspace .button, html[data-theme=dark] .sc-workspace button:not(.secondary) { background: #a5defe; color: #10162d; }
 html[data-theme=dark] .sc-workspace .secondary { background: var(--panel); color: var(--ink); }
+html[data-theme=light] .sc-workspace .workspace-hero {
+    background: linear-gradient(115deg, #fff, #f3ecff);
+    border-color: #d8c9ee;
+    color: var(--ink);
+}
+html[data-theme=light] .sc-workspace .workspace-hero p { color: var(--muted); }
 @media (max-width: 780px) {
     .entry-hero { grid-template-columns: minmax(0, 1fr); }
     .sc-layer { margin-inline: 0; }

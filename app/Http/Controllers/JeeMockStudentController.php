@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Services\JeeMockAttempts;
 use App\Services\JeeMockPaper;
 use App\Services\MockResultExport;
-use App\Support\DemoAccess;
 use App\Support\MockClassEligibility;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class JeeMockStudentController
 {
-    public function index(Request $request, DemoAccess $demoAccess)
+    public function index(Request $request)
     {
         $records = $this->records($request)->get(['s.id', 's.roll', 's.name', 't.id as tenant_id', 't.name as institution']);
         $mockQuery = DB::table('jee_mocks')->whereIn('tenant_id', $records->pluck('tenant_id'))->orderByDesc('id');
@@ -33,9 +32,7 @@ class JeeMockStudentController
             }
         }
 
-        $canOpenDemo = $request->user() ? $demoAccess->canOpen($request->user()) : false;
-
-        return response()->view('jee.lobby', compact('available', 'mocks', 'canOpenDemo'))->header('Cache-Control', 'private, no-store');
+        return response()->view('jee.lobby', compact('available', 'mocks'))->header('Cache-Control', 'private, no-store');
     }
 
     public function start(Request $request, int $mock, int $record, JeeMockAttempts $attempts)

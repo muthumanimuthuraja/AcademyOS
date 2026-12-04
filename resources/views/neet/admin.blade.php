@@ -9,7 +9,7 @@
     <div class="grid">
         <section>
             <h2>Question bank</h2>
-            <p>Import CSV, Excel XLSX or JSON. For Excel, put the template columns on the first sheet. Use Biology as the subject label for Maths.</p>
+            <p>Import CSV, Excel XLSX or JSON. For Excel, put the template columns on the first sheet. Use Biology as the subject label for Biology questions.</p>
             <a href="{{ route('tenant.neet.template', $tenant) }}">Download CSV template</a>
             <form method="post" enctype="multipart/form-data" action="{{ route('tenant.neet.import', $tenant) }}">
                 @csrf
@@ -28,8 +28,9 @@
                 <label for="grade">Class</label><select id="grade" name="grade"><option value="11">Class 11</option><option value="12">Class 12</option></select>
                 <fieldset>
                     <legend>Eligible batches</legend>
+                    @if($batches->isNotEmpty())<label><input type="checkbox" class="select-batches"> Select all shown batches</label>@endif
                     @forelse($batches as $batch)
-                        <label><input type="checkbox" name="batches[]" value="{{ $batch->id }}"> {{ $batch->name }} · {{ $batch->campus }}</label>
+                        <label><input type="checkbox" name="batches[]" value="{{ $batch->id }}" @checked(in_array($batch->id, old('batches', [])))> {{ $batch->name }} · {{ $batch->campus }}</label>
                     @empty
                         <p>Add a batch with students before publishing.</p>
                     @endforelse
@@ -53,4 +54,5 @@
         {{ $mocks->links() }}
     </section>
 </div>
+<script>document.querySelector('.select-batches')?.addEventListener('change',event=>{document.querySelectorAll('input[name="batches[]"]').forEach(box=>box.checked=event.target.checked)})</script>
 @endsection

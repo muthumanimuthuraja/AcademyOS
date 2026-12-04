@@ -69,12 +69,25 @@ class ExamRegistrationController
     {
         $exam = $this->sitting($request, $tenant, $sitting);
         $sets = json_decode($exam->paper_sets, true, flags: JSON_THROW_ON_ERROR);
+        $filters = $request->validate([
+            'registration' => 'sometimes|in:all,assigned,unregistered',
+            'sort' => 'sometimes|in:roll,name',
+            'direction' => 'sometimes|in:asc,desc',
+            'search' => 'sometimes|nullable|string|max:100',
+        ]);
         $candidates = DB::table('student_records as students')
             ->leftJoin('exam_registrations as registrations', function ($join) use ($exam) {
                 $join->on('registrations.student_record_id', '=', 'students.id')->where('registrations.exam_sitting_id', $exam->id);
             })
-            ->where('students.academic_batch_id', $exam->academic_batch_id)
-            ->orderBy('students.roll')->paginate(30, ['students.*', 'registrations.paper_set']);
+            ->where('students.academic_batch_id', $exam->academic_batch_id);
+        if (($filters['registration'] ?? 'all') === 'assigned') $candidates->whereNotNull('registrations.paper_set');
+        if (($filters['registration'] ?? 'all') === 'unregistered') $candidates->whereNull('registrations.paper_set');
+        if (filled($filters['search'] ?? null)) {
+            $term = '%'.addcslashes($filters['search'], '%_\\').'%';
+            $candidates->where(fn ($query) => $query->where('students.roll', 'like', $term)->orWhere('students.name', 'like', $term));
+        }
+        $candidates = $candidates->orderBy('students.'.($filters['sort'] ?? 'roll'), $filters['direction'] ?? 'asc')
+            ->orderBy('students.id')->paginate(30, ['students.*', 'registrations.paper_set'])->withQueryString();
 
         return view('exams.candidates', compact('tenant', 'exam', 'sets', 'candidates'));
     }
@@ -99,5 +112,29 @@ class ExamRegistrationController
         ]], ['exam_sitting_id', 'student_record_id'], ['paper_set', 'updated_at']);
 
         return back()->with('registration_saved', 'Paper set saved.');
+    }
+
+    public function assignMany(Request $request, Tenant $tenant, int $sitting)
+    {
+        $exam = $this->sitting($request, $tenant, $sitting);
+        $data = $request->validate([
+            'students' => 'required|array|min:1|max:2000',
+            'students.*' => 'required|integer|distinct',
+            'paper_set' => 'required|string|max:24',
+        ]);
+        if (!in_array($data['paper_set'], json_decode($exam->paper_sets, true, flags: JSON_THROW_ON_ERROR), true)) {
+            throw ValidationException::withMessages(['paper_set' => 'Choose a paper set assigned to this exam.']);
+        }
+        $ids = DB::table('student_records')->where('academic_batch_id', $exam->academic_batch_id)
+            ->whereIn('id', $data['students'])->pluck('id');
+        abort_unless($ids->count() === count($data['students']), 404);
+        $now = now();
+        foreach ($ids->chunk(500) as $chunk) {
+            DB::table('exam_registrations')->upsert($chunk->map(fn ($id) => [
+                'exam_sitting_id' => $exam->id, 'student_record_id' => $id,
+                'paper_set' => $data['paper_set'], 'created_at' => $now, 'updated_at' => $now,
+            ])->all(), ['exam_sitting_id', 'student_record_id'], ['paper_set', 'updated_at']);
+        }
+        return back()->with('registration_saved', $ids->count().' students assigned to set '.$data['paper_set'].'.');
     }
 }

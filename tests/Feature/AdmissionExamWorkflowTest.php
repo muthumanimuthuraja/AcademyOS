@@ -69,6 +69,18 @@ class AdmissionExamWorkflowTest extends TestCase
         $this->assertDatabaseCount('exam_registrations', 1);
         $this->assertDatabaseHas('exam_registrations', ['student_record_id' => $student->id, 'paper_set' => 'B']);
         $this->get("$registrations/$sitting->id")->assertOk()->assertSee('Demo Applicant')->assertDontSee('Other Student');
+        $localIds = DB::table('student_records')->where('academic_batch_id', $batch->id)->pluck('id')->all();
+        $bulk = "$registrations/$sitting->id/assign-many";
+        $this->post($bulk, ['students' => [$localIds[0], $otherStudent->id], 'paper_set' => 'A'])->assertNotFound();
+        $this->post($bulk, ['students' => $localIds, 'paper_set' => 'C'])->assertSessionHasErrors('paper_set');
+        $this->post($bulk, ['students' => $localIds, 'paper_set' => 'A'])->assertRedirect();
+        $this->assertDatabaseCount('exam_registrations', 3);
+        $this->get("$registrations/$sitting->id?registration=assigned&sort=name&direction=desc")
+            ->assertOk()->assertSee('Select all students on this page');
+        DB::table('exam_registrations')->where('exam_sitting_id', $sitting->id)
+            ->where('student_record_id', '!=', $student->id)->delete();
+        DB::table('exam_registrations')->where('exam_sitting_id', $sitting->id)
+            ->where('student_record_id', $student->id)->update(['paper_set' => 'B']);
 
         $examUrl = '/t/demo/exams';
         $exam = [
