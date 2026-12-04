@@ -32,7 +32,8 @@
 <input type="hidden" name="track" value="{{ $track }}">
 <input type="hidden" name="batch_id" value="{{ $chosenClass->id }}">
 <div class="mock-field"><label for="roll">Student roll number</label><input id="roll" name="roll" type="text" required maxlength="40" autocomplete="off" value="{{ old('roll') }}" placeholder="Enter your roll number"></div>
-<div class="mock-field"><label for="password">Password</label><input id="password" name="password" type="password" required maxlength="72" autocomplete="current-password"></div>
+<div class="mock-field"><label for="password">Password</label><input id="password" name="password" type="password" required maxlength="72" autocomplete="current-password">
+    @include('auth.password-visibility')</div>
 <button class="mock-submit" type="submit">Continue to mock test <span aria-hidden="true">→</span></button>
 <p class="mock-note">Use the student password provided by your institution.</p></form>
 <p class="mock-note"><a href="{{ route('password.request') }}">Forgot password?</a></p>
