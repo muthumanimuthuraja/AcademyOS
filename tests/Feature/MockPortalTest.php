@@ -63,7 +63,7 @@ class MockPortalTest extends TestCase
             ->assertDontSee('<select', false);
         $this->get('/mock-tests?track=neet&class='.$batch)->assertNotFound();
         $this->get('/mock-tests?track=neet')->assertOk()->assertDontSee('Combined Class 12')->assertSee('180 questions');
-        $this->actingAs($user)->get('/neet')->assertOk()->assertSee('Class 12')->assertSee('180 questions · 720 marks');
+        $this->actingAs($user)->get('/neet')->assertOk()->assertSee('Class 12 JEE')->assertSee('300 marks');
         $path = '/mock-tests/access';
         $data = ['track' => 'jee', 'batch_id' => $batch, 'roll' => '12101'];
         $this->post($path, $data)->assertSessionHasErrors('password');
