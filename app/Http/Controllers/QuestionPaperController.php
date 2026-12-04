@@ -91,6 +91,9 @@ class QuestionPaperController
                     ));
                     foreach ($items as $question) {
                         $question['number'] = count($ordered) + 1;
+                        $options = $question['options'];
+                        $question['options'] = [...array_slice($options, $index), ...array_slice($options, 0, $index)];
+                        $question['answer'] = 'ABCD'[(strpos('ABCD', $question['answer']) - $index + 4) % 4];
                         $ordered[] = $question;
                     }
                 }

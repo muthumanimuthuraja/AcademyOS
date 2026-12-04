@@ -77,7 +77,7 @@ class JeeMockStudentController
             $result = $papers->results($paper, $state);
             $format = $request->query('format');
             if (in_array($format, ['scorecard', 'solutions'], true)) {
-                return $export->download('JEE', $exam, $attempt, $result, $format === 'solutions');
+                return $export->download('JEE', $exam, $attempt, $result, compact('rank', 'cohort', 'percentile'), $format === 'solutions');
             }
 
             return response()->view('jee.result', compact('exam', 'result', 'attempt', 'rank', 'percentile', 'cohort', 'record'))
