@@ -38,7 +38,9 @@
         </a>
     @empty
         <section>
-            @if($portal)
+            @if($hasStudentWorkspace && ($portal === 'student' || $portal === null))
+                <p>Your student account is linked. Open your mock tests or published results above.</p>
+            @elseif($portal)
                 <p>Your account has no active assignments for this workspace.</p>
                 <a href="{{ route('dashboard') }}">See all assigned workspaces</a>
             @else
