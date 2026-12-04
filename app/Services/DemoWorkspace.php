@@ -16,6 +16,8 @@ class DemoWorkspace
 
     public function open(User $owner): Tenant
     {
+        abort_unless(config('academy.demo_enabled'), 404);
+
         return DB::transaction(function () use ($owner) {
             $tenant = Tenant::firstOrCreate(['slug' => 'demo-workspace-'.$owner->id], [
                 'name' => 'Demo Institution', 'type' => 'academy', 'status' => 'active', 'timezone' => 'Asia/Kolkata',
