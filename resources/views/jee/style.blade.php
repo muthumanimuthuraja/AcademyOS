@@ -207,3 +207,15 @@ body:has(.jee-exam-shell) main { width:100%; max-width:none; margin:0; padding:0
 .jee-surface .jee-palette button:hover:not(:disabled){box-shadow:inset 0 0 0 2px #aa88f8}
 .jee-surface .visual-bar-card:has(button):hover{border-color:#aa88f8}
 </style>
+<style>
+html[data-theme=light] body:has(.jee-exam-shell){background:#f7f5fb}
+html[data-theme=light] .jee-exam-shell{--exam-bg:#f7f5fb;--exam-panel:#fff;--exam-raised:#f1edfa;--exam-border:#d9d2e7;--exam-ink:#221945;--exam-muted:#635c79;--exam-blue:#315bae;--exam-violet:#5933ae;background:var(--exam-bg)}
+html[data-theme=light] .jee-exam-shell .jee-stage,html[data-theme=light] .jee-exam-shell .jee-navigator{background:#fff;box-shadow:0 8px 24px #24195512}
+html[data-theme=light] .jee-question-copy,html[data-theme=light] .jee-progress-row strong,html[data-theme=light] .jee-navigator-heading h2{color:var(--exam-ink)}
+html[data-theme=light] .jee-subject-tab,html[data-theme=light] .jee-legend,html[data-theme=light] .jee-save-note{color:var(--exam-muted)}
+html[data-theme=light] .jee-subject-tab[aria-pressed=true],html[data-theme=light] .jee-subject-tag,html[data-theme=light] .jee-kind-tag,html[data-theme=light] .jee-total-pill{background:#f0eaff;color:#382477;border-color:#d8c9ee}
+html[data-theme=light] .jee-exam-shell .jee-option,html[data-theme=light] .jee-exam-shell .jee-palette button,html[data-theme=light] .jee-tool-button,html[data-theme=light] .jee-nav-button{background:#faf8ff;color:var(--exam-ink);border-color:var(--exam-border)}
+html[data-theme=light] .jee-exam-shell .jee-option:has(input:checked),html[data-theme=light] .jee-exam-shell .jee-palette button[aria-current=true]{background:#efe8ff;color:#382477}
+html[data-theme=light] .jee-exam-shell .jee-numeric-input{background:#fff!important;color:var(--exam-ink)!important;border-color:var(--exam-border)!important}
+html[data-theme=light] .jee-exam-shell .jee-dialog{background:#fff;color:var(--exam-ink)}
+</style>

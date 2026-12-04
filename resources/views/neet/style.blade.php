@@ -207,3 +207,15 @@ body:has(.neet-exam-shell) main { width:100%; max-width:none; margin:0; padding:
 .neet-surface .neet-palette button:hover:not(:disabled){box-shadow:inset 0 0 0 2px #aa88f8}
 .neet-surface .visual-bar-card:has(button):hover{border-color:#aa88f8}
 </style>
+<style>
+html[data-theme=light] body:has(.neet-exam-shell){background:#f7f5fb}
+html[data-theme=light] .neet-exam-shell{--exam-bg:#f7f5fb;--exam-panel:#fff;--exam-raised:#f1edfa;--exam-border:#d9d2e7;--exam-ink:#221945;--exam-muted:#635c79;--exam-blue:#315bae;--exam-violet:#5933ae;background:var(--exam-bg)}
+html[data-theme=light] .neet-exam-shell .neet-stage,html[data-theme=light] .neet-exam-shell .neet-navigator{background:#fff;box-shadow:0 8px 24px #24195512}
+html[data-theme=light] .neet-question-copy,html[data-theme=light] .neet-progress-row strong,html[data-theme=light] .neet-navigator-heading h2{color:var(--exam-ink)}
+html[data-theme=light] .neet-subject-tab,html[data-theme=light] .neet-legend,html[data-theme=light] .neet-save-note{color:var(--exam-muted)}
+html[data-theme=light] .neet-subject-tab[aria-pressed=true],html[data-theme=light] .neet-subject-tag,html[data-theme=light] .neet-kind-tag,html[data-theme=light] .neet-total-pill{background:#f0eaff;color:#382477;border-color:#d8c9ee}
+html[data-theme=light] .neet-exam-shell .neet-option,html[data-theme=light] .neet-exam-shell .neet-palette button,html[data-theme=light] .neet-tool-button,html[data-theme=light] .neet-nav-button{background:#faf8ff;color:var(--exam-ink);border-color:var(--exam-border)}
+html[data-theme=light] .neet-exam-shell .neet-option:has(input:checked),html[data-theme=light] .neet-exam-shell .neet-palette button[aria-current=true]{background:#efe8ff;color:#382477}
+html[data-theme=light] .neet-exam-shell .neet-numeric-input{background:#fff!important;color:var(--exam-ink)!important;border-color:var(--exam-border)!important}
+html[data-theme=light] .neet-exam-shell .neet-dialog{background:#fff;color:var(--exam-ink)}
+</style>
