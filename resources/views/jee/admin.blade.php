@@ -9,6 +9,7 @@
     <div class="grid">
         <section>
             <h2>Question bank</h2>
+            <p>Class 12 has a prepared 75-question paper based on the JEE Main syllabus. Choose an eligible Class 12 batch and publish a mock without uploading questions. Faculty can still import their reviewed questions.</p>
             <p>Import CSV, Excel XLSX or JSON. For Excel, put the template columns on the first sheet. Use Mathematics as the subject label for Maths.</p>
             <a href="{{ route('tenant.jee.template', $tenant) }}">Download CSV template</a>
             <form method="post" enctype="multipart/form-data" action="{{ route('tenant.jee.import', $tenant) }}">
