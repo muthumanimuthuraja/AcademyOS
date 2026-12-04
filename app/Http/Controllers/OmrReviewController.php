@@ -82,24 +82,39 @@ class OmrReviewController
             throw ValidationException::withMessages(['file' => 'Use the EvalBee question analysis export with 1–180 question rows.']);
         }
         $analysis = [];
+        $isPercentage = str_ends_with(trim((string) ($rows[0][$columns['correctanswer']] ?? '')), '%');
+        $pattern = $isPercentage ? '/\A[0-9]{1,3}(?:\.[0-9]{1,4})?%\z/' : '/\A[0-9]{1,6}\z/';
         foreach ($rows as $index => $row) {
-            $values = [];
-            foreach ($required as $field) {
+            $readValue = static function (string $field) use ($row, $columns, $pattern, $isPercentage, $index): float {
                 $value = trim((string) ($row[$columns[$field]] ?? ''));
-                if (!preg_match('/\A[0-9]{1,6}\z/', $value)) {
-                    throw ValidationException::withMessages(['file' => 'Check the question number and counts in row '.($index + 2).'.']);
+                $number = (float) rtrim($value, '%');
+                if (!preg_match($pattern, $value) || ($isPercentage && $number > 100)) {
+                    throw ValidationException::withMessages(['file' => 'Check the response values in row '.($index + 2).'.']);
                 }
-                $values[] = (int) $value;
-            }
-            [$number, $correct, $wrong, $omitted, $partial] = $values;
-            if ($number < 1 || $number > 180 || isset($analysis[$number])) {
+
+                return $number;
+            };
+            $question = trim((string) ($row[$columns['questionnumber']] ?? ''));
+            $number = (int) $question;
+            if (!preg_match('/\A[0-9]{1,3}\z/', $question) || $number < 1 || $number > 180 || isset($analysis[$number])) {
                 throw ValidationException::withMessages(['file' => 'Question numbers must be unique and between 1 and 180.']);
             }
-            $analysis[$number] = compact('correct', 'wrong', 'omitted', 'partial');
+            $correct = $readValue('correctanswer');
+            $wrong = $readValue('incorrectanswer');
+            $omitted = $readValue('unattempted');
+            $partial = $readValue('partialcorrect');
+            $options = [];
+            for ($position = 1; $position <= 4; $position++) {
+                $option = trim((string) ($row[$columns['option'.$position] ?? -1] ?? ''));
+                if ($option !== '' && isset($columns['optioncount'.$position])) {
+                    $options[$option] = $readValue('optioncount'.$position);
+                }
+            }
+            $analysis[$number] = compact('correct', 'wrong', 'omitted', 'partial', 'options');
         }
         ksort($analysis);
 
-        return response()->view('exams.omr-analysis', compact('tenant', 'analysis'))
+        return response()->view('exams.omr-analysis', compact('tenant', 'analysis', 'isPercentage'))
             ->header('Cache-Control', 'private, no-store');
     }
 
