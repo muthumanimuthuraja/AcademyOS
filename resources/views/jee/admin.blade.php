@@ -11,13 +11,6 @@
             <h2>Question bank</h2>
             <p>Import CSV, Excel XLSX or JSON. For Excel, put the template columns on the first sheet. Use Mathematics as the subject label for Maths.</p>
             <a href="{{ route('tenant.jee.template', $tenant) }}">Download CSV template</a>
-            @if(str_starts_with($tenant->slug, 'demo-workspace-'))
-                <div class="actions">
-                    <a href="{{ route('tenant.jee.sample', [$tenant, 'grade' => 11]) }}">Download Class 11 sandbox bank</a>
-                    <a href="{{ route('tenant.jee.sample', [$tenant, 'grade' => 12]) }}">Download Class 12 sandbox bank</a>
-                </div>
-                <p><small>These fictional banks test the exam workflow with simple exercises.</small></p>
-            @endif
             <form method="post" enctype="multipart/form-data" action="{{ route('tenant.jee.import', $tenant) }}">
                 @csrf
                 <label for="questions">Question bank file</label>

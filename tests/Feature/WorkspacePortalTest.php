@@ -20,7 +20,7 @@ class WorkspacePortalTest extends TestCase
         $this->membership($user, 'Sample School', 'school', 'faculty');
 
         $home = $this->get('/')->assertOk();
-        $home->assertSee('Explore the student journey')->assertSee(route('demo', ['section' => 'admissions']));
+        $home->assertSee('Mock Tests')->assertDontSee('Try the exam demo');
         foreach (['school', 'institute', 'admin', 'faculty', 'student'] as $portal) {
             $home->assertSee(route('dashboard', ['portal' => $portal]));
         }

@@ -11,9 +11,6 @@
 @if(!isset($questions))
     <section>
         <h2>Open the reader report</h2>
-        @if($sampleAvailable ?? false)
-            <p><a class="button secondary" href="{{ route('tenant.exams.omr.index', [$tenant, 'sample' => 1]) }}">Open a fictional OMR scan</a></p>
-        @endif
         <p>Upload the JSON produced by the AcademyOS OMR reader for one 180-question sheet.</p>
         <form method="post" enctype="multipart/form-data" action="{{ route('tenant.exams.omr.preview', $tenant) }}">
             @csrf

@@ -10,28 +10,6 @@
     <p>{{ $branches->count() }} {{ \Illuminate\Support\Str::plural('assigned branch', $branches->count()) }} · {{ ucfirst($tenant->status) }}</p>
 </div>
 @if($admin)
-    @if(str_starts_with($tenant->slug, 'demo-workspace-'))
-        <section>
-            <h2>Demo workspace</h2>
-            <p>Everything here uses fictional records, including a 75-question JEE console walkthrough. The sample questions are for product demonstration; use faculty-reviewed content before a real exam.</p>
-            <div class="actions">
-                <a class="button" href="{{ route('jee.index') }}">Try the JEE mock console</a>
-                <a class="button secondary" href="{{ route('tenant.jee.index', $tenant) }}">Manage JEE mock bank</a>
-                <a class="button secondary" href="{{ route('student.results.index') }}">Open sample student reports</a>
-                <a class="button secondary" href="{{ route('tenant.exams.omr.index', $tenant) }}">Try OMR review</a>
-                <a class="button secondary" href="{{ route('tenant.exams.written.index', $tenant) }}">Open written moderation</a>
-            </div>
-        </section>
-    @else
-        <section>
-            <h2>Explore with demo data</h2>
-            <p>Open a separate workspace with fictional students, attendance, exams and staff activity.</p>
-            <form method="post" action="{{ route('tenant.demo-workspace.store', $tenant) }}">
-                @csrf
-                <button type="submit">Open demo workspace</button>
-            </form>
-        </section>
-    @endif
     @include('components.institution-setup', ['steps' => $setupSteps])
     <h2 id="overview-quick-actions">Quick actions</h2>
     @include('components.workflow-map', ['heading' => 'overview-quick-actions', 'steps' => [

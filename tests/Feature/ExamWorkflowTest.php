@@ -18,7 +18,7 @@ class ExamWorkflowTest extends TestCase
         [$tenant, $owner] = $this->institution('demo');
         $url = '/t/demo/exams';
         $data = $this->exam();
-        $this->actingAs($owner)->get($url)->assertOk()->assertSee('Load demo data');
+        $this->actingAs($owner)->get($url)->assertOk()->assertSee('New score run');
         $this->post($url, $data + ['action' => 'preview'])->assertOk()->assertSee('37');
         $this->assertDatabaseCount('exam_runs', 0);
 

@@ -31,7 +31,6 @@
                 <p>Run your institution, manage exams and see where every student can improve.</p>
                 <div class="entry-actions">
                     <a class="entry-button" href="#choose">Choose your workspace</a>
-                    <a class="entry-link" href="{{ route('demo', ['section' => 'examinations']) }}">Try the exam demo <span aria-hidden="true">↗</span></a>
                 </div>
             </div>
             <div class="entry-workspaces">
@@ -59,21 +58,6 @@
             <a class="entry-button" href="{{ route('mock.tests.index') }}">Open mock tests <span aria-hidden="true">→</span></a>
         </section>
 
-        <section class="entry-section" aria-labelledby="demo-roadmap">
-            <h2 id="demo-roadmap">Explore the student journey</h2>
-            @include('components.workflow-map', ['heading' => 'demo-roadmap', 'steps' => [
-                [route('demo', ['section' => 'admissions']), 'Admissions', 'Follow a student from application to enrolment.'],
-                [route('demo', ['section' => 'examinations']), 'Exams and scoring', 'Score a sample exam and explore the results.'],
-                [route('demo', ['section' => 'reports']), 'Performance reports', 'See how schools can track progress.'],
-            ]])
-        </section>
-
-        <nav class="entry-samples" aria-label="Sample workflows">
-            <strong>Sample workflows</strong>
-            <a href="{{ route('demo', ['section' => 'reports']) }}">For schools</a>
-            <a href="{{ route('demo', ['section' => 'admissions']) }}">For academies</a>
-            <a href="{{ route('demo', ['section' => 'examinations']) }}">For students</a>
-        </nav>
     </main>
     <footer class="entry-wrap sc-footer"><img src="{{ route('brand.asset', ['file' => 'square'], false) }}" width="44" height="44" alt="Simplify Connect"></footer>
 </body>
