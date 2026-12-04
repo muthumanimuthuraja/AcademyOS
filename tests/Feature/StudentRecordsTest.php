@@ -13,6 +13,28 @@ class StudentRecordsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_one_action_marks_every_student_across_register_pages_present(): void
+    {
+        $tenant = Tenant::create(['slug' => 'school', 'name' => 'School', 'type' => 'academy']);
+        $owner = User::factory()->create();
+        TenantMembership::create(['tenant_id' => $tenant->id, 'user_id' => $owner->id, 'role' => 'owner']);
+        $branch = $tenant->branches()->create(['code' => 'MAIN', 'name' => 'Main']);
+        $batch = DB::table('academic_batches')->insertGetId([
+            'branch_id' => $branch->id, 'name' => 'Class 12', 'academic_year' => '2026-2027',
+        ]);
+        for ($number = 1; $number <= 51; $number++) {
+            DB::table('student_records')->insert([
+                'academic_batch_id' => $batch, 'roll' => sprintf('%03d', $number), 'name' => "Student $number",
+            ]);
+        }
+
+        $this->actingAs($owner)->post("/t/school/records/batches/$batch/attendance/all-present", [
+            'date' => '2026-12-04',
+        ])->assertRedirect();
+
+        $this->assertSame(51, DB::table('daily_attendance')->where('status', 'present')->count());
+    }
+
     public function test_owner_can_create_and_export_a_roster_without_cross_tenant_access(): void
     {
         $tenant = Tenant::create(['slug' => 'demo', 'name' => 'Demo', 'type' => 'academy']);

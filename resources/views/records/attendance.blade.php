@@ -18,6 +18,13 @@
 </section>
 <section>
 <h2>Register for {{ $date }}</h2>
+@if($students->total() > 0)
+<form method="post" action="{{ route('tenant.records.attendance.all-present', [$tenant, $record->id]) }}">
+    @csrf
+    <input type="hidden" name="date" value="{{ $date }}">
+    <button type="submit">Mark all {{ $students->total() }} students present</button>
+</form>
+@endif
 @if($students->isEmpty())
 <p>Add students to the batch to start marking attendance.</p>
 @else

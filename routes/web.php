@@ -103,6 +103,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/batches/{batch}/attendance', 'attendance')->whereNumber('batch')->name('attendance');
             Route::get('/batches/{batch}/attendance/report', 'attendanceReport')->whereNumber('batch')->name('attendance.report');
             Route::post('/batches/{batch}/attendance', 'saveAttendance')->whereNumber('batch')->name('attendance.save');
+            Route::post('/batches/{batch}/attendance/all-present', 'markAllPresent')->whereNumber('batch')->name('attendance.all-present');
             Route::get('/batches/{batch}/roster', 'roster')->whereNumber('batch')->name('roster');
         });
         Route::prefix('/exam-registrations')->name('exam-registrations.')->controller(ExamRegistrationController::class)->group(function () {
