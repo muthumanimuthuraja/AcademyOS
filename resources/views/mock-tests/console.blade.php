@@ -2,7 +2,7 @@
     $subjects = collect($questions)->pluck('subject')->unique()->values();
     $total = count($questions);
 @endphp
-@include($module.'.style')
+@include('jee.style')
 @include('jee.math')
 <style>
 #mock-map-filter { display:block; width:100%; margin:.35rem 0 .8rem; padding:.55rem; font:inherit; border:1px solid #8b82ac; border-radius:.5rem; }
