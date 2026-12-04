@@ -17,7 +17,7 @@
     @media print { .written-entry, .written-nav { display:none; } }
 </style>
 <h1>Written-answer moderation</h1>
-<p class="written-nav"><a href="{{ route('tenant.exams.index', $tenant) }}">Back to Exam intelligence</a></p>
+<p class="written-nav"><a href="{{ route('tenant.dashboard', $tenant) }}">Institution dashboard</a> · <a href="{{ route('tenant.exams.written.index', $tenant) }}">Saved written reviews</a></p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @if(isset($review))
     <p><strong>{{ $review->report['students'][0]['name'] }}</strong> · Roll {{ $review->report['students'][0]['roll'] }} · {{ $review->batch }}</p>
@@ -27,6 +27,45 @@
     <section class="error" role="alert"><ul>
         @foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach
     </ul></section>
+@endif
+@isset($reviews)
+    <section>
+        <h2>Saved written reviews</h2>
+        @forelse($reviews as $item)
+            <p><a href="{{ route('tenant.exams.written.show', [$tenant, $item->id]) }}">{{ $item->title }}</a> · {{ $item->batch }}</p>
+        @empty
+            <p>No written reviews are available for your assigned batches.</p>
+        @endforelse
+        {{ $reviews->links() }}
+    </section>
+@endisset
+@if(isset($review))
+    <section class="written-entry" aria-labelledby="written-evidence">
+        <h2 id="written-evidence">Private PDF evidence</h2>
+        <p>Use the evidence number and page in a question decision, for example E14, page 2.</p>
+        <ul>
+        @forelse($evidence as $attachment)
+            <li><a href="{{ route('tenant.exams.written.evidence.download', [$tenant, $review->id, $attachment->id]) }}">E{{ $attachment->id }} · {{ $attachment->filename }}</a>
+                <small>{{ ucfirst(str_replace('-', ' ', $attachment->kind)) }} · {{ number_format($attachment->bytes / 1024, 1) }} KB</small></li>
+        @empty
+            <li>No evidence files uploaded.</li>
+        @endforelse
+        </ul>
+        @if(!$locked)
+            <form method="post" enctype="multipart/form-data" action="{{ route('tenant.exams.written.evidence.upload', [$tenant, $review->id]) }}">
+                @csrf
+                <div class="grid">
+                    <label>Evidence type<select name="kind" required>
+                        <option value="answer-script">Student answer script</option>
+                        <option value="rubric">Answer key or rubric</option>
+                        <option value="faculty-review">Faculty review notes</option>
+                    </select></label>
+                    <label>PDF file (up to 5 MB)<input type="file" name="pdf" accept=".pdf,application/pdf" required></label>
+                </div>
+                <div class="actions"><button>Upload evidence</button></div>
+            </form>
+        @endif
+    </section>
 @endif
 @if(isset($summary))
     <section aria-labelledby="written-summary">
@@ -78,10 +117,13 @@
                 </tbody>
             </table>
         </div>
-        <div class="actions"><button type="button" onclick="window.print()">Print or save PDF</button></div>
+        <div class="actions">
+            @isset($review)<a class="button secondary" href="{{ route('tenant.exams.written.report', [$tenant, $review->id]) }}">Download faculty review PDF</a>@endisset
+            <button type="button" onclick="window.print()">Print summary</button>
+        </div>
     </section>
 @endif
-@if(isset($review) && !$locked)
+@if(isset($review) && !$locked && ($canModerate ?? true))
     <section class="written-entry">
         <h2>Student account and publication</h2>
         @include('exams.publication-actions', [
@@ -91,7 +133,7 @@
         @if($summary['eligible_total'] === null)<p>Confirm the rubric and resolve pending marks before publishing.</p>@endif
     </section>
 @endif
-@if(!($locked ?? false))
+@if(!($locked ?? false) && ($canModerate ?? true))
 <form id="written-entry" class="written-entry" method="post" action="{{ route('tenant.exams.written.preview', $tenant) }}">
     @csrf
     <input type="hidden" name="review_id" value="{{ $review->id ?? $field($values, 'review_id') }}">

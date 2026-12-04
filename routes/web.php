@@ -132,6 +132,9 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'preview')->middleware('throttle:30,1')->name('preview');
             Route::get('/{run}', 'show')->whereNumber('run')->name('show');
+            Route::get('/{run}/report', 'downloadReport')->whereNumber('run')->middleware('throttle:15,1')->name('report');
+            Route::post('/{run}/evidence', 'uploadEvidence')->whereNumber('run')->middleware('throttle:10,1')->name('evidence.upload');
+            Route::get('/{run}/evidence/{evidence}', 'downloadEvidence')->whereNumber(['run', 'evidence'])->name('evidence.download');
         });
         Route::get('/exams/paper-builder', [QuestionPaperController::class, 'index'])->name('exams.paper.index');
         Route::post('/exams/paper-builder', [QuestionPaperController::class, 'render'])->middleware('throttle:30,1')->name('exams.paper.render');
