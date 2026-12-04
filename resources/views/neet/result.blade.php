@@ -2,7 +2,7 @@
 @section('title', 'NEET mock results')
 @section('content')
 @include('neet.style')
-@include('neet.math')
+@include('jee.math')
 @php
     $standingsUrl = route('neet.attempt', [$exam->id, $record, 'format' => 'standings']);
     $total = $result['totals'];
