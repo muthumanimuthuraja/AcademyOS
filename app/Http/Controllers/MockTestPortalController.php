@@ -4,51 +4,82 @@ namespace App\Http\Controllers;
 
 use App\Support\MockClassEligibility;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class MockTestPortalController
 {
     public function index(Request $request, MockClassEligibility $eligibility)
     {
-        $track = strtolower((string) $request->query('track', 'jee'));
-        abort_unless(in_array($track, ['jee', 'neet'], true), 404);
+        $track = $request->query('track', 'jee');
+        abort_unless(is_string($track) && in_array(strtolower($track), ['jee', 'neet'], true), 404);
+        $track = strtolower($track);
         $mockTable = $track === 'jee' ? 'jee_mocks' : 'neet_mocks';
-        $publishedTenants = DB::table($mockTable)->select('tenant_id')->distinct()->pluck('tenant_id');
+        $assigned = [];
+        foreach (DB::table($mockTable)->select('tenant_id', 'grade', 'candidates')->cursor() as $mock) {
+            foreach (json_decode($mock->candidates, true, flags: JSON_THROW_ON_ERROR) as $record) {
+                $assigned[$mock->tenant_id][$mock->grade][$record] = true;
+            }
+        }
         $rows = DB::table('academic_batches as batches')
             ->join('student_records as students', 'students.academic_batch_id', '=', 'batches.id')
             ->join('branches as campuses', 'campuses.id', '=', 'batches.branch_id')
             ->join('tenants', 'tenants.id', '=', 'campuses.tenant_id')
             ->where('campuses.active', true)->whereIn('tenants.status', ['trial', 'active'])
-            ->whereIn('tenants.id', $publishedTenants)
+            ->join('student_account_links as links', 'links.student_record_id', '=', 'students.id')
+            ->whereColumn('links.tenant_id', 'tenants.id')
+            ->whereIn('tenants.id', array_keys($assigned))
             ->orderBy('batches.name')->orderBy('campuses.name')
-            ->get(['batches.id', 'batches.name as class_name', 'campuses.name as campus', 'students.roll']);
-        $classes = $rows->filter(fn ($row) => $eligibility->eligible($row->class_name, $row->roll, strtoupper($track)))
+            ->get(['batches.id', 'batches.name as class_name', 'campuses.name as campus', 'students.roll', 'students.id as student_id', 'tenants.id as tenant_id']);
+        $classes = $rows->filter(fn ($row) => $eligibility->eligible($row->class_name, $row->roll, $track)
+            && isset($assigned[$row->tenant_id][$eligibility->grade($row->class_name, $row->roll)][$row->student_id]))
             ->unique('id')->map(fn ($row) => (object) ['id' => $row->id, 'label' => $row->class_name.' · '.$row->campus])->values();
 
-        return response()->view('mock-tests.index', compact('track', 'classes'))->header('Cache-Control', 'private, no-store');
+        $selected = $request->query('class');
+        $chosenClass = is_string($selected) ? $classes->first(fn ($class) => (string) $class->id === $selected) : null;
+        abort_if($request->has('class') && !$chosenClass, 404);
+
+        return response()->view('mock-tests.index', compact('track', 'classes', 'chosenClass'))->header('Cache-Control', 'private, no-store');
     }
 
     public function enter(Request $request, MockClassEligibility $eligibility)
     {
-        $data = $request->validate(['track' => 'required|in:jee,neet', 'batch_id' => 'required|integer|min:1', 'roll' => 'required|string|max:40']);
+        $data = $request->validate(['track' => 'required|in:jee,neet', 'batch_id' => 'required|integer|min:1', 'roll' => 'required|string|max:40',
+            'password' => 'required|string|max:72']);
         $batch = DB::table('academic_batches as batches')->join('branches as campuses', 'campuses.id', '=', 'batches.branch_id')
             ->join('tenants', 'tenants.id', '=', 'campuses.tenant_id')->where('batches.id', $data['batch_id'])
             ->where('campuses.active', true)->whereIn('tenants.status', ['trial', 'active'])
             ->first(['batches.id', 'batches.name', 'tenants.id as tenant_id']);
-        $student = $batch ? DB::table('student_records')->where('academic_batch_id', $batch->id)
-            ->where('roll', trim($data['roll']))->first(['id', 'roll']) : null;
-        if (!$batch || !$student || !$eligibility->eligible($batch->name, $student->roll, strtoupper($data['track']))) {
-            throw ValidationException::withMessages(['roll' => 'No published mock is available for these details. Check the class and roll number.']);
+        $student = $batch ? DB::table('student_records as students')
+            ->join('student_account_links as links', 'links.student_record_id', '=', 'students.id')
+            ->join('users', 'users.id', '=', 'links.user_id')
+            ->where('links.tenant_id', $batch->tenant_id)->where('students.academic_batch_id', $batch->id)
+            ->where('students.roll', trim($data['roll']))
+            ->first(['students.id', 'students.roll', 'users.id as user_id', 'users.password', 'users.must_change_password']) : null;
+        $invalid = ['roll' => 'Check your class, roll number, password and mock assignment.'];
+        if (!$student || !Hash::check($data['password'], $student->password)
+            || !$eligibility->eligible($batch->name, $student->roll, $data['track'])) {
+            throw ValidationException::withMessages($invalid);
         }
         $grade = $eligibility->grade($batch->name, $student->roll);
         $table = $data['track'] === 'jee' ? 'jee_mocks' : 'neet_mocks';
         $mock = DB::table($table)->where('tenant_id', $batch->tenant_id)->where('grade', $grade)->orderByDesc('id')
             ->get()->first(fn ($candidate) => in_array((int) $student->id,
                 json_decode($candidate->candidates, true, flags: JSON_THROW_ON_ERROR), true));
-        if (!$mock) throw ValidationException::withMessages(['roll' => 'No published mock is available for these details. Check the class and roll number.']);
+        if (!$mock) throw ValidationException::withMessages($invalid);
+
+        $request->session()->regenerate();
+        $request->session()->forget('mock_test_access');
+        if ($student->must_change_password) {
+            Auth::loginUsingId($student->user_id);
+
+            return redirect()->route('password.edit');
+        }
 
         $request->session()->put('mock_test_access', [
+            'user_id' => (int) $student->user_id,
             'track' => $data['track'], 'student_record_id' => (int) $student->id,
             'mock_id' => (int) $mock->id, 'expires_at' => now()->addHours(4)->timestamp,
         ]);

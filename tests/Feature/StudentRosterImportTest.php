@@ -53,6 +53,14 @@ class StudentRosterImportTest extends TestCase
             'phone' => '9876500001',
             'email' => 'student1@example.test',
         ]);
+        $this->assertDatabaseCount('student_credential_exports', 1);
+        $export = DB::table('student_credential_exports')->sole();
+        $download = $this->get(route('tenant.records.import.credentials', [$tenant, $export->id]))->assertOk();
+        $rows = array_map(fn ($row) => str_getcsv($row, ',', '"', ''), explode("\n", trim($download->getContent())));
+        $this->assertSame(['Class', 'Roll number', 'Temporary password'], $rows[0]);
+        $this->assertSame(['001', '002'], [$rows[1][1], $rows[2][1]]);
+        $this->assertNotSame($rows[1][2], $rows[2][2]);
+        $this->assertGreaterThanOrEqual(12, strlen($rows[1][2]));
         $this->assertDatabaseCount('student_account_links', 2);
         $this->assertDatabaseCount('users', 3);
         $this->assertTrue(DB::table('users')->where('email', 'like', 'student-%@accounts.simplify.invalid')->where('must_change_password', true)->exists());

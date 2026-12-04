@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@page{margin:35px}body{font:10px DejaVu Sans;color:#211d32}h1{font-size:24px;margin:12px 0 4px}
+.eyebrow{font-size:9px;font-weight:bold;color:#594292}.header{border-bottom:3px solid #7454c0;padding-bottom:12px}
+h2{font-size:15px;margin-top:22px;color:#35265b}table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:6px;border-bottom:1px solid #ddd7e8}th{background:#f2edf9}thead{display:table-header-group}
+.question{padding:10px 0;border-bottom:1px solid #ddd7e8}.question h3{margin:2px 0}
+.question p{white-space:pre-wrap;overflow-wrap:break-word}.metric{font-size:17px;font-weight:bold}
+</style></head><body>
+<div class="header"><div class="eyebrow">SIMPLIFY CONNECT · {{ $programme }} MOCKS</div>
+<h1>{{ $exam->title }}</h1><div>Class {{ $exam->grade }} · Set {{ $attempt->paper_set }} · {{ $includeAnswers ? 'Solutions report' : 'Scorecard' }}</div></div>
+@php($totals = $result['totals'])
+<p class="metric">{{ $totals['marks'] }} / {{ count($result['review']) * 4 }} marks</p>
+<p>{{ $totals['correct'] }} correct · {{ $totals['wrong'] }} wrong · {{ $totals['omitted'] }} omitted</p>
+<p>Mock rank {{ $standings['rank'] }} of {{ $standings['cohort'] }} submitted attempts · Percentile {{ number_format($standings['percentile'], 2) }}</p>
+<h2>Subject breakdown</h2>
+<table><thead><tr><th>Subject</th><th>Marks</th><th>Correct</th><th>Wrong</th><th>Omitted</th></tr></thead><tbody>
+@foreach($result['subjects'] as $subject => $stats)
+<tr><td>{{ $subject }}</td><td>{{ $stats['marks'] }} / {{ 4 * ($stats['correct'] + $stats['wrong'] + $stats['omitted']) }}</td><td>{{ $stats['correct'] }}</td><td>{{ $stats['wrong'] }}</td><td>{{ $stats['omitted'] }}</td></tr>
+@endforeach
+</tbody></table>
+<h2>Chapter and topic breakdown</h2>
+<table><thead><tr><th>Subject</th><th>Chapter</th><th>Topic</th><th>Correct</th><th>Wrong</th><th>Omitted</th></tr></thead><tbody>
+@foreach($result['topics'] as $topic)
+<tr><td>{{ $topic['subject'] }}</td><td>{{ $topic['label'] }}</td><td>{{ $topic['portion'] }}</td><td>{{ $topic['correct'] }}</td><td>{{ $topic['wrong'] }}</td><td>{{ $topic['omitted'] }}</td></tr>
+@endforeach
+</tbody></table>
+<h2>Question outcomes</h2>
+<table><thead><tr><th>Question</th><th>Subject</th><th>Topic</th><th>Outcome</th><th>Marks</th></tr></thead><tbody>
+@foreach($result['review'] as $row)
+<tr><td>{{ $loop->iteration }}</td><td>{{ $row['subject'] }}</td><td>{{ $row['portion'] }}</td><td>{{ ucfirst($row['outcome']) }}</td><td>{{ $row['marks'] }}</td></tr>
+@endforeach
+</tbody></table>
+@if($includeAnswers)
+<h2>Answers and workings</h2>
+@foreach($result['review'] as $row)
+<div class="question"><h3>{{ $loop->iteration }}. {{ $row['subject'] }} · {{ $row['chapter'] }}</h3>
+<p>{{ $row['question'] }}</p>
+@foreach($row['options'] ?? [] as $letter => $option)<p>{{ $letter }}. {{ $option }}</p>@endforeach
+<p><strong>Your answer:</strong> {{ $row['selected'] ?? 'Omitted' }} · <strong>Correct answer:</strong> {{ $row['answer'] }}</p>
+<p>{{ $row['solution'] }}</p></div>
+@endforeach
+@endif
+</body></html>

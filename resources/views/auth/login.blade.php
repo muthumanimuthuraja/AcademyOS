@@ -55,6 +55,7 @@
             <div class="eyebrow">Simplify Connect</div>
             <h2>Welcome back</h2>
             <p class="intro">Use the account details linked to your institution.</p>
+            @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
             <form method="POST" action="{{ route('login.submit') }}">
                 @csrf
                 <fieldset class="account-types">
@@ -72,19 +73,10 @@
                     <label class="field-label" for="email">Email address</label>
                     <input class="text-input" id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="username">
                 </div>
-                <div class="field" id="student-class-field" hidden>
-                    <label class="field-label" for="class_name">Class</label>
-                    <select class="text-input" id="class_name" name="class_name" autocomplete="organization-title">
-                        <option value="">Choose your class</option>
-                        @foreach($studentClasses as $studentClass)
-                            <option value="{{ $studentClass }}" @selected(old('class_name') === $studentClass)>{{ $studentClass }}</option>
-                        @endforeach
-                    </select>
-                </div>
                 <div class="field" id="student-roll-field" @if(old('account_type') !== 'student') hidden @endif>
                     <label class="field-label" for="roll">Student roll number</label>
                     <input class="text-input" id="roll" type="text" name="roll" value="{{ old('roll') }}" autocomplete="username" maxlength="40">
-                    <p class="help">Use the class name and roll number exactly as provided by your institute.</p>
+                    <p class="help">Use the roll number provided by your institute.</p>
                 </div>
                 <div class="field">
                     <label class="field-label" for="password">Password</label>
@@ -92,8 +84,9 @@
                 </div>
                 @foreach($errors->all() as $error)<p class="error" role="alert">{{ $error }}</p>@endforeach
                 <button class="submit" type="submit">Sign in</button>
-                <p class="security-note" id="signin-note">Students use their class, roll number, and the password provided by the institute.</p>
+                <p class="security-note" id="signin-note">Students use their roll number and password.</p>
             </form>
+            <p><a href="{{ route('password.request') }}">Forgot password?</a></p>
         </div>
     </main>
 </div>
@@ -101,16 +94,12 @@
 (() => {
     const emailField = document.getElementById('email-field');
     const emailInput = document.getElementById('email');
-    const classField = document.getElementById('student-class-field');
-    const classInput = document.getElementById('class_name');
     const rollField = document.getElementById('student-roll-field');
     const rollInput = document.getElementById('roll');
     const sync = () => {
         const student = document.querySelector('input[name="account_type"]:checked')?.value === 'student';
         emailField.hidden = student;
         emailInput.required = !student;
-        classField.hidden = !student;
-        classInput.required = student;
         rollField.hidden = !student;
         rollInput.required = student;
     };

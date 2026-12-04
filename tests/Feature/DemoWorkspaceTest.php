@@ -51,4 +51,26 @@ class DemoWorkspaceTest extends TestCase
         $this->get(route('tenant.dashboard', $demo))->assertForbidden();
         $this->get(route('student.results.index'))->assertOk()->assertDontSee('Demo NEET Mock 2');
     }
+    public function test_staging_can_archive_generated_demos_without_touching_real_tenants(): void
+    {
+        $owner = User::factory()->create();
+        $demo = Tenant::create(['slug' => 'demo-workspace-'.$owner->id, 'name' => 'Demo Institution', 'type' => 'academy', 'status' => 'active']);
+        $demo->branches()->create(['code' => 'DEMO-MAIN', 'name' => 'Demo Main Campus']);
+        $demo->memberships()->create(['user_id' => $owner->id, 'role' => 'owner']);
+        $real = Tenant::create(['slug' => 'real-academy', 'name' => 'Demo Institution', 'type' => 'academy', 'status' => 'active']);
+
+        $this->artisan('academyos:archive-demo-workspaces')->assertSuccessful();
+        $this->assertSame('active', $demo->fresh()->status);
+        $this->artisan('academyos:archive-demo-workspaces --apply')->assertExitCode(1);
+
+        config(['academy.demo_enabled' => false]);
+        $this->app->instance('env', 'staging');
+        $this->get('/')->assertOk()->assertDontSee('Try the exam demo');
+        $this->get('/demo')->assertNotFound();
+        $this->artisan('academyos:archive-demo-workspaces --apply')->assertSuccessful();
+        $this->assertSame('suspended', $demo->fresh()->status);
+        $this->assertSame('active', $real->fresh()->status);
+        $this->actingAs($owner)->get(route('tenant.dashboard', $demo))->assertNotFound();
+    }
+
 }

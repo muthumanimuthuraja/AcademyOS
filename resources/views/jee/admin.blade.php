@@ -28,7 +28,7 @@
         </section>
         <section>
             <h2>Publish a mock</h2>
-            <p>Each subject needs 20 multiple-choice and five numerical questions in the selected grade. Chosen batches share the mock ranking.</p>
+            <p>Each subject has 25 questions. Choose a paper format and publish to the selected batches.</p>
             <form method="post" action="{{ route('tenant.jee.publish', $tenant) }}">
                 @csrf
                 <label for="title">Mock title</label><input id="title" name="title" maxlength="120" required value="{{ old('title') }}">
@@ -41,6 +41,11 @@
                         <p>Add a batch with students before publishing.</p>
                     @endforelse
                 </fieldset>
+                <label for="numerical">Question format per subject</label>
+                <select id="numerical" name="numerical">
+                    <option value="1" @selected(old('numerical', '1') === '1')>20 multiple-choice, then 5 numerical</option>
+                    <option value="0" @selected(old('numerical') === '0')>25 multiple-choice</option>
+                </select>
                 <div class="actions"><button>Publish mock</button></div>
             </form>
         </section>

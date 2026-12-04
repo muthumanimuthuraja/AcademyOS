@@ -10,6 +10,8 @@ class DemoController
 {
     public function __invoke(Request $request, ExamScorer $scorer)
     {
+        abort_unless(config('academy.demo_enabled'), 404);
+
         $program = $request->query('program') === 'jee' ? 'jee' : 'neet';
         $isJee = $program === 'jee';
         $batch = $isJee ? 'JEE Main · Class 12' : 'NEET UG · Class 12';
