@@ -56,6 +56,7 @@ class JeeMockAdminController
         $data = $request->validate([
             'title' => 'required|string|max:120', 'grade' => 'required|integer|in:11,12',
             'batches' => 'required|array|min:1|max:20', 'batches.*' => 'required|integer|distinct',
+            'numerical' => 'sometimes|required|boolean',
         ]);
         $ids = $batches->whereIn('academic_batches.id', $data['batches'])->pluck('academic_batches.id');
         abort_unless($ids->count() === count($data['batches']), 404);
@@ -71,7 +72,7 @@ class JeeMockAdminController
         $bank = DB::table('jee_questions')->where('tenant_id', $tenant->id)->where('grade', $data['grade'])
             ->orderBy('id')->pluck('content')->map(fn ($json) => json_decode($json, true, flags: JSON_THROW_ON_ERROR))->all();
         $seed = Str::random(32);
-        $questions = $paper->generate($bank, $seed);
+        $questions = $paper->generate($bank, $seed, (bool) ($data['numerical'] ?? true));
         DB::table('jee_mocks')->insert([
             'tenant_id' => $tenant->id, 'title' => $data['title'], 'grade' => $data['grade'], 'seed' => $seed,
             'questions' => json_encode($questions, JSON_THROW_ON_ERROR), 'candidates' => json_encode($candidates, JSON_THROW_ON_ERROR),

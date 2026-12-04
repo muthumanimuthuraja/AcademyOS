@@ -202,3 +202,8 @@ body:has(.neet-exam-shell) main { width:100%; max-width:none; margin:0; padding:
 }
 
 </style>
+<style>
+.neet-surface :is(button,a):focus-visible{outline:3px solid #aa88f8;outline-offset:3px}
+.neet-surface .neet-palette button:hover:not(:disabled){box-shadow:inset 0 0 0 2px #aa88f8}
+.neet-surface .visual-bar-card:has(button):hover{border-color:#aa88f8}
+</style>

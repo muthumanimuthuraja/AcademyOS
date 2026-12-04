@@ -29,8 +29,13 @@ CSV;
                 <input id="duration" name="duration" type="number" min="1" max="600" value="180" required>
             </div>
         </div>
+        <div class="grid">
+            <div><label for="class_label">Class or programme</label><input id="class_label" name="class_label" maxlength="80" placeholder="Class 11 · JEE"></div>
+            <div><label for="sets">Paper sets</label><select id="sets" name="sets">@for($i = 1; $i <= 4; $i++)<option value="{{ $i }}">{{ $i }} {{ $i === 1 ? 'set' : 'sets' }}</option>@endfor</select></div>
+            <div><label for="scoring_set">Scoring CSV set</label><select id="scoring_set" name="scoring_set">@foreach(str_split('ABCD') as $set)<option>{{ $set }}</option>@endforeach</select></div>
+        </div>
         <label for="questions">Questions in CSV format</label>
-        <p id="questions-help">Paste up to 180 reviewed questions in print order. Put fields containing commas or line breaks inside double quotes. Add an optional eighth column for a reviewed solution. Use Physics, Chemistry, Biology, Botany or Zoology as the subject.</p>
+        <p id="questions-help">Paste up to 180 reviewed questions in print order. Put fields containing commas or line breaks inside double quotes. Add an optional eighth column for a reviewed solution. Use the subject name from your syllabus.</p>
         <details>
             <summary>See example CSV</summary>
             <pre style="overflow:auto">{{ $example }}</pre>

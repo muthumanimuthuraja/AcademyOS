@@ -103,5 +103,18 @@ class JeeMockTest extends TestCase
         $this->assertEquals(12, json_decode($final->state, true)['seconds'][0]);
         $this->get($url)->assertOk()->assertSee('7 / 300')->assertSee('Worked example 1')
             ->assertSee('Priority revision plan')->assertSee('Question 75, omitted');
+        $this->get($url.'?format=standings')->assertOk()->assertJson(['rank' => 1, 'cohort' => 1]);
+        $pdf = $this->get($url.'?format=scorecard')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-', $pdf->getContent());
+        $this->get($url.'?format=solutions')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        $mcq = [];
+        foreach ($questions as $row) {
+            $row['kind'] = 'mcq';
+            $row['answer'] = 'A';
+            $mcq[] = $row;
+        }
+        $choicePaper = $service->forSet($service->generate($mcq, 'choice-only', false), 'A', 'choice-only');
+        $this->assertSame(['mcq' => 75], array_count_values(array_column($choicePaper, 'kind')));
     }
 }
