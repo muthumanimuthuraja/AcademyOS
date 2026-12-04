@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\ExamRun;
 use App\Models\Tenant;
 use App\Services\WrittenMarkSummary;
+use Dompdf\Dompdf;
+use Dompdf\Options;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
@@ -15,23 +18,126 @@ class WrittenModerationController
 {
     public function index(Request $request, Tenant $tenant)
     {
-        $this->authorizeExam($request);
+        $canModerate = $this->canModerate($request);
+        $batches = $this->batches($request, $tenant);
+        $reviews = ExamRun::where('tenant_id', $tenant->id)
+            ->whereNotNull('report->written_moderation->revision')
+            ->when(! $canModerate, fn ($query) => $query->whereIn('report->academic_batch_id', $batches->pluck('id')))
+            ->latest('id')->paginate(25, ['id', 'title', 'batch']);
 
-        return $this->screen($tenant);
+        return $this->screen($tenant, compact('canModerate', 'reviews', 'batches'));
     }
 
     public function show(Request $request, Tenant $tenant, int $run)
     {
-        $this->authorizeExam($request);
-        $review = ExamRun::where('tenant_id', $tenant->id)->findOrFail($run);
-        abort_unless($review->isWrittenReview(), 404);
+        $review = $this->review($request, $tenant, $run);
         $written = $review->report['written_moderation'];
         $locked = DB::table('exam_result_publications')->where('exam_run_id', $run)->exists();
+        $canModerate = $this->canModerate($request);
+        $evidence = DB::table('written_evidence')->where('exam_run_id', $run)->orderBy('id')
+            ->get(['id', 'kind', 'filename', 'bytes', 'created_at']);
 
         return $this->screen($tenant, [
-            'review' => $review, 'locked' => $locked,
+            'review' => $review, 'locked' => $locked, 'canModerate' => $canModerate, 'evidence' => $evidence,
             'data' => $written['data'], 'summary' => $written['summary'],
         ]);
+    }
+
+    public function uploadEvidence(Request $request, Tenant $tenant, int $run)
+    {
+        $this->review($request, $tenant, $run);
+        $data = $request->validate(['kind' => 'required|in:answer-script,rubric,faculty-review',
+            'pdf' => 'required|file|mimes:pdf|extensions:pdf|max:5120']);
+        $pdf = $data['pdf']->get();
+        if (!str_starts_with($pdf, '%PDF-')) {
+            throw ValidationException::withMessages(['pdf' => 'Upload a valid PDF document.']);
+        }
+        $checksum = hash('sha256', $pdf);
+        $filename = mb_substr(basename(str_replace('\\', '/', $data['pdf']->getClientOriginalName())), 0, 160);
+
+        $id = DB::transaction(function () use ($request, $tenant, $run, $data, $pdf, $checksum, $filename) {
+            $this->review($request, $tenant, $run, lock: true);
+            abort_if(DB::table('exam_result_publications')->where('exam_run_id', $run)->exists(), 409);
+            $query = DB::table('written_evidence')->where('exam_run_id', $run);
+            $existing = (clone $query)->where('kind', $data['kind'])->where('checksum', $checksum)->value('id');
+            if ($existing) return $existing;
+            if ($query->count() >= 5) {
+                throw ValidationException::withMessages(['pdf' => 'This review already has five evidence files.']);
+            }
+
+            return DB::table('written_evidence')->insertGetId([
+                'exam_run_id' => $run, 'uploaded_by' => $request->user()->id, 'kind' => $data['kind'],
+                'filename' => $filename, 'checksum' => $checksum, 'bytes' => strlen($pdf),
+                'encrypted_pdf' => Crypt::encryptString($pdf), 'created_at' => now(),
+            ]);
+        }, 3);
+
+        return redirect()->route('tenant.exams.written.show', [$tenant, $run])
+            ->with('status', "Evidence E$id is ready to cite in your review.");
+    }
+
+    public function downloadEvidence(Request $request, Tenant $tenant, int $run, int $evidence)
+    {
+        $this->review($request, $tenant, $run);
+        $record = DB::table('written_evidence')->where('exam_run_id', $run)->where('id', $evidence)->first();
+        abort_unless($record, 404);
+        $pdf = Crypt::decryptString($record->encrypted_pdf);
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="written-evidence-'.$evidence.'.pdf"',
+            'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function downloadReport(Request $request, Tenant $tenant, int $run)
+    {
+        $review = $this->review($request, $tenant, $run);
+        $written = $review->report['written_moderation'];
+        $published = DB::table('exam_result_publications')->where('exam_run_id', $run)->exists();
+        $pdf = new Dompdf(new Options([
+            'isRemoteEnabled' => false, 'isPhpEnabled' => false, 'isJavascriptEnabled' => false,
+            'defaultFont' => 'DejaVu Sans',
+        ]));
+        $pdf->loadHtml(view('exams.written-faculty-pdf', compact('tenant', 'review', 'written', 'published'))->render(), 'UTF-8');
+        $pdf->setPaper('A4');
+        $pdf->render();
+
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="written-review-'.$run.'.pdf"',
+            'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function review(Request $request, Tenant $tenant, int $run, bool $lock = false): ExamRun
+    {
+        $admin = $this->canModerate($request);
+        $batches = $admin ? null : $this->batches($request, $tenant);
+        $review = ExamRun::where('tenant_id', $tenant->id)
+            ->when($lock, fn ($query) => $query->lockForUpdate())->findOrFail($run);
+        abort_unless($review->isWrittenReview(), 404);
+        if (!$admin) {
+            abort_unless($batches->contains('id', $review->report['academic_batch_id'] ?? null), 404);
+        }
+
+        return $review;
+    }
+
+    private function batches(Request $request, Tenant $tenant)
+    {
+        $membership = $request->attributes->get('tenantMembership');
+        $admin = $this->canModerate($request);
+        abort_unless($admin || in_array($membership->role, ['faculty', 'teacher'], true), 403);
+
+        return DB::table('academic_batches')->join('branches', 'branches.id', '=', 'academic_batches.branch_id')
+            ->where('branches.tenant_id', $tenant->id)->where('branches.active', true)
+            ->when(!$admin, fn ($query) => $query->whereIn('branches.id', $membership->branches()->select('branches.id')))
+            ->orderBy('branches.name')->orderByDesc('academic_year')->orderBy('academic_batches.name')
+            ->get(['academic_batches.id', 'academic_batches.name', 'academic_year', 'branches.name as branch_name']);
+    }
+
+    private function canModerate(Request $request): bool
+    {
+        return in_array($request->attributes->get('tenantMembership')->role, ['owner', 'org_admin'], true);
     }
 
     public function preview(Request $request, Tenant $tenant, WrittenMarkSummary $ledger)
@@ -55,7 +161,7 @@ class WrittenModerationController
             'sections.*.maximum' => 'required|string|max:16',
             'sections.*.hold' => 'nullable|string|max:500',
             'items' => 'required|array|max:100',
-            'items.*' => 'array:section,question,maximum,status,award,evidence,reason',
+            'items.*' => 'array:section,question,maximum,status,award,evidence,reason,worked_solution',
             'items.*.section' => ['required', 'string', 'regex:/\A[A-Za-z0-9_-]{1,12}\z/'],
             'items.*.question' => ['required', 'string', 'regex:/\A[A-Za-z0-9][A-Za-z0-9._-]{0,23}\z/'],
             'items.*.maximum' => 'required|string|max:16',
@@ -63,6 +169,7 @@ class WrittenModerationController
             'items.*.award' => 'nullable|string|max:16',
             'items.*.evidence' => 'nullable|string|max:500',
             'items.*.reason' => 'nullable|string|max:500',
+            'items.*.worked_solution' => 'nullable|string|max:2000',
         ]);
 
         $maximum = $this->units($data['maximum'], 'maximum');
@@ -211,6 +318,6 @@ class WrittenModerationController
 
     private function authorizeExam(Request $request): void
     {
-        abort_unless(in_array($request->attributes->get('tenantMembership')->role, ['owner', 'org_admin'], true), 403);
+        abort_unless($this->canModerate($request), 403);
     }
 }
