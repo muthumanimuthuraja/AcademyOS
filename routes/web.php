@@ -111,6 +111,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::post('/', 'store')->name('store');
             Route::get('/{sitting}', 'show')->whereNumber('sitting')->name('show');
             Route::post('/{sitting}/assign', 'assign')->whereNumber('sitting')->name('assign');
+            Route::post('/{sitting}/assign-many', 'assignMany')->whereNumber('sitting')->name('assign-many');
         });
         Route::prefix('/faculty-work')->name('faculty-work.')->controller(FacultyWorkController::class)->group(function () {
             Route::get('/', 'index')->name('index');

@@ -25,12 +25,13 @@
             <p>Each subject has 25 questions. Choose a paper format and publish to the selected batches.</p>
             <form method="post" action="{{ route('tenant.jee.publish', $tenant) }}">
                 @csrf
-                <label for="title">Mock title</label><input id="title" name="title" maxlength="120" required value="{{ old('title') }}">
-                <label for="grade">Class</label><select id="grade" name="grade"><option value="11">Class 11</option><option value="12">Class 12</option></select>
+                <label for="title">Mock title</label><input id="title" name="title" maxlength="120" required value="{{ old('title', 'Class 12 JEE practice') }}">
+                <label for="grade">Class</label><select id="grade" name="grade"><option value="12" @selected(old('grade', '12') == '12')>Class 12</option><option value="11" @selected(old('grade') == '11')>Class 11</option></select>
                 <fieldset>
                     <legend>Eligible batches</legend>
+                    @if($batches->isNotEmpty())<label><input type="checkbox" class="select-batches"> Select all shown batches</label>@endif
                     @forelse($batches as $batch)
-                        <label><input type="checkbox" name="batches[]" value="{{ $batch->id }}"> {{ $batch->name }} · {{ $batch->campus }}</label>
+                        <label><input type="checkbox" name="batches[]" value="{{ $batch->id }}" @checked(in_array($batch->id, old('batches', [])))> {{ $batch->name }} · {{ $batch->campus }}</label>
                     @empty
                         <p>Add a batch with students before publishing.</p>
                     @endforelse
@@ -50,7 +51,7 @@
             <thead><tr><th scope="col">Class</th><th scope="col">Subject</th><th scope="col">Type</th><th scope="col">Questions</th></tr></thead>
             <tbody>@forelse($counts as $row)
                 <tr><td>{{ $row->grade }}</td><td>{{ $row->subject }}</td><td>{{ $row->kind }}</td><td>{{ $row->total }}</td></tr>
-            @empty <tr><td colspan="4">No questions imported yet.</td></tr>@endforelse</tbody>
+            @empty <tr><td colspan="4">No institution questions imported. The prepared Class 12 JEE paper remains available when publishing.</td></tr>@endforelse</tbody>
         </table></div>
     </section>
     <section>
@@ -59,4 +60,5 @@
         {{ $mocks->links() }}
     </section>
 </div>
+<script>document.querySelector('.select-batches')?.addEventListener('change',event=>{document.querySelectorAll('input[name="batches[]"]').forEach(box=>box.checked=event.target.checked)})</script>
 @endsection

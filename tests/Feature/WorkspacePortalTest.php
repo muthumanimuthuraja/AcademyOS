@@ -41,7 +41,7 @@ class WorkspacePortalTest extends TestCase
         $this->actingAs($user)->get('/dashboard?portal=institute')->assertOk()
             ->assertSee('Sample Institute')->assertDontSee('Sample School');
         $this->get('/dashboard?portal=student')->assertOk()
-            ->assertSee('no active assignments')->assertDontSee('Sample Institute');
+            ->assertSee('Sample Institute')->assertDontSee('My exam results')->assertDontSee('JEE and NEET mock tests');
         $this->get(route('tenant.dashboard', $school))->assertOk()->assertDontSee('Quick actions')->assertDontSee('Set up your institution');
         $this->get(route('tenant.dashboard', $institute))->assertOk()
             ->assertSee('Quick actions')->assertSee('NEET paper builder')
@@ -84,6 +84,17 @@ class WorkspacePortalTest extends TestCase
             'fingerprint' => hash('sha256', 'mock'), 'report' => [],
         ]);
         $this->get($overview)->assertDontSee('Set up your institution')->assertSee('Quick actions');
+    }
+
+    public function test_student_workspace_hides_staff_navigation_and_demo_institution(): void
+    {
+        $user = User::factory()->create();
+        $student = $this->membership($user, 'Student Academy', 'academy', 'student');
+        $demo = $this->membership($user, 'Demo Institution', 'academy', 'owner');
+        $demo->update(['slug' => 'demo-workspace-1']);
+        $this->actingAs($user)->get('/dashboard?portal=student')->assertOk()
+            ->assertSee('Student Academy')->assertDontSee('Demo Institution')
+            ->assertDontSee('Administrator')->assertSee('My exam results');
     }
 
     private function membership(User $user, string $name, string $type, string $role): Tenant

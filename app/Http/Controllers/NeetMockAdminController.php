@@ -21,7 +21,7 @@ class NeetMockAdminController
             ->selectRaw('grade, subject, kind, COUNT(*) as total')->groupBy('grade', 'subject', 'kind')->get();
         $mocks = DB::table('neet_mocks')->where('tenant_id', $tenant->id)->orderByDesc('id')->paginate(20, ['id', 'title', 'grade']);
 
-        return response()->view('jee.admin', compact('tenant', 'batches', 'counts', 'mocks'))->header('Cache-Control', 'private, no-store');
+        return response()->view('neet.admin', compact('tenant', 'batches', 'counts', 'mocks'))->header('Cache-Control', 'private, no-store');
     }
 
     public function import(Request $request, Tenant $tenant, NeetMockPaper $paper, ExamScorer $csv, JeeWorkbook $workbook)

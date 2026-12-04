@@ -5,30 +5,30 @@ namespace App\Http\Controllers;
 use App\Models\Branch;
 use App\Models\Tenant;
 use App\Support\PortalAccess;
-use App\Support\DemoAccess;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request, DemoAccess $demoAccess)
+    public function index(Request $request)
     {
         $memberships = $request->user()->memberships()->where('active', true)
-            ->whereHas('tenant', fn ($query) => $query->whereIn('status', ['trial', 'active']))
+            ->whereHas('tenant', fn ($query) => $query->whereIn('status', ['trial', 'active'])->where('slug', 'not like', 'demo-%'))
             ->with('tenant')->get()->sortBy('tenant.name');
+        $availablePortals = collect(PortalAccess::LABELS)->filter(fn ($label, $key) => $memberships->contains(fn ($member) => PortalAccess::matches($key, $member)));
 
         $portal = $request->query('portal');
         if (!is_string($portal) || !isset(PortalAccess::LABELS[$portal])) {
             $portal = null;
         }
-        if ($portal !== null) {
+        if ($portal !== null && $availablePortals->has($portal)) {
             $memberships = $memberships->filter(fn ($member) => PortalAccess::matches($portal, $member));
+        } else {
+            $portal = null;
         }
-
-        $canOpenDemo = $demoAccess->canOpen($request->user());
-
-        return view('dashboard', compact('memberships', 'portal', 'canOpenDemo'));
+        $hasStudentWorkspace = $memberships->contains('role', 'student');
+        return view('dashboard', compact('memberships', 'portal', 'availablePortals', 'hasStudentWorkspace'));
     }
 
     public function tenant(Request $request, Tenant $tenant)

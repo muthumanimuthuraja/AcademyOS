@@ -8,11 +8,11 @@
 </div>
 <nav class="workspace-filters" aria-label="Filter workspaces">
     <a href="{{ route('dashboard') }}" @if($portal === null) aria-current="page" @endif>All</a>
-    @foreach($portalLabels as $key => $label)
+    @foreach($availablePortals as $key => $label)
         <a href="{{ route('dashboard', ['portal' => $key]) }}" @if($portal === $key) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
 </nav>
-@if($portal === 'student' || $portal === null)
+@if($hasStudentWorkspace && ($portal === 'student' || $portal === null))
     <a class="panel tile workspace-tile visual-link-card" href="{{ route('mock.tests.index') }}">
         <h2>JEE and NEET mock tests</h2>
         <p>Choose your class, select JEE or NEET, and enter your roll number to start an assigned mock.</p>
