@@ -25,15 +25,15 @@
 @csrf
 <input type="hidden" name="date" value="{{ $date }}">
 <input type="hidden" name="page" value="{{ $students->currentPage() }}">
+<div class="actions"><button type="button" id="mark-all-present">Mark all on this page present</button></div>
 <div class="table"><table><thead><tr><th>Roll</th><th>Name</th><th>Status</th></tr></thead><tbody>
 @foreach($students as $student)
 <tr><td>{{ $student->roll }}</td><td>{{ $student->name }}</td><td>
-<select name="marks[{{ $student->id }}]" aria-label="Attendance for {{ $student->name }}, roll {{ $student->roll }}">
-<option value="">Unmarked</option>
+<div class="attendance-options" role="group" aria-label="Attendance for {{ $student->name }}, roll {{ $student->roll }}">
 @foreach(['present', 'absent', 'late', 'excused'] as $status)
-<option value="{{ $status }}" @selected(old('marks.'.$student->id, $student->status) === $status)>{{ ucfirst($status) }}</option>
+<label class="attendance-choice"><input type="radio" name="marks[{{ $student->id }}]" value="{{ $status }}" @checked(old('marks.'.$student->id, $student->status) === $status)><span>{{ ucfirst($status) }}</span></label>
 @endforeach
-</select>
+</div>
 </td></tr>
 @endforeach
 </tbody></table></div>
@@ -42,4 +42,16 @@
 {{ $students->links() }}
 @endif
 </section>
+@push('styles')
+<style>
+.attendance-options{display:flex;flex-wrap:wrap;gap:6px}.attendance-choice{cursor:pointer}.attendance-choice input{position:absolute;opacity:0}.attendance-choice span{display:inline-block;padding:8px 12px;border:1px solid #cfd3df;border-radius:9px}.attendance-choice input:checked+span{background:#e9e5ff;border-color:#5941c4;color:#38288f;font-weight:700}.attendance-choice input:focus-visible+span{outline:3px solid #8a7df0}
+</style>
+@endpush
+@push('scripts')
+<script>
+document.getElementById('mark-all-present')?.addEventListener('click', () => {
+    document.querySelectorAll('.attendance-options input[value="present"]').forEach(input => { input.checked = true; });
+});
+</script>
+@endpush
 @endsection
