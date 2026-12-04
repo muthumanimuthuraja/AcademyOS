@@ -45,7 +45,7 @@
 @empty
     <section class="mock-empty" role="status">
         <strong>No {{ strtoupper($track) }} classes are ready yet</strong>
-        <p>Your academy must import the class roster, create the {{ strtoupper($track) }} question bank, publish a mock for Class 11 or 12 and assign it to the matching batch.</p>
+        <p>Your academy must import the class roster, publish a reviewed {{ strtoupper($track) }} mock for Class 11 or 12 and assign it to the matching batch.</p>
         <a href="{{ route('login') }}">Sign in as faculty or administrator to manage mock assignments →</a>
     </section>
 @endforelse

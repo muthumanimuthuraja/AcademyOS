@@ -2,7 +2,6 @@
 @section('title', 'NEET paper builder')
 @section('content')
 @php
-    $demo = str_starts_with($tenant->slug, 'demo-workspace-');
     $example = <<<'CSV'
 subject,question,option_a,option_b,option_c,option_d,answer,solution
 Physics,Which unit measures force?,Joule,Newton,Watt,Pascal,B,Force is measured in newtons.
@@ -22,7 +21,7 @@ CSV;
         <div class="grid">
             <div>
                 <label for="title">Paper title</label>
-                <input id="title" name="title" maxlength="120" placeholder="Grade 12 NEET Weekly Test" value="{{ $demo ? 'Demo NEET Practice Paper' : '' }}" required>
+                <input id="title" name="title" maxlength="120" placeholder="Grade 12 NEET Weekly Test" value="" required>
             </div>
             <div>
                 <label for="duration">Duration in minutes</label>
@@ -40,7 +39,7 @@ CSV;
             <summary>See example CSV</summary>
             <pre style="overflow:auto">{{ $example }}</pre>
         </details>
-        <textarea id="questions" name="questions" aria-describedby="questions-help" rows="12" maxlength="250000" spellcheck="false" required>{{ $demo ? $example : '' }}</textarea>
+        <textarea id="questions" name="questions" aria-describedby="questions-help" rows="12" maxlength="250000" spellcheck="false" required></textarea>
         <p><small>Print previews open in a new tab. Print from the browser or save as PDF.</small></p>
         <div class="actions">
             <button name="output" value="paper">Preview question paper</button>

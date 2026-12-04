@@ -51,7 +51,7 @@ jobs:
           db_before="$(sha256sum "$root/shared/database.sqlite")"
           if bash deploy/init-staging.sh "$RUNNER_TEMP/academyos.tar.gz" "$GITHUB_SHA"; then exit 1; fi
           [[ "$(sha256sum "$root/shared/database.sqlite")" == "$db_before" ]]
-      - name: Smoke-test the packaged demo and staff entry point
+      - name: Smoke-test the packaged application and staff entry point
         run: |
           set -euo pipefail
           release="$(mktemp -d)"
@@ -76,12 +76,6 @@ jobs:
           curl -fsS "$origin/brand/horizontal" -o "$RUNNER_TEMP/logo.webp"
           test -s "$RUNNER_TEMP/logo.webp"
           grep -Fq 'alt="Simplify Connect"' "$RUNNER_TEMP/academyos-home.html"
-          curl -fsS "$origin/demo" > "$RUNNER_TEMP/academyos-demo.html"
-          grep -Fq 'Fictional records' "$RUNNER_TEMP/academyos-demo.html"
-          curl -fsS "$origin/demo?section=examinations&program=jee&answer=B" > "$RUNNER_TEMP/academyos-score.html"
-          grep -Fq '12 / 12' "$RUNNER_TEMP/academyos-score.html"
-          curl -fsS "$origin/demo?section=reports&program=jee&answer=B&format=csv" > "$RUNNER_TEMP/academyos-score.csv"
-          grep -Fq '1,"Demo Student A",12,3,0,0' "$RUNNER_TEMP/academyos-score.csv"
           [[ "$(curl -fsS -o /dev/null -w '%{http_code}' "$origin/login")" == 200 ]]
           [[ "$(curl -fsS -o /dev/null -w '%{redirect_url}' "$origin/dashboard")" == "$origin/login" ]]
       - name: Include matching staging installation scripts
@@ -160,11 +154,6 @@ jobs:
           revision="$(curl --fail --silent --show-error --max-time 20 "$origin/release-revision.txt?rev=$GITHUB_SHA")"
           [[ "$revision" == "$GITHUB_SHA" ]]
           curl -fsS --max-time 20 "$origin/?rev=$GITHUB_SHA" > "$RUNNER_TEMP/home.html"
-          for section in examinations admissions reports; do
-            grep -Fq "/demo?section=$section" "$RUNNER_TEMP/home.html"
-            curl -fsS --max-time 20 "$origin/demo?section=$section" > "$RUNNER_TEMP/demo.html"
-            grep -Fq 'Fictional records' "$RUNNER_TEMP/demo.html"
-          done
           for route in up login mock-tests; do
             [[ "$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "$origin/$route")" == 200 ]]
           done

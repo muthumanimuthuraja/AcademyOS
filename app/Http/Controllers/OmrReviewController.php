@@ -14,21 +14,7 @@ class OmrReviewController
     {
         $this->authorizeExam($request);
 
-        $sampleAvailable = str_starts_with($tenant->slug, 'demo-workspace-');
-        $view = compact('tenant', 'sampleAvailable');
-        if ($sampleAvailable && $request->query('sample') === '1') {
-            $questions = array_map(fn ($number) => [
-                'question' => $number,
-                'marked' => match ($number) { 1 => [], 2 => ['A', 'C'], default => ['ABCD'[($number - 1) % 4]] },
-                'uncertain' => $number === 1 ? ['B'] : [],
-                'status' => match ($number) { 1 => 'review', 2 => 'multiple', default => 'single' },
-            ], range(1, OmrReview::QUESTIONS));
-            $view['questions'] = $reader->read(json_encode([
-                'matched_registration_marks' => 72, 'questions' => $questions,
-            ], JSON_THROW_ON_ERROR));
-        }
-
-        return response()->view('exams.omr-review', $view)->header('Cache-Control', 'private, no-store');
+        return response()->view('exams.omr-review', compact('tenant'))->header('Cache-Control', 'private, no-store');
     }
 
     public function preview(Request $request, Tenant $tenant, OmrReview $reader)

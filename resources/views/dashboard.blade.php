@@ -41,12 +41,6 @@
             @if($portal)
                 <p>Your account has no active assignments for this workspace.</p>
                 <a href="{{ route('dashboard') }}">See all assigned workspaces</a>
-            @elseif($canOpenDemo)
-                <p>Your account has no active institution assignments. Start with a fictional workspace to explore AcademyOS.</p>
-                <form method="post" action="{{ route('demo-workspace.open') }}">
-                    @csrf
-                    <button type="submit">Open demo workspace</button>
-                </form>
             @else
                 <p>Your student or staff account does not have an active workspace assignment yet. Ask your institution administrator to link or activate your account.</p>
             @endif

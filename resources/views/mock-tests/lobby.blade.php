@@ -33,18 +33,8 @@
         @empty
             <li class="jee-empty-state">
                 <div><h2>No {{ strtoupper($track) }} mocks assigned yet</h2>
-                    @if($canOpenDemo)
-                        <p>Try a fictional timed {{ $track === 'jee' ? '75-question' : '180-question' }} mock with saved answers and result review.</p>
-                        <small>Sample questions demonstrate the workflow and are not exam-ready.</small>
-                    @else
-                        <p>No {{ strtoupper($track) }} mock is assigned to your linked student account yet. Ask your institution administrator to publish one to your class.</p>
-                    @endif
+                    <p>No {{ strtoupper($track) }} mock is assigned to your linked student account yet. Ask your institution administrator to publish one to your class.</p>
                 </div>
-                @if($canOpenDemo)
-                    <form method="post" action="{{ route('demo-workspace.open') }}">@csrf
-                        <button type="submit">Open demo workspace <span aria-hidden="true">→</span></button>
-                    </form>
-                @endif
             </li>
         @endforelse
     </ul>

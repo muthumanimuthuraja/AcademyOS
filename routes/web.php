@@ -13,8 +13,6 @@ use App\Http\Controllers\OmrReviewController;
 use App\Http\Controllers\TeamChannelController;
 use App\Http\Controllers\FacultyWorkController;
 use App\Http\Controllers\StudentResultsController;
-use App\Http\Controllers\DemoController;
-use App\Http\Controllers\DemoWorkspaceController;
 use App\Http\Controllers\ExamController;
 use App\Http\Controllers\QuestionPaperController;
 use App\Http\Controllers\ExamRegistrationController;
@@ -45,7 +43,6 @@ Route::withoutMiddleware([
     })->whereIn('file', ['stylesheet', 'horizontal', 'square', 'touch'])->name('brand.asset');
 
     Route::view('/', 'home')->name('home');
-    Route::get('/demo', DemoController::class)->name('demo');
 });
 Route::get('/mock-tests', [MockTestPortalController::class, 'index'])->name('mock.tests.index');
 Route::post('/mock-tests/access', [MockTestPortalController::class, 'enter'])->middleware('throttle:10,1')->name('mock.tests.access');
@@ -64,9 +61,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/password/change', [StudentPasswordController::class, 'update'])->middleware('throttle:5,1')->name('password.update');
 });
 Route::middleware(['auth', 'password.change'])->group(function () {
-    Route::post('/demo-workspace', [DemoWorkspaceController::class, 'create'])
-        ->middleware('throttle:3,1')->name('demo-workspace.open');
-
     Route::get('/my-profile', [StudentProfileController::class, 'edit'])->name('student.profile.edit');
     Route::post('/my-profile', [StudentProfileController::class, 'update'])->middleware('throttle:10,1')->name('student.profile.update');
     Route::get('/my-profile/photo', [StudentProfileController::class, 'photo'])->name('student.profile.photo');
@@ -79,18 +73,15 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         Route::prefix('/jee-mocks')->name('jee.')->controller(JeeMockAdminController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/template', 'template')->name('template');
-            Route::get('/sample', 'sample')->name('sample');
             Route::post('/questions', 'import')->middleware('throttle:15,1')->name('import');
             Route::post('/publish', 'publish')->middleware('throttle:10,1')->name('publish');
         });
         Route::prefix('/neet-mocks')->name('neet.')->controller(NeetMockAdminController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/template', 'template')->name('template');
-            Route::get('/sample', 'sample')->name('sample');
             Route::post('/questions', 'import')->middleware('throttle:15,1')->name('import');
             Route::post('/publish', 'publish')->middleware('throttle:10,1')->name('publish');
         });
-        Route::post('/demo-workspace', [DemoWorkspaceController::class, 'store'])->middleware('throttle:6,1')->name('demo-workspace.store');
         Route::prefix('/records')->name('records.')->controller(StudentRosterImportController::class)->group(function () {
             Route::get('/import', 'index')->name('import');
             Route::get('/passwords', 'passwords')->name('passwords');

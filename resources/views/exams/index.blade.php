@@ -55,7 +55,7 @@
 <small>For an EvalBee workbook, save its Reports sheet as CSV UTF-8 with the headers intact. Use the approved answer key for the same paper.</small>
 <label for="responses">Or paste CSV responses</label><small>Start each row with the roll number. Use one column per answer, including blanks for skips. No header.</small>
 <textarea id="responses" name="responses" rows="5" placeholder="001,A,B,,C">{{ old('responses') }}</textarea>
-<div class="actions"><button name="action" value="preview">Preview scores</button><button name="action" value="save">Validate and save</button><button type="button" id="demo">Load demo data</button></div>
+<div class="actions"><button name="action" value="preview">Preview scores</button><button name="action" value="save">Validate and save</button></div>
 </form>
 </section>
 <section><h2 id="saved-score-runs">Saved score runs</h2><ul>
@@ -80,24 +80,5 @@ scheduledExam.addEventListener('change', updateRosterInputs);
 savedBatch.addEventListener('change', updateRosterInputs);
 updateRosterInputs();
 
-document.getElementById('demo').onclick = () => {
-    scheduledExam.value = '';
-    savedBatch.value = '';
-    document.getElementById('paper_set').value = '';
-    updateRosterInputs();
-    const answers = ['A','B','C','D','A','B','C','D','A','B','C','D','A','B','C'];
-    const rolls = Array.from({length:10}, (_, i) => String(i + 1).padStart(3,'0'));
-    const fields = {
-        title:'NEET Weekly Test 01', batch:'Demo Grade 12', correct:4, wrong:-1, skipped:0,
-        key:answers.map((answer,i) => ['Physics','Chemistry','Biology'][Math.floor(i / 5)] + ',' + answer).join('\n'),
-        roster:rolls.map((roll,i) => roll + ',Demo Student ' + (i + 1)).join('\n'),
-        responses:rolls.map((roll,i) => [roll, ...answers.map((a,j) => {
-            if (j >= 13 || (i > 0 && (i+j) % 9 === 0)) return '';
-            return j < 10 && (i === 0 || (i+j) % 4 !== 0) ? a : (a === 'A' ? 'B' : 'A');
-        })].join(',')).join('\n')
-    };
-    for (const [id,value] of Object.entries(fields)) document.getElementById(id).value = value;
-    document.getElementById('file').value = '';
-};
 </script>
 @endsection
