@@ -19,6 +19,11 @@ class PasswordRecoveryController
     public function send(Request $request)
     {
         $data = $request->validate(['email' => 'required|email|max:255']);
+        if (config('mail.default') === 'log') {
+            throw ValidationException::withMessages([
+                'email' => 'Password-reset email is unavailable. Contact your institution administrator.',
+            ]);
+        }
         $account = User::where('email', $data['email'])->whereNotNull('email_verified_at')->first();
         if ($account && !str_ends_with(strtolower($account->email), '.invalid')) {
             Password::sendResetLink(['email' => $account->email]);
