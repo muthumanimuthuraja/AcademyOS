@@ -37,7 +37,11 @@ class MockTestPortalController
             && isset($assigned[$row->tenant_id][$eligibility->grade($row->class_name, $row->roll)][$row->student_id]))
             ->unique('id')->map(fn ($row) => (object) ['id' => $row->id, 'label' => $row->class_name.' · '.$row->campus])->values();
 
-        return response()->view('mock-tests.index', compact('track', 'classes'))->header('Cache-Control', 'private, no-store');
+        $selected = $request->query('class');
+        $chosenClass = is_string($selected) ? $classes->first(fn ($class) => (string) $class->id === $selected) : null;
+        abort_if($request->has('class') && !$chosenClass, 404);
+
+        return response()->view('mock-tests.index', compact('track', 'classes', 'chosenClass'))->header('Cache-Control', 'private, no-store');
     }
 
     public function enter(Request $request, MockClassEligibility $eligibility)

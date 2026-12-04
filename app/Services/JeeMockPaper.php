@@ -73,11 +73,12 @@ class JeeMockPaper
         }, $input, array_keys($input));
     }
 
-    public function generate(array $bank, string $seed): array
+    public function generate(array $bank, string $seed, bool $numerical = true): array
     {
         $paper = [];
+        $layout = $numerical ? ['mcq' => 20, 'numerical' => 5] : ['mcq' => 25];
         foreach (self::SUBJECTS as $subject) {
-            foreach (['mcq' => 20, 'numerical' => 5] as $kind => $count) {
+            foreach ($layout as $kind => $count) {
                 $eligible = array_filter($bank, fn ($q) => $q['subject'] === $subject && $q['kind'] === $kind);
                 if (count($eligible) < $count) {
                     throw ValidationException::withMessages(['grade' => "Add at least $count $kind questions for $subject at this grade."]);
@@ -106,8 +107,10 @@ class JeeMockPaper
     {
         $items = [];
         foreach (array_chunk($paper, 25) as $i => $subject) {
-            array_push($items, ...$this->permutation(array_slice($subject, 0, 20), "$seed:$set:$i:mcq"),
-                ...$this->permutation(array_slice($subject, 20), "$seed:$set:$i:numerical"));
+            $sections = array_filter($subject, fn ($question) => $question['kind'] === 'numerical');
+            $choiceCount = count($subject) - count($sections);
+            array_push($items, ...$this->permutation(array_slice($subject, 0, $choiceCount), "$seed:$set:$i:mcq"),
+                ...$this->permutation(array_slice($subject, $choiceCount), "$seed:$set:$i:numerical"));
         }
         foreach ($items as $index => &$question) {
             if ($question['kind'] === 'mcq') {

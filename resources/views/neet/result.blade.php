@@ -17,6 +17,10 @@
     <div class="neet-hero"><h1>{{ $exam->title }} results</h1><p>Class {{ $exam->grade }} · Set {{ $attempt->paper_set }}</p></div>
     <section>
         <h2>Scorecard</h2>
+        <div class="actions">
+            <a class="button secondary" href="{{ route('neet.attempt', [$exam->id, $record, 'format' => 'scorecard']) }}">Download scorecard PDF</a>
+            <a class="button secondary" href="{{ route('neet.attempt', [$exam->id, $record, 'format' => 'solutions']) }}">Download solutions PDF</a>
+        </div>
         <ul class="visual-chart neet-stats" role="list">
             @foreach([
                 'Marks' => $total['marks'].' / 720',
@@ -25,7 +29,7 @@
                 'Accuracy' => $attempted ? number_format($total['correct'] * 100 / $attempted, 1).'%' : '—',
                 'Attempted' => $attempted, 'Correct' => $total['correct'], 'Wrong' => $total['wrong'], 'Omitted' => $total['omitted'],
             ] as $label => $value)
-                <li><div class="visual-bar-card"><span>{{ $label }}</span><strong>{{ $value }}</strong></div></li>
+                <li><div class="visual-bar-card"><span>{{ $label }}</span><strong @if($label === 'All-batch rank') id="live-mock-rank" @elseif($label === 'Mock percentile') id="live-mock-percentile" @endif>{{ $value }}</strong></div></li>
             @endforeach
         </ul>
         <p class="neet-legend">Rank and percentile use submitted attempts across the selected batches and update as others finish. Accuracy measures correct answers among attempted questions.</p>
@@ -53,7 +57,7 @@
                     $subjectAttempts = $stats['correct'] + $stats['wrong'];
                 @endphp
                 <li><div class="visual-bar-card">
-                    <strong>{{ $subject }} · {{ $stats['marks'] }} / 100</strong>
+                    <strong>{{ $subject }} · {{ $stats['marks'] }} / {{ 4 * ($stats['correct'] + $stats['wrong'] + $stats['omitted']) }}</strong>
                     @include('components.answer-outcome-bar', $stats)
                     <small>{{ $subjectAttempts ? number_format(100 * $stats['correct'] / $subjectAttempts, 1).'%' : '—' }} accuracy · {{ gmdate('H:i:s', $stats['seconds']) }} active time</small>
                 </div></li>
@@ -114,6 +118,18 @@
     @endforeach
 </div>
 <script>
+const standingsUrl = @json(route('neet.attempt', [$exam->id, $record, 'format' => 'standings']));
+setInterval(async () => {
+    if (document.hidden) return;
+    try {
+        const response = await fetch(standingsUrl, {headers: {'Accept': 'application/json'}});
+        if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
+        const {rank, cohort, percentile} = await response.json();
+        document.getElementById('live-mock-rank').textContent = rank + ' / ' + cohort;
+        document.getElementById('live-mock-percentile').textContent = Number(percentile).toFixed(2);
+    } catch {}
+}, 30000);
+
 document.querySelectorAll('.neet-result-play [data-open]').forEach(button => {
     button.addEventListener('click', () => document.getElementById('neet-review-' + button.dataset.open).showModal());
 });

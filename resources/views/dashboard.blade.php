@@ -18,6 +18,11 @@
         <p>Choose your class, select JEE or NEET, and enter your roll number to start an assigned mock.</p>
         <span>Open mock tests <span aria-hidden="true">→</span></span>
     </a>
+    @if($portal === 'student' || $memberships->contains('role', 'student'))
+    <a class="panel tile workspace-tile visual-link-card" href="{{ route('student.profile.edit') }}">
+        <h2>My profile</h2><p>Manage your private student details and photo.</p>
+    </a>
+    @endif
     <a class="panel tile workspace-tile visual-link-card" href="{{ route('student.results.index') }}">
         <h2>My exam results</h2>
         <p>Open the results your institution has shared with you.</p>
