@@ -24,10 +24,10 @@
         <a href="{{ route('neet.index') }}" @if($track === 'neet') aria-current="page" @endif>NEET</a>
     </nav>
     <ul class="visual-chart" role="list">
-        @forelse($available as [$mock, $student])
+        @forelse($available as [$mock, $student, $studentClass])
             <li><a href="{{ route($track.'.attempt', [$mock->id, $student->id]) }}">
                 <strong>{{ $mock->title }}</strong>
-                <small>Class {{ $mock->grade }} · {{ $student->institution }} · {{ $student->name }}</small>
+                <small>Class {{ $studentClass }} · {{ $student->institution }} · {{ $student->name }}</small>
                 <span>{{ $track === 'jee' ? '75 questions · 300 marks' : '180 questions · 720 marks' }} &nbsp; Open mock →</span>
             </a></li>
         @empty
