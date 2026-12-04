@@ -69,4 +69,14 @@
         </form>
     </section>
 @endif
+<section>
+    <h2>EvalBee question analysis</h2>
+    <p>Import the question-wise Excel or CSV summary to compare correct, incorrect, omitted and partial responses.</p>
+    <form action="{{ route('tenant.exams.omr.analysis', $tenant) }}" method="post" enctype="multipart/form-data">
+        @csrf
+        <label for="analysis-file">Question summary</label>
+        <input id="analysis-file" name="file" type="file" accept=".xlsx,.xls,.csv" required>
+        <div class="actions"><button>Analyze question summary</button></div>
+    </form>
+</section>
 @endsection
