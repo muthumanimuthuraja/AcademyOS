@@ -28,6 +28,29 @@ class JeeMockTest extends TestCase
         $this->assertSame([12], array_values(array_unique(array_column($bank, 'grade'))));
     }
 
+    public function test_class_12_mock_publishes_without_a_question_upload(): void
+    {
+        $tenant = Tenant::create(['name' => 'School', 'slug' => 'school', 'type' => 'academy']);
+        $owner = User::factory()->create();
+        $tenant->memberships()->create(['user_id' => $owner->id, 'role' => 'owner']);
+        $branch = $tenant->branches()->create(['code' => 'MAIN', 'name' => 'Main']);
+        $batch = DB::table('academic_batches')->insertGetId([
+            'branch_id' => $branch->id, 'academic_year' => '2026-2027', 'name' => 'Class 12 JEE',
+        ]);
+        DB::table('student_records')->insert([
+            'academic_batch_id' => $batch, 'roll' => 'JEE-001', 'name' => 'Learner',
+        ]);
+
+        $this->actingAs($owner)->post(route('tenant.jee.publish', $tenant), [
+            'title' => 'Class 12 practice', 'grade' => 12, 'batches' => [$batch], 'numerical' => '1',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $mock = DB::table('jee_mocks')->sole();
+        $questions = json_decode($mock->questions, true, flags: JSON_THROW_ON_ERROR);
+        $this->assertCount(75, $questions);
+        $this->assertDatabaseCount('jee_questions', 0);
+    }
+
     public function test_excel_uses_the_first_worksheet_and_preserves_empty_option_columns(): void
     {
         $path = tempnam(sys_get_temp_dir(), 'jee-workbook-');
