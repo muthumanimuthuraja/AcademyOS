@@ -37,7 +37,7 @@ class NeetMockTest extends TestCase
             ->assertSee('data-go="90" data-subject="Biology"', false)
             ->assertSee('go(90, false)', false)
             ->assertSee('sessionStorage.setItem(offlineKey', false)
-            ->assertSee('window.addEventListener('online', retryPending)', false)
+            ->assertSee("window.addEventListener('online', retryPending)", false)
             ->assertSee('}, 5000)', false);
         $this->assertSame(720, 180 * 4);
         $this->assertSame(['A', 'B', 'C', 'D'], array_keys($set[0]['options']));
