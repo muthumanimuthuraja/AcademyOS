@@ -20,7 +20,7 @@ class AuthController extends Controller
             ->where('branches.active', true)
             ->whereIn('tenants.status', ['trial', 'active'])
             ->orderBy('tenants.name')->orderBy('branches.name')->orderBy('batches.name')
-            ->get(['batches.id', 'batches.name', 'branches.name as branch_name', 'tenants.name as institution_name']);
+            ->get(['batches.id', 'batches.name', 'batches.academic_year', 'branches.name as branch_name', 'tenants.name as institution_name']);
 
         return view('auth.login', compact('classes'));
     }

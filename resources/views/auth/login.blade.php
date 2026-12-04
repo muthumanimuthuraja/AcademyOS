@@ -78,7 +78,7 @@
                     <select class="text-input" id="class-id" name="class_id">
                         <option value="">Choose your class</option>
                         @foreach($classes as $class)
-                            <option value="{{ $class->id }}" @selected((string) old('class_id') === (string) $class->id)>{{ $class->name }} · {{ $class->branch_name }} · {{ $class->institution_name }}</option>
+                            <option value="{{ $class->id }}" @selected((string) old('class_id') === (string) $class->id)>{{ $class->name }} ({{ $class->academic_year }}) · {{ $class->branch_name }} · {{ $class->institution_name }}</option>
                         @endforeach
                     </select>
                 </div>
