@@ -14,7 +14,15 @@ class AuthController extends Controller
 {
     public function show()
     {
-        return view('auth.login');
+        $classes = DB::table('academic_batches as batches')
+            ->join('branches', 'branches.id', '=', 'batches.branch_id')
+            ->join('tenants', 'tenants.id', '=', 'branches.tenant_id')
+            ->where('branches.active', true)
+            ->whereIn('tenants.status', ['trial', 'active'])
+            ->orderBy('tenants.name')->orderBy('branches.name')->orderBy('batches.name')
+            ->get(['batches.id', 'batches.name', 'branches.name as branch_name', 'tenants.name as institution_name']);
+
+        return view('auth.login', compact('classes'));
     }
 
     public function login(Request $request)
@@ -24,6 +32,7 @@ class AuthController extends Controller
 
         if ($accountType === 'student') {
             $data = $request->validate([
+                'class_id' => ['required', 'integer'],
                 'roll' => ['required', 'string', 'max:40'],
                 'password' => ['required', 'string'],
             ]);
@@ -35,6 +44,7 @@ class AuthController extends Controller
                 ->join('branches as campuses', 'campuses.id', '=', 'batches.branch_id')
                 ->join('tenants', 'tenants.id', '=', 'campuses.tenant_id')
                 ->whereColumn('links.tenant_id', 'tenants.id')
+                ->where('batches.id', $data['class_id'])
                 ->where('students.roll', trim($data['roll']))
                 ->where('campuses.active', true)
                 ->whereIn('tenants.status', ['trial', 'active'])
@@ -42,7 +52,7 @@ class AuthController extends Controller
 
             $matches = $candidates->unique('id')->filter(fn ($candidate) => Hash::check($data['password'], $candidate->password));
             if ($matches->count() !== 1) {
-                throw ValidationException::withMessages(['password' => 'Invalid or ambiguous student login. Check your roll number and password.']);
+                throw ValidationException::withMessages(['password' => 'Invalid or ambiguous student login. Check your class, roll number and password.']);
             }
 
             Auth::loginUsingId($matches->first()->id, false);

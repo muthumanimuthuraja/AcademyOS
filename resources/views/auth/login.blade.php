@@ -73,6 +73,15 @@
                     <label class="field-label" for="email">Email address</label>
                     <input class="text-input" id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="username">
                 </div>
+                <div class="field" id="student-class-field" @if(old('account_type') !== 'student') hidden @endif>
+                    <label class="field-label" for="class-id">Class</label>
+                    <select class="text-input" id="class-id" name="class_id">
+                        <option value="">Choose your class</option>
+                        @foreach($classes as $class)
+                            <option value="{{ $class->id }}" @selected((string) old('class_id') === (string) $class->id)>{{ $class->name }} · {{ $class->branch_name }} · {{ $class->institution_name }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="field" id="student-roll-field" @if(old('account_type') !== 'student') hidden @endif>
                     <label class="field-label" for="roll">Student roll number</label>
                     <input class="text-input" id="roll" type="text" name="roll" value="{{ old('roll') }}" autocomplete="username" maxlength="40">
@@ -85,7 +94,7 @@
                 </div>
                 @foreach($errors->all() as $error)<p class="error" role="alert">{{ $error }}</p>@endforeach
                 <button class="submit" type="submit">Sign in</button>
-                <p class="security-note" id="signin-note">Students use their roll number and password.</p>
+                <p class="security-note" id="signin-note">Students choose their class, then enter their roll number and password.</p>
             </form>
             <p><a href="{{ route('password.request') }}">Forgot password?</a></p>
         </div>
@@ -95,16 +104,28 @@
 (() => {
     const emailField = document.getElementById('email-field');
     const emailInput = document.getElementById('email');
+    const classField = document.getElementById('student-class-field');
+    const classInput = document.getElementById('class-id');
     const rollField = document.getElementById('student-roll-field');
     const rollInput = document.getElementById('roll');
     const sync = () => {
         const student = document.querySelector('input[name="account_type"]:checked')?.value === 'student';
         emailField.hidden = student;
         emailInput.required = !student;
-        rollField.hidden = !student;
-        rollInput.required = student;
+        classField.hidden = !student;
+        classInput.disabled = !student;
+        classInput.required = student;
+        rollField.hidden = !student || !classInput.value;
+        rollInput.disabled = !student || !classInput.value;
+        rollInput.required = student && !!classInput.value;
     };
     document.querySelectorAll('input[name="account_type"]').forEach(input => input.addEventListener('change', sync));
+    classInput.addEventListener('change', () => {
+        rollInput.value = '';
+        document.getElementById('password').value = '';
+        sync();
+        if (classInput.value) rollInput.focus();
+    });
     sync();
 })();
 </script>
