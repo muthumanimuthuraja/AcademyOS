@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@page{margin:36px}body{font:10px DejaVu Sans;color:#25213b}h1{font-size:23px;margin:10px 0 4px}
+header{padding-bottom:10px;border-bottom:3px solid #6b4ca5}h2{font-size:15px;color:#453270}
+th,td{text-align:left;vertical-align:top;padding:7px;border-bottom:1px solid #ded9e9}
+th{background:#f2eef9}table{width:100%;border-collapse:collapse}thead{display:table-header-group}
+.details{white-space:pre-wrap;overflow-wrap:break-word}.item{border-bottom:1px solid #ded9e9;padding:5px 0}
+</style></head><body>
+@php
+    $data = $written['data'];
+    $summary = $written['summary'];
+    $format = fn ($units) => number_format($units / \App\Services\WrittenMarkSummary::UNITS_PER_MARK, 2);
+@endphp
+<header><strong>{{ $tenant->name }} · Private faculty review</strong><h1>{{ $review->title }}</h1>
+<p>{{ $review->batch }} · Roll {{ $review->report['students'][0]['roll'] }} · Paper {{ $data['paper_version'] }} · Rubric {{ $data['rubric_version'] }}</p>
+<p>{{ $published ? 'Published' : ($summary['eligible_total'] === null ? 'Provisional review' : 'Awaiting publication') }}</p></header>
+<h2>Marks reconciliation</h2>
+<p>Assessed {{ $format($summary['assessed_subtotal']) }} / {{ $format($summary['assessed_maximum']) }} · Pending maximum {{ $format($summary['pending_maximum']) }} · Paper maximum {{ $format($summary['declared_maximum']) }}</p>
+<table><thead><tr><th>Section</th><th>Awarded</th><th>Assessed maximum</th><th>Pending maximum</th></tr></thead><tbody>
+@foreach($summary['sections'] as $code => $section)
+<tr><td>{{ $code }}</td><td>{{ $format($section['subtotal']) }}</td><td>{{ $format($section['assessed_maximum']) }}</td><td>{{ $format($section['pending_maximum']) }}</td></tr>
+@endforeach
+</tbody></table>
+@foreach($summary['paper_holds'] as $hold)<p>{{ $hold }}</p>@endforeach
+<h2>Question decisions</h2>
+@foreach($data['items'] as $item)
+<div class="item">
+    <strong>{{ strtoupper($item['section']) }}/{{ strtoupper($item['question']) }} · {{ ucfirst($item['status']) }}</strong> · {{ $item['award'] ?? 'Pending' }} / {{ $item['maximum'] }}
+    <p class="details">{{ $item['evidence'] ?? $item['reason'] ?? '' }}</p>
+    @if(!empty($item['worked_solution']))<p class="details"><strong>Worked solution</strong> {{ $item['worked_solution'] }}</p>@endif
+</div>
+@endforeach
+</body></html>

@@ -8,6 +8,7 @@ use App\Models\TenantMembership;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class WrittenResultPublicationTest extends TestCase
@@ -47,6 +48,31 @@ class WrittenResultPublicationTest extends TestCase
         $this->get("$url/$review->id")->assertOk()->assertSee('Sample Student')
             ->assertSee('Check alternate question')->assertDontSee('Publish to student');
 
+        $faculty = User::factory()->create();
+        $teacher = TenantMembership::create(['tenant_id' => $tenant->id, 'user_id' => $faculty->id, 'role' => 'faculty']);
+        $teacher->branches()->attach($branch->id, ['tenant_id' => $tenant->id]);
+        $this->actingAs($faculty)->get($url)->assertOk()->assertSee('Sample Written Exam');
+        $this->get("$url/$review->id")->assertOk()->assertDontSee('Save written review');
+        $this->post($url, $data)->assertForbidden();
+
+        $source = "%PDF-1.4\n% Synthetic answer sheet\n%%EOF\n";
+        $upload = fn () => UploadedFile::fake()->createWithContent('sample.pdf', $source);
+        foreach (range(1, 2) as $try) {
+            $this->post("$url/$review->id/evidence", ['kind' => 'answer-script', 'pdf' => $upload()])
+                ->assertRedirect("$url/$review->id")->assertSessionHasNoErrors();
+        }
+        $attachment = DB::table('written_evidence')->sole();
+        $this->assertStringNotContainsString('Synthetic answer sheet', $attachment->encrypted_pdf);
+        $download = "$url/$review->id/evidence/$attachment->id";
+        $this->assertSame($source, $this->get($download)->assertOk()->assertDownload()->getContent());
+        $pdf = $this->get("$url/$review->id/report")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('%PDF-', $pdf->getContent());
+
+        $teacher->branches()->detach($branch->id);
+        $this->get($url)->assertOk()->assertDontSee('Sample Written Exam');
+        $this->get($download)->assertNotFound();
+        $this->actingAs($owner);
+
         $identityUrl = "/t/writing/exams/$review->id/students/0/account";
         $publishUrl = "/t/writing/exams/$review->id/students/0/publish";
         $this->post($identityUrl, ['student_email' => $student->email, 'identity_confirmed' => '1'])
@@ -58,7 +84,7 @@ class WrittenResultPublicationTest extends TestCase
         $data['revision'] = $review->report['written_moderation']['revision'];
         $data['items'][1] = [
             'section' => 'A', 'question' => '2', 'maximum' => '1', 'status' => 'confirmed',
-            'award' => '1/3', 'evidence' => 'Internal reference page 2',
+            'award' => '1/3', 'evidence' => 'Internal reference page 2', 'worked_solution' => 'Show the substitution first.',
         ];
         $this->post($url, $data)->assertRedirect("$url/$review->id");
         $this->post($url, $data)->assertSessionHasErrors('review');
@@ -66,6 +92,7 @@ class WrittenResultPublicationTest extends TestCase
         $this->post($publishUrl)->assertSessionHasErrors('written_result_confirmed');
         $this->post($publishUrl, ['written_result_confirmed' => '1'])->assertRedirect("$url/$review->id");
         $publication = DB::table('exam_result_publications')->sole()->id;
+        $this->post("$url/$review->id/evidence", ['kind' => 'rubric', 'pdf' => $upload()])->assertConflict();
 
         $data['revision'] = $review->fresh()->report['written_moderation']['revision'];
         $this->post($url, $data)->assertSessionHasErrors('review');
@@ -77,6 +104,7 @@ class WrittenResultPublicationTest extends TestCase
         $this->actingAs($student)->get('/my-results')->assertOk()->assertSee('Sample Written Exam');
         $this->get("/my-results/$publication")->assertOk()
             ->assertSee('1.00 / 2.00 marks')->assertSee('Marks by question')->assertSee('2/3')
-            ->assertDontSee('Internal reference');
+            ->assertSee('Show the substitution first.')->assertDontSee('Internal reference');
+        $this->get($download)->assertForbidden();
     }
 }
