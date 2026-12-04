@@ -17,8 +17,10 @@ class PortalAccess
     public static function matches(string $portal, TenantMembership $membership): bool
     {
         return match ($portal) {
-            'school' => $membership->tenant->type === 'school',
-            'institute' => in_array($membership->tenant->type, ['academy', 'institute', 'chain'], true),
+            'school' => $membership->tenant->type === 'school'
+                && in_array($membership->role, ['owner', 'org_admin', 'branch_admin'], true),
+            'institute' => in_array($membership->tenant->type, ['academy', 'institute', 'chain'], true)
+                && in_array($membership->role, ['owner', 'org_admin', 'branch_admin'], true),
             'admin' => in_array($membership->role, ['owner', 'org_admin', 'branch_admin'], true),
             'faculty' => in_array($membership->role, ['faculty', 'teacher'], true),
             'student' => $membership->role === 'student',
