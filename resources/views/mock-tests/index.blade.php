@@ -2,22 +2,23 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ strtoupper($track) }} mock test · Simplify Connect</title>@include('layouts.portal-styles') @include('layouts.brand-head')
 <style>
-.mock-page{min-height:100vh;background:radial-gradient(ellipse at 85% 5%,#ffeadc 0,transparent 32%),#f7f5fb;color:#241945;font:16px/1.55 system-ui,sans-serif}
+.mock-page{min-height:100vh;background:radial-gradient(ellipse at 85% 5%,#263968 0,transparent 38%),#10182e;color:#edf3ff;font:16px/1.55 system-ui,sans-serif}
 .mock-wrap{width:min(1080px,calc(100% - 32px));margin:auto}.mock-nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
-.mock-panel{max-width:650px;margin:clamp(24px,7vh,76px) auto;padding:clamp(22px,5vw,42px);border:1px solid #e5deef;border-radius:24px;background:#fff;box-shadow:0 18px 55px #271a5212;transition:.22s ease}
+.mock-panel{max-width:760px;margin:clamp(24px,7vh,76px) auto;padding:clamp(22px,5vw,42px);border:1px solid #33466f;border-radius:24px;background:linear-gradient(145deg,#182544,#111a30);box-shadow:0 22px 70px #050a1855;transition:.22s ease}
 .mock-panel:hover{border-color:#f47b36;box-shadow:0 0 0 4px #f47b3621,0 22px 60px #271a5218;transform:translateY(-2px)}
-.mock-panel h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.03;letter-spacing:-.06em;margin:.35rem 0 .75rem}.mock-lede{color:#655d78}
-.mock-switch{display:flex;gap:8px;margin:22px 0}.mock-switch a{padding:9px 15px;border:1px solid #dfd8eb;border-radius:11px;text-decoration:none;font-weight:750;color:#3b2a7c;transition:.2s ease}
-.mock-switch a:hover{border-color:#f47b36;box-shadow:0 0 0 3px #f47b3620;transform:translateY(-1px)}.mock-switch a[aria-current=page]{background:#392477;color:#fff;border-color:#392477}
-.mock-field{margin:17px 0}.mock-field label{display:block;font-weight:700;margin-bottom:6px}
-.mock-field select,.mock-field input{width:100%;min-height:52px;padding:12px 14px;border:1px solid #d7d1e3;border-radius:11px;background:#fff;color:#201a35;font:inherit;transition:box-shadow .2s,border-color .2s}
+.mock-panel h1{color:#fff;font-size:clamp(2rem,6vw,3.4rem);line-height:1.03;letter-spacing:-.06em;margin:.35rem 0 .75rem}.mock-lede{color:#c6d3eb}
+.mock-switch{display:flex;gap:8px;margin:22px 0}.mock-switch a{padding:9px 15px;border:1px solid #455779;border-radius:11px;text-decoration:none;font-weight:750;color:#c8d6f0;transition:.2s ease}
+.mock-switch a:hover{border-color:#f47b36;box-shadow:0 0 0 3px #f47b3620;transform:translateY(-1px)}.mock-switch a[aria-current=page]{background:linear-gradient(120deg,#6847c9,#382b78);color:#fff;border-color:#9b7aff}
+.mock-field{margin:17px 0}.mock-field label{display:block;font-weight:700;margin-bottom:6px;color:#f4f7ff}
+.mock-field select,.mock-field input{width:100%;min-height:52px;padding:12px 14px;border:1px solid #455779;border-radius:11px;background:#111a30;color:#edf3ff;font:inherit;transition:box-shadow .2s,border-color .2s}
 .mock-field select:hover,.mock-field input:hover{border-color:#f47b36;box-shadow:0 0 0 3px #f47b3620}.mock-field select:focus-visible,.mock-field input:focus-visible{outline:3px solid #f47b36;outline-offset:2px}
 .mock-submit{width:100%;min-height:54px;padding:12px 18px;border:1px solid #f47b36;border-radius:12px;background:linear-gradient(110deg,#5032bd,#332270);color:#fff;font:inherit;font-weight:800;cursor:pointer;transition:transform .18s,box-shadow .18s}
 .mock-submit:hover{transform:translateY(-2px);box-shadow:0 0 0 3px #f47b3650,0 12px 28px #3b26772c}
-.mock-alert{padding:12px 14px;border:1px solid #f6ae84;border-radius:12px;background:#fff6f0;color:#842f08}
-.mock-note{margin:18px 0 0;padding-top:15px;border-top:1px solid #eee8f4;color:#6d657d;font-size:.88rem}.mock-kicker{font-size:.75rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:#5b45bc}
-.mock-classes{display:grid;gap:.75rem}.mock-classes a{display:flex;justify-content:space-between;padding:1rem;border:1px solid #dfd8eb;border-radius:12px;color:#392477;text-decoration:none;font-weight:750}.mock-classes a:hover,.mock-classes a:focus-visible{border-color:#f47b36;background:#fff6ef}
+.mock-alert{padding:12px 14px;border:1px solid #ff9b82;border-radius:12px;background:#422938;color:#ffe1d7}
+.mock-note{margin:18px 0 0;padding-top:15px;border-top:1px solid #33466f;color:#b8c7e2;font-size:.88rem}.mock-kicker{font-size:.75rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:#9fc7ff}
+.mock-classes{display:grid;gap:.75rem}.mock-classes a{display:flex;justify-content:space-between;padding:1rem;border:1px solid #455779;border-radius:12px;background:#172341;color:#edf3ff;text-decoration:none;font-weight:750;transition:.2s ease}.mock-classes a:hover,.mock-classes a:focus-visible{border-color:#57d5a0;background:#173d39;box-shadow:0 0 0 3px #39d99a24;transform:translateY(-1px)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+.mock-empty{padding:1.15rem;border:1px solid #455779;border-radius:14px;background:#172341}.mock-empty strong{color:#fff}.mock-empty p{color:#c6d3eb}.mock-empty a{color:#9fc7ff}
 </style></head>
 <body class="mock-page"><div class="mock-wrap">
 <header class="mock-nav"><a href="{{ route('home') }}" class="entry-brand">@include('components.brand-logo')</a><a class="entry-link" href="{{ route('login') }}">Account sign in</a></header>
@@ -42,7 +43,11 @@
 @forelse ($classes as $class)
     <a href="{{ route('mock.tests.index', ['track' => $track, 'class' => $class->id]) }}">{{ $class->label }} <span aria-hidden="true">→</span></a>
 @empty
-    <p>No eligible classes have a published {{ strtoupper($track) }} mock yet.</p>
+    <section class="mock-empty" role="status">
+        <strong>No {{ strtoupper($track) }} classes are ready yet</strong>
+        <p>Your academy must import the class roster, create the {{ strtoupper($track) }} question bank, publish a mock for Class 11 or 12 and assign it to the matching batch.</p>
+        <a href="{{ route('login') }}">Sign in as faculty or administrator to manage mock assignments →</a>
+    </section>
 @endforelse
 </nav>
 @endif

@@ -28,7 +28,7 @@ class JeeMockStudentController
             foreach ($records as $record) {
                 if ((int) $mock->tenant_id === (int) $record->tenant_id && in_array((int) $record->id, $candidates, true)
                     && $eligibility->matchesPublishedMock($record->roll, 'JEE', (int) $mock->grade)) {
-                    $available[] = [$mock, $record];
+                    $available[] = [$mock, $record, $eligibility->grade('', $record->roll)];
                 }
             }
         }

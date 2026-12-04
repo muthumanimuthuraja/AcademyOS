@@ -33,8 +33,12 @@ class MockTestPortalController
             ->whereIn('tenants.id', array_keys($assigned))
             ->orderBy('batches.name')->orderBy('campuses.name')
             ->get(['batches.id', 'batches.name as class_name', 'campuses.name as campus', 'students.roll', 'students.id as student_id', 'tenants.id as tenant_id']);
-        $classes = $rows->filter(fn ($row) => $eligibility->eligible($row->class_name, $row->roll, $track)
-            && isset($assigned[$row->tenant_id][$eligibility->grade($row->class_name, $row->roll)][$row->student_id]))
+        $classes = $rows->filter(function ($row) use ($eligibility, $assigned, $track) {
+            $grade = $eligibility->grade($row->class_name, $row->roll);
+            return $grade !== null
+                && $eligibility->eligible($row->class_name, $row->roll, $track, $grade)
+                && isset($assigned[$row->tenant_id][$grade][$row->student_id]);
+        })
             ->unique('id')->map(fn ($row) => (object) ['id' => $row->id, 'label' => $row->class_name.' · '.$row->campus])->values();
 
         $selected = $request->query('class');
