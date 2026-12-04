@@ -35,7 +35,10 @@ class NeetMockTest extends TestCase
         ])->assertSee('aria-valuemax="180"', false)
             ->assertSee('data-go="45" data-subject="Chemistry"', false)
             ->assertSee('data-go="90" data-subject="Biology"', false)
-            ->assertSee('go(90, false)', false);
+            ->assertSee('go(90, false)', false)
+            ->assertSee('sessionStorage.setItem(offlineKey', false)
+            ->assertSee("window.addEventListener('online', retryPending)", false)
+            ->assertSee('}, 5000)', false);
         $this->assertSame(720, 180 * 4);
         $this->assertSame(['A', 'B', 'C', 'D'], array_keys($set[0]['options']));
     }
