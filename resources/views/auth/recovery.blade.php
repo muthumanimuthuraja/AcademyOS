@@ -23,6 +23,7 @@ body{margin:0;background:#f4f1fa;color:#211b39;font:16px/1.55 system-ui,sans-ser
     <input id="email" name="email" value="{{ old('email', $email ?? '') }}" type="email" autocomplete="email" required>
     @isset($token)
         <label for="password">New password</label><input id="password" type="password" name="password" minlength="12" maxlength="72" autocomplete="new-password" required>
+    @include('auth.password-visibility')
         <label for="confirmation">Confirm password</label><input id="confirmation" type="password" name="password_confirmation" minlength="12" maxlength="72" autocomplete="new-password" required>
     @endisset
     <button>{{ isset($token) ? 'Save new password' : 'Send reset link' }}</button>
