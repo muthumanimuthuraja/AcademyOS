@@ -139,6 +139,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         });
         Route::get('/exams/paper-builder', [QuestionPaperController::class, 'index'])->name('exams.paper.index');
         Route::post('/exams/paper-builder', [QuestionPaperController::class, 'render'])->middleware('throttle:30,1')->name('exams.paper.render');
+        Route::get('/faculty-results', [ExamController::class, 'facultyResults'])->name('faculty.results');
         Route::get('/exams/{run}', [ExamController::class, 'show'])->whereNumber('run')->name('exams.show');
         Route::post('/exams/{run}/students/{student}/account', [ExamController::class, 'linkStudentAccount'])->whereNumber(['run', 'student'])->name('exams.link-account');
         Route::post('/exams/{run}/students/{student}/publish', [ExamController::class, 'publish'])->whereNumber(['run', 'student'])->name('exams.publish');

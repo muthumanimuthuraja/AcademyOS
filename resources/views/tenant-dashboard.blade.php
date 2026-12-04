@@ -23,6 +23,8 @@
 @endif
 @if(in_array($membership->role, ['faculty', 'teacher'], true))
     <section class="panel">
+        <h2><a href="{{ route('tenant.faculty.results', $tenant) }}">Student results and reports</a></h2>
+        <p>Review marks and question-level feedback for your assigned branches.</p>
         <h2><a href="{{ route('tenant.exams.written.index', $tenant) }}">Written-answer reviews</a></h2>
         <p>Open reviews for your assigned campuses and upload private PDF evidence.</p>
     </section>

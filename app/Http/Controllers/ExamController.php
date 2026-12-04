@@ -19,6 +19,38 @@ class ExamController
         abort_unless(in_array($request->attributes->get('tenantMembership')->role, ['owner', 'org_admin'], true), 403);
     }
 
+    private function authorizeReport(Request $request, Tenant $tenant, ExamRun $exam): void
+    {
+        $membership = $request->attributes->get('tenantMembership');
+        if (in_array($membership->role, ['owner', 'org_admin'], true)) {
+            return;
+        }
+        abort_unless(in_array($membership->role, ['faculty', 'teacher'], true), 403);
+        $batchId = $exam->report['academic_batch_id'] ?? null;
+        abort_unless($batchId && DB::table('academic_batches as batches')
+            ->join('branch_memberships as access', 'access.branch_id', '=', 'batches.branch_id')
+            ->where('batches.id', $batchId)
+            ->where('access.tenant_id', $tenant->id)
+            ->where('access.tenant_membership_id', $membership->id)
+            ->exists(), 403);
+    }
+
+    public function facultyResults(Request $request, Tenant $tenant)
+    {
+        $membership = $request->attributes->get('tenantMembership');
+        abort_unless(in_array($membership->role, ['faculty', 'teacher'], true), 403);
+        $batchIds = DB::table('academic_batches as batches')
+            ->join('branch_memberships as access', 'access.branch_id', '=', 'batches.branch_id')
+            ->where('access.tenant_id', $tenant->id)
+            ->where('access.tenant_membership_id', $membership->id)
+            ->pluck('batches.id');
+        $runs = ExamRun::where('tenant_id', $tenant->id)
+            ->whereIn('report->academic_batch_id', $batchIds)
+            ->latest()->paginate(20);
+
+        return view('exams.faculty-results', compact('tenant', 'runs'));
+    }
+
     private function availableBatches(Tenant $tenant)
     {
         return DB::table('academic_batches')
@@ -170,8 +202,8 @@ class ExamController
 
     public function show(Request $request, Tenant $tenant, int $run)
     {
-        $this->authorizeExam($request);
         $exam = ExamRun::where('tenant_id', $tenant->id)->findOrFail($run);
+        $this->authorizeReport($request, $tenant, $exam);
         if ($exam->isWrittenReview()) {
             return redirect()->route('tenant.exams.written.show', [$tenant, $run]);
         }
@@ -267,14 +299,17 @@ class ExamController
 
     public function student(Request $request, Tenant $tenant, int $run, int $student)
     {
-        $this->authorizeExam($request);
         $exam = ExamRun::where('tenant_id', $tenant->id)->findOrFail($run);
+        $this->authorizeReport($request, $tenant, $exam);
         $result = $exam->report['students'][$student] ?? abort(404);
 
         if ($exam->isWrittenReview()) {
             return redirect()->route('tenant.exams.written.show', [$tenant, $run]);
         }
 
-        return view('exams.student', compact('tenant', 'exam', 'result') + ['resultIndex' => $student]);
+        return view('exams.student', compact('tenant', 'exam', 'result') + [
+            'resultIndex' => $student,
+            'canManagePublication' => in_array($request->attributes->get('tenantMembership')->role, ['owner', 'org_admin'], true),
+        ]);
     }
 }
