@@ -1,6 +1,8 @@
 <?php
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\StudentPasswordController;
+use App\Http\Controllers\StudentProfileController;
 use App\Http\Controllers\JeeMockAdminController;
 use App\Http\Controllers\NeetMockAdminController;
 use App\Http\Controllers\NeetMockStudentController;
@@ -49,6 +51,10 @@ Route::get('/mock-tests', [MockTestPortalController::class, 'index'])->name('moc
 Route::post('/mock-tests/access', [MockTestPortalController::class, 'enter'])->middleware('throttle:10,1')->name('mock.tests.access');
 Route::post('/mock-tests/exit', [MockTestPortalController::class, 'exit'])->name('mock.tests.exit');
 Route::middleware('guest')->group(function () {
+    Route::get('/forgot-password', [PasswordRecoveryController::class, 'requestReset'])->name('password.request');
+    Route::post('/forgot-password', [PasswordRecoveryController::class, 'send'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordRecoveryController::class, 'edit'])->name('password.reset');
+    Route::post('/reset-password', [PasswordRecoveryController::class, 'reset'])->middleware('throttle:5,1')->name('password.reset.submit');
     Route::get('/login', [AuthController::class, 'show'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.submit');
 });
@@ -61,6 +67,9 @@ Route::middleware(['auth', 'password.change'])->group(function () {
     Route::post('/demo-workspace', [DemoWorkspaceController::class, 'create'])
         ->middleware('throttle:3,1')->name('demo-workspace.open');
 
+    Route::get('/my-profile', [StudentProfileController::class, 'edit'])->name('student.profile.edit');
+    Route::post('/my-profile', [StudentProfileController::class, 'update'])->middleware('throttle:10,1')->name('student.profile.update');
+    Route::get('/my-profile/photo', [StudentProfileController::class, 'photo'])->name('student.profile.photo');
     Route::get('/my-results', [StudentResultsController::class, 'index'])->name('student.results.index');
     Route::get('/my-results/progress', [StudentResultsController::class, 'progress'])->name('student.results.progress');
     Route::get('/my-results/{publication}', [StudentResultsController::class, 'show'])->whereNumber('publication')->name('student.results.show');
@@ -127,11 +136,15 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'preview')->middleware('throttle:30,1')->name('preview');
             Route::post('/export', 'export')->middleware('throttle:30,1')->name('export');
+            Route::post('/analysis', 'analysis')->middleware('throttle:10,1')->name('analysis');
         });
         Route::prefix('/exams/written-moderation')->name('exams.written.')->controller(WrittenModerationController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'preview')->middleware('throttle:30,1')->name('preview');
             Route::get('/{run}', 'show')->whereNumber('run')->name('show');
+            Route::get('/{run}/report', 'downloadReport')->whereNumber('run')->middleware('throttle:15,1')->name('report');
+            Route::post('/{run}/evidence', 'uploadEvidence')->whereNumber('run')->middleware('throttle:10,1')->name('evidence.upload');
+            Route::get('/{run}/evidence/{evidence}', 'downloadEvidence')->whereNumber(['run', 'evidence'])->name('evidence.download');
         });
         Route::get('/exams/paper-builder', [QuestionPaperController::class, 'index'])->name('exams.paper.index');
         Route::post('/exams/paper-builder', [QuestionPaperController::class, 'render'])->middleware('throttle:30,1')->name('exams.paper.render');

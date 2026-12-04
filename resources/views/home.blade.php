@@ -54,8 +54,8 @@
         </section>
 
         <section class="entry-section mock-entry" aria-labelledby="mock-tests">
-            <div><p class="sc-eyebrow">For Class 11 and 12</p><h2 id="mock-tests">Practice your next mock test</h2>
-            <p>Choose JEE or NEET, select your class and enter your roll number.</p></div>
+            <div><p class="sc-eyebrow">For Class 11 and 12</p><h2 id="mock-tests">Mock Tests</h2>
+            <p>Choose JEE or NEET, open your class, then sign in with your roll number and password.</p></div>
             <a class="entry-button" href="{{ route('mock.tests.index') }}">Open mock tests <span aria-hidden="true">→</span></a>
         </section>
 

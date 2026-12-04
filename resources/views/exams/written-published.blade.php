@@ -18,6 +18,17 @@
             </tbody>
         </table>
     </div>
+    @if(collect($written['data']['items'])->contains(fn ($item) => !empty($item['worked_solution'])))
+        <h2>Worked solutions</h2>
+        @foreach($written['data']['items'] as $item)
+            @if(!empty($item['worked_solution']))
+                <details>
+                    <summary>{{ strtoupper($item['section']) }}/{{ strtoupper($item['question']) }} · Worked solution</summary>
+                    <p style="white-space:pre-wrap">{{ $item['worked_solution'] }}</p>
+                </details>
+            @endif
+        @endforeach
+    @endif
     <div class="actions"><button type="button" onclick="window.print()">Print or save PDF</button></div>
 </section>
 @endsection

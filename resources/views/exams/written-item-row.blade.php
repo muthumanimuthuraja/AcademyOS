@@ -15,5 +15,8 @@
         <label>Evidence reference <input name="items[{{ $index }}][evidence]" value="{{ $field($row, 'evidence') }}" maxlength="500" placeholder="Script page 3"></label>
         <label>Reason pending <input name="items[{{ $index }}][reason]" value="{{ $field($row, 'reason') }}" maxlength="500"></label>
     </div>
+    <label>Worked solution for the student (optional)
+        <textarea name="items[{{ $index }}][worked_solution]" rows="3" maxlength="2000">{{ $field($row, 'worked_solution') }}</textarea>
+    </label>
     <button type="button" class="secondary" data-remove-written>Remove question</button>
 </fieldset>

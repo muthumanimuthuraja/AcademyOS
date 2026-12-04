@@ -38,7 +38,7 @@ jobs:
           composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
           printf '%s\n' "$GITHUB_SHA" > public/release-revision.txt
           tar -czf "$RUNNER_TEMP/academyos.tar.gz" \
-            app artisan bootstrap composer.json composer.lock database/migrations public resources routes vendor
+            app artisan bootstrap composer.json composer.lock config database/migrations public resources routes vendor
       - name: Verify first staging installation and preservation on retry
         run: |
           set -euo pipefail

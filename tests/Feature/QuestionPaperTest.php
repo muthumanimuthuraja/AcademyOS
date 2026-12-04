@@ -46,6 +46,10 @@ class QuestionPaperTest extends TestCase
         $this->post($url, $data + ['output' => 'scoring'])->assertOk()
             ->assertDownload('academyos-scoring-key.csv')
             ->assertContent("Physics,B\nBotany,D\n");
+        $this->post($url, $data + ['output' => 'key', 'sets' => 4])->assertOk()
+            ->assertSeeInOrder(['Set A', 'Set B', 'Set C', 'Set D']);
+        $this->post($url, $data + ['output' => 'scoring', 'sets' => 4, 'scoring_set' => 'D'])->assertOk()
+            ->assertDownload('academyos-scoring-key.csv');
         $this->assertDatabaseCount('exam_runs', 0);
     }
 

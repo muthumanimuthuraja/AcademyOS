@@ -43,6 +43,12 @@
         [route('tenant.faculty-work.index', $tenant), 'Faculty work log', 'Review daily work updates by school and grade.'],
     ]])
 @endif
+@if(in_array($membership->role, ['faculty', 'teacher'], true))
+    <section class="panel">
+        <h2><a href="{{ route('tenant.exams.written.index', $tenant) }}">Written-answer reviews</a></h2>
+        <p>Open reviews for your assigned campuses and upload private PDF evidence.</p>
+    </section>
+@endif
 @if(in_array($membership->role, ['owner', 'org_admin', 'branch_admin', 'faculty', 'teacher'], true) && Route::has('tenant.team.index'))
     <h2>Team</h2>
     <a class="panel tile workspace-tile" href="{{ route('tenant.team.index', $tenant) }}">

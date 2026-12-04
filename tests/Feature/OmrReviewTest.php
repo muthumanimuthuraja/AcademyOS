@@ -61,6 +61,34 @@ class OmrReviewTest extends TestCase
         $this->post($studentPath.'/omr-review/export')->assertForbidden();
     }
 
+    public function test_staff_can_review_evalbee_percentages_and_option_frequencies(): void
+    {
+        $path = $this->workspace('owner').'/omr-review/analysis';
+        $csv = "questionNumber,correctAnswer,inCorrectAnswer,unAttempted,partialCorrect,option1,optionCount1\n"
+            ."1,33.3%,50.0%,16.7%,0.0%,B,33.3%\n";
+        $file = fn () => UploadedFile::fake()->createWithContent('analysis.csv', $csv);
+        $this->post($path, ['file' => $file()])->assertOk()->assertSee('33.3%')->assertSee('B 33.3%');
+        $xlsx = UploadedFile::fake()->create('analysis.xlsx');
+        $archive = new \ZipArchive();
+        $this->assertTrue($archive->open($xlsx->getRealPath(), \ZipArchive::CREATE | \ZipArchive::OVERWRITE));
+        $archive->addFromString('xl/worksheets/sheet1.xml', <<<'XML'
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
+<row r="1">
+<c r="A1" t="inlineStr"><is><t>questionNumber</t></is></c>
+<c r="B1" t="inlineStr"><is><t>correctAnswer</t></is></c>
+<c r="C1" t="inlineStr"><is><t>inCorrectAnswer</t></is></c>
+<c r="D1" t="inlineStr"><is><t>unAttempted</t></is></c>
+<c r="E1" t="inlineStr"><is><t>partialCorrect</t></is></c>
+</row>
+<row r="2"><c r="A2"><v>1</v></c><c r="B2"><v>2</v></c><c r="C2"><v>1</v></c><c r="D2"><v>1</v></c><c r="E2"><v>0</v></c></row>
+</sheetData></worksheet>
+XML);
+        $archive->close();
+        $this->post($path, ['file' => $xlsx])->assertOk()->assertSee('50.0%');
+        $path = $this->workspace('student').'/omr-review/analysis';
+        $this->post($path, ['file' => $file()])->assertForbidden();
+    }
+
     private function workspace(string $role): string
     {
         $tenant = Tenant::create(['slug' => 'omr-'.$role, 'name' => 'Sample OMR', 'type' => 'school']);
