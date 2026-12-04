@@ -9,6 +9,7 @@
     <div class="grid">
         <section>
             <h2>Question bank</h2>
+            <p>Class 12 has a prepared 180-question paper based on the official NEET syllabus. Choose an eligible Class 12 batch and publish without uploading questions. Faculty can still import reviewed questions.</p>
             <p>Import CSV, Excel XLSX or JSON. For Excel, put the template columns on the first sheet. Use Biology as the subject label for Biology questions.</p>
             <a href="{{ route('tenant.neet.template', $tenant) }}">Download CSV template</a>
             <form method="post" enctype="multipart/form-data" action="{{ route('tenant.neet.import', $tenant) }}">
@@ -24,8 +25,8 @@
             <p>A full paper contains 45 Physics, 45 Chemistry and 90 Biology multiple-choice questions. Chosen batches share the mock ranking.</p>
             <form method="post" action="{{ route('tenant.neet.publish', $tenant) }}">
                 @csrf
-                <label for="title">Mock title</label><input id="title" name="title" maxlength="120" required value="{{ old('title') }}">
-                <label for="grade">Class</label><select id="grade" name="grade"><option value="11">Class 11</option><option value="12">Class 12</option></select>
+                <label for="title">Mock title</label><input id="title" name="title" maxlength="120" required value="{{ old('title', 'Class 12 NEET practice') }}">
+                <label for="grade">Class</label><select id="grade" name="grade"><option value="12" @selected(old('grade', '12') == '12')>Class 12</option><option value="11" @selected(old('grade') == '11')>Class 11</option></select>
                 <fieldset>
                     <legend>Eligible batches</legend>
                     @if($batches->isNotEmpty())<label><input type="checkbox" class="select-batches"> Select all shown batches</label>@endif
@@ -45,7 +46,7 @@
             <thead><tr><th scope="col">Class</th><th scope="col">Subject</th><th scope="col">Type</th><th scope="col">Questions</th></tr></thead>
             <tbody>@forelse($counts as $row)
                 <tr><td>{{ $row->grade }}</td><td>{{ $row->subject }}</td><td>{{ $row->kind }}</td><td>{{ $row->total }}</td></tr>
-            @empty <tr><td colspan="4">No questions imported yet.</td></tr>@endforelse</tbody>
+            @empty <tr><td colspan="4">No institution questions imported. The prepared Class 12 NEET paper remains available when publishing.</td></tr>@endforelse</tbody>
         </table></div>
     </section>
     <section>
