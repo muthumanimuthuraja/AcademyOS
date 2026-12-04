@@ -106,6 +106,12 @@ class StudentRosterSheet
         return $rows;
     }
 
+    public function analysisRows(UploadedFile $file): array
+    {
+        return in_array(strtolower($file->getClientOriginalExtension()), ['xlsx', 'xls'], true)
+            ? $this->xlsxRows($file) : $this->csvRows($file);
+    }
+
     private function xlsxRows(UploadedFile $file): array
     {
         if (!class_exists(ZipArchive::class)) {
@@ -119,7 +125,7 @@ class StudentRosterSheet
 
         try {
             $strings = [];
-            $sharedXml = $zip->getFromName('xl/sharedStrings.xml');
+            $sharedXml = $this->xlsxPart($zip, 'xl/sharedStrings.xml');
             if ($sharedXml !== false) {
                 $shared = $this->xml($sharedXml);
                 $shared->registerXPathNamespace('x', self::MAIN_NS);
@@ -130,7 +136,7 @@ class StudentRosterSheet
                 }
             }
 
-            $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
+            $sheetXml = $this->xlsxPart($zip, 'xl/worksheets/sheet1.xml');
             if ($sheetXml === false) {
                 throw ValidationException::withMessages(['file' => 'The first worksheet could not be found.']);
             }
@@ -164,8 +170,10 @@ class StudentRosterSheet
                     $rowValues[$column - 1] = $value;
                 }
                 if ($rowValues) {
-                    ksort($rowValues);
-                    $rows[] = array_values($rowValues);
+                    if (max(array_keys($rowValues)) > 1023 || count($rows) >= 5001) {
+                        throw ValidationException::withMessages(['file' => 'Spreadsheet dimensions exceed the supported limit.']);
+                    }
+                    $rows[] = array_replace(array_fill(0, max(array_keys($rowValues)) + 1, ''), $rowValues);
                 }
             }
 
@@ -173,6 +181,17 @@ class StudentRosterSheet
         } finally {
             $zip->close();
         }
+    }
+
+    private function xlsxPart(ZipArchive $zip, string $path): string|false
+    {
+        $entry = $zip->statName($path);
+        if (!$entry) return false;
+        if ($entry['size'] > 8 * 1024 * 1024) {
+            throw ValidationException::withMessages(['file' => 'An Excel worksheet part exceeds the supported size.']);
+        }
+
+        return $zip->getFromName($path);
     }
 
     private function xml(string $contents): SimpleXMLElement

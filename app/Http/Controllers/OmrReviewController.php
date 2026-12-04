@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Tenant;
 use App\Services\OmrReview;
+use App\Services\StudentRosterSheet;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -67,6 +68,39 @@ class OmrReviewController
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    public function analysis(Request $request, Tenant $tenant, StudentRosterSheet $sheets)
+    {
+        $this->authorizeExam($request);
+        $file = $request->validate(['file' => 'required|file|max:2048|extensions:xlsx,xls,csv'])['file'];
+        $rows = $sheets->analysisRows($file);
+        $headers = array_map(fn ($value) => strtolower(trim($value)), array_shift($rows) ?? []);
+        $columns = array_flip($headers);
+        $required = ['questionnumber', 'correctanswer', 'incorrectanswer', 'unattempted', 'partialcorrect'];
+        if (array_diff($required, $headers) || count($rows) < 1 || count($rows) > 180) {
+            throw ValidationException::withMessages(['file' => 'Use the EvalBee question analysis export with 1–180 question rows.']);
+        }
+        $analysis = [];
+        foreach ($rows as $index => $row) {
+            $values = [];
+            foreach ($required as $field) {
+                $value = trim((string) ($row[$columns[$field]] ?? ''));
+                if (!preg_match('/\A[0-9]{1,6}\z/', $value)) {
+                    throw ValidationException::withMessages(['file' => 'Check the question number and counts in row '.($index + 2).'.']);
+                }
+                $values[] = (int) $value;
+            }
+            [$number, $correct, $wrong, $omitted, $partial] = $values;
+            if ($number < 1 || $number > 180 || isset($analysis[$number])) {
+                throw ValidationException::withMessages(['file' => 'Question numbers must be unique and between 1 and 180.']);
+            }
+            $analysis[$number] = compact('correct', 'wrong', 'omitted', 'partial');
+        }
+        ksort($analysis);
+
+        return response()->view('exams.omr-analysis', compact('tenant', 'analysis'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     private function authorizeExam(Request $request): void

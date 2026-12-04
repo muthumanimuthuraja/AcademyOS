@@ -136,6 +136,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'preview')->middleware('throttle:30,1')->name('preview');
             Route::post('/export', 'export')->middleware('throttle:30,1')->name('export');
+            Route::post('/analysis', 'analysis')->middleware('throttle:10,1')->name('analysis');
         });
         Route::prefix('/exams/written-moderation')->name('exams.written.')->controller(WrittenModerationController::class)->group(function () {
             Route::get('/', 'index')->name('index');

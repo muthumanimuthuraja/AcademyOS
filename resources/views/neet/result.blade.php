@@ -4,6 +4,7 @@
 @include('neet.style')
 @include('neet.math')
 @php
+    $standingsUrl = route('neet.attempt', [$exam->id, $record, 'format' => 'standings']);
     $total = $result['totals'];
     $attempted = $total['correct'] + $total['wrong'];
 @endphp
@@ -118,7 +119,7 @@
     @endforeach
 </div>
 <script>
-const standingsUrl = @json(route('neet.attempt', [$exam->id, $record, 'format' => 'standings']));
+const standingsUrl = {{ \Illuminate\Support\Js::from($standingsUrl) }};
 setInterval(async () => {
     if (document.hidden) return;
     try {
