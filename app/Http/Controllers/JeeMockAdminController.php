@@ -71,6 +71,31 @@ class JeeMockAdminController
         }
         $bank = DB::table('jee_questions')->where('tenant_id', $tenant->id)->where('grade', $data['grade'])
             ->orderBy('id')->pluck('content')->map(fn ($json) => json_decode($json, true, flags: JSON_THROW_ON_ERROR))->all();
+        if ((int) $data['grade'] === 12 && (bool) ($data['numerical'] ?? true)) {
+            $needsPreparedBank = collect(JeeMockPaper::SUBJECTS)->contains(function ($subject) use ($bank) {
+                $subjectBank = array_filter($bank, fn ($item) => $item['subject'] === $subject);
+                return count(array_filter($subjectBank, fn ($item) => $item['kind'] === 'mcq')) < 20
+                    || count(array_filter($subjectBank, fn ($item) => $item['kind'] === 'numerical')) < 5;
+            });
+            if ($needsPreparedBank) {
+                $prepared = $paper->import(
+                    file_get_contents(resource_path('question-banks/jee-class-12-original.json')),
+                    false,
+                    app(ExamScorer::class)
+                );
+                $fingerprints = array_fill_keys(array_map(
+                    fn ($item) => hash('sha256', strtolower(trim($item['subject'].' '.$item['question']))),
+                    $bank
+                ), true);
+                foreach ($prepared as $item) {
+                    $fingerprint = hash('sha256', strtolower(trim($item['subject'].' '.$item['question'])));
+                    if (!isset($fingerprints[$fingerprint])) {
+                        $bank[] = $item;
+                        $fingerprints[$fingerprint] = true;
+                    }
+                }
+            }
+        }
         $seed = Str::random(32);
         $questions = $paper->generate($bank, $seed, (bool) ($data['numerical'] ?? true));
         DB::table('jee_mocks')->insert([
