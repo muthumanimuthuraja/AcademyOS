@@ -69,7 +69,7 @@ jobs:
           curl -fsS --retry 5 --retry-connrefused "$origin/up" >/dev/null
           [[ "$(curl -fsS "$origin/release-revision.txt")" == "$GITHUB_SHA" ]]
           curl -fsS "$origin/" > "$RUNNER_TEMP/academyos-home.html"
-          for label in 'For students' 'For academies' 'For schools'; do
+          for label in 'Choose your workspace' 'Mock Tests'; do
             grep -Fq "$label" "$RUNNER_TEMP/academyos-home.html"
           done
           curl -fsS "$origin/brand/stylesheet" | grep -F '.sc-stack' >/dev/null
