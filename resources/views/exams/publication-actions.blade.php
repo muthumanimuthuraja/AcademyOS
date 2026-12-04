@@ -1,4 +1,4 @@
-@if(($canManagePublication ?? false) && isset($resultIndex) && !empty($result['student_record_id']))
+@if(($canManagePublication ?? true) && isset($resultIndex) && !empty($result['student_record_id']))
     @if(session('student_account_status'))
         <p role="status">{{ session('student_account_status') }}</p>
     @endif
