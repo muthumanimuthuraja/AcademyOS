@@ -31,7 +31,9 @@
                 <p>Run your institution, manage exams and see where every student can improve.</p>
                 <div class="entry-actions">
                     <a class="entry-button" href="#choose">Choose your workspace</a>
+                    @if(config('academy.demo_enabled'))
                     <a class="entry-link" href="{{ route('demo', ['section' => 'examinations']) }}">Try the exam demo <span aria-hidden="true">↗</span></a>
+                    @endif
                 </div>
             </div>
             <div class="entry-workspaces">
@@ -59,6 +61,7 @@
             <a class="entry-button" href="{{ route('mock.tests.index') }}">Open mock tests <span aria-hidden="true">→</span></a>
         </section>
 
+        @if(config('academy.demo_enabled'))
         <section class="entry-section" aria-labelledby="demo-roadmap">
             <h2 id="demo-roadmap">Explore the student journey</h2>
             @include('components.workflow-map', ['heading' => 'demo-roadmap', 'steps' => [
@@ -74,6 +77,7 @@
             <a href="{{ route('demo', ['section' => 'admissions']) }}">For academies</a>
             <a href="{{ route('demo', ['section' => 'examinations']) }}">For students</a>
         </nav>
+        @endif
     </main>
     <footer class="entry-wrap sc-footer"><img src="{{ route('brand.asset', ['file' => 'square'], false) }}" width="44" height="44" alt="Simplify Connect"></footer>
 </body>

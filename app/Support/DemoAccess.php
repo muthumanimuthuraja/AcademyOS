@@ -9,6 +9,8 @@ class DemoAccess
 {
     public function canOpen(User $user): bool
     {
+        if (!config('academy.demo_enabled')) return false;
+
         $hasAdminWorkspace = $user->memberships()
             ->where('active', true)
             ->whereIn('role', ['owner', 'org_admin'])
