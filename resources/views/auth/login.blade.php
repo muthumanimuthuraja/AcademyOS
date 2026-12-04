@@ -72,7 +72,7 @@
                     <label class="field-label" for="email">Email address</label>
                     <input class="text-input" id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="username">
                 </div>
-                <div class="field" id="student-class-field" hidden>
+                <div class="field" id="student-class-field" @if(old('account_type') !== 'student') hidden @endif>
                     <label class="field-label" for="class_name">Class</label>
                     <select class="text-input" id="class_name" name="class_name" autocomplete="organization-title">
                         <option value="">Choose your class</option>
