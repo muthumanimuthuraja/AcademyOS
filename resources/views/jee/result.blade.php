@@ -70,19 +70,7 @@
     <section id="jee-mastery">
         <h2>Chapter and portion heatmap</h2>
         <p class="jee-legend">Based on this mock’s questions, including omissions. Strong 80%+, Moderate 50–79%, Needs practice below 50%.</p>
-        <ul class="visual-chart" role="list">
-            @foreach($result['topics'] as $topic)
-                @php
-                    $percent = 100 * $topic['correct'] / ($topic['correct'] + $topic['wrong'] + $topic['omitted']);
-                    $level = $percent >= 80 ? 'strong' : ($percent >= 50 ? 'moderate' : 'weak');
-                @endphp
-                <li class="jee-topic" data-level="{{ $level }}">
-                    <strong>{{ $topic['label'] }}</strong><br>
-                    {{ $topic['subject'] }} · Class {{ $topic['grade'] }} · {{ $topic['portion'] }}<br>
-                    {{ number_format($percent, 0) }}% correct · {{ $level === 'weak' ? 'Needs practice' : ucfirst($level) }}
-                </li>
-            @endforeach
-        </ul>
+        @include('components.topic-heatmap', ['topics' => $result['topics']])
     </section>
     <section id="jee-revision">
         <h2>Priority revision plan</h2>

@@ -9,7 +9,7 @@
 .neet-empty-state button:hover{filter:brightness(1.08)}
 .neet-empty-state button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @media(max-width:600px){.neet-empty-state{align-items:stretch}.neet-empty-state form,.neet-empty-state button{width:100%}}
-.neet-surface .neet-hero{background:radial-gradient(ellipse at 82% 20%, #54328799, transparent 58%), linear-gradient(125deg,#142744,#202248 58%,#2b1640);border:1px solid #56578c;border-top-color:#aa8dfd;color:#fff;padding:clamp(20px,5vw,48px);border-radius:22px;margin-bottom:20px}
+.neet-surface .neet-hero{background:radial-gradient(ellipse at 82% 20%, #293e7099, transparent 58%), linear-gradient(125deg,#142744,#111d38 58%,#151c39);border:1px solid #34466a;border-top:3px solid #ff892f;color:#fff;padding:clamp(20px,5vw,48px);border-radius:22px;margin-bottom:20px}
 .neet-hero p{color:#f1ecff;margin:8px 0 0}
 .neet-console{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,300px);gap:16px;align-items:start}
 .neet-question,.neet-options label,.neet-result-play{overflow-wrap:anywhere}
@@ -20,10 +20,10 @@
 .neet-palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
 .neet-palette button{background:var(--panel);border:1px solid var(--line);color:var(--ink);padding:5px;min-height:44px}
 .neet-palette button[aria-current=true]{outline:2px solid var(--accent);outline-offset:1px}
-.neet-palette button[data-state=answered],.neet-result-play [data-state=correct],.neet-result-play [data-level=strong]{background:#d0faec;color:#064e3b}
+.neet-palette button[data-state=answered],.neet-result-play [data-state=correct]{background:#d0faec;color:#064e3b}
 .neet-palette button[data-state=review]{background:#e9e2ff;color:#4326a6}
-.neet-result-play [data-state=wrong],.neet-result-play [data-level=weak]{background:#ffe1e8;color:#81192e}
-.neet-result-play [data-state=omitted],.neet-result-play [data-level=moderate]{background:#ffefce;color:#6e410b}
+.neet-result-play [data-state=wrong]{background:#ffe1e8;color:#81192e}
+.neet-result-play [data-state=omitted]{background:#ffefce;color:#6e410b}
 .neet-tabs button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .neet-clock{font-size:1.5rem;font-variant-numeric:tabular-nums;font-weight:800}
 .neet-stats strong{display:block;font-size:1.35rem}

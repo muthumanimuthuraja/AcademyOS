@@ -45,7 +45,7 @@
                                 <strong>{{ \App\Support\PortalAccess::LABELS[$key] }}</strong>
                                 <small>{{ ucfirst($description) }}</small>
                             </span>
-                            <span class="sc-layer-arrow" aria-hidden="true">↗</span>
+                            <span class="sc-layer-arrow" aria-hidden="true">→</span>
                         </a>
                     @endforeach
                 </nav>

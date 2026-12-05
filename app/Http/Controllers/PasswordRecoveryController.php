@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class PasswordRecoveryController
 {
@@ -26,7 +27,20 @@ class PasswordRecoveryController
         }
         $account = User::where('email', $data['email'])->whereNotNull('email_verified_at')->first();
         if ($account && !str_ends_with(strtolower($account->email), '.invalid')) {
-            Password::sendResetLink(['email' => $account->email]);
+            try {
+                $status = Password::sendResetLink(['email' => $account->email]);
+            } catch (TransportExceptionInterface $error) {
+                report($error);
+                throw ValidationException::withMessages([
+                    'email' => 'Reset email could not be delivered right now. Try again later or contact your institution administrator.',
+                ]);
+            }
+            if ($status === Password::RESET_THROTTLED) {
+                throw ValidationException::withMessages(['email' => 'A reset link was requested recently. Wait a minute before trying again.']);
+            }
+            if ($status !== Password::RESET_LINK_SENT) {
+                throw ValidationException::withMessages(['email' => 'Reset email could not be prepared right now. Try again later.']);
+            }
         }
 
         return back()->with('status', 'If the account has an eligible verified email, a reset link will be sent.');

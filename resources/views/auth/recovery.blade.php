@@ -4,15 +4,18 @@
 @include('layouts.portal-styles')
 @include('layouts.brand-head')
 <style>
-body{margin:0;background:#f4f1fa;color:#211b39;font:16px/1.55 system-ui,sans-serif}
-.recovery{max-width:450px;margin:8vh auto;padding:2rem;background:white;border-radius:1.25rem;border:1px solid #ddd6ef}
+body{margin:0;min-height:100vh;padding:24px;background:radial-gradient(ellipse at 70% 0%,#1a2850 0,transparent 57%),#090f20;color:#f0f5ff;font:16px/1.55 system-ui,sans-serif}
+.recovery{max-width:500px;margin:6vh auto;padding:clamp(24px,5vw,40px);background:#15223c;border-radius:1.25rem;border:1px solid #34466a;border-top:3px solid #ff892f;box-shadow:0 20px 60px #05081566}
+.recovery h1{line-height:1.1;letter-spacing:-.04em}
+.recovery p{color:#c4d2e9}.recovery a{color:#9ddaff}.recovery [role=alert]{color:#ffb8c5}.recovery [role=status]{color:#b8f0d8}
 .recovery label{display:block;margin-top:1rem;font-weight:650}
-.recovery input{display:block;width:100%;padding:.75rem;border:1px solid #aba2c0;border-radius:.55rem;font:inherit}
-.recovery button{margin-top:1rem;background:#46318c;color:white;border:0;border-radius:.55rem;padding:.8rem 1rem;font:inherit;cursor:pointer}
-.recovery button:hover,.recovery button:focus-visible{background:#2e1c64}
+.recovery input{display:block;width:100%;padding:.75rem;border:1px solid #4a5e85;border-radius:.55rem;background:#0d162a;color:#f0f5ff;font:inherit}
+.recovery button{margin-top:1rem;background:#a5defe;color:#10162d;border:0;border-radius:.55rem;padding:.8rem 1rem;font:inherit;font-weight:750;cursor:pointer}
+.recovery button:hover{background:#d1efff}.recovery :focus-visible{outline:3px solid #ff892f;outline-offset:3px}
 @media(max-width:540px){.recovery{margin:1rem}}
 </style></head>
 <body><main class="recovery">
+<a href="{{ route('home') }}" aria-label="Simplify Connect home">@include('components.brand-logo')</a>
 <h1>{{ isset($token) ? 'Choose a new password' : 'Reset your password' }}</h1>
 @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
 @foreach ($errors->all() as $error) <p role="alert">{{ $error }}</p> @endforeach
