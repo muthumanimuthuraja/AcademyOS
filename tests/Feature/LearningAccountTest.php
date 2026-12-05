@@ -39,6 +39,17 @@ class LearningAccountTest extends TestCase
             ->assertSessionHasErrors('email');
     }
 
+    public function test_repeated_recovery_request_reports_the_wait_instead_of_claiming_another_email(): void
+    {
+        Notification::fake();
+        config(['mail.default' => 'smtp']);
+        $user = User::factory()->create();
+        $this->post('/forgot-password', ['email' => $user->email])->assertSessionHas('status');
+        $this->post('/forgot-password', ['email' => $user->email])
+            ->assertSessionHasErrors('email');
+        Notification::assertSentToTimes($user, ResetPassword::class, 1);
+    }
+
     public function test_student_profile_is_private_and_updates_personal_fields(): void
     {
         $tenant = Tenant::create(['name' => 'Sample School', 'slug' => 'sample-school', 'type' => 'school']);

@@ -5,16 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Change your password · Simplify Connect</title>
     <style>
-        *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(145deg,#171936,#302153);font:16px/1.5 system-ui,sans-serif;color:#172033}
-        main{width:min(100%,480px);padding:32px;background:#fff;border-radius:20px;box-shadow:0 24px 80px #05051455}
-        h1{margin:0 0 8px;font-size:1.8rem}p{color:#626b7b}.field{margin:18px 0}label{display:block;margin-bottom:6px;font-weight:700}
-        input{width:100%;min-height:50px;padding:12px;border:1px solid #ccd1dc;border-radius:10px;font:inherit}
-        input:focus-visible,button:focus-visible{outline:3px solid #8878ef;outline-offset:2px}
-        button{width:100%;min-height:50px;margin-top:10px;border:0;border-radius:10px;background:#5039ba;color:white;font:inherit;font-weight:800;cursor:pointer}
-        .error{color:#b4233e}
+        *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 70% 0%,#1a2850 0,transparent 57%),#090f20;font:16px/1.5 system-ui,sans-serif;color:#f0f5ff}
+        main{width:min(100%,480px);padding:32px;background:#15223c;border:1px solid #34466a;border-top:3px solid #ff892f;border-radius:20px;box-shadow:0 24px 80px #05051455}
+        h1{margin:0 0 8px;font-size:1.8rem}p{color:#c4d2e9}.field{margin:18px 0}label{display:block;margin-bottom:6px;font-weight:700}
+        input{width:100%;min-height:50px;padding:12px;border:1px solid #4a5e85;border-radius:10px;background:#0d162a;color:#f0f5ff;font:inherit}
+        input:focus-visible,button:focus-visible{outline:3px solid #ff892f;outline-offset:2px}
+        button{width:100%;min-height:50px;margin-top:10px;border:0;border-radius:10px;background:#a5defe;color:#10162d;font:inherit;font-weight:800;cursor:pointer}
+        .error,.error p{color:#ffb8c5}
     </style>
+    @include('layouts.brand-head')
 </head>
 <body><main>
+    <a href="{{ route('home') }}" aria-label="Simplify Connect home">@include('components.brand-logo')</a>
     <div class="eyebrow">Simplify Connect · Account security</div>
     <h1>Choose your password</h1>
     <p>Your temporary password has worked. Set a private password of at least 12 characters before continuing.</p>
