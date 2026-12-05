@@ -38,6 +38,6 @@
             </li>
         @endforelse
     </ul>
-    {{ $mocks->links() }}
+    {{ $mocks->links('components.pagination') }}
 </div>
 @endsection

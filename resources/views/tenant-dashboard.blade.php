@@ -37,7 +37,7 @@
 @endif
 @if($membership->role === 'student')
     <h2>Learning</h2>
-    <a class="panel tile workspace-tile" href="{{ route('jee.index') }}"><h3>JEE mock tests</h3></a>
+    <a class="panel tile workspace-tile" href="{{ route('mock.tests.index') }}"><h3>JEE and NEET mock tests</h3><p>Choose your class and open an assigned practice paper.</p></a>
     <a class="panel tile workspace-tile" href="{{ route('student.results.index') }}">
         <h3>My exam results</h3><p>Review results published to your account.</p>
     </a>

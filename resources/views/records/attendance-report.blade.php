@@ -98,6 +98,6 @@
             @endforelse
         </tbody>
     </table></div>
-    {{ $students->links() }}
+    {{ $students->links('components.pagination') }}
 </section>
 @endsection

@@ -61,7 +61,7 @@
 <section><h2 id="saved-score-runs">Saved score runs</h2><ul>
 @forelse($runs as $run)<li><a href="{{ route('tenant.exams.show',[$tenant,$run->id]) }}">{{ $run->title }}</a> · {{ $run->batch }}</li>
 @empty<li>No saved score runs.</li>@endforelse
-</ul>{{ $runs->links() }}</section>
+</ul>{{ $runs->links('components.pagination') }}</section>
 <script>
 const savedBatch = document.getElementById('batch_id');
 const scheduledExam = document.getElementById('exam_sitting_id');
