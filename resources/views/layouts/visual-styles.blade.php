@@ -31,6 +31,10 @@
     .topic-card:nth-child(5n+3) { --topic-hue:29; }
     .topic-card:nth-child(5n+4) { --topic-hue:155; }
     .topic-card:nth-child(5n) { --topic-hue:209; }
+    .topic-card.topic-subject-physics { --topic-hue:209; }
+    .topic-card.topic-subject-chemistry { --topic-hue:29; }
+    .topic-card.topic-subject-biology { --topic-hue:155; }
+    .topic-card.topic-subject-mathematics { --topic-hue:254; }
     .topic-card:hover { transform:translateY(-3px);border-color:var(--topic-color);background:linear-gradient(155deg,hsl(var(--topic-hue) 58% 25%),hsl(var(--topic-hue) 45% 14%));box-shadow:0 0 0 3px hsl(var(--topic-hue) 90% 70% / .16),0 0 24px hsl(var(--topic-hue) 90% 70% / .22),0 16px 32px #050a1850; }
     .topic-card[data-level=strong] { --topic-color:#58dfb4; }
     .topic-card[data-level=moderate] { --topic-color:#ffc070; }
@@ -61,6 +65,17 @@
     html[data-theme=light] .topic-card h3,html[data-theme=light] .topic-card .topic-count { color:#221945; }
     html[data-theme=light] .topic-card p { color:#635c79; }
     html[data-theme=light] .topic-meter { background:#dce3ed; }
+    .revision-topic-card { --revision-hue:326; padding:18px; border:1px solid hsl(var(--revision-hue) 48% 43%); border-top:2px solid hsl(var(--revision-hue) 78% 74%); border-radius:16px; background:linear-gradient(155deg,hsl(var(--revision-hue) 48% 20%),hsl(var(--revision-hue) 42% 12%)); color:#f3f6ff; box-shadow:inset 0 4px 16px hsl(var(--revision-hue) 85% 65% / .08),0 10px 28px #050a1838; transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease; }
+    .revision-topic-card:hover { transform:translateY(-3px); border-color:#ff82ac; box-shadow:0 0 0 3px #ff82ac29,0 0 24px #ff82ac3d,0 16px 32px #050a1850; }
+    .revision-topic-card h3 { color:#fff; }
+    .revision-topic-card p { color:#c8d6ed; }
+    .revision-topic-card.revision-subject-physics { --revision-hue:209; }
+    .revision-topic-card.revision-subject-chemistry { --revision-hue:29; }
+    .revision-topic-card.revision-subject-biology { --revision-hue:155; }
+    .revision-topic-card.revision-subject-mathematics { --revision-hue:254; }
+    html[data-theme=light] .revision-topic-card { color:#221945; background:linear-gradient(155deg,#fff,#f2edff); border-color:#d8c9ee; }
+    html[data-theme=light] .revision-topic-card h3 { color:#221945; }
+    html[data-theme=light] .revision-topic-card p { color:#635c79; }
     @media (prefers-reduced-motion:reduce) { .topic-card { transition:none; } }
     @media print { .visual-jump,.topic-questions,.site-pagination { display:none; } .visual-bar,.topic-meter { print-color-adjust:exact; } }
 </style>

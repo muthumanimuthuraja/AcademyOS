@@ -29,8 +29,10 @@
 .neet-stats strong{display:block;font-size:1.35rem}
 .neet-topic{padding:10px;border-radius:10px;overflow-wrap:anywhere}
 .neet-topic a{color:inherit}
-.neet-dialog{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:16px;padding:22px;width:min(680px,calc(100% - 32px));max-height:85vh}
-.neet-dialog::backdrop{background:#111827a0}
+.neet-dialog{border:1px solid #536b96;background:linear-gradient(145deg,#1b2b4b,#151b38);color:#f3f6ff;border-radius:18px;padding:22px;width:min(680px,calc(100% - 32px));max-height:85vh;box-shadow:0 24px 90px #05081588,inset 0 1px 0 #9ddaff22;backdrop-filter:blur(12px)}
+.neet-dialog::backdrop{background:radial-gradient(circle at 50% 35%,#57449c55,transparent 45%),#060b18cc;backdrop-filter:blur(7px)}
+.neet-dialog p{color:#cbd8ee}.neet-dialog h2,.neet-dialog h3{color:#fff}
+html[data-theme=light] .neet-dialog{background:linear-gradient(145deg,#fff,#f3ecff);color:#221945;border-color:#d8c9ee}
 .neet-dialog header{display:flex;justify-content:space-between;gap:10px;align-items:start}
 .neet-legend{font-size:.94rem;color:var(--muted)}
 .neet-surface [hidden]{display:none!important}
@@ -43,6 +45,11 @@ html[data-theme=dark] .sc-workspace .neet-result-play button[data-state=correct]
 html[data-theme=dark] .sc-workspace .neet-palette button[data-state=review] { background:#493375;color:#eee3ff; }
 html[data-theme=dark] .sc-workspace .neet-result-play button[data-state=wrong] { background:#642339;color:#ffe1e8; }
 html[data-theme=dark] .sc-workspace .neet-result-play button[data-state=omitted] { background:#56391d;color:#ffefce; }
+html[data-theme=dark] .sc-workspace .neet-result-play button[data-state=correct] { background:linear-gradient(145deg,#1b594b,#123c35);border-color:#58dfb4;color:#d8fff1; }
+html[data-theme=dark] .sc-workspace .neet-result-play button[data-state=wrong] { background:linear-gradient(145deg,#6c2943,#482033);border-color:#ff82ac;color:#ffe8f0; }
+html[data-theme=dark] .sc-workspace .neet-result-play button[data-state=omitted] { background:linear-gradient(145deg,#68451f,#4a3118);border-color:#ffc070;color:#fff0d0; }
+.neet-result-play [data-state=correct],.neet-result-play [data-state=wrong],.neet-result-play [data-state=omitted] { box-shadow:inset 0 2px 8px #fff2; transition:transform .18s ease,box-shadow .18s ease,filter .18s ease; }
+.neet-result-play [data-state=correct]:hover,.neet-result-play [data-state=wrong]:hover,.neet-result-play [data-state=omitted]:hover { transform:translateY(-2px); filter:brightness(1.12); box-shadow:0 0 0 3px #ffffff22,0 8px 18px #05081555; }
 /* Focused, responsive NEET exam console */
 body:has(.neet-exam-shell) { background:#0b1020; }
 body:has(.neet-exam-shell) .shell { grid-template-columns:minmax(0,1fr); min-height:100vh; }

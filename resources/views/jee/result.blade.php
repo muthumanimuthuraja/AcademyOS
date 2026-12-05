@@ -75,7 +75,7 @@
     <section id="jee-revision">
         <h2>Priority revision plan</h2>
         @forelse(array_slice(array_filter($result['topics'], fn ($topic) => $topic['missed']), 0, 5) as $topic)
-            <div class="panel">
+            <div class="panel revision-topic-card revision-subject-{{ \Illuminate\Support\Str::slug(strtolower($topic['subject'])) }}">
                 <h3>{{ $topic['label'] }} · {{ $topic['portion'] }}</h3>
                 <p>{{ $topic['wrong'] }} wrong · {{ $topic['omitted'] }} omitted. Retry the questions before opening the worked solution.</p>
                 <div class="jee-palette">
