@@ -14,5 +14,5 @@
 <section>No exam reports are available for your assigned branches yet.</section>
 @endforelse
 </div>
-{{ $runs->links() }}
+{{ $runs->links('components.pagination') }}
 @endsection

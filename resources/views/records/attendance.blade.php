@@ -46,7 +46,7 @@
 </tbody></table></div>
 <div class="actions"><button>Save attendance</button></div>
 </form>
-{{ $students->links() }}
+{{ $students->links('components.pagination') }}
 @endif
 </section>
 @push('styles')

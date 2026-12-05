@@ -57,7 +57,7 @@
     <section>
         <h2>Published mocks</h2>
         <ul>@forelse($mocks as $mock)<li>{{ $mock->title }} · Class {{ $mock->grade }}</li>@empty<li>No mocks yet.</li>@endforelse</ul>
-        {{ $mocks->links() }}
+        {{ $mocks->links('components.pagination') }}
     </section>
 </div>
 <script>document.querySelector('.select-batches')?.addEventListener('change',event=>{document.querySelectorAll('input[name="batches[]"]').forEach(box=>box.checked=event.target.checked)})</script>

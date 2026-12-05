@@ -35,6 +35,6 @@ Enrolled · Roll {{ $application->roll }}
 @empty<tr><td colspan="3">No applications yet.</td></tr>
 @endforelse
 </tbody></table></div>
-{{ $applications->links() }}
+{{ $applications->links('components.pagination') }}
 </section>
 @endsection

@@ -49,7 +49,7 @@
 @endforelse
 </tbody>
 </table></div>
-{{ $candidates->links() }}
+{{ $candidates->links('components.pagination') }}
 <style>.candidate-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}.candidate-filters button{min-height:44px}.bulk-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bulk-actions select{max-width:240px}.table td form label{font-size:.85rem}.table td form select{min-width:130px}</style>
 <script>document.getElementById('select-page')?.addEventListener('change',event=>{document.querySelectorAll('.candidate-select').forEach(box=>box.checked=event.target.checked)})</script>
 @endsection

@@ -32,6 +32,6 @@
     <li>No exams scheduled yet.</li>
 @endforelse
 </ul>
-{{ $sittings->links() }}
+{{ $sittings->links('components.pagination') }}
 </section>
 @endsection

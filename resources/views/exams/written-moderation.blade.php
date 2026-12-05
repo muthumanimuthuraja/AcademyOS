@@ -36,7 +36,7 @@
         @empty
             <p>No written reviews are available for your assigned batches.</p>
         @endforelse
-        {{ $reviews->links() }}
+        {{ $reviews->links('components.pagination') }}
     </section>
 @endisset
 @if(isset($review))

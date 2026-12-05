@@ -20,7 +20,7 @@
 @forelse($students as $student)<tr><td>{{ $student->roll }}</td><td>{{ $student->name }}</td></tr>
 @empty<tr><td colspan="2">No students in this batch.</td></tr>@endforelse
 </tbody></table></div>
-{{ $students->links() }}
+{{ $students->links('components.pagination') }}
 <div class="actions"><a class="button" href="{{ route('tenant.records.roster', [$tenant, $record->id]) }}">Download exam roster CSV</a></div>
 </section>
 @endsection

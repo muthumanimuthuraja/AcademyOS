@@ -97,6 +97,27 @@ class WorkspacePortalTest extends TestCase
             ->assertDontSee('Administrator')->assertSee('My exam results');
     }
 
+    public function test_workspace_navigation_only_offers_actions_for_the_current_role(): void
+    {
+        $student = User::factory()->create();
+        $studentTenant = $this->membership($student, 'Student School', 'school', 'student');
+        $studentPage = $this->actingAs($student)->get(route('tenant.dashboard', $studentTenant))->assertOk();
+        $studentPage->assertSee('JEE and NEET mock tests')->assertSee('My results')
+            ->assertDontSee('Exam registrations')->assertDontSee('Student records');
+
+        $faculty = User::factory()->create();
+        $facultyTenant = $this->membership($faculty, 'Faculty School', 'school', 'faculty');
+        $facultyPage = $this->actingAs($faculty)->get(route('tenant.dashboard', $facultyTenant))->assertOk();
+        $facultyPage->assertSee('Student results')->assertSee('Written reviews')
+            ->assertDontSee('Exam registrations')->assertDontSee('Student records');
+
+        $owner = User::factory()->create();
+        $ownerTenant = $this->membership($owner, 'Owner School', 'school', 'owner');
+        $ownerPage = $this->actingAs($owner)->get(route('tenant.dashboard', $ownerTenant))->assertOk();
+        $ownerPage->assertSee('Exam registrations')->assertSee('JEE mocks')->assertSee('NEET mocks')
+            ->assertDontSee('Written reviews');
+    }
+
     private function membership(User $user, string $name, string $type, string $role): Tenant
     {
         $tenant = Tenant::create(['name' => $name, 'slug' => str($name)->slug(), 'type' => $type]);
