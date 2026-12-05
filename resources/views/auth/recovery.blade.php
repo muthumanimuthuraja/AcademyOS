@@ -6,6 +6,7 @@
 <style>
 body{margin:0;min-height:100vh;padding:24px;background:radial-gradient(ellipse at 70% 0%,#1a2850 0,transparent 57%),#090f20;color:#f0f5ff;font:16px/1.55 system-ui,sans-serif}
 .recovery{max-width:500px;margin:6vh auto;padding:clamp(24px,5vw,40px);background:#15223c;border-radius:1.25rem;border:1px solid #34466a;border-top:3px solid #ff892f;box-shadow:0 20px 60px #05081566}
+.recovery .account-brand{display:inline-flex;padding:8px 12px;border-radius:12px;background:#fff}
 .recovery h1{line-height:1.1;letter-spacing:-.04em}
 .recovery p{color:#c4d2e9}.recovery a{color:#9ddaff}.recovery [role=alert]{color:#ffb8c5}.recovery [role=status]{color:#b8f0d8}
 .recovery label{display:block;margin-top:1rem;font-weight:650}
@@ -15,7 +16,7 @@ body{margin:0;min-height:100vh;padding:24px;background:radial-gradient(ellipse a
 @media(max-width:540px){.recovery{margin:1rem}}
 </style></head>
 <body><main class="recovery">
-<a href="{{ route('home') }}" aria-label="Simplify Connect home">@include('components.brand-logo')</a>
+<a class="account-brand" href="{{ route('home') }}" aria-label="Simplify Connect home">@include('components.brand-logo')</a>
 <h1>{{ isset($token) ? 'Choose a new password' : 'Reset your password' }}</h1>
 @if (session('status')) <p role="status">{{ session('status') }}</p> @endif
 @foreach ($errors->all() as $error) <p role="alert">{{ $error }}</p> @endforeach
