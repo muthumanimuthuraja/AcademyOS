@@ -69,7 +69,10 @@ class StudentRecordsController
         $this->authorizeRecords($request);
         $record = $this->batches($tenant)->where('academic_batches.id', $batch)
             ->first(['academic_batches.*', 'branches.name as branch_name']) ?? abort(404);
-        $students = DB::table('student_records')->where('academic_batch_id', $batch)->orderBy('roll')->paginate(50);
+        $students = DB::table('student_records')
+            ->leftJoin('school_completions', 'school_completions.student_record_id', '=', 'student_records.id')
+            ->where('academic_batch_id', $batch)->orderBy('roll')
+            ->paginate(50, ['student_records.*', 'school_completions.certificate_number', 'school_completions.revoked_at']);
 
         return view('records.batch', compact('tenant', 'record', 'students'));
     }

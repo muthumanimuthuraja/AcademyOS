@@ -28,6 +28,10 @@
         <p>Open the results your institution has shared with you.</p>
         <span>View results <span aria-hidden="true">→</span></span>
     </a>
+    <a class="panel tile workspace-tile visual-link-card" href="{{ route('student.certificates.index') }}">
+        <h2>My certificates</h2><p>Download class completion certificates issued by your school.</p>
+        <span>View certificates <span aria-hidden="true">→</span></span>
+    </a>
 @endif
 <div class="grid workspace-tiles">
     @forelse($memberships as $membership)

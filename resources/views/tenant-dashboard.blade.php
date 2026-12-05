@@ -11,6 +11,17 @@
 </div>
 @if($admin)
     @include('components.institution-setup', ['steps' => $setupSteps])
+    @if($tenant->type === 'school')
+    <section class="panel">
+        <h2>School year workflow</h2>
+        <ol>
+            <li>Create a branch and class batch in <a href="{{ route('tenant.records.index', $tenant) }}">Student records</a>.</li>
+            <li>Open the batch to record applications, enroll students, and mark daily attendance.</li>
+            <li><a href="{{ route('tenant.exam-registrations.index', $tenant) }}">Register students for exams</a> and <a href="{{ route('tenant.exams.index', $tenant) }}">publish reviewed results</a>.</li>
+            <li>At class completion, open the batch roster and issue each student's completion certificate.</li>
+        </ol>
+    </section>
+    @endif
     <h2 id="overview-quick-actions">Quick actions</h2>
     @include('components.workflow-map', ['heading' => 'overview-quick-actions', 'steps' => [
         [route('tenant.records.index', $tenant), 'Student records', 'Manage batches, admissions and attendance.'],
