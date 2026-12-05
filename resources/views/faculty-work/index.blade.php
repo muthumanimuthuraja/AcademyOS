@@ -81,11 +81,6 @@
     @empty
         <p>No work reports match these filters.</p>
     @endforelse
-    @if($reports->hasPages())
-        <nav class="actions" aria-label="Report pages">
-            @if($reports->previousPageUrl())<a href="{{ $reports->previousPageUrl() }}">Previous reports</a>@endif
-            @if($reports->nextPageUrl())<a href="{{ $reports->nextPageUrl() }}">Next reports</a>@endif
-        </nav>
-    @endif
+    {{ $reports->links('components.pagination') }}
 </section>
 @endsection

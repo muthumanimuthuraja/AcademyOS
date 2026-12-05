@@ -20,10 +20,5 @@
     <section>There are no published results linked to your account.</section>
 @endforelse
 </div>
-@if($publications->hasPages())
-    <nav class="actions" aria-label="Result pages">
-        @if($publications->previousPageUrl())<a href="{{ $publications->previousPageUrl() }}">Previous results</a>@endif
-        @if($publications->nextPageUrl())<a href="{{ $publications->nextPageUrl() }}">More results</a>@endif
-    </nav>
-@endif
+{{ $publications->links('components.pagination') }}
 @endsection
