@@ -20,6 +20,7 @@ use App\Http\Controllers\StudentRecordsController;
 use App\Http\Controllers\SchoolCompletionController;
 use App\Http\Controllers\StudentRosterImportController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\StaffOperationsController;
 use App\Http\Middleware\ResolveTenant;
 use Illuminate\Support\Facades\Route;
 
@@ -131,6 +132,12 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/{channel?}', 'index')->name('index');
             Route::get('/{channel}/threads/{thread}', 'thread')->whereNumber('thread')->name('thread');
             Route::post('/{channel}', 'store')->middleware('throttle:30,1')->name('store');
+        });
+        Route::prefix('/staff')->name('staff.')->controller(StaffOperationsController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::post('/attendance', 'attendance')->name('attendance');
+            Route::post('/reports', 'report')->name('reports');
         });
         Route::get('/exams', [ExamController::class, 'index'])->name('exams.index');
         Route::post('/exams', [ExamController::class, 'store'])->middleware('throttle:20,1')->name('exams.store');
