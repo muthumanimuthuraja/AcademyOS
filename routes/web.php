@@ -17,6 +17,7 @@ use App\Http\Controllers\ExamController;
 use App\Http\Controllers\QuestionPaperController;
 use App\Http\Controllers\ExamRegistrationController;
 use App\Http\Controllers\StudentRecordsController;
+use App\Http\Controllers\SchoolCompletionController;
 use App\Http\Controllers\StudentRosterImportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Middleware\ResolveTenant;
@@ -33,6 +34,7 @@ Route::withoutMiddleware([
             'horizontal' => ['simplify-connect.webp', 'image/webp'],
             'square' => ['simplify-connect-square.webp', 'image/webp'],
             'touch' => ['simplify-connect-touch.png', 'image/png'],
+            'session-script' => ['session-refresh.js', 'text/javascript; charset=UTF-8'],
         };
 
         return response()->file(resource_path('brand/'.$filename), [
@@ -40,11 +42,13 @@ Route::withoutMiddleware([
             'X-Content-Type-Options' => 'nosniff',
             'Content-Type' => $type,
         ]);
-    })->whereIn('file', ['stylesheet', 'horizontal', 'square', 'touch'])->name('brand.asset');
+    })->whereIn('file', ['stylesheet', 'horizontal', 'square', 'touch', 'session-script'])->name('brand.asset');
 
     Route::view('/', 'home')->name('home');
 });
 Route::get('/mock-tests', [MockTestPortalController::class, 'index'])->name('mock.tests.index');
+Route::get('/session/token', fn () => response()->json(['token' => csrf_token()])
+    ->header('Cache-Control', 'private, no-store'))->middleware('throttle:60,1')->name('session.token');
 Route::post('/mock-tests/access', [MockTestPortalController::class, 'enter'])->middleware('throttle:10,1')->name('mock.tests.access');
 Route::post('/mock-tests/exit', [MockTestPortalController::class, 'exit'])->name('mock.tests.exit');
 Route::middleware('guest')->group(function () {
@@ -65,6 +69,8 @@ Route::middleware(['auth', 'password.change'])->group(function () {
     Route::post('/my-profile', [StudentProfileController::class, 'update'])->middleware('throttle:10,1')->name('student.profile.update');
     Route::get('/my-profile/photo', [StudentProfileController::class, 'photo'])->name('student.profile.photo');
     Route::get('/my-results', [StudentResultsController::class, 'index'])->name('student.results.index');
+    Route::get('/my-certificates', [SchoolCompletionController::class, 'mine'])->name('student.certificates.index');
+    Route::get('/my-certificates/{certificate}', [SchoolCompletionController::class, 'myDownload'])->whereNumber('certificate')->name('student.certificates.download');
     Route::get('/my-results/progress', [StudentResultsController::class, 'progress'])->name('student.results.progress');
     Route::get('/my-results/{publication}', [StudentResultsController::class, 'show'])->whereNumber('publication')->name('student.results.show');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -106,6 +112,9 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::post('/batches/{batch}/attendance/all-present', 'markAllPresent')->whereNumber('batch')->name('attendance.all-present');
             Route::get('/batches/{batch}/roster', 'roster')->whereNumber('batch')->name('roster');
         });
+        Route::post('/records/batches/{batch}/students/{student}/completion', [SchoolCompletionController::class, 'issue'])->whereNumber(['batch', 'student'])->name('records.completion.issue');
+        Route::post('/records/batches/{batch}/students/{student}/completion/revoke', [SchoolCompletionController::class, 'revoke'])->whereNumber(['batch', 'student'])->name('records.completion.revoke');
+        Route::get('/records/batches/{batch}/students/{student}/completion', [SchoolCompletionController::class, 'download'])->whereNumber(['batch', 'student'])->name('records.completion.download');
         Route::prefix('/exam-registrations')->name('exam-registrations.')->controller(ExamRegistrationController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->name('store');
