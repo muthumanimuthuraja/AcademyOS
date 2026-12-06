@@ -58,10 +58,13 @@
 .entry-card,.sc-layer,.entry-button{transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease,background-color .2s ease}
 .entry-page .sc-layer:hover{border-color:#f47b36;box-shadow:0 0 0 3px #f47b3620,0 10px 24px #24195518;transform:translateY(-2px)}
 .entry-page .entry-button:hover{box-shadow:0 0 0 3px #f47b3655,0 10px 24px #24195522;transform:translateY(-2px)}
-.entry-page .mock-entry{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;padding:1.25rem 1.5rem;border:1px solid #e5deef;border-radius:18px;background:white;transition:.2s ease}
-.entry-page .mock-entry:hover{border-color:#f47b36;box-shadow:0 0 0 4px #f47b3620;transform:translateY(-2px)}
+.entry-page .mock-entry{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;padding:1.25rem 1.5rem;border:1px solid #8d5cf6;border-radius:18px;background:linear-gradient(135deg,#5b2bbd 0%,#38206f 100%);color:#fff;box-shadow:0 10px 28px #24195535;transition:.2s ease}
+.entry-page .mock-entry:hover{border-color:#b99aff;box-shadow:0 0 0 4px #9b6cff55,0 14px 32px #24195555;transform:translateY(-2px)}
 .entry-page .mock-entry h2,.entry-page .mock-entry p{margin:.25rem 0}
-.entry-page .mock-entry .sc-eyebrow{color:#5b45bc}
-.entry-page .mock-entry>div>p:not(.sc-eyebrow){color:#635c79}
+.entry-page .mock-entry h2{color:#fff}
+.entry-page .mock-entry .sc-eyebrow{color:#e0cfff}
+.entry-page .mock-entry>div>p:not(.sc-eyebrow){color:#f0eaff}
+.entry-page .mock-entry .entry-button{background:#a9ddff;color:#101a3a;border-color:#a9ddff}
+.entry-page .mock-entry .entry-button:hover{background:#c7ebff;border-color:#c7ebff}
 @media(max-width:650px){.entry-page .mock-entry{align-items:flex-start;flex-direction:column}}
 </style>
