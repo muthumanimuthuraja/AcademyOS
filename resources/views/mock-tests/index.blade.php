@@ -22,9 +22,9 @@
 </style></head>
 <body class="mock-page"><div class="mock-wrap">
 <header class="mock-nav"><a href="{{ route('home') }}" class="entry-brand">@include('components.brand-logo')</a><a class="entry-link" href="{{ route('login') }}">Account sign in</a></header>
-<main class="mock-panel"><div class="mock-kicker">SIMPLIFY CONNECT · MOCK TESTS</div>
-<h1>Start your {{ strtoupper($track) }} mock</h1>
-<p class="mock-lede">Choose your class and sign in to your assigned mock. {{ $track === 'jee' ? '75' : '180' }} questions.</p>
+<main class="mock-panel"><div class="mock-kicker">SIMPLIFY CONNECT · UNIFIED MOCK HUB</div>
+<h1>Choose your {{ strtoupper($track) }} practice path</h1>
+<p class="mock-lede">JEE and NEET live in one student-friendly mock hub. Choose your class, then continue to an assigned timed paper with instant review and revision guidance. {{ $track === 'jee' ? '75' : '180' }} questions.</p>
 <nav class="mock-switch" aria-label="Choose exam"><a href="{{ route('mock.tests.index', ['track' => 'jee']) }}" @if($track === 'jee') aria-current="page" @endif>JEE</a><a href="{{ route('mock.tests.index', ['track' => 'neet']) }}" @if($track === 'neet') aria-current="page" @endif>NEET</a></nav>
 @foreach($errors->all() as $error)<p class="mock-alert" role="alert">{{ $error }}</p>@endforeach
 @if ($chosenClass)
