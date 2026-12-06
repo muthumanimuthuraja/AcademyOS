@@ -72,6 +72,7 @@
             <div class="panel"><small>Assigned attempts</small><strong class="metric">{{ $attempts }}</strong><p>Students who opened a published paper.</p></div>
             <div class="panel"><small>Completed</small><strong class="metric">{{ $submitted }}</strong><p>{{ $completion }}% completion across the displayed mocks.</p></div>
             <div class="panel"><small>Average score</small><strong class="metric">{{ $averageScore }}</strong><p>Submitted attempts only.</p></div>
+            <div class="panel"><small>Assigned cohort</small><strong class="metric">{{ $assignedStudents }}</strong><p>Students covered by the displayed published mocks.</p></div>
         </div>
     </section>
     <section>
