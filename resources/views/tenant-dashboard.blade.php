@@ -45,6 +45,9 @@
     <a class="panel tile workspace-tile" href="{{ route('tenant.team.index', $tenant) }}">
         <h3>Team channels</h3><p>Read and post updates in your institution.</p>
     </a>
+    <a class="panel tile workspace-tile" href="{{ route('tenant.staff.index', $tenant) }}">
+        <h3>Staff operations</h3><p>Manage staff profiles, attendance, and daily work reports.</p>
+    </a>
 @endif
 @if($membership->role === 'student')
     <h2>Learning</h2>
