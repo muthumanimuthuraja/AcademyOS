@@ -5,6 +5,21 @@
 <div class="jee-surface">
     <div class="jee-hero"><h1>JEE Mock LMS</h1><p>Build a question bank and publish a timed mock to your batches.</p></div>
     @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
+<section class="mock-analytics" aria-label="JEE mock analytics">
+        @php
+            $bankQuestions = collect($counts)->sum('total');
+            $subjectCoverage = collect($counts)->pluck('subject')->unique()->count();
+            $publishedCount = method_exists($mocks, 'total') ? $mocks->total() : $mocks->count();
+            $readyLabel = $bankQuestions > 0 && $subjectCoverage >= 3 ? 'Ready for review' : 'Needs coverage';
+        @endphp
+        <div class="grid">
+            <div class="panel"><small>Question bank</small><strong class="metric">{{ $bankQuestions }}</strong><p>Imported questions available for this institution.</p></div>
+            <div class="panel"><small>Subject coverage</small><strong class="metric">{{ $subjectCoverage }}</strong><p>Subjects represented in the current bank.</p></div>
+            <div class="panel"><small>Published mocks</small><strong class="metric">{{ $publishedCount }}</strong><p>Immutable papers already assigned to batches.</p></div>
+            <div class="panel"><small>Publishing health</small><strong class="metric">{{ $readyLabel }}</strong><p>Review the bank before publishing the next paper.</p></div>
+        </div>
+    </section>
+    
     @if($errors->any())<section class="error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>@endif
     <div class="grid">
         <section>
