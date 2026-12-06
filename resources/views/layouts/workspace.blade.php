@@ -29,6 +29,7 @@ nav[role=navigation] svg{width:20px;height:20px;max-width:20px;max-height:20px}n
 @if(in_array(request()->attributes->get('tenantMembership')?->role,['faculty','teacher'],true))<a href="{{ route('tenant.faculty.results',$tenant) }}" @if(request()->routeIs('tenant.faculty.results')) aria-current="page" @endif>Student results</a><a href="{{ route('tenant.exams.written.index',$tenant) }}" @if(request()->routeIs('tenant.exams.written.*')) aria-current="page" @endif>Written reviews</a>@endif
 @if(request()->attributes->get('tenantMembership')?->role === 'student')<a href="{{ route('mock.tests.index') }}">Mock tests</a><a href="{{ route('student.results.index') }}" @if(request()->routeIs('student.results.*')) aria-current="page" @endif>My results</a>@endif
 @if(in_array(request()->attributes->get('tenantMembership')?->role, ['owner','org_admin','branch_admin','faculty','teacher'], true))
+    <a href="{{ route('tenant.reports.index', $tenant) }}" @if(request()->routeIs('tenant.reports.*')) aria-current="page" @endif>Reports</a>
     <a href="{{ route('tenant.team.index', $tenant) }}" @if(request()->routeIs('tenant.team.*')) aria-current="page" @endif>Team channels</a>
     <a href="{{ route('tenant.staff.index', $tenant) }}" @if(request()->routeIs('tenant.staff.*')) aria-current="page" @endif>Staff operations</a>
 @endif
