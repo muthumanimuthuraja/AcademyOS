@@ -36,6 +36,11 @@
                         <p>Add a batch with students before publishing.</p>
                     @endforelse
                 </fieldset>
+                <div class="panel" style="margin-top:1rem;border-color:#f0b35b;background:linear-gradient(135deg,#fff8e8,#fff)">
+                    <strong>Faculty review gate</strong>
+                    <p>Before publishing, confirm that the imported questions have verified answers, worked solutions, syllabus tags, and no placeholders.</p>
+                    <label><input type="checkbox" name="review_confirmed" value="1" required> I reviewed and approved this question set for students.</label>
+                </div>
                 <div class="actions"><button>Publish mock</button></div>
             </form>
         </section>
