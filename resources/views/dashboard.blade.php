@@ -2,9 +2,22 @@
 @section('title', 'Your workspaces')
 @section('content')
 @php($portalLabels = \App\Support\PortalAccess::LABELS)
-<div class="workspace-hero">
-    <h1>{{ $portal === null ? 'Your workspaces' : $portalLabels[$portal].' workspaces' }}</h1>
-    <p>Choose one of the institutions assigned to your account.</p>
+<style>
+.student-hero{position:relative;overflow:hidden;padding:clamp(1.6rem,4vw,3.2rem);border-radius:24px;background:linear-gradient(135deg,#182a55 0%,#29205c 56%,#401d52 100%);box-shadow:0 24px 70px #080d241f}
+.student-hero:after{content:"";position:absolute;width:240px;height:240px;right:-70px;top:-95px;border-radius:50%;background:#8b6dff33;filter:blur(2px)}
+.student-hero h1,.student-hero p{position:relative;z-index:1}.student-hero h1{max-width:760px;font-size:clamp(2.25rem,5vw,4.2rem);letter-spacing:-.06em;line-height:1.02;margin:0 0 .7rem}.student-hero p{max-width:620px;color:#d7e3ff;font-size:1.08rem}
+.student-hero .hero-kicker{color:#9fdcff;font-size:.75rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:1rem}
+.student-section{margin-top:1.8rem}.student-section h2{font-size:1.15rem;margin:0 0 .85rem}
+.student-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}
+.student-card{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:154px;padding:1.25rem;border:1px solid #39517d;border-radius:18px;background:linear-gradient(145deg,#172747,#18213d);transition:transform .2s,box-shadow .2s,border-color .2s}
+.student-card:before{content:"";position:absolute;inset:0 auto auto 0;width:100%;height:4px;background:linear-gradient(90deg,#8d6cff,#50d7ff)}
+.student-card:hover{transform:translateY(-4px);border-color:#9e83ff;box-shadow:0 14px 34px #070b1b45}.student-card h2{margin:.35rem 0 .4rem;font-size:1.15rem}.student-card p{color:#bdcce8;margin:0 0 1rem}.student-card span{margin-top:auto;color:#9fddff;font-weight:800}
+.student-card.mock:before{background:linear-gradient(90deg,#7e55ff,#50d7ff)}.student-card.results:before{background:linear-gradient(90deg,#33d6a0,#57b7ff)}.student-card.certificates:before{background:linear-gradient(90deg,#ffb35a,#ff6d9f)}
+</style>
+<div class="student-hero">
+    <div class="hero-kicker">Simplify Connect · Student portal</div>
+    <h1>{{ $portal === null ? 'Your learning world, connected.' : $portalLabels[$portal].' workspace' }}</h1>
+    <p>Choose an institution, jump into your next mock, and keep every result and certificate in one clear place.</p>
 </div>
 <nav class="workspace-filters" aria-label="Filter workspaces">
     <a href="{{ route('dashboard') }}" @if($portal === null) aria-current="page" @endif>All</a>
@@ -13,27 +26,16 @@
     @endforeach
 </nav>
 @if($hasStudentWorkspace && ($portal === 'student' || $portal === null))
-    <a class="panel tile workspace-tile visual-link-card" href="{{ route('mock.tests.index') }}">
-        <h2>JEE and NEET mock tests</h2>
-        <p>Choose your class, select JEE or NEET, and enter your roll number to start an assigned mock.</p>
-        <span>Open mock tests <span aria-hidden="true">→</span></span>
-    </a>
+    <div class="student-section"><h2>Student essentials</h2><div class="student-grid">
+    <a class="student-card mock" href="{{ route('mock.tests.index') }}"><h2>JEE & NEET mock tests</h2><p>Choose your class, enter your roll number, and continue your assigned practice.</p><span>Open mock tests →</span></a>
     @if($portal === 'student' || $memberships->contains('role', 'student'))
-    <a class="panel tile workspace-tile visual-link-card" href="{{ route('student.profile.edit') }}">
-        <h2>My profile</h2><p>Manage your private student details and photo.</p>
-    </a>
+    <a class="student-card" href="{{ route('student.profile.edit') }}"><h2>My profile</h2><p>Keep your private student details and photo up to date.</p><span>Manage profile →</span></a>
     @endif
-    <a class="panel tile workspace-tile visual-link-card" href="{{ route('student.results.index') }}">
-        <h2>My exam results</h2>
-        <p>Open the results your institution has shared with you.</p>
-        <span>View results <span aria-hidden="true">→</span></span>
-    </a>
-    <a class="panel tile workspace-tile visual-link-card" href="{{ route('student.certificates.index') }}">
-        <h2>My certificates</h2><p>Download class completion certificates issued by your school.</p>
-        <span>View certificates <span aria-hidden="true">→</span></span>
-    </a>
+    <a class="student-card results" href="{{ route('student.results.index') }}"><h2>My exam results</h2><p>See the results your institution has shared with you.</p><span>View results →</span></a>
+    <a class="student-card certificates" href="{{ route('student.certificates.index') }}"><h2>My certificates</h2><p>Download class completion certificates issued by your school.</p><span>View certificates →</span></a>
+    </div></div>
 @endif
-<div class="grid workspace-tiles">
+<div class="student-section"><h2>{{ $portal === 'student' ? 'Assigned institutions' : 'Your workspaces' }}</h2><div class="grid workspace-tiles">
     @forelse($memberships as $membership)
         <a class="panel tile workspace-tile" href="{{ route('tenant.dashboard', $membership->tenant) }}">
             <small>{{ \App\Support\PortalAccess::roleLabel($membership->role) }}</small>
@@ -52,5 +54,5 @@
             @endif
         </section>
     @endforelse
-</div>
+</div></div>
 @endsection
