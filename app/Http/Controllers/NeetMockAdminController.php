@@ -56,6 +56,7 @@ class NeetMockAdminController
         $data = $request->validate([
             'title' => 'required|string|max:120', 'grade' => 'required|integer|in:11,12',
             'batches' => 'required|array|min:1|max:20', 'batches.*' => 'required|integer|distinct',
+            'review_confirmed' => 'accepted',
         ]);
         $ids = $batches->whereIn('academic_batches.id', $data['batches'])->pluck('academic_batches.id');
         abort_unless($ids->count() === count($data['batches']), 404);
