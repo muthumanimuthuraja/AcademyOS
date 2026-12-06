@@ -16,7 +16,7 @@
 </style>
 <div class="student-hero">
     <div class="hero-kicker">Simplify Connect · Student portal</div>
-    <h1>{{ $portal === null ? 'Your learning world, connected.' : $portalLabels[$portal].' workspace' }}</h1>
+    <h1>{{ $portal === null ? 'Your learning world, connected.' : $portalLabels[$portal].' workspaces' }}</h1>
     <p>Choose an institution, jump into your next mock, and keep every result and certificate in one clear place.</p>
 </div>
 <nav class="workspace-filters" aria-label="Filter workspaces">
