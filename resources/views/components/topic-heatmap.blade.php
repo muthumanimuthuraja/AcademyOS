@@ -6,7 +6,7 @@
             $level = $percent >= 80 ? 'strong' : ($percent >= 50 ? 'moderate' : 'weak');
             $status = ['strong' => 'Strong', 'moderate' => 'Developing', 'weak' => 'Needs practice'][$level];
         @endphp
-        @php($subjectKey = IlluminateSupportStr::slug(strtolower($topic['subject'])))
+        @php($subjectKey = \Illuminate\Support\Str::slug(strtolower($topic['subject'])))
         <li class="topic-card topic-subject-{{ $subjectKey }}" data-level="{{ $level }}">
             <div class="topic-card-heading">
                 <span class="topic-status">{{ $status }}</span>
