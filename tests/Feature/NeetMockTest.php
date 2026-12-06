@@ -41,7 +41,7 @@ class NeetMockTest extends TestCase
         ]);
         $this->actingAs($owner)->get(route('tenant.neet.index', $tenant))->assertOk()->assertSee('NEET Mock LMS');
         $this->post(route('tenant.neet.publish', $tenant), [
-            'title' => 'Class 12 practice', 'grade' => 12, 'batches' => [$batch],
+            'title' => 'Class 12 practice', 'grade' => 12, 'batches' => [$batch], 'review_confirmed' => '1',
         ])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertCount(180, json_decode(DB::table('neet_mocks')->sole()->questions, true, flags: JSON_THROW_ON_ERROR));
         $this->assertDatabaseCount('neet_questions', 0);
