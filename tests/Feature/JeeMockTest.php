@@ -42,7 +42,7 @@ class JeeMockTest extends TestCase
         ]);
 
         $this->actingAs($owner)->post(route('tenant.jee.publish', $tenant), [
-            'title' => 'Class 12 practice', 'grade' => 12, 'batches' => [$batch], 'numerical' => '1',
+            'title' => 'Class 12 practice', 'grade' => 12, 'batches' => [$batch], 'review_confirmed' => '1', 'numerical' => '1', 'review_confirmed' => '1',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         $mock = DB::table('jee_mocks')->sole();
@@ -104,7 +104,7 @@ class JeeMockTest extends TestCase
             ])->assertRedirect()->assertSessionHasNoErrors();
         }
         $this->assertDatabaseCount('jee_questions', 75);
-        $this->post(route('tenant.jee.publish', $tenant), ['title' => 'Class 12 Mock', 'grade' => 12, 'batches' => [$batch]])
+        $this->post(route('tenant.jee.publish', $tenant), ['title' => 'Class 12 Mock', 'grade' => 12, 'batches' => [$batch], 'review_confirmed' => '1'])
             ->assertRedirect()->assertSessionHasNoErrors();
         $mock = DB::table('jee_mocks')->sole();
         $service = app(JeeMockPaper::class);
