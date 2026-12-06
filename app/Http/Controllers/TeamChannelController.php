@@ -17,8 +17,11 @@ class TeamChannelController
     public function index(Request $request, Tenant $tenant, string $channel = 'general')
     {
         $this->authorizeStaff($request, $channel);
+        $filters = $request->validate(['q' => 'nullable|string|max:120']);
+        $query = trim($filters['q'] ?? '');
         $messages = $this->messages($tenant, $channel)->whereNull('parent_id')
-            ->with('author:id,name')->withCount('replies')->latest('id')->simplePaginate(25);
+            ->when($query !== '', fn ($builder) => $builder->where('body', 'like', '%'.$query.'%'))
+            ->with('author:id,name')->withCount('replies')->latest('id')->simplePaginate(25)->withQueryString();
         $thread = null;
 
         return response()->view('team.index', compact('tenant', 'channel', 'messages', 'thread'))
