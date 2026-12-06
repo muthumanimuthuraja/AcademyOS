@@ -20,8 +20,11 @@ class JeeMockAdminController
         $counts = DB::table('jee_questions')->where('tenant_id', $tenant->id)
             ->selectRaw('grade, subject, kind, COUNT(*) as total')->groupBy('grade', 'subject', 'kind')->get();
         $mocks = DB::table('jee_mocks')->where('tenant_id', $tenant->id)->orderByDesc('id')->paginate(20, ['id', 'title', 'grade']);
+        $mockIds = $mocks->getCollection()->pluck('id');
+        $attemptSummary = DB::table('jee_attempts')->whereIn('jee_mock_id', $mockIds)
+            ->selectRaw('COUNT(*) as attempts, SUM(CASE WHEN submitted_at IS NOT NULL THEN 1 ELSE 0 END) as submitted, AVG(CASE WHEN submitted_at IS NOT NULL THEN score END) as average_score')->first();
 
-        return response()->view('jee.admin', compact('tenant', 'batches', 'counts', 'mocks'))->header('Cache-Control', 'private, no-store');
+        return response()->view('jee.admin', compact('tenant', 'batches', 'counts', 'mocks', 'attemptSummary'))->header('Cache-Control', 'private, no-store');
     }
 
     public function import(Request $request, Tenant $tenant, JeeMockPaper $paper, ExamScorer $csv, JeeWorkbook $workbook)
