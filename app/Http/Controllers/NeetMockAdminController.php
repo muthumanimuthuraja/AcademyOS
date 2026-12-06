@@ -20,8 +20,11 @@ class NeetMockAdminController
         $counts = DB::table('neet_questions')->where('tenant_id', $tenant->id)
             ->selectRaw('grade, subject, kind, COUNT(*) as total')->groupBy('grade', 'subject', 'kind')->get();
         $mocks = DB::table('neet_mocks')->where('tenant_id', $tenant->id)->orderByDesc('id')->paginate(20, ['id', 'title', 'grade']);
+        $mockIds = $mocks->getCollection()->pluck('id');
+        $attemptSummary = DB::table('neet_attempts')->whereIn('neet_mock_id', $mockIds)
+            ->selectRaw('COUNT(*) as attempts, SUM(CASE WHEN submitted_at IS NOT NULL THEN 1 ELSE 0 END) as submitted, AVG(CASE WHEN submitted_at IS NOT NULL THEN score END) as average_score')->first();
 
-        return response()->view('neet.admin', compact('tenant', 'batches', 'counts', 'mocks'))->header('Cache-Control', 'private, no-store');
+        return response()->view('neet.admin', compact('tenant', 'batches', 'counts', 'mocks', 'attemptSummary'))->header('Cache-Control', 'private, no-store');
     }
 
     public function import(Request $request, Tenant $tenant, NeetMockPaper $paper, ExamScorer $csv, JeeWorkbook $workbook)
