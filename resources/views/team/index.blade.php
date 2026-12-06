@@ -4,6 +4,7 @@
 @php
     $channels = \App\Http\Controllers\TeamChannelController::CHANNELS;
     [$title, $description] = $channels[$channel];
+    $query = request('q', '');
 @endphp
 <style>
     .team-shell{display:grid;grid-template-columns:minmax(140px,190px) minmax(0,1fr);gap:1rem;align-items:start}
@@ -11,6 +12,9 @@
     .team-nav a small{display:block;color:inherit;line-height:1.35}
     .team-nav a[aria-current]{background:#ece4ff;color:#4625a6;font-weight:750}
     .team-feed{display:grid;gap:.65rem;margin:1rem 0}
+    .team-search{margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--panel) 82%,transparent)}
+    .team-search .actions{align-items:end}
+    .team-search input{flex:1;min-width:180px}
     .team-post{padding:.7rem .85rem;border:1px solid var(--line);border-radius:11px}
     .team-post p{white-space:pre-wrap;overflow-wrap:anywhere;margin:.35rem 0}
     .team-post time{margin-inline-start:.65rem;color:var(--muted);font-size:.84rem}
@@ -33,6 +37,10 @@
         @else
             <h2>{{ $title }}</h2>
             <p class="muted">{{ $description }}</p>
+            <form class="team-search" method="get" action="{{ route('tenant.team.index', [$tenant, $channel]) }}">
+                <label for="team-search">Search this channel</label>
+                <div class="actions"><input id="team-search" name="q" type="search" value="{{ $query }}" maxlength="120" placeholder="Search updates"><button>Search</button>@if($query)<a href="{{ route('tenant.team.index', [$tenant, $channel]) }}">Clear</a>@endif</div>
+            </form>
         @endif
         @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
         @if($errors->any())
