@@ -64,6 +64,19 @@ class AuthController extends Controller
             if (!Auth::attempt(['email' => $data['email'], 'password' => $data['password']], false)) {
                 throw ValidationException::withMessages(['email' => 'Invalid credentials.']);
             }
+
+            $hasStaffMembership = DB::table('tenant_memberships')
+                ->where('user_id', Auth::id())
+                ->where('active', true)
+                ->whereIn('role', ['owner', 'org_admin', 'branch_admin', 'faculty', 'teacher'])
+                ->exists();
+
+            if (!$hasStaffMembership) {
+                Auth::logout();
+                throw ValidationException::withMessages([
+                    'email' => 'This account is not assigned to a Faculty or Admin workspace.',
+                ]);
+            }
         }
 
         $request->session()->regenerate();
