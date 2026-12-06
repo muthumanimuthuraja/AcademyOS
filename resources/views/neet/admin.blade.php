@@ -60,6 +60,20 @@
             </form>
         </section>
     </div>
+    <section aria-label="Participation analytics">
+        <h2>Participation analytics</h2>
+        @php
+            $attempts = (int) ($attemptSummary->attempts ?? 0);
+            $submitted = (int) ($attemptSummary->submitted ?? 0);
+            $completion = $attempts ? round($submitted * 100 / $attempts) : 0;
+            $averageScore = $attemptSummary->average_score !== null ? number_format((float) $attemptSummary->average_score, 1) : '—';
+        @endphp
+        <div class="grid">
+            <div class="panel"><small>Assigned attempts</small><strong class="metric">{{ $attempts }}</strong><p>Students who opened a published paper.</p></div>
+            <div class="panel"><small>Completed</small><strong class="metric">{{ $submitted }}</strong><p>{{ $completion }}% completion across the displayed mocks.</p></div>
+            <div class="panel"><small>Average score</small><strong class="metric">{{ $averageScore }}</strong><p>Submitted attempts only.</p></div>
+        </div>
+    </section>
     <section>
         <h2>Available bank coverage</h2>
         <div class="table"><table>
