@@ -29,14 +29,17 @@
 .jee-stats strong{display:block;font-size:1.35rem}
 .jee-topic{padding:10px;border-radius:10px;overflow-wrap:anywhere}
 .jee-topic a{color:inherit}
-.jee-dialog{border:1px solid #536b96;background:linear-gradient(145deg,#1b2b4b,#151b38);color:#f3f6ff;border-radius:18px;padding:22px;width:min(680px,calc(100% - 32px));max-height:85vh;box-shadow:0 24px 90px #05081588,inset 0 1px 0 #9ddaff22;backdrop-filter:blur(12px)}
+.jee-dialog{border:1px solid #536b96;background:linear-gradient(145deg,#1b2b4bee,#151b38e8);color:#f3f6ff;border-radius:18px;padding:22px;width:min(680px,calc(100% - 32px));max-height:85vh;overflow:auto;box-shadow:0 24px 90px #05081588,inset 0 1px 0 #9ddaff22;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .jee-dialog::backdrop{background:radial-gradient(circle at 50% 35%,#57449c55,transparent 45%),#060b18cc;backdrop-filter:blur(7px)}
 .jee-dialog p{color:#cbd8ee}.jee-dialog h2,.jee-dialog h3{color:#fff}
 html[data-theme=light] .jee-dialog{background:linear-gradient(145deg,#fff,#f3ecff);color:#221945;border-color:#d8c9ee}.jee-dialog .jee-math{color:inherit}
 .jee-dialog header{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.jee-dialog button:focus-visible{outline:3px solid #8bd6ff;outline-offset:3px}
+.jee-dialog li{margin:.55rem 0}
 .jee-legend{font-size:.94rem;color:var(--muted)}
 .jee-surface [hidden]{display:none!important}
 @media(max-width:960px){.jee-console{grid-template-columns:1fr}}
+@media(max-width:600px){.jee-dialog{padding:18px;width:calc(100% - 20px);border-radius:15px}.jee-dialog header{position:sticky;top:-18px;padding:4px 0 12px;background:linear-gradient(#1b2b4b,#1b2b4b00);z-index:1}}
 @media(prefers-reduced-motion:no-preference){.jee-options label,.jee-palette button{transition:background-color .15s ease,border-color .15s ease}}
 html[data-theme=dark] .sc-workspace .jee-palette button,
 html[data-theme=dark] .sc-workspace .jee-result-play button[data-state] { background:var(--panel);color:var(--ink); }
