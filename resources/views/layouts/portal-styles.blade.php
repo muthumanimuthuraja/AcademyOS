@@ -16,7 +16,7 @@
 .entry-logo { width: 2.4rem; min-height: 2.4rem; background: #4d32bd; color: #fff; border-radius: 12px; display: grid; place-items: center; font-size: 1.05rem; letter-spacing: 0; }
 .entry-link, .entry-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .45rem .85rem; border-radius: 10px; font-weight: 700; }
 .entry-link { color: var(--accent); text-underline-offset: 3px; }
-.entry-button { background: var(--accent); color: white; text-decoration: none; border: 1px solid transparent; }
+.entry-button { background: color-mix(in srgb, #a9ddff 82%, transparent); color: #101a3a; text-decoration: none; border: 1px solid rgba(190,235,255,.78); box-shadow: 0 10px 28px rgba(25,70,120,.18), inset 0 1px rgba(255,255,255,.52); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .entry-button:hover { background: #38238e; }
 .entry-hero { background: #251954; color: white; border-radius: 30px; margin: 1rem 0 2rem; padding: clamp(1.5rem, 5vw, 4.2rem); display: grid; grid-template-columns: 1fr 16rem; gap: clamp(1.2rem, 4vw, 3rem); align-items: end; }
 .entry-hero h1 { font-size: clamp(2.4rem, 6vw, 5.15rem); line-height: 1.02; max-width: 13ch; letter-spacing: -.065em; margin: 0 0 1.15rem; }
@@ -29,7 +29,7 @@
 .entry-section { margin-bottom: 2rem; }
 .entry-section h2 { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.12; letter-spacing: -.045em; margin: 0 0 .75rem; }
 .entry-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .8rem; }
-.entry-card { display: grid; grid-template-rows: auto auto 1fr auto; gap: .55rem; align-content: start; min-height: 205px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 17px; padding: 1rem; text-decoration: none; box-shadow: 0 3px 9px #2419550a; }
+.entry-card { display: grid; grid-template-rows: auto auto 1fr auto; gap: .55rem; align-content: start; min-height: 205px; color: var(--ink); background: rgba(255,255,255,.72); border: 1px solid rgba(255,255,255,.58); border-radius: 17px; padding: 1rem; text-decoration: none; box-shadow: 0 12px 30px #24195514, inset 0 1px rgba(255,255,255,.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .entry-card:hover { border-color: var(--accent); }
 .entry-card strong { font-size: 1.13rem; line-height: 1.2; letter-spacing: -.03em; }
 .entry-card span:nth-child(3) { color: var(--muted); font-size: .89rem; }

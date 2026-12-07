@@ -19,7 +19,7 @@ html[data-theme=light] .error{color:#9f1239;background:#fff1f2}
 .workspace-tile p{color:var(--muted);margin:.35rem 0 .65rem}
 .workspace-tile span{font-weight:650;color:var(--accent)}
 .workspace-tile:hover{border-color:#9b7aff!important;box-shadow:0 0 0 3px #9b7aff24,0 14px 30px #050a1840;transform:translateY(-2px)}
-button,.button{background:linear-gradient(115deg,#6142bf,#382878)}button:hover,.button:hover{filter:brightness(1.13)}
+button,.button{background:linear-gradient(115deg,rgba(97,66,191,.82),rgba(56,40,120,.78));border:1px solid rgba(180,160,255,.28);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}button:hover,.button:hover{filter:brightness(1.13)}
 button.secondary,.button.secondary{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 @media(max-width:760px){.workspace-hero{border-radius:16px}}
 @media print{.workspace-hero{background:white;color:black;padding:0}.workspace-hero p,.workspace-hero .workspace-role{color:black}.workspace-filters{display:none}}
