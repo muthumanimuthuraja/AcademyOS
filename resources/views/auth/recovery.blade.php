@@ -5,14 +5,14 @@
 @include('layouts.brand-head')
 <style>
 body{margin:0;min-height:100vh;padding:24px;background:radial-gradient(ellipse at 70% 0%,#1a2850 0,transparent 57%),#090f20;color:#f0f5ff;font:16px/1.55 system-ui,sans-serif}
-.recovery{max-width:500px;margin:6vh auto;padding:clamp(24px,5vw,40px);background:#15223c;border-radius:1.25rem;border:1px solid #34466a;border-top:3px solid #ff892f;box-shadow:0 20px 60px #05081566}
+.recovery{max-width:500px;margin:6vh auto;padding:clamp(24px,5vw,40px);background:linear-gradient(145deg,rgba(31,48,83,.82),rgba(17,26,48,.76));border-radius:1.25rem;border:1px solid #536b96;border-top:3px solid #ff892f;box-shadow:0 20px 60px #05081566,inset 0 1px #ffffff18;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .recovery .account-brand{display:inline-flex;padding:8px 12px;border-radius:12px;background:#fff}
 .recovery h1{line-height:1.1;letter-spacing:-.04em}
 .recovery p{color:#c4d2e9}.recovery a{color:#9ddaff}.recovery [role=alert]{color:#ffb8c5}.recovery [role=status]{color:#b8f0d8}
 .recovery label{display:block;margin-top:1rem;font-weight:650}
-.recovery input{display:block;width:100%;padding:.75rem;border:1px solid #4a5e85;border-radius:.55rem;background:#0d162a;color:#f0f5ff;font:inherit}
-.recovery button{margin-top:1rem;background:#a5defe;color:#10162d;border:0;border-radius:.55rem;padding:.8rem 1rem;font:inherit;font-weight:750;cursor:pointer}
-.recovery button:hover{background:#d1efff}.recovery-help{margin-top:1.25rem;padding:1rem;border:1px solid #46618d;border-radius:.75rem;background:#101b31}.recovery-help h2{margin:0;font-size:1rem}.recovery-help p{margin:.4rem 0 0}.recovery :focus-visible{outline:3px solid #ff892f;outline-offset:3px}
+.recovery input{display:block;width:100%;padding:.75rem;border:1px solid #4a5e85;border-radius:.55rem;background:rgba(13,22,42,.68);color:#f0f5ff;font:inherit;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.recovery button{margin-top:1rem;background:linear-gradient(120deg,rgba(169,221,255,.38),rgba(132,104,235,.58));color:#fff;border:1px solid #bca9ff;border-radius:.55rem;padding:.8rem 1rem;font:inherit;font-weight:750;cursor:pointer;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.recovery button:hover{filter:brightness(1.1)}.recovery-help{margin-top:1.25rem;padding:1rem;border:1px solid #46618d;border-radius:.75rem;background:rgba(16,27,49,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.recovery-help h2{margin:0;font-size:1rem}.recovery-help p{margin:.4rem 0 0}.recovery :focus-visible{outline:3px solid #ff892f;outline-offset:3px}
 @media(max-width:540px){.recovery{margin:1rem}}
 </style></head>
 <body><main class="recovery">
