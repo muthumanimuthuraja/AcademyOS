@@ -18,7 +18,7 @@
 .entry-link { color: var(--accent); text-underline-offset: 3px; }
 .entry-button { background: color-mix(in srgb, #a9ddff 82%, transparent); color: #101a3a; text-decoration: none; border: 1px solid rgba(190,235,255,.78); box-shadow: 0 10px 28px rgba(25,70,120,.18), inset 0 1px rgba(255,255,255,.52); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 .entry-button:hover { background: #38238e; }
-.entry-hero { background: #251954; color: white; border-radius: 30px; margin: 1rem 0 2rem; padding: clamp(1.5rem, 5vw, 4.2rem); display: grid; grid-template-columns: 1fr 16rem; gap: clamp(1.2rem, 4vw, 3rem); align-items: end; }
+.entry-hero { background: linear-gradient(135deg,rgba(37,25,84,.88),rgba(18,31,70,.76)); color: white; border:1px solid rgba(173,147,255,.34); border-radius: 30px; margin: 1rem 0 2rem; padding: clamp(1.5rem, 5vw, 4.2rem); display: grid; grid-template-columns: 1fr 16rem; gap: clamp(1.2rem, 4vw, 3rem); align-items: end; box-shadow:0 22px 55px rgba(21,16,61,.22),inset 0 1px rgba(255,255,255,.08); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
 .entry-hero h1 { font-size: clamp(2.4rem, 6vw, 5.15rem); line-height: 1.02; max-width: 13ch; letter-spacing: -.065em; margin: 0 0 1.15rem; }
 .entry-hero p { color: #e0d9fd; margin: 0; max-width: 40ch; font-size: clamp(1rem, 2vw, 1.16rem); }
 .entry-preview { align-self: end; padding: 1.2rem; border-radius: 18px; background: #3a2972; border: 1px solid #705aaa; }
@@ -58,7 +58,7 @@
 .entry-card,.sc-layer,.entry-button{transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease,background-color .2s ease}
 .entry-page .sc-layer:hover{border-color:#f47b36;box-shadow:0 0 0 3px #f47b3620,0 10px 24px #24195518;transform:translateY(-2px)}
 .entry-page .entry-button:hover{box-shadow:0 0 0 3px #f47b3655,0 10px 24px #24195522;transform:translateY(-2px)}
-.entry-page .mock-entry{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;padding:1.25rem 1.5rem;border:1px solid #8d5cf6;border-radius:18px;background:linear-gradient(135deg,#5b2bbd 0%,#38206f 100%);color:#fff;box-shadow:0 10px 28px #24195535;transition:.2s ease}
+.entry-page .mock-entry{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;padding:1.25rem 1.5rem;border:1px solid #8d5cf6;border-radius:18px;background:linear-gradient(135deg,rgba(91,43,189,.82),rgba(56,32,111,.74));color:#fff;box-shadow:0 10px 28px #24195535;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:.2s ease}
 .entry-page .mock-entry:hover{border-color:#b99aff;box-shadow:0 0 0 4px #9b6cff55,0 14px 32px #24195555;transform:translateY(-2px)}
 .entry-page .mock-entry h2,.entry-page .mock-entry p{margin:.25rem 0}
 .entry-page .mock-entry h2{color:#fff}

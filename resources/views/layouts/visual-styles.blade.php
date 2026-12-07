@@ -24,6 +24,7 @@
     .visual-bar .bar-wrong { --bar-color:#bc465c; }
     .visual-bar .bar-omitted { --bar-color:#c48424; }
     .visual-chart small { font-variant-numeric:tabular-nums; }
+    html[data-theme=dark] .visual-flow a,html[data-theme=dark] .visual-chart a,html[data-theme=dark] .visual-chart .visual-bar-card { background:linear-gradient(145deg,rgba(31,48,83,.78),rgba(17,26,48,.72)); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 14px 34px rgba(3,8,22,.16),inset 0 1px rgba(255,255,255,.035); }
     .topic-heatmap { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:14px;list-style:none;margin:0;padding:0; }
     .topic-card { --topic-hue:209;--topic-color:hsl(var(--topic-hue) 78% 74%);min-width:0;padding:18px;border:1px solid hsl(var(--topic-hue) 48% 43%);border-top:2px solid var(--topic-color);border-radius:16px;background:linear-gradient(155deg,hsl(var(--topic-hue) 48% 20%),hsl(var(--topic-hue) 42% 12%));color:#f3f6ff;box-shadow:inset 0 4px 16px hsl(var(--topic-hue) 85% 65% / .08),0 10px 28px #050a1838;overflow-wrap:anywhere;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background .2s ease; }
     .topic-card:nth-child(5n+1) { --topic-hue:254; }
