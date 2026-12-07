@@ -9,6 +9,27 @@ use Illuminate\Support\Facades\Storage;
 
 class SystemHealthController
 {
+    public function probe()
+    {
+        try {
+            DB::connection()->getPdo();
+            return response()->json([
+                'status' => 'ok',
+                'app' => config('app.name'),
+                'environment' => app()->environment(),
+                'database' => 'ok',
+            ])->header('Cache-Control', 'no-store');
+        } catch (\Throwable $error) {
+            report($error);
+            return response()->json([
+                'status' => 'degraded',
+                'app' => config('app.name'),
+                'environment' => app()->environment(),
+                'database' => 'error',
+            ], 503)->header('Cache-Control', 'no-store');
+        }
+    }
+
     public function index(Request $request, Tenant $tenant)
     {
         $membership = $request->attributes->get('tenantMembership');

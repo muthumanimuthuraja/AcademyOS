@@ -52,6 +52,8 @@ Route::withoutMiddleware([
 Route::get('/mock-tests', [MockTestPortalController::class, 'index'])->name('mock.tests.index');
 Route::get('/session/token', fn () => response()->json(['token' => csrf_token()])
     ->header('Cache-Control', 'private, no-store'))->middleware('throttle:60,1')->name('session.token');
+Route::get('/healthz', [SystemHealthController::class, 'probe'])
+    ->middleware('throttle:30,1')->name('healthz');
 Route::post('/mock-tests/access', [MockTestPortalController::class, 'enter'])->middleware('throttle:10,1')->name('mock.tests.access');
 Route::post('/mock-tests/exit', [MockTestPortalController::class, 'exit'])->name('mock.tests.exit');
 Route::middleware('guest')->group(function () {
