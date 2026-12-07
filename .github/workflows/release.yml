@@ -67,6 +67,7 @@ jobs:
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT
           origin=http://127.0.0.1:8000
           curl -fsS --retry 5 --retry-connrefused "$origin/up" >/dev/null
+          [[ "$(curl -fsS "$origin/healthz" | php -r '$v=json_decode(stream_get_contents(STDIN), true); exit(($v["status"] ?? null) === "ok" ? 0 : 1);')" == "" ]]
           [[ "$(curl -fsS "$origin/release-revision.txt")" == "$GITHUB_SHA" ]]
           curl -fsS "$origin/" > "$RUNNER_TEMP/academyos-home.html"
           for label in 'Choose your workspace' 'Mock Tests'; do
@@ -154,9 +155,10 @@ jobs:
           revision="$(curl --fail --silent --show-error --max-time 20 "$origin/release-revision.txt?rev=$GITHUB_SHA")"
           [[ "$revision" == "$GITHUB_SHA" ]]
           curl -fsS --max-time 20 "$origin/?rev=$GITHUB_SHA" > "$RUNNER_TEMP/home.html"
-          for route in up login mock-tests; do
+          for route in up healthz login mock-tests; do
             [[ "$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' "$origin/$route")" == 200 ]]
           done
+          [[ "$(curl -fsS --max-time 20 "$origin/healthz?rev=$GITHUB_SHA" | php -r '$v=json_decode(stream_get_contents(STDIN), true); exit(($v["status"] ?? null) === "ok" ? 0 : 1);')" == "" ]]
       - uses: actions/download-artifact@v4
         with:
           name: academyos-release
