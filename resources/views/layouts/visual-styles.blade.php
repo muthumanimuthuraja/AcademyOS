@@ -45,7 +45,7 @@
     .topic-status { display:inline-flex;align-items:center;min-height:28px;padding:3px 9px;border:1px solid var(--topic-color);border-radius:99px;color:var(--ink);font-size:.75rem;font-weight:750; }
     .topic-card h3 { margin:0 0 5px;font-size:1.12rem;line-height:1.3;color:#fff; }
     .topic-card p { margin:0 0 14px;color:#c8d6ed;font-size:.87rem; }
-    .topic-meter { height:10px;overflow:hidden;border-radius:10px;background:#34466a; }
+    .topic-meter { height:10px;overflow:hidden;border-radius:10px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.10);box-shadow:inset 0 1px rgba(255,255,255,.08); }
     .topic-meter span { display:block;width:var(--topic-width);height:100%;border-radius:inherit;background:var(--topic-color); }
     .topic-card .topic-count { margin:9px 0 0;color:#f0f5ff; font-variant-numeric:tabular-nums; }
     .topic-questions { display:flex;gap:6px;flex-wrap:wrap;margin-top:14px; }
@@ -66,7 +66,7 @@
     html[data-theme=light] .topic-card { color:#221945;background:linear-gradient(155deg,#fff,#f2edff);border-color:#d8c9ee;box-shadow:0 10px 28px #24195514; }
     html[data-theme=light] .topic-card h3,html[data-theme=light] .topic-card .topic-count { color:#221945; }
     html[data-theme=light] .topic-card p { color:#635c79; }
-    html[data-theme=light] .topic-meter { background:#dce3ed; }
+    html[data-theme=light] .topic-meter { background:rgba(55,42,102,.12);border-color:rgba(55,42,102,.12); }
     .revision-topic-card { --revision-hue:326; padding:18px; border:1px solid hsl(var(--revision-hue) 48% 43%); border-top:2px solid hsl(var(--revision-hue) 78% 74%); border-radius:16px; background:linear-gradient(155deg,hsl(var(--revision-hue) 48% 20%),hsl(var(--revision-hue) 42% 12%)); color:#f3f6ff; box-shadow:inset 0 4px 16px hsl(var(--revision-hue) 85% 65% / .08),0 10px 28px #050a1838; transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease; }
     .revision-topic-card:hover { transform:translateY(-3px); border-color:#ff82ac; box-shadow:0 0 0 3px #ff82ac29,0 0 24px #ff82ac3d,0 16px 32px #050a1850; }
     .revision-topic-card h3 { color:#fff; }
