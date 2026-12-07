@@ -19,7 +19,7 @@ html[data-theme=light] .error{color:#9f1239;background:#fff1f2}
 .workspace-tile p{color:var(--muted);margin:.35rem 0 .65rem}
 .workspace-tile span{font-weight:650;color:var(--accent)}
 .workspace-tile:hover{border-color:#9b7aff!important;box-shadow:0 0 0 3px #9b7aff24,0 14px 30px #050a1840;transform:translateY(-2px)}
-button,.button{background:linear-gradient(120deg,rgba(169,221,255,.28),rgba(97,66,191,.56));border:1px solid rgba(190,235,255,.42);color:var(--ink);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}button:hover,.button:hover{filter:brightness(1.13);box-shadow:0 0 0 3px rgba(169,221,255,.14),0 10px 24px rgba(25,70,120,.24)}
+button,.button{background:linear-gradient(115deg,rgba(97,66,191,.82),rgba(56,40,120,.78));border:1px solid rgba(180,160,255,.28);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}button:hover,.button:hover{filter:brightness(1.13)}
 button.secondary,.button.secondary{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 @media(max-width:760px){.workspace-hero{border-radius:16px}}
 @media print{.workspace-hero{background:white;color:black;padding:0}.workspace-hero p,.workspace-hero .workspace-role{color:black}.workspace-filters{display:none}}
@@ -37,10 +37,16 @@ html[data-theme=light] body.sc-workspace{background:radial-gradient(circle at 10
 .workspace-tile{position:relative;overflow:hidden}
 html[data-theme=dark] section,html[data-theme=dark] .panel,html[data-theme=dark] .workspace-tile,html[data-theme=dark] .workspace-hero{background:linear-gradient(145deg,rgba(31,48,83,.78),rgba(17,26,48,.72));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 18px 45px rgba(3,8,22,.16),inset 0 1px rgba(255,255,255,.035)}
 html[data-theme=light] section,html[data-theme=light] .panel,html[data-theme=light] .workspace-tile,html[data-theme=light] .workspace-hero{background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(244,240,255,.68));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 18px 45px rgba(54,35,108,.10),inset 0 1px rgba(255,255,255,.9)}
+html[data-theme=dark] .sidebar{background:linear-gradient(160deg,rgba(19,30,59,.92),rgba(25,17,54,.86));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset -1px 0 rgba(180,160,255,.12)}
+html[data-theme=dark] .topbar{background:rgba(24,37,68,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+html[data-theme=light] .sidebar{background:linear-gradient(160deg,rgba(28,24,69,.96),rgba(43,26,76,.92));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+html[data-theme=light] .topbar{background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.sidebar nav a{transition:background .18s ease,border-color .18s ease,transform .18s ease}.sidebar nav a:hover,.sidebar nav a[aria-current=page]{border:1px solid rgba(190,235,255,.25);transform:translateX(2px)}
+a{text-decoration:none;color:var(--ink)}a:hover{color:#f47b36}.visual-link-card:hover h2,.visual-flow a:hover strong{ text-decoration:none }
 .workspace-tile::after{content:"";position:absolute;width:90px;height:90px;right:-28px;bottom:-32px;border-radius:50%;background:currentColor;opacity:.06;pointer-events:none}
 button,.button{border-radius:var(--sc-radius-sm);box-shadow:0 6px 16px rgba(77,50,189,.20);transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
 button:hover,.button:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(77,50,189,.28)}
-input:not([type=checkbox]):not([type=radio]),textarea,select{border-radius:var(--sc-radius-sm);background:linear-gradient(120deg,color-mix(in srgb,var(--panel) 72%,transparent),color-mix(in srgb,var(--accent) 8%,var(--panel)));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+input:not([type=checkbox]):not([type=radio]),textarea,select{border-radius:var(--sc-radius-sm);transition:border-color .18s ease,box-shadow .18s ease}
 input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
 @media(prefers-reduced-motion:reduce){button,.button,.panel{transition:none!important}.panel:hover,button:hover,.button:hover{transform:none}}
 @media(max-width:760px){main{padding:16px 12px}.topbar{padding:12px;align-items:flex-start}.topactions{width:100%;gap:8px}.sidebar nav{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}.sidebar nav a{flex:0 0 auto;min-height:44px}.grid{grid-template-columns:1fr}.table{margin-inline:-4px}.table table{font-size:.88rem}th,td{padding:10px 8px}.actions .button,.actions button{min-height:44px;width:100%;text-align:center}.workspace-filters a{min-height:44px}}

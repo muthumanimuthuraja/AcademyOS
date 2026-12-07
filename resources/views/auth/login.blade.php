@@ -7,6 +7,7 @@
     <style>
         *{box-sizing:border-box}
         body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:#172033;background:#f5f4fb}
+        .sc-login a{color:#5941c4;text-decoration:none;font-weight:700}.sc-login a:hover{color:#c45f2a}
         .shell{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,1fr)}
         .hero{background:radial-gradient(ellipse at 88% 14%,#6855ad 0,transparent 42%),linear-gradient(145deg,#18173b,#282052 62%,#392456);color:#fff;padding:clamp(30px,7vw,100px);display:flex;flex-direction:column;justify-content:center}
         .brand{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:8px 12px;border-radius:13px;background:#fff}
