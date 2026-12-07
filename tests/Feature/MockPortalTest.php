@@ -74,4 +74,28 @@ class MockPortalTest extends TestCase
         $this->get("/jee/$jee/$record")->assertOk();
         $this->actingAs($user)->get("/neet/$neet/$record")->assertNotFound();
     }
+
+    public function test_signed_in_student_defaults_to_their_assigned_programme(): void
+    {
+        $tenant = Tenant::create(['name' => 'NEET Fixture Academy', 'slug' => 'neet-fixture', 'type' => 'academy']);
+        $branch = $tenant->branches()->create(['code' => 'MAIN', 'name' => 'Main']);
+        $batch = DB::table('academic_batches')->insertGetId([
+            'branch_id' => $branch->id, 'academic_year' => '2026-2027', 'name' => 'Combined Class 12',
+        ]);
+        $user = User::factory()->create();
+        $record = DB::table('student_records')->insertGetId([
+            'academic_batch_id' => $batch, 'roll' => '12201', 'name' => 'NEET Learner',
+        ]);
+        DB::table('student_account_links')->insert([
+            'student_record_id' => $record, 'tenant_id' => $tenant->id, 'user_id' => $user->id, 'verified_at' => now(),
+        ]);
+        DB::table('neet_mocks')->insert([
+            'tenant_id' => $tenant->id, 'title' => 'NEET fixture', 'grade' => 12, 'questions' => '[]',
+            'candidates' => json_encode([$record]), 'seed' => 'neet-default-test',
+        ]);
+
+        $this->actingAs($user)->get('/mock-tests')->assertOk()
+            ->assertSee('Choose your NEET practice path')->assertSee('180 questions')
+            ->assertDontSee('Choose your JEE practice path');
+    }
 }
