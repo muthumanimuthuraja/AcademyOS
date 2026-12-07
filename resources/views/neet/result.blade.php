@@ -43,6 +43,11 @@
     <section id="neet-review">
         <h2>Review any question</h2>
         <p class="neet-legend">Correct · Wrong · Omitted. Every question includes the answer and worked solution.</p>
+        <div class="result-legend" role="list" aria-label="Question outcome legend">
+            <span data-state="correct" role="listitem"><i aria-hidden="true"></i>Correct</span>
+            <span data-state="wrong" role="listitem"><i aria-hidden="true"></i>Wrong</span>
+            <span data-state="omitted" role="listitem"><i aria-hidden="true"></i>Omitted</span>
+        </div>
         <div class="neet-palette">
             @foreach($result['review'] as $index => $row)
                 <button type="button" data-open="{{ $index }}" data-state="{{ $row['outcome'] }}" aria-label="Question {{ $index + 1 }}, {{ $row['outcome'] }}">{{ $index + 1 }}</button>

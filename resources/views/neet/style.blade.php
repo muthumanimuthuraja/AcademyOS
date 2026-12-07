@@ -24,6 +24,7 @@
 .neet-palette button[data-state=review]{background:#e9e2ff;color:#4326a6}
 .neet-result-play [data-state=wrong]{background:#ffe1e8;color:#81192e}
 .neet-result-play [data-state=omitted]{background:#ffefce;color:#6e410b}
+.result-legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.result-legend span{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font-size:.82rem;font-weight:700}.result-legend i{width:9px;height:9px;border-radius:50%;background:#94a3b8}.result-legend span[data-state=correct] i{background:#58dfb4}.result-legend span[data-state=wrong] i{background:#ff82ac}.result-legend span[data-state=omitted] i{background:#ffc070}
 .neet-tabs button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .neet-clock{font-size:1.5rem;font-variant-numeric:tabular-nums;font-weight:800}
 .neet-stats strong{display:block;font-size:1.35rem}
