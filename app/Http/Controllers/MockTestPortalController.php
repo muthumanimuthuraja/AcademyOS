@@ -13,7 +13,23 @@ class MockTestPortalController
 {
     public function index(Request $request, MockClassEligibility $eligibility)
     {
-        $track = $request->query('track', 'jee');
+        $requestedTrack = $request->query('track');
+        if ($requestedTrack === null && Auth::check()) {
+            $candidateRows = DB::table('student_records as students')
+                ->join('student_account_links as links', 'links.student_record_id', '=', 'students.id')
+                ->join('academic_batches as batches', 'batches.id', '=', 'students.academic_batch_id')
+                ->where('links.user_id', Auth::id())->get(['students.id', 'students.roll', 'batches.name']);
+            foreach (['neet', 'jee'] as $candidateTrack) {
+                $table = $candidateTrack === 'jee' ? 'jee_mocks' : 'neet_mocks';
+                $hasAssignment = $candidateRows->contains(function ($candidate) use ($candidateTrack, $table, $eligibility) {
+                    $grade = $eligibility->grade($candidate->name, $candidate->roll);
+                    if ($grade === null || !$eligibility->eligible($candidate->name, $candidate->roll, $candidateTrack, $grade)) return false;
+                    return DB::table($table)->where('grade', $grade)->get(['candidates'])->contains(fn ($mock) => in_array((int) $candidate->id, json_decode($mock->candidates, true, flags: JSON_THROW_ON_ERROR), true));
+                });
+                if ($hasAssignment) { $requestedTrack = $candidateTrack; break; }
+            }
+        }
+        $track = $requestedTrack ?? 'jee';
         abort_unless(is_string($track) && in_array(strtolower($track), ['jee', 'neet'], true), 404);
         $track = strtolower($track);
         $mockTable = $track === 'jee' ? 'jee_mocks' : 'neet_mocks';
