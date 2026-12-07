@@ -46,9 +46,42 @@ class DashboardController extends Controller
 
         $branches = $branches->orderBy('name')->get();
 
+        $analytics = null;
+        if (in_array($membership->role, ['owner', 'org_admin', 'branch_admin', 'faculty', 'teacher'], true)) {
+            $branchIds = $branches->modelKeys();
+            $batchIds = DB::table('academic_batches')->whereIn('branch_id', $branchIds)->pluck('id');
+            $studentQuery = DB::table('student_records')->whereIn('academic_batch_id', $batchIds);
+            $studentCount = (clone $studentQuery)->count();
+            $today = now($tenant->timezone)->toDateString();
+            $attendance = DB::table('daily_attendance')
+                ->join('student_records', 'student_records.id', '=', 'daily_attendance.student_record_id')
+                ->whereIn('student_records.academic_batch_id', $batchIds)
+                ->where('attendance_date', $today)
+                ->selectRaw("SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present,
+                    SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absent,
+                    SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as late,
+                    COUNT(*) as marked")->first();
+            $analytics = [
+                'students' => $studentCount,
+                'attendance' => [
+                    'marked' => (int) ($attendance->marked ?? 0),
+                    'present' => (int) ($attendance->present ?? 0),
+                    'absent' => (int) ($attendance->absent ?? 0),
+                    'late' => (int) ($attendance->late ?? 0),
+                ],
+                'published_results' => DB::table('exam_result_publications')
+                    ->join('exam_runs', 'exam_runs.id', '=', 'exam_result_publications.exam_run_id')
+                    ->where('exam_runs.tenant_id', $tenant->id)->whereNull('withdrawn_at')
+                    ->where('published_at', '<=', now())->count(),
+                'faculty_reports' => DB::table('faculty_work_logs')->where('tenant_id', $tenant->id)
+                    ->where('work_date', $today)->count(),
+            ];
+        }
+
         return view('tenant-dashboard', [
             'tenant' => $tenant, 'membership' => $membership, 'branches' => $branches,
             'setupSteps' => $admin ? $this->setupSteps($tenant, $branches->modelKeys()) : [],
+            'analytics' => $analytics,
         ]);
     }
 

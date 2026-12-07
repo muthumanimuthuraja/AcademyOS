@@ -1,6 +1,23 @@
 @extends('layouts.workspace')
 @section('title', 'Overview')
 @section('content')
+<style>
+.analytics-panel { margin: 24px 0; }
+.analytics-panel .section-heading { display:flex; justify-content:space-between; align-items:end; gap:16px; margin-bottom:14px; }
+.analytics-panel .section-heading h2 { margin:0; }
+.analytics-grid { grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); }
+.analytics-card { position:relative; overflow:hidden; min-height:126px; transition:transform .18s ease, box-shadow .18s ease; }
+.analytics-card:hover { transform:translateY(-3px); box-shadow:0 12px 30px rgba(9,18,47,.28); }
+.analytics-card::after { content:""; position:absolute; inset:auto -24px -42px auto; width:110px; height:110px; border-radius:50%; opacity:.22; background:currentColor; }
+.analytics-card strong { display:block; margin:7px 0 4px; font-size:1.55rem; }
+.analytics-card span { display:block; color:var(--muted); font-size:.85rem; }
+.analytics-students { border-top:3px solid #8b6cff; color:#9c83ff; }
+.analytics-attendance { border-top:3px solid #53d1b3; color:#53d1b3; }
+.analytics-results { border-top:3px solid #ffb45c; color:#ffb45c; }
+.analytics-reports { border-top:3px solid #69b7ff; color:#69b7ff; }
+.analytics-card strong,.analytics-card small { color:var(--text); }
+@media(max-width:640px) { .analytics-panel .section-heading { align-items:start; flex-direction:column; } }
+</style>
 @php
     $admin = in_array($membership->role, ['owner', 'org_admin'], true);
 @endphp
@@ -9,6 +26,20 @@
     <h1>{{ $tenant->name }}</h1>
     <p>{{ $branches->count() }} {{ \Illuminate\Support\Str::plural('assigned branch', $branches->count()) }} · {{ ucfirst($tenant->status) }}</p>
 </div>
+@if($analytics)
+    <section class="panel analytics-panel" aria-labelledby="analytics-heading">
+        <div class="section-heading">
+            <div><p class="workspace-role">Live operations</p><h2 id="analytics-heading">Institution pulse</h2></div>
+            <span class="muted">Updated {{ now($tenant->timezone)->format('j M, g:i a') }}</span>
+        </div>
+        <div class="grid workspace-tiles analytics-grid">
+            <div class="panel tile analytics-card analytics-students"><small>Active students</small><strong>{{ number_format($analytics['students']) }}</strong><span>Across your assigned batches</span></div>
+            <div class="panel tile analytics-card analytics-attendance"><small>Attendance today</small><strong>{{ number_format($analytics['attendance']['present']) }} present</strong><span>{{ number_format($analytics['attendance']['marked']) }} marked · {{ number_format($analytics['attendance']['absent']) }} absent · {{ number_format($analytics['attendance']['late']) }} late</span></div>
+            <div class="panel tile analytics-card analytics-results"><small>Published results</small><strong>{{ number_format($analytics['published_results']) }}</strong><span>Visible to linked students</span></div>
+            <div class="panel tile analytics-card analytics-reports"><small>Staff reports today</small><strong>{{ number_format($analytics['faculty_reports']) }}</strong><span>Faculty updates recorded</span></div>
+        </div>
+    </section>
+@endif
 @if($admin)
     @include('components.institution-setup', ['steps' => $setupSteps])
     @if($tenant->type === 'school')

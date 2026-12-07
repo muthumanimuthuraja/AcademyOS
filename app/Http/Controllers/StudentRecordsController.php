@@ -14,7 +14,7 @@ class StudentRecordsController
 {
     private function authorizeRecords(Request $request): void
     {
-        abort_unless(in_array($request->attributes->get('tenantMembership')->role, ['owner', 'org_admin'], true), 403);
+        abort_unless(in_array($request->attributes->get('tenantMembership')->role, ['owner', 'org_admin', 'branch_admin'], true), 403);
     }
 
     private function batches(Tenant $tenant)

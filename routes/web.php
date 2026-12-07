@@ -21,6 +21,8 @@ use App\Http\Controllers\SchoolCompletionController;
 use App\Http\Controllers\StudentRosterImportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\StaffOperationsController;
+use App\Http\Controllers\ReportingCenterController;
+use App\Http\Controllers\SystemHealthController;
 use App\Http\Middleware\ResolveTenant;
 use Illuminate\Support\Facades\Route;
 
@@ -77,6 +79,8 @@ Route::middleware(['auth', 'password.change'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::prefix('/t/{tenant:slug}')->middleware(ResolveTenant::class)->name('tenant.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'tenant'])->name('dashboard');
+        Route::get('/reports', [ReportingCenterController::class, 'index'])->name('reports.index');
+        Route::get('/system-health', [SystemHealthController::class, 'index'])->name('system-health.index');
         Route::prefix('/jee-mocks')->name('jee.')->controller(JeeMockAdminController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/template', 'template')->name('template');

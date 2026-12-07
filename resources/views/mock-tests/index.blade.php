@@ -2,13 +2,13 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{ strtoupper($track) }} mock test · Simplify Connect</title>@include('layouts.portal-styles') @include('layouts.brand-head')
 <style>
-.mock-page{min-height:100vh;background:radial-gradient(ellipse at 85% 5%,#263968 0,transparent 38%),#10182e;color:#edf3ff;font:16px/1.55 system-ui,sans-serif}
+.mock-page{min-height:100vh;background:radial-gradient(ellipse at 85% 5%,#263968 0,transparent 38%),radial-gradient(ellipse at 10% 80%,#28205e 0,transparent 42%),#0b142b;color:#edf3ff;font:16px/1.55 system-ui,sans-serif}
 .mock-wrap{width:min(1080px,calc(100% - 32px));margin:auto}.mock-nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
 .mock-panel{max-width:760px;margin:clamp(24px,7vh,76px) auto;padding:clamp(22px,5vw,42px);border:1px solid #33466f;border-radius:24px;background:linear-gradient(145deg,#182544,#111a30);box-shadow:0 22px 70px #050a1855;transition:.22s ease}
 .mock-panel:hover{border-color:#f47b36;box-shadow:0 0 0 4px #f47b3621,0 22px 60px #271a5218;transform:translateY(-2px)}
 .mock-panel h1{color:#fff;font-size:clamp(2rem,6vw,3.4rem);line-height:1.03;letter-spacing:-.06em;margin:.35rem 0 .75rem}.mock-lede{color:#c6d3eb}
 .mock-switch{display:flex;gap:8px;margin:22px 0}.mock-switch a{padding:9px 15px;border:1px solid #455779;border-radius:11px;text-decoration:none;font-weight:750;color:#c8d6f0;transition:.2s ease}
-.mock-switch a:hover{border-color:#f47b36;box-shadow:0 0 0 3px #f47b3620;transform:translateY(-1px)}.mock-switch a[aria-current=page]{background:linear-gradient(120deg,#6847c9,#382b78);color:#fff;border-color:#9b7aff}
+.mock-switch a:hover{border-color:#f47b36;box-shadow:0 0 0 3px #f47b3620;transform:translateY(-1px)}.mock-switch a[aria-current=page]{background:linear-gradient(120deg,#6847c9,#382b78);color:#fff;border-color:#9b7aff;box-shadow:0 8px 22px #6545cf45}.mock-switch a:last-child[aria-current=page]{background:linear-gradient(120deg,#197c9d,#145b7c);border-color:#64d4ff}
 .mock-field{margin:17px 0}.mock-field label{display:block;font-weight:700;margin-bottom:6px;color:#f4f7ff}
 .mock-field select,.mock-field input{width:100%;min-height:52px;padding:12px 14px;border:1px solid #455779;border-radius:11px;background:#111a30;color:#edf3ff;font:inherit;transition:box-shadow .2s,border-color .2s}
 .mock-field select:hover,.mock-field input:hover{border-color:#f47b36;box-shadow:0 0 0 3px #f47b3620}.mock-field select:focus-visible,.mock-field input:focus-visible{outline:3px solid #f47b36;outline-offset:2px}
@@ -22,9 +22,9 @@
 </style></head>
 <body class="mock-page"><div class="mock-wrap">
 <header class="mock-nav"><a href="{{ route('home') }}" class="entry-brand">@include('components.brand-logo')</a><a class="entry-link" href="{{ route('login') }}">Account sign in</a></header>
-<main class="mock-panel"><div class="mock-kicker">SIMPLIFY CONNECT · MOCK TESTS</div>
-<h1>Start your {{ strtoupper($track) }} mock</h1>
-<p class="mock-lede">Choose your class and sign in to your assigned mock. {{ $track === 'jee' ? '75' : '180' }} questions.</p>
+<main class="mock-panel"><div class="mock-kicker">SIMPLIFY CONNECT · UNIFIED MOCK HUB</div>
+<h1>Choose your {{ strtoupper($track) }} practice path</h1>
+<p class="mock-lede">JEE and NEET live in one student-friendly mock hub. Choose your class, then continue to an assigned timed paper with instant review and revision guidance. {{ $track === 'jee' ? '75' : '180' }} questions.</p>
 <nav class="mock-switch" aria-label="Choose exam"><a href="{{ route('mock.tests.index', ['track' => 'jee']) }}" @if($track === 'jee') aria-current="page" @endif>JEE</a><a href="{{ route('mock.tests.index', ['track' => 'neet']) }}" @if($track === 'neet') aria-current="page" @endif>NEET</a></nav>
 @foreach($errors->all() as $error)<p class="mock-alert" role="alert">{{ $error }}</p>@endforeach
 @if ($chosenClass)

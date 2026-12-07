@@ -72,6 +72,14 @@
         <p class="neet-legend">Based on this mock’s questions, including omissions. Strong 80%+, Moderate 50–79%, Needs practice below 50%.</p>
         @include('components.topic-heatmap', ['topics' => $result['topics']])
     </section>
+    <section class="panel revision-cadence" aria-label="Revision schedule">
+        <h2>Your next revision loop</h2>
+        <p class="neet-legend">Turn this result into a simple spaced plan: retry missed questions today, revisit the same chapters in 3 days, then take a fresh mixed set in 7 days.</p>
+        <div class="actions">
+            <a class="button" href="#neet-revision">Start today’s priority review →</a>
+            <a class="button secondary" href="#neet-mastery">Open chapter heatmap</a>
+        </div>
+    </section>
     <section id="neet-revision">
         <h2>Priority revision plan</h2>
         @forelse(array_slice(array_filter($result['topics'], fn ($topic) => $topic['missed']), 0, 5) as $topic)

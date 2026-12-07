@@ -4,19 +4,18 @@
 @php
     $channels = \App\Http\Controllers\TeamChannelController::CHANNELS;
     [$title, $description] = $channels[$channel];
+    $query = request('q', '');
 @endphp
 <style>
-    .team-shell{display:grid;grid-template-columns:minmax(190px,240px) minmax(0,1fr);gap:1rem;align-items:start}
-    .team-nav{background:linear-gradient(155deg,#182544,#25163f);border-color:#34466a}
-    .team-nav a{display:block;padding:.72rem .8rem;margin-bottom:.3rem;border:1px solid transparent;border-radius:11px;min-height:48px;color:#dbe7ff;text-decoration:none}
+    .team-shell{display:grid;grid-template-columns:minmax(140px,190px) minmax(0,1fr);gap:1rem;align-items:start}
+    .team-nav a{display:block;padding:.6rem .75rem;margin-bottom:.2rem;border-radius:8px;min-height:44px}
     .team-nav a small{display:block;color:inherit;line-height:1.35}
-    .team-nav a[aria-current]{background:linear-gradient(120deg,#6847c9,#382b78);border-color:#9b7aff;color:#fff;font-weight:750;box-shadow:0 0 0 3px #9b7aff22}
-    .team-nav a:hover{border-color:#ff892f;background:#33265d;color:#fff}
+    .team-nav a[aria-current]{background:#ece4ff;color:#4625a6;font-weight:750}
     .team-feed{display:grid;gap:.65rem;margin:1rem 0}
-    .team-post{padding:1rem 1.1rem;border:1px solid #34466a;border-inline-start:3px solid #63b9ec;border-radius:13px;background:linear-gradient(145deg,#182544,#151c39);box-shadow:0 8px 24px #050a1824}
-    .team-post:nth-child(3n){border-inline-start-color:#eaa45c}.team-post:nth-child(3n+1){border-inline-start-color:#df7492}
-    .team-post:hover{border-color:#9ddaff;box-shadow:0 0 0 3px #9ddaff20,0 12px 28px #050a1844}
-    .team-post strong{color:#fff}
+    .team-search{margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:11px;background:color-mix(in srgb,var(--panel) 82%,transparent)}
+    .team-search .actions{align-items:end}
+    .team-search input{flex:1;min-width:180px}
+    .team-post{padding:.7rem .85rem;border:1px solid var(--line);border-radius:11px}
     .team-post p{white-space:pre-wrap;overflow-wrap:anywhere;margin:.35rem 0}
     .team-post time{margin-inline-start:.65rem;color:var(--muted);font-size:.84rem}
     .team-post a{display:inline-flex;align-items:center;min-height:44px}
@@ -38,6 +37,10 @@
         @else
             <h2>{{ $title }}</h2>
             <p class="muted">{{ $description }}</p>
+            <form class="team-search" method="get" action="{{ route('tenant.team.index', [$tenant, $channel]) }}">
+                <label for="team-search">Search this channel</label>
+                <div class="actions"><input id="team-search" name="q" type="search" value="{{ $query }}" maxlength="120" placeholder="Search updates"><button>Search</button>@if($query)<a href="{{ route('tenant.team.index', [$tenant, $channel]) }}">Clear</a>@endif</div>
+            </form>
         @endif
         @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
         @if($errors->any())

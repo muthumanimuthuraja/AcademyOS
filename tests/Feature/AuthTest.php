@@ -1,12 +1,17 @@
 <?php
 namespace Tests\Feature;
 use App\Models\User;
+use App\Models\TenantMembership;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 class AuthTest extends TestCase {
     use RefreshDatabase;
     public function test_login_and_logout():void{
         $user=User::factory()->create(['password'=>'correct-password']);
+        $tenant = app('db')->table('tenants')->insertGetId([
+            'name' => 'Auth test academy', 'slug' => 'auth-test-academy', 'type' => 'academy', 'status' => 'active',
+        ]);
+        TenantMembership::create(['tenant_id' => $tenant, 'user_id' => $user->id, 'role' => 'org_admin', 'active' => true]);
         $this->post('/login',['email'=>$user->email,'password'=>'correct-password'])->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($user);
         $this->post('/logout')->assertRedirect('/login');

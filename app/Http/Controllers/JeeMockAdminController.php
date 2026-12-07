@@ -20,8 +20,12 @@ class JeeMockAdminController
         $counts = DB::table('jee_questions')->where('tenant_id', $tenant->id)
             ->selectRaw('grade, subject, kind, COUNT(*) as total')->groupBy('grade', 'subject', 'kind')->get();
         $mocks = DB::table('jee_mocks')->where('tenant_id', $tenant->id)->orderByDesc('id')->paginate(20, ['id', 'title', 'grade']);
+        $mockIds = $mocks->getCollection()->pluck('id');
+        $assignedStudents = $mocks->getCollection()->sum(fn ($mock) => count(json_decode($mock->candidates ?? '[]', true) ?: []));
+        $attemptSummary = DB::table('jee_attempts')->whereIn('jee_mock_id', $mockIds)
+            ->selectRaw('COUNT(*) as attempts, SUM(CASE WHEN submitted_at IS NOT NULL THEN 1 ELSE 0 END) as submitted, AVG(CASE WHEN submitted_at IS NOT NULL THEN score END) as average_score')->first();
 
-        return response()->view('jee.admin', compact('tenant', 'batches', 'counts', 'mocks'))->header('Cache-Control', 'private, no-store');
+        return response()->view('jee.admin', compact('tenant', 'batches', 'counts', 'mocks', 'attemptSummary', 'assignedStudents'))->header('Cache-Control', 'private, no-store');
     }
 
     public function import(Request $request, Tenant $tenant, JeeMockPaper $paper, ExamScorer $csv, JeeWorkbook $workbook)
@@ -57,6 +61,7 @@ class JeeMockAdminController
             'title' => 'required|string|max:120', 'grade' => 'required|integer|in:11,12',
             'batches' => 'required|array|min:1|max:20', 'batches.*' => 'required|integer|distinct',
             'numerical' => 'sometimes|required|boolean',
+            'review_confirmed' => 'accepted',
         ]);
         $ids = $batches->whereIn('academic_batches.id', $data['batches'])->pluck('academic_batches.id');
         abort_unless($ids->count() === count($data['batches']), 404);

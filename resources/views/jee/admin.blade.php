@@ -5,6 +5,21 @@
 <div class="jee-surface">
     <div class="jee-hero"><h1>JEE Mock LMS</h1><p>Build a question bank and publish a timed mock to your batches.</p></div>
     @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
+<section class="mock-analytics" aria-label="JEE mock analytics">
+        @php
+            $bankQuestions = collect($counts)->sum('total');
+            $subjectCoverage = collect($counts)->pluck('subject')->unique()->count();
+            $publishedCount = method_exists($mocks, 'total') ? $mocks->total() : $mocks->count();
+            $readyLabel = $bankQuestions > 0 && $subjectCoverage >= 3 ? 'Ready for review' : 'Needs coverage';
+        @endphp
+        <div class="grid">
+            <div class="panel"><small>Question bank</small><strong class="metric">{{ $bankQuestions }}</strong><p>Imported questions available for this institution.</p></div>
+            <div class="panel"><small>Subject coverage</small><strong class="metric">{{ $subjectCoverage }}</strong><p>Subjects represented in the current bank.</p></div>
+            <div class="panel"><small>Published mocks</small><strong class="metric">{{ $publishedCount }}</strong><p>Immutable papers already assigned to batches.</p></div>
+            <div class="panel"><small>Publishing health</small><strong class="metric">{{ $readyLabel }}</strong><p>Review the bank before publishing the next paper.</p></div>
+        </div>
+    </section>
+    
     @if($errors->any())<section class="error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>@endif
     <div class="grid">
         <section>
@@ -41,10 +56,30 @@
                     <option value="1" @selected(old('numerical', '1') === '1')>20 multiple-choice, then 5 numerical</option>
                     <option value="0" @selected(old('numerical') === '0')>25 multiple-choice</option>
                 </select>
+                <div class="panel" style="margin-top:1rem;border-color:#f0b35b;background:linear-gradient(135deg,#fff8e8,#fff)">
+                    <strong>Faculty review gate</strong>
+                    <p>Before publishing, confirm that the imported questions have verified answers, worked solutions, syllabus tags, and no placeholders.</p>
+                    <label><input type="checkbox" name="review_confirmed" value="1" required> I reviewed and approved this question set for students.</label>
+                </div>
                 <div class="actions"><button>Publish mock</button></div>
             </form>
         </section>
     </div>
+    <section aria-label="Participation analytics">
+        <h2>Participation analytics</h2>
+        @php
+            $attempts = (int) ($attemptSummary->attempts ?? 0);
+            $submitted = (int) ($attemptSummary->submitted ?? 0);
+            $completion = $attempts ? round($submitted * 100 / $attempts) : 0;
+            $averageScore = $attemptSummary->average_score !== null ? number_format((float) $attemptSummary->average_score, 1) : '—';
+        @endphp
+        <div class="grid">
+            <div class="panel"><small>Assigned attempts</small><strong class="metric">{{ $attempts }}</strong><p>Students who opened a published paper.</p></div>
+            <div class="panel"><small>Completed</small><strong class="metric">{{ $submitted }}</strong><p>{{ $completion }}% completion across the displayed mocks.</p></div>
+            <div class="panel"><small>Average score</small><strong class="metric">{{ $averageScore }}</strong><p>Submitted attempts only.</p></div>
+            <div class="panel"><small>Assigned cohort</small><strong class="metric">{{ $assignedStudents }}</strong><p>Students covered by the displayed published mocks.</p></div>
+        </div>
+    </section>
     <section>
         <h2>Available bank coverage</h2>
         <div class="table"><table>

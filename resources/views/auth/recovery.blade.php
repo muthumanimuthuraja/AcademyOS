@@ -12,7 +12,7 @@ body{margin:0;min-height:100vh;padding:24px;background:radial-gradient(ellipse a
 .recovery label{display:block;margin-top:1rem;font-weight:650}
 .recovery input{display:block;width:100%;padding:.75rem;border:1px solid #4a5e85;border-radius:.55rem;background:#0d162a;color:#f0f5ff;font:inherit}
 .recovery button{margin-top:1rem;background:#a5defe;color:#10162d;border:0;border-radius:.55rem;padding:.8rem 1rem;font:inherit;font-weight:750;cursor:pointer}
-.recovery button:hover{background:#d1efff}.recovery :focus-visible{outline:3px solid #ff892f;outline-offset:3px}
+.recovery button:hover{background:#d1efff}.recovery-help{margin-top:1.25rem;padding:1rem;border:1px solid #46618d;border-radius:.75rem;background:#101b31}.recovery-help h2{margin:0;font-size:1rem}.recovery-help p{margin:.4rem 0 0}.recovery :focus-visible{outline:3px solid #ff892f;outline-offset:3px}
 @media(max-width:540px){.recovery{margin:1rem}}
 </style></head>
 <body><main class="recovery">
@@ -32,7 +32,11 @@ body{margin:0;min-height:100vh;padding:24px;background:radial-gradient(ellipse a
     @endisset
     <button>{{ isset($token) ? 'Save new password' : 'Send reset link' }}</button>
 </form>
-<p>Students without a verified email can request a password reset from their institution administrator.
+<section class="recovery-help" aria-labelledby="recovery-help-title">
+<h2 id="recovery-help-title">Are you a student?</h2>
+<p>Student sign-in uses your <strong>class, roll number and password</strong>, not an email address. If you do not know your password, ask your institution administrator to reset it from Student records → Passwords.</p>
+</section>
+<p>For faculty and administrators, use the verified email address assigned to your workspace.
 @if (config('academy.recovery_contact')) <a href="mailto:{{ config('academy.recovery_contact') }}">Contact recovery support</a>. @endif</p>
 <p><a href="{{ route('login') }}">Back to sign in</a></p>
 </main></body></html>
