@@ -6,12 +6,12 @@
     <title>Change your password · Simplify Connect</title>
     <style>
         *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 70% 0%,#1a2850 0,transparent 57%),#090f20;font:16px/1.5 system-ui,sans-serif;color:#f0f5ff}
-        main{width:min(100%,480px);padding:32px;background:#15223c;border:1px solid #34466a;border-top:3px solid #ff892f;border-radius:20px;box-shadow:0 24px 80px #05051455}
+        main{width:min(100%,480px);padding:32px;background:linear-gradient(145deg,rgba(31,48,83,.82),rgba(17,26,48,.76));border:1px solid #536b96;border-top:3px solid #ff892f;border-radius:20px;box-shadow:0 24px 80px #05051455,inset 0 1px #ffffff18;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
         .account-brand{display:inline-flex;padding:8px 12px;border-radius:12px;background:#fff}
         h1{margin:0 0 8px;font-size:1.8rem}p{color:#c4d2e9}.field{margin:18px 0}label{display:block;margin-bottom:6px;font-weight:700}
-        input{width:100%;min-height:50px;padding:12px;border:1px solid #4a5e85;border-radius:10px;background:#0d162a;color:#f0f5ff;font:inherit}
+        input{width:100%;min-height:50px;padding:12px;border:1px solid #4a5e85;border-radius:10px;background:rgba(13,22,42,.68);color:#f0f5ff;font:inherit;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
         input:focus-visible,button:focus-visible{outline:3px solid #ff892f;outline-offset:2px}
-        button{width:100%;min-height:50px;margin-top:10px;border:0;border-radius:10px;background:#a5defe;color:#10162d;font:inherit;font-weight:800;cursor:pointer}
+        button{width:100%;min-height:50px;margin-top:10px;border:1px solid #bca9ff;border-radius:10px;background:linear-gradient(120deg,rgba(169,221,255,.38),rgba(132,104,235,.58));color:#fff;font:inherit;font-weight:800;cursor:pointer;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
         .error,.error p{color:#ffb8c5}
     </style>
     @include('layouts.brand-head')
