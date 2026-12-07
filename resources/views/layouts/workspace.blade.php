@@ -42,6 +42,7 @@ html[data-theme=dark] .topbar{background:rgba(24,37,68,.72);-webkit-backdrop-fil
 html[data-theme=light] .sidebar{background:linear-gradient(160deg,rgba(28,24,69,.96),rgba(43,26,76,.92));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 html[data-theme=light] .topbar{background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .sidebar nav a{transition:background .18s ease,border-color .18s ease,transform .18s ease}.sidebar nav a:hover,.sidebar nav a[aria-current=page]{border:1px solid rgba(190,235,255,.25);transform:translateX(2px)}
+a{text-decoration:none;color:var(--ink)}a:hover{color:#f47b36}.visual-link-card:hover h2,.visual-flow a:hover strong{ text-decoration:none }
 .workspace-tile::after{content:"";position:absolute;width:90px;height:90px;right:-28px;bottom:-32px;border-radius:50%;background:currentColor;opacity:.06;pointer-events:none}
 button,.button{border-radius:var(--sc-radius-sm);box-shadow:0 6px 16px rgba(77,50,189,.20);transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
 button:hover,.button:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(77,50,189,.28)}
