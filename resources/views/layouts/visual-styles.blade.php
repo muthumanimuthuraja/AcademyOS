@@ -7,11 +7,11 @@
     .visual-flow li:nth-child(4) { --flow-color:#aa5b1f; }
     .visual-flow li:nth-child(5) { --flow-color:#a34274; }
     .visual-flow a:hover,.visual-chart a:hover { border-color:var(--accent,#4f46e5); }
-    .visual-flow a:hover strong,.visual-chart a:hover strong { text-decoration:underline; }
+    .visual-flow a:hover strong,.visual-chart a:hover strong { text-decoration:none; }
     .visual-flow strong { font-size:1.04rem; line-height:1.35; }
     .visual-flow small { color:var(--muted,#475569); line-height:1.45; }
     .visual-flow .flow-arrow { margin-top:auto; color:var(--accent,#4f46e5); font-weight:800; }
-    .visual-link-card:hover h2 { text-decoration:underline; }
+    .visual-link-card:hover h2 { text-decoration:none; }
     .visual-jump { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px; }
     .visual-jump a { display:inline-flex; align-items:center; min-height:44px; padding:5px 13px; border:1px solid var(--line); border-radius:9px; background:var(--panel); font-weight:650; }
     .visual-jump a:hover { border-color:var(--accent); }
