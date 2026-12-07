@@ -37,6 +37,11 @@ html[data-theme=light] body.sc-workspace{background:radial-gradient(circle at 10
 .workspace-tile{position:relative;overflow:hidden}
 html[data-theme=dark] section,html[data-theme=dark] .panel,html[data-theme=dark] .workspace-tile,html[data-theme=dark] .workspace-hero{background:linear-gradient(145deg,rgba(31,48,83,.78),rgba(17,26,48,.72));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 18px 45px rgba(3,8,22,.16),inset 0 1px rgba(255,255,255,.035)}
 html[data-theme=light] section,html[data-theme=light] .panel,html[data-theme=light] .workspace-tile,html[data-theme=light] .workspace-hero{background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(244,240,255,.68));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 18px 45px rgba(54,35,108,.10),inset 0 1px rgba(255,255,255,.9)}
+html[data-theme=dark] .sidebar{background:linear-gradient(160deg,rgba(19,30,59,.92),rgba(25,17,54,.86));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset -1px 0 rgba(180,160,255,.12)}
+html[data-theme=dark] .topbar{background:rgba(24,37,68,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+html[data-theme=light] .sidebar{background:linear-gradient(160deg,rgba(28,24,69,.96),rgba(43,26,76,.92));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+html[data-theme=light] .topbar{background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.sidebar nav a{transition:background .18s ease,border-color .18s ease,transform .18s ease}.sidebar nav a:hover,.sidebar nav a[aria-current=page]{border:1px solid rgba(190,235,255,.25);transform:translateX(2px)}
 .workspace-tile::after{content:"";position:absolute;width:90px;height:90px;right:-28px;bottom:-32px;border-radius:50%;background:currentColor;opacity:.06;pointer-events:none}
 button,.button{border-radius:var(--sc-radius-sm);box-shadow:0 6px 16px rgba(77,50,189,.20);transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
 button:hover,.button:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(77,50,189,.28)}
