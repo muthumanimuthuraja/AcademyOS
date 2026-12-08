@@ -80,7 +80,7 @@ class JeeMockStudentController
             return response()->view('jee.result', compact('exam', 'result', 'attempt', 'rank', 'percentile', 'cohort', 'record'))
                 ->header('Cache-Control', 'private, no-store');
         }
-        $questions = array_map(fn ($row) => array_intersect_key($row, array_flip(['subject', 'question', 'kind', 'options'])), $paper);
+        $questions = array_map(fn ($row) => array_intersect_key($row, array_flip(['subject', 'question', 'question_html', 'kind', 'options', 'options_html'])), $paper);
 
         return response()->view('jee.console', compact('exam', 'student', 'attempt', 'questions', 'state', 'now', 'unlock', 'deadline'))
             ->header('Cache-Control', 'private, no-store');
@@ -95,10 +95,16 @@ class JeeMockStudentController
             'review' => 'sometimes|required|boolean',
             'focus' => 'sometimes|required|integer|min:0|max:74',
             'finish' => 'sometimes|required|boolean',
+            'violation' => 'sometimes|required|in:tab_hidden,window_blur,fullscreen_exit',
         ]);
         $attempt = $attempts->update($exam, $record, $data);
 
-        return response()->json(['submitted' => $attempt->submitted_at !== null])->header('Cache-Control', 'private, no-store');
+        $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
+
+        return response()->json([
+            'submitted' => $attempt->submitted_at !== null,
+            'violation_count' => (int) ($state['violation_count'] ?? count($state['violations'] ?? [])),
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     private function access(Request $request, int $mock, int $record): array

@@ -4,6 +4,8 @@ use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\StudentPasswordController;
 use App\Http\Controllers\StudentProfileController;
 use App\Http\Controllers\JeeMockAdminController;
+use App\Http\Controllers\MockPdfImportController;
+use App\Http\Controllers\MockAssetController;
 use App\Http\Controllers\NeetMockAdminController;
 use App\Http\Controllers\NeetMockStudentController;
 use App\Http\Controllers\MockTestPortalController;
@@ -50,6 +52,10 @@ Route::withoutMiddleware([
     Route::view('/', 'home')->name('home');
 });
 Route::get('/mock-tests', [MockTestPortalController::class, 'index'])->name('mock.tests.index');
+Route::get('/mock-assets/gt10/{track}/{file}', [MockAssetController::class, 'gt10'])
+    ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt10');
+Route::get('/mock-assets/{tenant}/{uuid}/{file}', [MockAssetController::class, 'imported'])
+    ->whereNumber('tenant')->where('uuid', '[0-9a-fA-F-]{36}')->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.imported');
 Route::get('/session/token', fn () => response()->json(['token' => csrf_token()])
     ->header('Cache-Control', 'private, no-store'))->middleware('throttle:60,1')->name('session.token');
 Route::get('/healthz', [SystemHealthController::class, 'probe'])
@@ -88,12 +94,20 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/template', 'template')->name('template');
             Route::post('/questions', 'import')->middleware('throttle:15,1')->name('import');
             Route::post('/publish', 'publish')->middleware('throttle:10,1')->name('publish');
+            Route::post('/pdf-import', [MockPdfImportController::class, 'storeJee'])->middleware('throttle:10,1')->name('pdf.import');
+            Route::get('/pdf-import/{import}', [MockPdfImportController::class, 'previewJee'])->whereNumber('import')->name('pdf.preview');
+            Route::get('/pdf-import/{import}/excel', [MockPdfImportController::class, 'excelJee'])->whereNumber('import')->name('pdf.excel');
+            Route::post('/pdf-import/{import}/publish', [MockPdfImportController::class, 'publishJee'])->whereNumber('import')->middleware('throttle:10,1')->name('pdf.publish');
         });
         Route::prefix('/neet-mocks')->name('neet.')->controller(NeetMockAdminController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/template', 'template')->name('template');
             Route::post('/questions', 'import')->middleware('throttle:15,1')->name('import');
             Route::post('/publish', 'publish')->middleware('throttle:10,1')->name('publish');
+            Route::post('/pdf-import', [MockPdfImportController::class, 'storeNeet'])->middleware('throttle:10,1')->name('pdf.import');
+            Route::get('/pdf-import/{import}', [MockPdfImportController::class, 'previewNeet'])->whereNumber('import')->name('pdf.preview');
+            Route::get('/pdf-import/{import}/excel', [MockPdfImportController::class, 'excelNeet'])->whereNumber('import')->name('pdf.excel');
+            Route::post('/pdf-import/{import}/publish', [MockPdfImportController::class, 'publishNeet'])->whereNumber('import')->middleware('throttle:10,1')->name('pdf.publish');
         });
         Route::prefix('/records')->name('records.')->controller(StudentRosterImportController::class)->group(function () {
             Route::get('/import', 'index')->name('import');

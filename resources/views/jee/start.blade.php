@@ -11,11 +11,12 @@
             <li>Read and navigate for 15 minutes before answers unlock.</li>
             <li>You then have 180 minutes to answer. The server deadline keeps running if you leave the page.</li>
             <li>Each correct answer earns 4 marks. A wrong answer costs 1 mark. Skipping earns 0.</li>
+            <li>The exam runs in fullscreen for the 15-minute reading time and the 3-hour answering time. Do not switch tabs, windows or browsers: each time is recorded as a violation, the questions blur, the timer keeps running, and 3 violations auto-submit your exam.</li>
         </ul>
         @if(!session()->has('mock_test_access'))
         @error('roll')<p class="error" role="alert">{{ $message }}</p>@enderror
         @endif
-        <form method="post" action="{{ route('jee.start', [$exam->id, $student->id]) }}">
+        <form method="post" id="cbt-start-form" action="{{ route('jee.start', [$exam->id, $student->id]) }}">
             @csrf
             @if(!session()->has('mock_test_access'))
             <label for="roll">Your roll number</label><input id="roll" name="roll" maxlength="40" required autocomplete="off" value="{{ old('roll', $student->roll) }}">
@@ -24,4 +25,15 @@
         </form>
     </section>
 </div>
+<script>
+document.getElementById('cbt-start-form')?.addEventListener('submit', event => {
+    const form = event.currentTarget;
+    if (form.dataset.fullscreenTried || typeof document.documentElement.requestFullscreen !== 'function') return;
+    event.preventDefault();
+    form.dataset.fullscreenTried = '1';
+    document.documentElement.requestFullscreen()
+        .catch(() => {})
+        .finally(() => form.submit());
+});
+</script>
 @endsection

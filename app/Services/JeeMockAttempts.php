@@ -43,7 +43,20 @@ class JeeMockAttempts
             $end = $unlock + JeeMockPaper::WRITING;
             $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
             if ($now < $unlock) {
-                abort_if($command !== [], 409, 'Answers unlock when reading time ends.');
+                abort_if(array_diff(array_keys($command), ['violation']) !== [], 409, 'Answers unlock when reading time ends.');
+                if (isset($command['violation'])) {
+                    $autoSubmit = $this->recordViolation($state, $command['violation'], $now);
+                    $update = ['state' => json_encode($state, JSON_THROW_ON_ERROR)];
+                    if ($autoSubmit) {
+                        $result = $this->papers->results($this->paper($mock, $attempt), $state);
+                        $update['submitted_at'] = $now;
+                        $update['score'] = $result['totals']['marks'];
+                    }
+                    $query->update($update);
+
+                    return $query->first();
+                }
+
                 return $attempt;
             }
 
@@ -75,8 +88,10 @@ class JeeMockAttempts
                     $state['review'][$index] = (bool) $command['review'];
                 }
             }
+            $autoSubmit = isset($command['violation'])
+                && $this->recordViolation($state, $command['violation'], $now);
             $update = ['state' => json_encode($state, JSON_THROW_ON_ERROR)];
-            if (!$active || ($command['finish'] ?? false)) {
+            if (!$active || $autoSubmit || ($command['finish'] ?? false)) {
                 $result = $this->papers->results($this->paper($mock, $attempt), $state);
                 $update['submitted_at'] = min($now, $end);
                 $update['score'] = $result['totals']['marks'];
@@ -85,6 +100,27 @@ class JeeMockAttempts
 
             return $query->first();
         }, 3);
+    }
+
+    /** Record a CBT lock violation; returns true at the auto-submit threshold. */
+    private function recordViolation(array &$state, string $type, int $now): bool
+    {
+        $state['violations'] ??= [];
+        $last = end($state['violations']);
+        // One physical action (tab switch) fires blur + visibility + fullscreen
+        // events together; count rapid duplicates once.
+        if ($last && $now - (int) $last['at'] < 2) {
+            return false;
+        }
+        $state['violations'][] = ['type' => $type, 'at' => $now];
+        $state['violation_count'] = count($state['violations']);
+        if ($state['violation_count'] >= 3) {
+            $state['auto_submitted_reason'] = 'cbt_lock_violations';
+
+            return true;
+        }
+
+        return false;
     }
 
     public function finalizeExpired(): void

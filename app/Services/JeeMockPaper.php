@@ -46,13 +46,13 @@ class JeeMockPaper
                 'portion' => 'required|string|max:120',
                 'difficulty' => 'required|in:easy,medium,hard',
                 'kind' => 'required|in:mcq,numerical',
-                'question' => 'required|string|max:3500',
-                'option_a' => 'required_if:kind,mcq|nullable|string|max:500',
-                'option_b' => 'required_if:kind,mcq|nullable|string|max:500',
-                'option_c' => 'required_if:kind,mcq|nullable|string|max:500',
-                'option_d' => 'required_if:kind,mcq|nullable|string|max:500',
+                'question' => 'required|string|max:10000',
+                'option_a' => 'required_if:kind,mcq|nullable|string|max:2000',
+                'option_b' => 'required_if:kind,mcq|nullable|string|max:2000',
+                'option_c' => 'required_if:kind,mcq|nullable|string|max:2000',
+                'option_d' => 'required_if:kind,mcq|nullable|string|max:2000',
                 'answer' => 'required',
-                'solution' => 'required|string|max:6000',
+                'solution' => 'required|string|max:20000',
             ]);
             if ($validator->fails()) {
                 throw ValidationException::withMessages(['questions' => 'Question row '.($index + 1).'. '.$validator->errors()->first()]);
@@ -65,9 +65,6 @@ class JeeMockPaper
                 throw ValidationException::withMessages(['questions' => 'Question row '.($index + 1).' needs an option letter or an integer answer matching its type.']);
             }
             $data['answer'] = $data['kind'] === 'numerical' ? (string) (int) $answer : $answer;
-            if ($data['kind'] === 'mcq' && count(array_unique([$data['option_a'], $data['option_b'], $data['option_c'], $data['option_d']])) !== 4) {
-                throw ValidationException::withMessages(['questions' => 'Question row '.($index + 1).' needs four distinct options.']);
-            }
 
             return $data;
         }, $input, array_keys($input));
@@ -117,6 +114,12 @@ class JeeMockPaper
                 $source = array_combine(['A','B','C','D'], array_map(fn ($key) => $question['option_'.$key], ['a','b','c','d']));
                 $ids = $this->permutation(array_keys($source), "$seed:$set:options:$index");
                 $question['options'] = array_combine(['A','B','C','D'], array_map(fn ($key) => $source[$key], $ids));
+                if (isset($question['option_a_html']) || isset($question['option_b_html'])
+                    || isset($question['option_c_html']) || isset($question['option_d_html'])) {
+                    $htmlSource = array_combine(['A','B','C','D'], array_map(
+                        fn ($key) => $question['option_'.$key.'_html'] ?? null, ['a','b','c','d']));
+                    $question['options_html'] = array_combine(['A','B','C','D'], array_map(fn ($key) => $htmlSource[$key], $ids));
+                }
                 $question['answer'] = ['A','B','C','D'][array_search($question['answer'], $ids, true)];
             }
         }

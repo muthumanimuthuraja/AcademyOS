@@ -8,3 +8,53 @@ Artisan::command('academyos:about', function () {
     app(\App\Services\JeeMockAttempts::class)->finalizeExpired();
 });
 \Illuminate\Support\Facades\Schedule::command('jee:finalize')->everyMinute()->withoutOverlapping();
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:replace-gt10 {tenant : Tenant slug or id} {--track=both : jee, neet or both} {--grade=12} {--all-grades} {--no-publish} {--batches= : Comma-separated batch ids; default auto-selects eligible batches} {--dry-run} {--force}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) {
+            $this->error('Tenant not found.');
+
+            return 1;
+        }
+        $tracks = $this->option('track') === 'both' ? ['jee', 'neet'] : [$this->option('track')];
+        if (array_diff($tracks, ['jee', 'neet'])) {
+            $this->error('Track must be jee, neet or both.');
+
+            return 1;
+        }
+        $grade = $this->option('all-grades') ? null : (int) $this->option('grade');
+        $service = app(\App\Services\MockGt10Replacement::class);
+        foreach ($tracks as $track) {
+            $counts = $service->counts($tenant->id, $track, $grade);
+            $this->line(strtoupper($track).": {$counts['questions']} questions, {$counts['mocks']} mocks, {$counts['attempts']} attempts would be deleted for tenant {$tenant->slug}.");
+        }
+        if ($this->option('dry-run')) {
+            $this->info('Dry run only; nothing deleted. Take an external production DB backup before running for real.');
+
+            return 0;
+        }
+        if (!$this->option('force') && !$this->confirm('External DB backup taken? Delete the above and insert/publish GT-10?', false)) {
+            $this->warn('Aborted; nothing deleted.');
+
+            return 1;
+        }
+        $batches = $this->option('batches')
+            ? array_map('intval', explode(',', $this->option('batches'))) : null;
+        $result = $service->replace($tenant->id, $tracks, $grade, !$this->option('no-publish'), $batches);
+        $this->info('Backup snapshot: '.$result['backup']);
+        foreach ($result['inserted'] as $track => $count) {
+            $this->info(strtoupper($track).": inserted $count GT-10 questions"
+                .(isset($result['published'][$track]) ? ', published mock #'.$result['published'][$track] : ', not published (no eligible candidates)'));
+        }
+        foreach ($result['warnings'] as $warning) {
+            $this->warn($warning);
+        }
+
+        return 0;
+    }
+)->purpose('Replace tenant JEE/NEET questions, mocks and attempts with GT-10 exact papers (backs up first)');

@@ -25,7 +25,9 @@ class JeeMockAdminController
         $attemptSummary = DB::table('jee_attempts')->whereIn('jee_mock_id', $mockIds)
             ->selectRaw('COUNT(*) as attempts, SUM(CASE WHEN submitted_at IS NOT NULL THEN 1 ELSE 0 END) as submitted, AVG(CASE WHEN submitted_at IS NOT NULL THEN score END) as average_score')->first();
 
-        return response()->view('jee.admin', compact('tenant', 'batches', 'counts', 'mocks', 'attemptSummary', 'assignedStudents'))->header('Cache-Control', 'private, no-store');
+        $pdfImports = DB::table('mock_pdf_imports')->where('tenant_id', $tenant->id)->where('track', 'jee')
+            ->orderByDesc('id')->limit(10)->get(['id', 'title', 'grade', 'status']);
+        return response()->view('jee.admin', compact('tenant', 'batches', 'counts', 'mocks', 'attemptSummary', 'assignedStudents', 'pdfImports'))->header('Cache-Control', 'private, no-store');
     }
 
     public function import(Request $request, Tenant $tenant, JeeMockPaper $paper, ExamScorer $csv, JeeWorkbook $workbook)

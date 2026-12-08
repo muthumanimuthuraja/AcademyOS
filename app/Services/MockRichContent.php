@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Services;
+
+/**
+ * Safe rich content for imported questions.
+ *
+ * Plain fields keep LaTeX (\(...\) for KaTeX) plus [Image]/[Table]
+ * placeholders. The parallel *_html fields carry only a small sanitized
+ * subset (paragraphs, tables, images served from mock assets, basic inline
+ * formatting) so Blade can render them unescaped safely.
+ */
+class MockRichContent
+{
+    public const FIELDS = ['question', 'option_a', 'option_b', 'option_c', 'option_d', 'solution'];
+
+    /** Build *_html from plain fields containing [[image:url]] / [[table:base64]] tokens. */
+    public static function buildHtml(array $row): array
+    {
+        foreach (self::FIELDS as $field) {
+            $value = self::normalizeMath((string) ($row[$field] ?? ''));
+            if (str_contains($value, '[[') || str_contains($value, '|') || !empty($row[$field.'_html'])) {
+                if (empty($row[$field.'_html'])) {
+                    $row[$field.'_html'] = self::tokensToHtml($value);
+                } else {
+                    $row[$field.'_html'] = self::sanitize((string) $row[$field.'_html']);
+                }
+            }
+            $row[$field] = trim(preg_replace(
+                ['/\[\[image:[^\]]+\]\]/', '/\[\[table:[A-Za-z0-9+\/=]+\]\]/'],
+                ['[Image]', '[Table]'],
+                $value
+            ) ?? $value);
+        }
+
+        return $row;
+    }
+
+    public static function normalizeMath(string $value): string
+    {
+        $value = preg_replace_callback('/\$\$(.+?)\$\$/s',
+            fn ($match) => '\\['.$match[1].'\\]', $value) ?? $value;
+        $value = preg_replace_callback('/\$([^$\n]+?)\$/',
+            fn ($match) => '\\('.$match[1].'\\)', $value) ?? $value;
+        // GT-10 conversion placeholders: [[IMAGE:pandoc/<doc>-media/<file>]]
+        $value = preg_replace_callback('/\[\[IMAGE:([^\]]+)\]\]/', function ($match) {
+            $path = trim($match[1]);
+            if (preg_match('#(?:^|/)(Question_Paper|Solutions|Teacher_s_Copy|Answer_Key)_-_(JEE|NEET)_GT_10-media/([A-Za-z0-9_.-]+)\z#', $path, $found)) {
+                $prefix = strtolower(str_replace('_s_', 's-', $found[1]));
+                $prefix = str_replace('_', '-', $prefix);
+
+                return '[[image:/mock-assets/gt10/'.strtolower($found[2]).'/'.$prefix.'-'.$found[3].']]';
+            }
+
+            return '[[image:/mock-assets/gt10/jee/'.basename($path).']]';
+        }, $value) ?? $value;
+
+        return $value;
+    }
+
+    public static function tokensToHtml(string $value): string
+    {
+        $value = self::markdownTablesToTokens($value);
+        $parts = preg_split('/(\[\[image:[^\]]+\]\]|\[\[table:[A-Za-z0-9+\/=]+\]\])/', $value, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+        $html = '';
+        foreach ($parts as $part) {
+            if (preg_match('/\A\[\[image:([^\]]+)\]\]\z/', $part, $match)) {
+                $html .= '<img src="'.htmlspecialchars($match[1], ENT_QUOTES, 'UTF-8')
+                    .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto">';
+            } elseif (preg_match('/\A\[\[table:([A-Za-z0-9+\/=]+)\]\]\z/', $part, $match)) {
+                $html .= self::sanitize((string) base64_decode($match[1], true));
+            } else {
+                $html .= nl2br(htmlspecialchars($part, ENT_QUOTES, 'UTF-8'));
+            }
+        }
+
+        return trim($html);
+    }
+
+    /** Pandoc grid tables (+---+ / | cell |) become [[table:...]] tokens. */
+    private static function markdownTablesToTokens(string $value): string
+    {
+        $lines = explode("\n", $value);
+        $out = [];
+        $table = [];
+        $flush = function () use (&$out, &$table) {
+            if ($table) {
+                $rows = [];
+                $current = null;
+                foreach ($table as $line) {
+                    if (preg_match('/\A\+[=+-]+\+\z/', trim($line))) {
+                        if ($current !== null) {
+                            $rows[] = $current;
+                            $current = null;
+                        }
+                        continue;
+                    }
+                    $cells = array_map('trim', explode('|', trim(trim($line), '|')));
+                    if ($current === null) {
+                        $current = $cells;
+                    } else {
+                        foreach ($cells as $i => $cell) {
+                            $current[$i] = trim(($current[$i] ?? '').' '.$cell);
+                        }
+                    }
+                }
+                if ($current !== null) {
+                    $rows[] = $current;
+                }
+                $html = '<table>';
+                foreach ($rows as $row) {
+                    if (implode('', $row) === '') {
+                        continue;
+                    }
+                    $html .= '<tr>'.implode('', array_map(
+                        fn ($cell) => '<td>'.nl2br(htmlspecialchars(self::normalizeMath($cell), ENT_QUOTES, 'UTF-8')).'</td>',
+                        $row)).'</tr>';
+                }
+                $out[] = '[[table:'.base64_encode($html.'</table>').']]';
+                $table = [];
+            }
+        };
+        foreach ($lines as $line) {
+            if (preg_match('/\A\s*(\+[=+-]+\+|\|.*\|)\s*\z/', $line)) {
+                $table[] = $line;
+            } else {
+                $flush();
+                $out[] = $line;
+            }
+        }
+        $flush();
+
+        return implode("\n", $out);
+    }
+
+    /** Allow only a small tag/attribute subset; drop scripts, handlers and unsafe URLs. */
+    public static function sanitize(string $html): string
+    {
+        $allowed = ['p', 'br', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'img', 'span',
+            'sup', 'sub', 'b', 'i', 'strong', 'em', 'ul', 'ol', 'li', 'div'];
+        $html = preg_replace('#<(script|style|iframe|object|embed|form)[^>]*>.*?</\1>#is', '', $html) ?? '';
+        $html = strip_tags($html, '<'.implode('><', $allowed).'>');
+        // Strip every attribute except a safe img src/alt and table cell spans.
+        $html = preg_replace_callback('/<([a-z0-9]+)((?:\s+[^>]*)?)>/i', function ($match) {
+            $tag = strtolower($match[1]);
+            $attrs = $match[2] ?? '';
+            if ($tag === 'img') {
+                $src = '';
+                if (preg_match('/src\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $attrs, $found)) {
+                    $candidate = html_entity_decode($found[1] ?: $found[2], ENT_QUOTES, 'UTF-8');
+                    if (preg_match('#\A(?:/mock-assets/[A-Za-z0-9/_.-]+|asset:[A-Za-z0-9_.-]+)\z#', $candidate)) {
+                        $src = $candidate;
+                    }
+                }
+                if ($src === '') {
+                    return '';
+                }
+
+                return '<img src="'.htmlspecialchars($src, ENT_QUOTES, 'UTF-8')
+                    .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto">';
+            }
+            if (in_array($tag, ['td', 'th'], true)
+                && preg_match('/(colspan|rowspan)\s*=\s*"?(\d{1,2})"?/i', $attrs, $found)) {
+                return '<'.$tag.' '.strtolower($found[1]).'="'.$found[2].'">';
+            }
+
+            return '<'.$tag.'>';
+        }, $html) ?? '';
+
+        return trim($html);
+    }
+}

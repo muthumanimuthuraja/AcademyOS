@@ -8,12 +8,19 @@
 #mock-map-filter { display:block; width:100%; margin:.35rem 0 .8rem; padding:.55rem; font:inherit; border:1px solid #8b82ac; border-radius:.5rem; }
 #jee-console [hidden] { display:none; }
 #jee-console :focus-visible { outline:3px solid #7661cc; outline-offset:3px; }
+#jee-console.cbt-locked .jee-main, #jee-console.cbt-locked .jee-exam-header { filter:blur(14px); pointer-events:none; user-select:none; }
+#cbt-lock-overlay { position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:rgba(10,14,28,.88); color:#fff; padding:1rem; text-align:center; }
+#cbt-lock-overlay[hidden] { display:none; }
+#cbt-lock-overlay .cbt-lock-card { max-width:32rem; }
+#cbt-lock-overlay button { padding:.8rem 1.4rem; border-radius:.7rem; border:0; font:inherit; font-weight:700; cursor:pointer; }
+#cbt-warning { margin:.6rem 0; padding:.6rem .9rem; border:1px solid #f0b35b; border-radius:.6rem; background:#fff8e8; color:#6b4a00; }
+#cbt-warning[hidden] { display:none; }
 </style>
 <div class="jee-surface jee-exam-shell" id="jee-console">
     <header class="jee-exam-header">
-        <a class="jee-brand" href="{{ route($module.'.index') }}" aria-label="Simplify Connect · Exit to my mock tests">
+        <span class="jee-brand" aria-label="Simplify Connect">
             <img src="{{ route('brand.asset', ['file' => 'horizontal'], false) }}" width="172" height="54" alt="Simplify Connect">
-        </a>
+        </span>
         <div class="jee-exam-context">
             <strong>{{ $exam->title }}</strong>
             <span>Class {{ $exam->grade }} <i aria-hidden="true"></i> Set {{ $attempt->paper_set }} <i aria-hidden="true"></i> {{ $total }} questions</span>
@@ -23,7 +30,16 @@
             <span id="jee-clock" class="jee-clock" role="timer" aria-live="off">--:--</span>
         </div>
     </header>
+    <div id="cbt-lock-overlay" hidden role="alertdialog" aria-labelledby="cbt-lock-title" aria-describedby="cbt-lock-text">
+        <div class="cbt-lock-card">
+            <h2 id="cbt-lock-title">Exam locked</h2>
+            <p id="cbt-lock-text">This CBT exam runs in fullscreen. The timer keeps running. Leaving fullscreen, switching tabs or windows is recorded as a violation; 3 violations auto-submit your exam.</p>
+            <p id="cbt-lock-count" role="status"></p>
+            <button type="button" id="cbt-enter-fullscreen">Enter fullscreen and continue</button>
+        </div>
+    </div>
     <div class="jee-main">
+        <p id="cbt-warning" hidden role="alert"></p>
         <div class="jee-progress-row">
             <span>Progress</span>
             <strong id="jee-progress-label">0 of {{ $total }} answered</strong>
@@ -48,7 +64,7 @@
                             <span class="jee-kind-tag">{{ $question['kind'] === 'mcq' ? 'Single correct' : 'Numerical answer' }}</span>
                         </div>
                         <h2 tabindex="-1" class="jee-prompt-heading">Question {{ $index + 1 }}</h2>
-                        <div class="jee-question-copy jee-math">{{ $question['question'] }}</div>
+                        <div class="jee-question-copy jee-math">@if(!empty($question['question_html'])){!! $question['question_html'] !!}@else{{ $question['question'] }}@endif</div>
                         <fieldset disabled class="jee-answer-set">
                             <legend>{{ $question['kind'] === 'mcq' ? 'Choose one answer' : 'Enter your numerical answer' }}</legend>
                             @if($question['kind'] === 'mcq')
@@ -57,7 +73,7 @@
                                         <label class="jee-option">
                                             <input type="radio" name="q{{ $index }}" value="{{ $letter }}" @checked(($state['answers'][$index] ?? null) === $letter)>
                                             <span class="jee-option-letter">{{ $letter }}</span>
-                                            <span class="jee-math jee-option-copy">{{ $option }}</span>
+                                            <span class="jee-math jee-option-copy">@if(!empty($question['options_html'][$letter])){!! $question['options_html'][$letter] !!}@else{{ $option }}@endif</span>
                                         </label>
                                     @endforeach
                                 </div>
@@ -136,6 +152,12 @@
     const flagged = {{ \Illuminate\Support\Js::from((object) ($state['review'] ?? [])) }};
     const filter = document.getElementById('mock-map-filter');
     let current = 0, active = false, ending = false, finished = false;
+    let violationCount = {{ (int) ($state['violation_count'] ?? count($state['violations'] ?? [])) }};
+    let enteredFullscreen = false, lastViolationAt = 0;
+    const lockOverlay = document.getElementById('cbt-lock-overlay');
+    const lockCount = document.getElementById('cbt-lock-count');
+    const warning = document.getElementById('cbt-warning');
+    const fullscreenSupported = typeof document.documentElement.requestFullscreen === 'function';
     let queue = Promise.resolve();
     const pending = new Map();
     const offlineKey = 'academy-mock-pending:' + new URL(saveUrl, window.location.href).pathname;
@@ -192,6 +214,14 @@
                     if (key !== null && pending.get(key) === payload) pending.delete(key);
                     persistPending();
                     if (pending.size === 0 && navigator.onLine) message.textContent = 'All answers saved';
+                    if (typeof data.violation_count === 'number') {
+                        violationCount = data.violation_count;
+                        if (violationCount > 0 && !data.submitted) {
+                            warning.hidden = false;
+                            warning.textContent = 'Warning: ' + violationCount + ' of 3 CBT lock violations recorded. At 3 violations your exam is auto-submitted.';
+                            lockCount.textContent = warning.textContent;
+                        }
+                    }
                     if (data.submitted) {
                         finished = true;
                         window.location.reload();
@@ -311,6 +341,73 @@
             retryPending();
         }
     }, 5000);
+
+    // ---- CBT lock: fullscreen, tab/window violation detection, deterrents ----
+    // A web page cannot stop another device/app; this records and penalises
+    // leaving this exam window. True lockdown needs a kiosk/SEB client.
+    function showLock() {
+        if (!fullscreenSupported || finished) return;
+        root.classList.add('cbt-locked');
+        lockOverlay.hidden = false;
+        if (violationCount > 0) lockCount.textContent = violationCount + ' of 3 violations recorded. At 3, your exam is auto-submitted.';
+        document.getElementById('cbt-enter-fullscreen').focus();
+    }
+    function hideLock() {
+        root.classList.remove('cbt-locked');
+        lockOverlay.hidden = true;
+    }
+    function enterFullscreen() {
+        if (!fullscreenSupported) { hideLock(); return; }
+        document.documentElement.requestFullscreen().then(hideLock).catch(showLock);
+    }
+    function reportViolation(type) {
+        if (finished) return;
+        const stamp = Date.now();
+        if (stamp - lastViolationAt < 3000) return; // blur+hidden+fullscreen fire together
+        lastViolationAt = stamp;
+        save({violation:type});
+    }
+    document.getElementById('cbt-enter-fullscreen').addEventListener('click', enterFullscreen);
+    document.addEventListener('fullscreenchange', () => {
+        if (document.fullscreenElement) {
+            enteredFullscreen = true;
+            hideLock();
+        } else if (!finished) {
+            if (enteredFullscreen) reportViolation('fullscreen_exit');
+            showLock();
+        }
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && !finished) {
+            reportViolation('tab_hidden');
+            showLock();
+        }
+    });
+    window.addEventListener('blur', () => {
+        if (!finished) {
+            reportViolation('window_blur');
+            showLock();
+        }
+    });
+    window.addEventListener('focus', () => {
+        if (!document.fullscreenElement) showLock();
+    });
+    ['contextmenu', 'copy', 'cut', 'paste'].forEach(eventName =>
+        document.addEventListener(eventName, event => event.preventDefault()));
+    document.addEventListener('keydown', event => {
+        const key = event.key.toLowerCase();
+        const blocked = event.key === 'F12'
+            || ((event.ctrlKey || event.metaKey) && ['p', 's', 'u'].includes(key))
+            || ((event.ctrlKey || event.metaKey) && event.shiftKey && ['i', 'j', 'c'].includes(key));
+        if (blocked) event.preventDefault();
+    });
+    window.addEventListener('beforeunload', event => {
+        if (!finished) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
+    });
+    if (fullscreenSupported && !document.fullscreenElement) showLock();
     filter.addEventListener('change', refreshPalette);
     go({{ (int) ($state['focus'] ?? 0) }}, false);
     clock();

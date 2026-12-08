@@ -65,6 +65,7 @@
             </form>
         </section>
     </div>
+    @include('mock-tests.pdf-import-form', ['track' => 'jee'])
     <section aria-label="Participation analytics">
         <h2>Participation analytics</h2>
         @php

@@ -107,15 +107,15 @@
             <header><h2 id="neet-review-title-{{ $index }}">Question {{ $index + 1 }} · {{ $row['subject'] }}</h2>
                 <form method="dialog"><button class="secondary" aria-label="Close question review">Close</button></form>
             </header>
-            <p class="neet-math">{{ $row['question'] }}</p>
+            <p class="neet-math">@if(!empty($row['question_html'])){!! $row['question_html'] !!}@else{{ $row['question'] }}@endif</p>
             @isset($row['options'])
                 <ol type="A">@foreach($row['options'] as $letter => $option)
-                    <li class="neet-math">{{ $option }} @if($letter === $row['answer'])<strong> · Correct option</strong>@endif</li>
+                    <li class="neet-math">@if(!empty($row['options_html'][$letter])){!! $row['options_html'][$letter] !!}@else{{ $option }}@endif @if($letter === $row['answer'])<strong> · Correct option</strong>@endif</li>
                 @endforeach</ol>
             @endisset
             <p>Class {{ $row['grade'] }} · {{ $row['chapter'] }} · {{ $row['portion'] }}</p>
             <p><strong>Your answer</strong> {{ $row['selected'] ?? 'Omitted' }} · <strong>Correct answer</strong> {{ $row['answer'] }} · {{ $row['marks'] }} marks</p>
-            <h3>Worked solution</h3><p class="neet-math">{{ $row['solution'] }}</p>
+            <h3>Worked solution</h3><p class="neet-math">@if(!empty($row['solution_html'])){!! $row['solution_html'] !!}@else{{ $row['solution'] }}@endif</p>
         </dialog>
     @endforeach
 </div>
