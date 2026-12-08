@@ -106,7 +106,6 @@ class MockGt10Replacement
             'backup' => $backup, 'deleted' => $deleted, 'inserted' => $inserted,
             'published' => $published,
             'warnings' => [
-                'JEE GT-10 Q65 option B was blank in the source and is provisionally "1" (options 0, 1, i, -i); faculty must verify.',
                 'JEE GT-10 answer key DOCX was blank; answers came from the solutions copy.',
             ],
         ];
