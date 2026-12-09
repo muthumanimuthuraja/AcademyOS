@@ -161,9 +161,9 @@ Artisan::command('academyos:about', function () {
             ."(from {$r['removed_from_mocks']} NEET mocks). JEE 12109 kept.");
         foreach (['jee', 'neet'] as $t) {
             $this->info(strtoupper($t).": SIMPLIFY 1-10 added {$r['added'][$t]}, already present {$r['existing'][$t]}, "
-                ."candidate seats added {$r['candidates_added'][$t]} across mocks [".implode(', ', $r['mocks'][$t]).'].');
+                .", candidate seats added {$r['candidates_added'][$t]}, logins repaired ".($r['repaired'][$t] ?? 0)." across mocks [".implode(', ', $r['mocks'][$t]).'].');
         }
-        $this->line('New student login password = roll number (must change at first sign-in). Question data untouched.');
+        $this->line('SIMPLIFY spare-seat login password = roll number (works directly, no must-change). Question data untouched.');
         return 0;
     }
 )->purpose('Remove wrong NEET 12109, add SIMPLIFY 1-10 to A JEE/NEET + GT-09/GT-10 candidates (idempotent)');

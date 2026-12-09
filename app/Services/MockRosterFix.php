@@ -2,6 +2,7 @@
 namespace App\Services;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 /**
  * One-off A-roster correction (idempotent):
@@ -9,9 +10,9 @@ use Illuminate\Support\Facades\Schema;
  *   NEET mock candidate lists and its linked login;
  * - add SIMPLIFY - 1..10 after originals: JEE 12169-12178, NEET 12233-12242,
  *   as candidates of GT-09 and GT-10 mocks of their track.
- * New login password = roll number, must_change_password=true (existing
- * roster import creates random temporary passwords with must-change; these
- * spare seats need a known default, so roll-based temporary is used).
+ * Spare-seat login password = roll number (hashed), must_change_password=false
+ * so roll=password works directly at the exam portal. Re-running repairs
+ * existing SIMPLIFY 1-10 logins (plain/wrong password or must-change set).
  * Question data untouched.
  */
 class MockRosterFix {
@@ -19,7 +20,7 @@ class MockRosterFix {
                         'neet'=>['batch'=>'A - NEET(2026-27)','first_roll'=>12233]];
     public function run(int $tenantId,bool $dryRun=false): array {
         $report=['removed_neet_12109'=>0,'removed_from_mocks'=>0,'added'=>['jee'=>0,'neet'=>0],
-            'existing'=>['jee'=>0,'neet'=>0],'candidates_added'=>['jee'=>0,'neet'=>0],'mocks'=>['jee'=>[],'neet'=>[]]];
+            'existing'=>['jee'=>0,'neet'=>0],'repaired'=>['jee'=>0,'neet'=>0],'candidates_added'=>['jee'=>0,'neet'=>0],'mocks'=>['jee'=>[],'neet'=>[]]];
         $work=function() use($tenantId,$dryRun,&$report){
             // --- remove wrong NEET 12109 ---
             $neetBatch=$this->batchId($tenantId,self::EXTRA['neet']['batch']);
@@ -55,7 +56,10 @@ class MockRosterFix {
                 for($i=1;$i<=10;$i++){
                     $roll=(string)($cfg['first_roll']+$i-1); $name='SIMPLIFY - '.$i;
                     $existing=DB::table('student_records')->where('academic_batch_id',$batchId)->where('roll',$roll)->first();
-                    if($existing){ $report['existing'][$track]++; $ids[]=(int)$existing->id; continue; }
+                    if($existing){ $report['existing'][$track]++; $ids[]=(int)$existing->id;
+                        if($existing->name===$name && $this->repairLogin($tenantId,(int)$existing->id,$name,$roll,$dryRun))
+                            $report['repaired'][$track]++;
+                        continue; }
                     $report['added'][$track]++;
                     if($dryRun) continue;
                     $id=DB::table('student_records')->insertGetId([
@@ -64,7 +68,7 @@ class MockRosterFix {
                     if(!DB::table('student_account_links')->where('tenant_id',$tenantId)->where('student_record_id',$id)->exists()){
                         $user=User::create(['name'=>$name,
                             'email'=>'student-'.$id.'@accounts.simplify.invalid',
-                            'password'=>$roll,'must_change_password'=>true]);
+                            'password'=>Hash::make($roll),'must_change_password'=>false]);
                         DB::table('student_account_links')->insert(['tenant_id'=>$tenantId,
                             'student_record_id'=>$id,'user_id'=>$user->id,'verified_at'=>now(),
                             'created_at'=>now(),'updated_at'=>now()]);
@@ -89,6 +93,30 @@ class MockRosterFix {
         };
         $dryRun ? $work() : DB::transaction($work);
         return $report;
+    }
+    /** Reset a spare seat's login to password=roll (hashed), no must-change.
+     *  Returns true when a repair was needed (or would be, in dry-run). */
+    private function repairLogin(int $tenantId,int $recordId,string $name,string $roll,bool $dryRun): bool {
+        $link=DB::table('student_account_links')->where('tenant_id',$tenantId)
+            ->where('student_record_id',$recordId)->first();
+        $user=$link ? DB::table('users')->where('id',$link->user_id)->first() : null;
+        if($user && !$user->must_change_password && Hash::check($roll,(string)$user->password))
+            return false; // already correct: idempotent no-op
+        if($dryRun) return true;
+        if(!$user){
+            $created=User::create(['name'=>$name,
+                'email'=>'student-'.$recordId.'@accounts.simplify.invalid',
+                'password'=>Hash::make($roll),'must_change_password'=>false]);
+            if($link) DB::table('student_account_links')->where('id',$link->id)
+                ->update(['user_id'=>$created->id,'updated_at'=>now()]);
+            else DB::table('student_account_links')->insert(['tenant_id'=>$tenantId,
+                'student_record_id'=>$recordId,'user_id'=>$created->id,'verified_at'=>now(),
+                'created_at'=>now(),'updated_at'=>now()]);
+        } else {
+            DB::table('users')->where('id',$user->id)->update([
+                'password'=>Hash::make($roll),'must_change_password'=>false,'updated_at'=>now()]);
+        }
+        return true;
     }
     private function batchId(int $tenantId,string $name): ?int {
         $id=DB::table('academic_batches as b')->join('branches as br','br.id','=','b.branch_id')

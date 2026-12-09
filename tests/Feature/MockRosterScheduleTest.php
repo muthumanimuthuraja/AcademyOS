@@ -47,17 +47,42 @@ class MockRosterScheduleTest extends TestCase {
    $c=json_decode(DB::table('neet_mocks')->where('id',$id)->value('candidates'),true);
    $this->assertCount(10,$c); $this->assertNotContains($neet12109,$c);
   }
-  // login password = roll, must change
+  // login password = roll (hashed), works directly, no must-change
   $new=DB::table('student_records')->where('roll','12169')->first();
   $link=DB::table('student_account_links')->where('student_record_id',$new->id)->first();
   $user=User::find($link->user_id);
   $this->assertTrue(\Illuminate\Support\Facades\Hash::check('12169',$user->password));
-  $this->assertTrue((bool)$user->must_change_password);
+  $this->assertFalse((bool)$user->must_change_password);
+  $this->assertNotSame('12169',$user->password);
   // idempotent
   $r2=app(MockRosterFix::class)->run($tenant->id);
   $this->assertSame(0,$r2['removed_neet_12109']); $this->assertSame(0,$r2['added']['jee']);
   $this->assertSame(10,$r2['existing']['neet']);
   $this->assertSame(11,DB::table('student_records')->where('academic_batch_id',$jeeBatch)->count());
+  $this->assertSame(0,$r2['repaired']['jee']); $this->assertSame(0,$r2['repaired']['neet']);
+  // simulate production bug: plain password + must-change on 12170 (JEE) and 12233 (NEET)
+  foreach(['12170','12233'] as $roll){
+   $rec=DB::table('student_records')->where('roll',$roll)->first();
+   $uid=DB::table('student_account_links')->where('student_record_id',$rec->id)->value('user_id');
+   DB::table('users')->where('id',$uid)->update(['password'=>$roll,'must_change_password'=>true]);
+  }
+  $dry2=app(MockRosterFix::class)->run($tenant->id,true);
+  $this->assertSame(1,$dry2['repaired']['jee']); $this->assertSame(1,$dry2['repaired']['neet']);
+  $rec=DB::table('student_records')->where('roll','12170')->first();
+  $uid=DB::table('student_account_links')->where('student_record_id',$rec->id)->value('user_id');
+  $this->assertSame('12170',DB::table('users')->where('id',$uid)->value('password')); // dry-run wrote nothing
+  $r3=app(MockRosterFix::class)->run($tenant->id);
+  $this->assertSame(1,$r3['repaired']['jee']); $this->assertSame(1,$r3['repaired']['neet']);
+  $u=User::find($uid);
+  $this->assertTrue(\Illuminate\Support\Facades\Hash::check('12170',$u->password));
+  $this->assertFalse((bool)$u->must_change_password);
+  // rerun repairs nothing (idempotent)
+  $r4=app(MockRosterFix::class)->run($tenant->id);
+  $this->assertSame(0,$r4['repaired']['jee']); $this->assertSame(0,$r4['repaired']['neet']);
+  // portal access 12170/12170 reaches JEE lobby
+  $this->post('/mock-tests/access',['track'=>'jee','batch_id'=>$jeeBatch,'roll'=>'12170','password'=>'12170'])
+   ->assertRedirect('/jee');
+  $this->get('/jee')->assertOk()->assertSee('JEE GT 09');
   // artisan command dry-run
   $this->artisan('mock:fix-a-rosters',['tenant'=>'school-y','--dry-run'=>true])->assertExitCode(0);
  }
