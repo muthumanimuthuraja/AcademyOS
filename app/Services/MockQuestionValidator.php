@@ -115,20 +115,28 @@ class MockQuestionValidator
             }
         }
         if ($kind === 'mcq' && $normalizer->isMatch($row)) {
+            // Match options are NOT fixed: keep exactly as given. Only flag
+            // broken/truncated mapping options (e.g. "-(III),").
             foreach (['a', 'b', 'c', 'd'] as $letter) {
-                if ($normalizer->normalizeMappingOption((string) ($row['option_'.$letter] ?? '')) === null) {
+                $option = trim((string) ($row['option_'.$letter] ?? ''));
+                if (preg_match('/\A-\s*\(/', $option)
+                    || ($option !== '' && $normalizer->normalizeMappingOption($option) === null
+                        && preg_match('/\(\s*[A-D]\s*\)\s*-|-\s*\(\s*(?:iv|iii|ii|i|v|[p-s])\s*\)/i', $option))) {
                     $errors[] = 'Match-the-following option '.strtoupper($letter)
-                        .' is a broken/incomplete mapping; show the full (A)-(I), (B)-(II) style mapping.';
+                        .' is a broken/incomplete mapping; restore the full mapping option from the source.';
                 }
             }
             $stem = (string) ($row['question'] ?? '');
             $html = (string) ($row['question_html'] ?? '');
-            $hasStructure = str_contains($html, '<table') || str_contains($html, '<img')
-                || str_contains($stem, '[Table]') || str_contains($stem, '[Image]')
-                || preg_match('/\(A\).*\(I\)/s', $stem)
-                || preg_match('/list\s*-?\s*i\b.*list\s*-?\s*ii\b/is', $stem) && preg_match('/\([A-D]\)/', $stem);
-            if (!$hasStructure) {
-                $errors[] = 'Match-the-following question has no List-I/List-II table, image or list structure to match.';
+            $imageOnly = (str_contains($stem, '[Image]') || preg_match('/\[\[(?:IMAGE|image):/', $stem))
+                && str_contains($html, '<img');
+            $twoColumn = (bool) preg_match('/^\|\s*(list|column)\s*-?\s*i\s*\|\s*(list|column)\s*-?\s*ii\s*\|\s*$/im', $stem)
+                && (bool) preg_match('/^\|---\|---\|\s*$/m', $stem)
+                && preg_match_all('/^\|\s*\(?[A-D]\)?[.)]?\s+[^|]+\|[^|]+\|\s*$/m', $stem) >= 2
+                && str_contains($html, 'class="match-table"');
+            if (!$imageOnly && !$twoColumn) {
+                $errors[] = 'Match-the-following question is not in List-I/List-II two-column table form '
+                    .'(LIST-I one column, LIST-II another column, table boxes).';
             }
         }
 

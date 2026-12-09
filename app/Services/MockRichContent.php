@@ -85,7 +85,7 @@ class MockRichContent
         return trim($html);
     }
 
-    /** Pandoc grid tables (+---+ / | cell |) become [[table:...]] tokens. */
+    /** Pandoc grid tables and markdown pipe tables become [[table:...]] tokens. */
     private static function markdownTablesToTokens(string $value): string
     {
         $lines = explode("\n", $value);
@@ -95,8 +95,10 @@ class MockRichContent
             if ($table) {
                 $rows = [];
                 $current = null;
+                $isMarkdown = !collect($table)->contains(fn ($l) => (bool) preg_match('/\A\+[=:+-]+\+\z/', trim($l)))
+                    && collect($table)->contains(fn ($l) => (bool) preg_match('/\A\s*\|\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|\s*\z/', $l));
                 foreach ($table as $line) {
-                    if (preg_match('/\A\+[=+-]+\+\z/', trim($line))) {
+                    if (preg_match('/\A\+[=:+-]+\+\z/', trim($line))) {
                         if ($current !== null) {
                             $rows[] = $current;
                             $current = null;
@@ -104,7 +106,13 @@ class MockRichContent
                         continue;
                     }
                     $cells = array_map('trim', explode('|', trim(trim($line), '|')));
-                    if ($current === null) {
+                    // Markdown separator row |---|---|
+                    if ($cells && collect($cells)->every(fn ($c) => (bool) preg_match('/\A:?-+:?\z/', $c))) {
+                        continue;
+                    }
+                    if ($isMarkdown) {
+                        $rows[] = $cells;
+                    } elseif ($current === null) {
                         $current = $cells;
                     } else {
                         foreach ($cells as $i => $cell) {
@@ -115,13 +123,15 @@ class MockRichContent
                 if ($current !== null) {
                     $rows[] = $current;
                 }
-                $html = '<table>';
-                foreach ($rows as $row) {
-                    if (implode('', $row) === '') {
-                        continue;
-                    }
+                $rows = array_values(array_filter($rows, fn ($row) => implode('', $row) !== ''));
+                $isMatch = $rows && count($rows[0]) === 2
+                    && preg_match('/\b(list|column)\s*-?\s*i\b/i', $rows[0][0])
+                    && preg_match('/\b(list|column)\s*-?\s*ii\b/i', $rows[0][1]);
+                $html = $isMatch ? '<table class="match-table">' : '<table>';
+                foreach ($rows as $index => $row) {
+                    $tag = ($isMatch && $index === 0) ? 'th' : 'td';
                     $html .= '<tr>'.implode('', array_map(
-                        fn ($cell) => '<td>'.nl2br(htmlspecialchars(self::normalizeMath($cell), ENT_QUOTES, 'UTF-8')).'</td>',
+                        fn ($cell) => '<'.$tag.'>'.self::cellHtml($cell).'</'.$tag.'>',
                         $row)).'</tr>';
                 }
                 $out[] = '[[table:'.base64_encode($html.'</table>').']]';
@@ -139,6 +149,24 @@ class MockRichContent
         $flush();
 
         return implode("\n", $out);
+    }
+
+    /** One table cell: escape text, keep LaTeX, turn image tokens into <img>. */
+    public static function cellHtml(string $cell): string
+    {
+        $cell = self::normalizeMath(trim($cell));
+        $parts = preg_split('/(\[\[image:[^\]]+\]\])/', $cell, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+        $html = '';
+        foreach ($parts as $part) {
+            if (preg_match('/\A\[\[image:([^\]]+)\]\]\z/', $part, $match)) {
+                $html .= '<img src="'.htmlspecialchars($match[1], ENT_QUOTES, 'UTF-8')
+                    .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto">';
+            } else {
+                $html .= nl2br(htmlspecialchars($part, ENT_QUOTES, 'UTF-8'));
+            }
+        }
+
+        return trim($html);
     }
 
     /** Allow only a small tag/attribute subset; drop scripts, handlers and unsafe URLs. */
@@ -166,6 +194,9 @@ class MockRichContent
 
                 return '<img src="'.htmlspecialchars($src, ENT_QUOTES, 'UTF-8')
                     .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto">';
+            }
+            if ($tag === 'table' && preg_match('/class\s*=\s*"(match-table)"/', $attrs)) {
+                return '<table class="match-table">';
             }
             if (in_array($tag, ['td', 'th'], true)
                 && preg_match('/(colspan|rowspan)\s*=\s*"?(\d{1,2})"?/i', $attrs, $found)) {

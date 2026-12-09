@@ -230,3 +230,10 @@ html[data-theme=light] .neet-exam-shell .neet-option:has(input:checked),html[dat
 html[data-theme=light] .neet-exam-shell .neet-numeric-input{background:#fff!important;color:var(--exam-ink)!important;border-color:var(--exam-border)!important}
 html[data-theme=light] .neet-exam-shell .neet-dialog{background:#fff;color:var(--exam-ink)}
 </style>
+<style>
+.match-table{width:100%;border-collapse:collapse;margin:.8rem 0;font-size:.98em}
+.match-table th,.match-table td{border:1px solid #8b82ac;padding:.55rem .7rem;text-align:left;vertical-align:top;white-space:normal;overflow-wrap:anywhere}
+.match-table th{font-weight:800;text-align:center;background:rgba(118,97,204,.16)}
+.match-table td:first-child,.match-table td:last-child{width:50%}
+.match-table img{max-width:100%;height:auto}
+</style>

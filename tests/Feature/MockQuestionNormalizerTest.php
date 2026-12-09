@@ -113,7 +113,7 @@ class MockQuestionNormalizerTest extends TestCase
             'answer' => 'A', 'solution' => '(a) x'];
         $errors = implode(' ', $v->errors($match, 'jee'));
         $this->assertStringContainsString('broken/incomplete mapping', $errors);
-        $this->assertStringContainsString('no List-I/List-II', $errors);
+        $this->assertStringContainsString('two-column table', $errors);
     }
 
     public function test_normalize_command_is_idempotent_and_keeps_attempts(): void
@@ -148,5 +148,73 @@ class MockQuestionNormalizerTest extends TestCase
         // Second run changes nothing.
         $this->assertSame(0, Artisan::call('mock:normalize-questions', ['tenant' => 'fixture']));
         $this->assertSame($after, json_decode(DB::table('neet_mocks')->find($mock)->questions, true)[0]);
+    }
+
+    public function test_match_grid_table_becomes_two_column_boxes_options_unchanged(): void
+    {
+        $n = app(MockQuestionNormalizer::class);
+        $options = ['A-(q); B-(r); C-(s); D-(p)', '$A - (q);B - (s):C - (r);D - (p)$',
+            'A-(s); B-(r); C-(q); D-(p)', 'A-(s); B-(p): C-(r); D-(q)'];
+        $row = ['subject' => 'Biology', 'grade' => 12, 'chapter' => 'GT', 'portion' => 'Q',
+            'difficulty' => 'medium', 'kind' => 'mcq',
+            'question' => "Match Column-I with Column-II.\n"
+                ."+------------+---------------+-----------+-----------+\n"
+                ."| A. | Aspergillus | p. | Lactic |\n| | niger | | acid |\n"
+                ."+------------+---------------+-----------+-----------+\n"
+                ."| B. | Acetobacter | q. | Butyric |\n| | aceti | | acid |\n"
+                ."+------------+---------------+-----------+-----------+\n"
+                ."| C. | Clostridium | r. | Acetic |\n| | butylicum | | acid |\n"
+                ."+------------+---------------+-----------+-----------+\n"
+                ."| D. | Lactobacillus | s. | Citric |\n| | | | acid |\n"
+                ."+------------+---------------+-----------+-----------+\n",
+            'option_a' => $options[0], 'option_b' => $options[1],
+            'option_c' => $options[2], 'option_d' => $options[3],
+            'answer' => 'A', 'solution' => '(a) mapping'];
+        $out = $n->normalizeRow($row);
+        // Options exactly as given, answer not remapped.
+        $this->assertSame($options, [$out['option_a'], $out['option_b'], $out['option_c'], $out['option_d']]);
+        $this->assertSame('A', $out['answer']);
+        $this->assertStringContainsString("| Column-I | Column-II |\n|---|---|", $out['question']);
+        $this->assertStringContainsString('| (A) Aspergillus niger | (p) Lactic acid |', $out['question']);
+        $this->assertStringContainsString('<table class="match-table"><thead><tr><th>Column-I</th><th>Column-II</th></tr></thead>',
+            $out['question_html']);
+        $this->assertStringContainsString('<td>(D) Lactobacillus</td><td>(s) Citric acid</td>', $out['question_html']);
+        $this->assertSame($out, $n->normalizeRow($out));
+        $errors = app(MockQuestionValidator::class)->errors($out, 'neet');
+        $this->assertEmpty(array_filter($errors, fn ($e) => str_contains($e, 'two-column')));
+    }
+
+    public function test_match_simple_table_and_image_only(): void
+    {
+        $n = app(MockQuestionNormalizer::class);
+        $row = ['subject' => 'Biology', 'grade' => 12, 'chapter' => 'GT', 'portion' => 'Q',
+            'difficulty' => 'medium', 'kind' => 'mcq',
+            'question' => "Match the following and choose the correct option\n"
+                ." ------- ----------------- --------- -----------------\n"
+                ." A Psilopsida i Selaginella\n\n B Lycopsida ii Equisetum\n\n"
+                ." C Sphenopsida iii Psilotum\n\n D Pteropsida iv Adiantum\n"
+                ." ------- ----------------- --------- -----------------",
+            'option_a' => '(A-iii), (B-i), (C-ii), (D-iv)', 'option_b' => '(A-iv), (B-i), (C-ii), (D-iii)',
+            'option_c' => '(A-i), (B-iii), (C-ii), (D-iv)', 'option_d' => '(A-iii), (B-ii), (C-i), (D-iv)',
+            'answer' => 'A', 'solution' => '(a) mapping'];
+        $out = $n->normalizeRow($row);
+        $this->assertStringContainsString('| List-I | List-II |', $out['question']);
+        $this->assertStringContainsString('| (A) Psilopsida | (I) Selaginella |', $out['question']);
+        $this->assertSame('(A-iii), (B-i), (C-ii), (D-iv)', $out['option_a']);
+        $this->assertStringContainsString('class="match-table"', $out['question_html']);
+        $this->assertSame($out, $n->normalizeRow($out));
+
+        $image = $row;
+        $image['question'] = "Match List-I with List-II.\n\n"
+            .'[[IMAGE:pandoc/Question_Paper_-_NEET_GT_10-media/abc123.png]]'
+            ."\nChoose the correct answer from the options given below:";
+        $out = $n->normalizeRow($image);
+        $this->assertStringContainsString('[Image]', $out['question']);
+        $this->assertStringContainsString('<th>List-I</th><th>List-II</th>', $out['question_html']);
+        $this->assertStringContainsString('/mock-assets/gt10/neet/question-paper-abc123.png', $out['question_html']);
+        $this->assertSame('(A-iii), (B-i), (C-ii), (D-iv)', $out['option_a']);
+        $this->assertSame($out, $n->normalizeRow($out));
+        $errors = app(MockQuestionValidator::class)->errors($out, 'neet');
+        $this->assertEmpty(array_filter($errors, fn ($e) => str_contains($e, 'two-column')));
     }
 }

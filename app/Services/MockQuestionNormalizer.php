@@ -8,8 +8,10 @@ use Illuminate\Support\Facades\DB;
  * Standing exam-format rules (anytime/all time):
  * - Assertion/Reason questions always use the four fixed options below,
  *   with the answer remapped by the meaning of the old correct option.
- * - Match-the-following questions display as a List-I/List-II (or
- *   Column-I/Column-II) match with full mapping options.
+ * - Match-the-following questions display as table boxes: LIST-I in one
+ *   column, LIST-II in another. Their options are NOT fixed: keep exactly
+ *   the options given in the question (only repair broken/truncated
+ *   mapping options from the source stem; never reorder or remap).
  */
 class MockQuestionNormalizer
 {
@@ -35,6 +37,9 @@ class MockQuestionNormalizer
         // Clear/regenerate rich html for any plain field we changed so stale
         // *_html never shadows the normalized text (figures/tables kept).
         foreach (MockRichContent::FIELDS as $field) {
+            if ($field === 'question' && $this->isMatch($row)) {
+                continue; // match table html is built by normalizeMatch()
+            }
             if ((string) ($row[$field] ?? '') !== (string) ($original[$field] ?? '')) {
                 $row = $this->refreshHtml($row, $original, $field);
             }
@@ -194,42 +199,277 @@ class MockQuestionNormalizer
     private function normalizeMatch(array $row): array
     {
         $stem = (string) ($row['question'] ?? '');
+        $oldHtml = (string) ($row['question_html'] ?? '');
+        $stem = $this->restoreImageTokens($stem, $oldHtml);
         $column = (bool) preg_match('/column\s*-?\s*(i|1)\b/i', $stem);
-        $heading = $column ? 'Match Column-I with Column-II.' : 'Match List-I with List-II.';
-        // Normalize the heading line, preserve table/image/list body.
-        $stem = preg_replace('/\A\s*match\b[^\n+|]{0,80}(?:list\s*-?\s*i{1,2}\s+with\s+list\s*-?\s*ii|column\s*-?\s*i{1,2}\s+with\s+column\s*-?\s*ii|the following|the columns|list\s*-?\s*i\b|column\s*-?\s*i\b)\.?/i', $heading, $stem, 1) ?? $stem;
-        if (!str_starts_with(trim($stem), 'Match')) {
-            $stem = $heading."\n".$stem;
-        }
+        $leftHead = $column ? 'Column-I' : 'List-I';
+        $rightHead = $column ? 'Column-II' : 'List-II';
+        $heading = 'Match '.$leftHead.' with '.$rightHead.'.';
 
-        // Repair broken options from full mapping options embedded in stem.
+        // Options are NOT fixed: keep exactly as given. Only repair
+        // broken/truncated mapping options from the source stem.
         $embedded = $this->extractEmbeddedMappingOptions($stem);
-        $options = [];
+        $broken = false;
         foreach (['a', 'b', 'c', 'd'] as $letter) {
-            $options[$letter] = $this->normalizeMappingOption((string) ($row['option_'.$letter] ?? ''));
+            if ($this->normalizeMappingOption((string) ($row['option_'.$letter] ?? '')) === null) {
+                $broken = true;
+            }
         }
-        $broken = collect($options)->contains(fn ($o) => $o === null);
         if ($broken && $embedded !== null) {
-            $options = $embedded;
+            foreach ($embedded as $letter => $option) {
+                $row['option_'.$letter] = $option;
+            }
             $broken = false;
         }
         if ($embedded !== null) {
             $stem = $this->stripEmbeddedMappingOptions($stem);
         }
-        foreach ($options as $letter => $option) {
-            if ($option !== null) {
-                $row['option_'.$letter] = $option;
-            }
-        }
         if ($broken) {
-            $row['_normalization_error'] = 'Match-the-following options are broken/incomplete mappings; faculty must restore the full mapping options.';
-        } elseif (($row['_normalization_error'] ?? '') !== ''
-            && str_contains((string) $row['_normalization_error'], 'Match-the-following')) {
+            $row['_normalization_error'] = 'Match-the-following options are broken/incomplete mappings; faculty must restore the full mapping options from the source.';
+        } elseif (str_contains((string) ($row['_normalization_error'] ?? ''), 'Match-the-following')) {
             unset($row['_normalization_error']);
+        }
+
+        $parsed = $this->parseMatchPairs($stem);
+        if ($parsed !== null) {
+            [$pairs, $intro, $outro] = $parsed;
+            $plain = $heading;
+            if ($intro !== '') {
+                $plain .= "\n".$intro;
+            }
+            $plain .= "\n| ".$leftHead.' | '.$rightHead." |\n|---|---|\n";
+            $html = htmlspecialchars($heading, ENT_QUOTES, 'UTF-8');
+            if ($intro !== '') {
+                $html .= '<br>'.nl2br(htmlspecialchars(MockRichContent::normalizeMath($intro), ENT_QUOTES, 'UTF-8'));
+            }
+            $html .= '<table class="match-table"><thead><tr><th>'.$leftHead.'</th><th>'.$rightHead.'</th></tr></thead><tbody>';
+            foreach ($pairs as [$left, $right]) {
+                $plain .= '| '.str_replace('|', '\\|', $left).' | '.str_replace('|', '\\|', $right)." |\n";
+                $html .= '<tr><td>'.MockRichContent::cellHtml($left).'</td><td>'
+                    .MockRichContent::cellHtml($right).'</td></tr>';
+            }
+            $html .= '</tbody></table>';
+            if ($outro !== '') {
+                $plain .= $outro;
+                $html .= nl2br(htmlspecialchars(MockRichContent::normalizeMath($outro), ENT_QUOTES, 'UTF-8'));
+            }
+            // Plain field keeps [Image] placeholder; html carries the figure.
+            $row['question'] = trim(preg_replace('/\[\[(?:IMAGE|image):[^\]]+\]\]/', '[Image]', $plain) ?? $plain);
+            $row['question_html'] = MockRichContent::sanitize($html);
+
+            return $row;
+        }
+
+        // Image-only match stem: keep the image, present under the heading.
+        if (preg_match('/\[\[(?:IMAGE|image):[^\]]+\]\]|\[Image\]/', $stem)) {
+            $body = trim(preg_replace('/\A\s*match\b[^\n]{0,80}\n?/i', '', $stem) ?? $stem);
+            $row['question'] = trim($heading."\n"
+                .(preg_replace('/\[\[(?:IMAGE|image):[^\]]+\]\]/', '[Image]', $body) ?? $body));
+            $built = MockRichContent::buildHtml(['question' => $heading."\n".$body]);
+            $img = '';
+            if (preg_match('/<img[^>]*>/', (string) ($built['question_html'] ?? ''), $m)) {
+                $img = $m[0];
+            } elseif (preg_match('/<img[^>]*>/', $oldHtml, $m)) {
+                $img = $m[0];
+            }
+            $outro = preg_match('/choose[^\n]*/i', $body, $m) ? trim($m[0]) : '';
+            $row['question_html'] = MockRichContent::sanitize(
+                htmlspecialchars($heading, ENT_QUOTES, 'UTF-8')
+                .'<table class="match-table"><thead><tr><th>'.$leftHead.'</th><th>'.$rightHead
+                .'</th></tr></thead><tbody><tr><td colspan="2">'.$img.'</td></tr></tbody></table>'
+                .($outro !== '' ? htmlspecialchars($outro, ENT_QUOTES, 'UTF-8') : ''));
+
+            return $row;
+        }
+
+        // Unparseable: normalize heading only; validator flags it.
+        if (!str_starts_with(trim($stem), 'Match')) {
+            $stem = $heading."\n".$stem;
         }
         $row['question'] = trim($stem);
 
         return $row;
+    }
+
+    private function restoreImageTokens(string $stem, string $html): string
+    {
+        if (!str_contains($stem, '[Image]') || !preg_match_all('/<img[^>]+src="([^"]+)"/i', $html, $imgs)) {
+            return $stem;
+        }
+        foreach ($imgs[1] as $src) {
+            $stem = preg_replace('/\[Image\]/', '[[image:'.$src.']]', $stem, 1) ?? $stem;
+        }
+
+        return $stem;
+    }
+
+    /**
+     * Parse match pairs from grid tables, markdown tables or inline
+     * List-I/List-II text. Returns [pairs, intro, outro] or null.
+     * Each pair is [leftCell, rightCell] including its label, e.g.
+     * ['(A) Amylose', '(I) alpha-1,4, plant'].
+     */
+    public function parseMatchPairs(string $stem): ?array
+    {
+        $outro = '';
+        if (preg_match('/\n\s*(choose[^\n]*)\s*\z/i', trim($stem), $m)) {
+            $outro = trim($m[1]);
+        }
+        $pairs = $this->pairsFromTableRows($stem);
+        if ($pairs === null || count($pairs) < 2) {
+            $pairs = $this->pairsFromInline($stem);
+        }
+        if ($pairs === null || count($pairs) < 2) {
+            return null;
+        }
+        // Intro: meaningful text before the table/list, minus heading.
+        $intro = '';
+        $firstTable = preg_match('/^\s*(\+|=|\||-{3,})/m', $stem, $m, PREG_OFFSET_CAPTURE) ? $m[0][1] : null;
+        $head = $firstTable !== null ? substr($stem, 0, $firstTable) : '';
+        $head = preg_replace('/\A\s*match\s+(?:list\s*-?\s*i{1,2}\s+with\s+list\s*-?\s*ii|column\s*-?\s*i{1,2}\s+with\s+column\s*-?\s*ii)\.?\s*/i', '', $head) ?? $head;
+        $head = preg_replace('/\A\s*match\s+the following\s*/i', '', $head) ?? $head;
+        $head = trim(preg_replace('/\b(list|column)\s*-?\s*i{1,2}\b/i', '', $head) ?? '');
+        if (mb_strlen($head) >= 15) {
+            $intro = trim(preg_replace('/\s+/', ' ', $head) ?? '');
+        }
+
+        return [$pairs, $intro, $outro];
+    }
+
+    private function pairsFromTableRows(string $stem): ?array
+    {
+        $rows = [];
+        $current = null;
+        $isMarkdown = !preg_match('/^\s*\+[=+-]+\+\s*$/m', $stem) && (bool) preg_match('/^\s*\|\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|\s*$/m', $stem);
+        foreach (explode("\n", $stem) as $line) {
+            $trim = trim($line);
+            if (preg_match('/\A\+[=:+-]+\+\z/', $trim)) {
+                if ($current !== null) {
+                    $rows[] = $current;
+                    $current = null;
+                }
+                continue;
+            }
+            if (!preg_match('/\A\|.*\|\z/', $trim)) {
+                continue;
+            }
+            $cells = array_map('trim', explode('|', trim($trim, '|')));
+            if ($cells && collect($cells)->every(fn ($c) => (bool) preg_match('/\A:?-+:?\z/', $c))) {
+                continue;
+            }
+            if ($isMarkdown) {
+                $rows[] = $cells;
+            } elseif ($current === null) {
+                $current = $cells;
+            } else {
+                foreach ($cells as $i => $cell) {
+                    $current[$i] = trim(($current[$i] ?? '').' '.$cell);
+                }
+            }
+        }
+        if ($current !== null) {
+            $rows[] = $current;
+        }
+        if (!$rows) {
+            return null;
+        }
+
+        $pairs = [];
+        $rightLabels = ['I', 'II', 'III', 'IV', 'V'];
+        foreach ($rows as $cells) {
+            $cells = array_values($cells);
+            // Skip header rows.
+            $joined = implode(' ', $cells);
+            if (preg_match('/\b(list|column)\s*-?\s*i{1,2}\b/i', $joined)
+                && !preg_match('/\(\s*[A-D]\s*\)/', $joined)) {
+                continue;
+            }
+            // Markdown 2-column row: |(A) x|(I) y|
+            if (count($cells) === 2 && preg_match('/\A\(?\s*[A-D]\s*\)?[.)]?\s+\S/', $cells[0])) {
+                $pairs[] = [$this->tidyCell($cells[0]), $this->tidyCell($cells[1])];
+                continue;
+            }
+            // Find left label cell (A-D) and right label cell (roman/p-s).
+            $leftIdx = null;
+            $rightIdx = null;
+            $rightExtra = '';
+            $leftLabel = null;
+            $rightLabel = null;
+            foreach ($cells as $i => $cell) {
+                if ($leftIdx === null && preg_match('/\A\(?\s*([A-D])\s*\)?\.?\z/', $cell, $m)) {
+                    $leftIdx = $i;
+                    $leftLabel = strtoupper($m[1]);
+                    continue;
+                }
+                if ($leftIdx !== null && $rightIdx === null
+                    && preg_match('/\A\(?\s*(iv|iii|ii|i|v|[p-s])\s*\)?\.?\s*(.*)\z/is', $cell, $m)
+                    && (str_contains($cell, '(') || str_contains($cell, '.'))) {
+                    $rightIdx = $i;
+                    $rightLabel = preg_match('/\A[ivx]+\z/i', $m[1]) ? strtoupper($m[1]) : strtolower($m[1]);
+                    $rightExtra = trim($m[2]);
+                }
+            }
+            if ($leftIdx === null) {
+                continue;
+            }
+            if ($rightIdx !== null) {
+                $left = trim(implode(' ', array_slice($cells, $leftIdx + 1, $rightIdx - $leftIdx - 1)));
+                $right = trim($rightExtra.' '.implode(' ', array_slice($cells, $rightIdx + 1)));
+            } else {
+                // No right label cell (fragmented grid): last cell is List-II.
+                $rest = array_slice($cells, $leftIdx + 1);
+                $right = trim((string) array_pop($rest));
+                $left = trim(implode(' ', $rest));
+                $rightLabel = $rightLabels[count($pairs)] ?? (string) (count($pairs) + 1);
+            }
+            $pairs[] = [trim('('.$leftLabel.') '.$this->tidyCell($left)),
+                trim('('.$rightLabel.') '.$this->tidyCell($right))];
+        }
+        // Inline remainder rows outside the grid (e.g. a D row below it).
+        if (count($pairs) >= 2 && count($pairs) < 4) {
+            $nonTable = implode("\n", array_filter(explode("\n", $stem),
+                fn ($l) => !preg_match('/^\s*(\||\+[=+-]+\+)/', $l)));
+            $inline = $this->pairsFromInline($nonTable, 1) ?? [];
+            foreach ($inline as $pair) {
+                if (!collect($pairs)->contains(fn ($p) => str_starts_with($p[0], substr($pair[0], 0, 3)))) {
+                    $pairs[] = $pair;
+                }
+            }
+        }
+
+        return count($pairs) >= 2 ? $pairs : null;
+    }
+
+    private function pairsFromInline(string $stem, int $min = 2): ?array
+    {
+        $text = preg_replace('/^\s*[-=]{3,}.*$/m', '', $stem) ?? $stem;
+        $text = preg_replace('/\A\s*match\b[^\n]*\n?/i', '', $text) ?? $text;
+        $text = preg_replace('/^\s*(list|column)\s*-?\s*i\b.*$/im', '', $text) ?? $text;
+        $pattern = '/(?:^|\n)\s*\(?([A-D])\)?\.?\s+(.+?)\s+\(?((?:iv|iii|ii|i|v)|[p-s])\)?\.?\s+(.+?)'
+            .'(?=(?:\n\s*\(?[A-D]\)?\.?\s+\S)|\n\s*choose\b|\z)/is';
+        if (!preg_match_all($pattern, $text, $matches, PREG_SET_ORDER)) {
+            return null;
+        }
+        $pairs = [];
+        foreach ($matches as $m) {
+            $rightLabel = preg_match('/\A[ivx]+\z/i', $m[3]) ? strtoupper($m[3]) : strtolower($m[3]);
+            $pairs[] = ['('.strtoupper($m[1]).') '.$this->tidyCell($m[2]),
+                '('.$rightLabel.') '.$this->tidyCell($m[4])];
+        }
+
+        return count($pairs) >= $min ? $pairs : null;
+    }
+
+    private function tidyCell(string $cell): string
+    {
+        $cell = preg_replace('/\\\\\s*$/', '', trim($cell)) ?? $cell;
+        $cell = preg_replace('/^>\s*/', '', $cell) ?? $cell;
+        $cell = preg_replace('/-{3,}/', ' ', $cell) ?? $cell;
+        $cell = preg_replace('/\s+/', ' ', $cell) ?? $cell;
+        // Join hyphenated fragments split across grid lines: 3-Ethyl-5- methyl
+        $cell = preg_replace('/(\w)-\s+(\w)/', '$1-$2', trim($cell)) ?? $cell;
+
+        return trim($cell);
     }
 
     /** Full mapping option like (A)-(III), (B)-(II), (C)-(I), (D)-(IV); null if broken. */
