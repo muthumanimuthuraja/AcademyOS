@@ -201,7 +201,7 @@ class MockQuestionNormalizer
         $stem = (string) ($row['question'] ?? '');
         $oldHtml = (string) ($row['question_html'] ?? '');
         $stem = $this->restoreImageTokens($stem, $oldHtml);
-        $column = (bool) preg_match('/column\s*-?\s*(i|1)\b/i', $stem);
+        $column = (bool) preg_match('/column\s*-?\s*(i|1)\b/i', $stem.' '.strip_tags($oldHtml));
         $leftHead = $column ? 'Column-I' : 'List-I';
         $rightHead = $column ? 'Column-II' : 'List-II';
         $heading = 'Match '.$leftHead.' with '.$rightHead.'.';
@@ -230,7 +230,12 @@ class MockQuestionNormalizer
             unset($row['_normalization_error']);
         }
 
-        $parsed = $this->parseMatchPairs($stem);
+        $parsed = str_contains($stem, '[Table]') ? null : $this->parseMatchPairs($stem);
+        if ($parsed === null && $oldHtml !== '') {
+            // Live rows: plain stem may only carry a [Table] placeholder
+            // while question_html holds the rendered/ASCII table.
+            $parsed = $this->parseMatchPairsFromHtml($oldHtml, $stem);
+        }
         if ($parsed !== null) {
             [$pairs, $intro, $outro] = $parsed;
             $plain = $heading;
@@ -256,6 +261,9 @@ class MockQuestionNormalizer
             // Plain field keeps [Image] placeholder; html carries the figure.
             $row['question'] = trim(preg_replace('/\[\[(?:IMAGE|image):[^\]]+\]\]/', '[Image]', $plain) ?? $plain);
             $row['question_html'] = MockRichContent::sanitize($html);
+            if (!$broken && str_contains((string) ($row['_normalization_error'] ?? ''), 'Match')) {
+                unset($row['_normalization_error']);
+            }
 
             return $row;
         }
@@ -373,7 +381,14 @@ class MockQuestionNormalizer
         if (!$rows) {
             return null;
         }
+        $pairs = $this->pairsFromRows($rows, $stem);
 
+        return count($pairs) >= 2 ? $pairs : null;
+    }
+
+    /** Convert table cell rows (grid, markdown or HTML) to match pairs. */
+    private function pairsFromRows(array $rows, string $stem = ''): array
+    {
         $pairs = [];
         $rightLabels = ['I', 'II', 'III', 'IV', 'V'];
         foreach ($rows as $cells) {
@@ -437,7 +452,96 @@ class MockQuestionNormalizer
             }
         }
 
-        return count($pairs) >= 2 ? $pairs : null;
+        return $pairs;
+    }
+
+    /**
+     * Parse match pairs from live question_html: an HTML <table>
+     * (4-column A|text|I|text or 2-column), or ASCII grid / dashed
+     * table text separated by <br>/<p>. Images become [[image:src]]
+     * tokens and LaTeX delimiters are preserved as text.
+     * Returns [pairs, intro, outro] or null.
+     */
+    public function parseMatchPairsFromHtml(string $html, string $stem = ''): ?array
+    {
+        $pairs = null;
+        if (preg_match_all('/<table\b[^>]*>(.*?)<\/table>/is', $html, $tables)) {
+            foreach ($tables[1] as $tableHtml) {
+                $rows = [];
+                if (preg_match_all('/<tr\b[^>]*>(.*?)<\/tr>/is', $tableHtml, $trs)) {
+                    foreach ($trs[1] as $tr) {
+                        if (!preg_match_all('/<(?:td|th)\b[^>]*>(.*?)<\/(?:td|th)>/is', $tr, $cells)) {
+                            continue;
+                        }
+                        $row = array_map(fn ($c) => $this->htmlCellText($c), $cells[1]);
+                        // Continuation row (blank label cells): merge into previous.
+                        if ($rows && trim($row[0] ?? '') === ''
+                            && !preg_match('/\A\(?\s*[A-D]\s*\)?[.)]?\s+\S/', trim(implode(' ', $row)))) {
+                            $last = count($rows) - 1;
+                            foreach ($row as $i => $cell) {
+                                if ($cell !== '') {
+                                    $rows[$last][$i] = trim(($rows[$last][$i] ?? '').' '.$cell);
+                                }
+                            }
+                            continue;
+                        }
+                        $rows[] = $row;
+                    }
+                }
+                $found = $this->pairsFromRows($rows);
+                if (count($found) >= 2) {
+                    $pairs = $found;
+                    break;
+                }
+            }
+        }
+        if ($pairs === null) {
+            $text = $this->htmlToText($html);
+            $parsed = $this->parseMatchPairs($text);
+            if ($parsed !== null) {
+                return $parsed;
+            }
+
+            return null;
+        }
+        // Intro/outro from the plain stem around the [Table] placeholder.
+        $intro = '';
+        $outro = '';
+        $plain = trim(preg_replace('/\[Table\]/', "\n", $stem) ?? $stem);
+        if (preg_match('/(choose[^\n]*)\s*\z/i', $plain, $m)) {
+            $outro = trim($m[1]);
+            $plain = trim(substr($plain, 0, -strlen($m[0])));
+        }
+        $plain = preg_replace('/\A\s*match\b[^\n]*\n?/i', '', $plain) ?? $plain;
+        $plain = trim(preg_replace('/\s+/', ' ', $plain) ?? '');
+        if (mb_strlen($plain) >= 15 && !preg_match('/\b(list|column)\s*-?\s*i{1,2}\b|\bchoose\b/i', $plain)) {
+            $intro = $plain;
+        }
+
+        return [$pairs, $intro, $outro];
+    }
+
+    private function htmlCellText(string $html): string
+    {
+        $text = preg_replace_callback('/<img\b[^>]*\bsrc\s*=\s*(?:"([^"]*)"|\'([^\']*)\')[^>]*>/i',
+            fn ($m) => ' [[image:'.html_entity_decode($m[1] ?: $m[2], ENT_QUOTES, 'UTF-8').']] ', $html) ?? $html;
+        $text = preg_replace('/<br\s*\/?>|<\/(?:p|div|li)>/i', ' ', $text) ?? $text;
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES, 'UTF-8');
+
+        return trim(preg_replace('/\s+/', ' ', $text) ?? '');
+    }
+
+    private function htmlToText(string $html): string
+    {
+        $text = preg_replace_callback('/<img\b[^>]*\bsrc\s*=\s*(?:"([^"]*)"|\'([^\']*)\')[^>]*>/i',
+            fn ($m) => '[[image:'.html_entity_decode($m[1] ?: $m[2], ENT_QUOTES, 'UTF-8').']]', $html) ?? $html;
+        $text = preg_replace('/<\/tr\s*>/i', "\n", $text) ?? $text;
+        $text = preg_replace('/<\/(?:td|th)\s*>/i', ' | ', $text) ?? $text;
+        $text = preg_replace('/<br\s*\/?>|<\/(?:p|div|li|table|thead|tbody)\s*>/i', "\n", $text) ?? $text;
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES, 'UTF-8');
+        $lines = array_map(fn ($l) => trim(preg_replace('/[ \t]+/', ' ', $l) ?? ''), explode("\n", $text));
+
+        return trim(implode("\n", array_filter($lines, fn ($l) => $l !== '')));
     }
 
     private function pairsFromInline(string $stem, int $min = 2): ?array

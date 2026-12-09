@@ -217,4 +217,71 @@ class MockQuestionNormalizerTest extends TestCase
         $errors = app(MockQuestionValidator::class)->errors($out, 'neet');
         $this->assertEmpty(array_filter($errors, fn ($e) => str_contains($e, 'two-column')));
     }
+
+    public function test_match_live_placeholder_stem_rebuilt_from_html_table(): void
+    {
+        $n = app(MockQuestionNormalizer::class);
+        $options = ['(A)-(III), (B)-(II), (C)-(I), (D)-(IV)', '(A)-(IV), (B)-(I), (C)-(II), (D)-(III)',
+            '(A)-(II), (B)-(III), (C)-(I), (D)-(IV)', '(A)-(IV), (B)-(I), (C)-(III), (D)-(II)'];
+        $row = ['subject' => 'Chemistry', 'grade' => 12, 'chapter' => 'GT 09', 'portion' => 'Q43',
+            'difficulty' => 'medium', 'kind' => 'mcq',
+            'question' => "Match List-I with List-II.\n[Table]\nChoose the correct answer from the options given below:",
+            'question_html' => 'Match List-I with List-II.<br><table><thead><tr><th>List-I</th><th></th>'
+                .'<th>List-II</th><th></th></tr></thead><tbody>'
+                .'<tr><td>(A)</td><td>Amylose</td><td>(I)</td><td>\(\beta\)-C<sub>1</sub>-C<sub>4</sub>, plant</td></tr>'
+                .'<tr><td>(B)</td><td>Cellulose</td><td>(II)</td><td>\(\alpha\)-C<sub>1</sub>-C<sub>4</sub>, animal</td></tr>'
+                .'<tr><td>(C)</td><td>Glycogen</td><td>(III)</td><td><img src="/mock-assets/gt09/jee/question-paper-abc.png" alt="x"></td></tr>'
+                .'<tr><td>(D)</td><td>Amylopectin</td><td>(IV)</td><td>\(\alpha\)-C<sub>1</sub>-C<sub>4</sub>, plant</td></tr>'
+                .'</tbody></table>Choose the correct answer from the options given below:',
+            'option_a' => $options[0], 'option_b' => $options[1],
+            'option_c' => $options[2], 'option_d' => $options[3],
+            'answer' => 'B', 'solution' => '(b) mapping',
+            '_normalization_error' => 'Match-the-following table could not be parsed; faculty must check.'];
+        $out = $n->normalizeRow($row);
+        $this->assertStringContainsString('class="match-table"', $out['question_html']);
+        $this->assertStringContainsString('<th>List-I</th><th>List-II</th>', $out['question_html']);
+        $this->assertStringContainsString('| (A) Amylose |', $out['question']);
+        $this->assertStringNotContainsString('[Table]', $out['question']);
+        $this->assertStringContainsString('/mock-assets/gt09/jee/question-paper-abc.png', $out['question_html']);
+        $this->assertSame($options, [$out['option_a'], $out['option_b'], $out['option_c'], $out['option_d']]);
+        $this->assertSame('B', $out['answer']);
+        $this->assertArrayNotHasKey('_normalization_error', $out);
+        $this->assertSame($out, $n->normalizeRow($out));
+        $errors = app(MockQuestionValidator::class)->errors($out, 'jee');
+        $this->assertEmpty(array_filter($errors, fn ($e) => str_contains($e, 'two-column')));
+    }
+
+    public function test_match_live_ascii_grid_in_html_and_stale_html_rebuilt(): void
+    {
+        $n = app(MockQuestionNormalizer::class);
+        $options = ['(A-iii), (B-i), (C-ii), (D-iv)', '(A-iv), (B-i), (C-ii), (D-iii)',
+            '(A-i), (B-iii), (C-ii), (D-iv)', '(A-iii), (B-ii), (C-i), (D-iv)'];
+        $row = ['subject' => 'Biology', 'grade' => 12, 'chapter' => 'GT 09', 'portion' => 'Q91',
+            'difficulty' => 'medium', 'kind' => 'mcq',
+            'question' => "Match the following and choose the correct option\n[Table]",
+            'question_html' => 'Match the following and choose the correct option<br>'
+                .'------- ----------------- --------- -----------------<br>'
+                .'A Psilopsida i Selaginella<br><br>B Lycopsida ii Equisetum<br><br>'
+                .'C Sphenopsida iii Psilotum<br><br>D Pteropsida iv Adiantum<br>'
+                .'------- ----------------- --------- -----------------',
+            'option_a' => $options[0], 'option_b' => $options[1],
+            'option_c' => $options[2], 'option_d' => $options[3],
+            'answer' => 'A', 'solution' => '(a) mapping',
+            '_normalization_error' => 'Match-the-following options are broken/incomplete mappings; faculty must restore.'];
+        $out = $n->normalizeRow($row);
+        $this->assertStringContainsString('class="match-table"', $out['question_html']);
+        $this->assertStringContainsString('| (A) Psilopsida | (I) Selaginella |', $out['question']);
+        $this->assertSame($options, [$out['option_a'], $out['option_b'], $out['option_c'], $out['option_d']]);
+        $this->assertSame('A', $out['answer']);
+        $this->assertArrayNotHasKey('_normalization_error', $out);
+        $this->assertSame($out, $n->normalizeRow($out));
+
+        // Markdown stem already 2-column but stale ASCII html: rebuild html.
+        $stale = $out;
+        $stale['question_html'] = 'Match List-I with List-II.<br>A Psilopsida i Selaginella<br>B Lycopsida ii Equisetum';
+        $fixed = $n->normalizeRow($stale);
+        $this->assertStringContainsString('class="match-table"', $fixed['question_html']);
+        $this->assertSame($out['question'], $fixed['question']);
+        $this->assertSame($fixed, $n->normalizeRow($fixed));
+    }
 }
