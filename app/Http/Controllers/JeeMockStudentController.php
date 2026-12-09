@@ -17,7 +17,6 @@ class JeeMockStudentController
         $records = $this->records($request)->get(['s.id', 's.roll', 's.name', 't.id as tenant_id', 't.name as institution']);
         $mockQuery = DB::table('jee_mocks')->whereIn('tenant_id', $records->pluck('tenant_id'))->orderByDesc('id');
         $scoped = $request->session()->get('mock_test_access');
-        if (is_array($scoped) && ($scoped['track'] ?? null) === 'jee') $mockQuery->where('id', (int) $scoped['mock_id']);
         $mocks = $mockQuery->paginate(20,
             ['id', 'tenant_id', 'title', 'grade', 'candidates']);
         $eligibility = app(MockClassEligibility::class);
@@ -111,7 +110,7 @@ class JeeMockStudentController
     {
         $scoped = $request->session()->get('mock_test_access');
         if (is_array($scoped) && ($scoped['track'] ?? null) === 'jee') {
-            abort_unless((int) ($scoped['student_record_id'] ?? 0) === $record && (int) ($scoped['mock_id'] ?? 0) === $mock, 404);
+            abort_unless((int) ($scoped['student_record_id'] ?? 0) === $record, 404);
         }
         $student = $this->records($request)->where('s.id', $record)->first(['s.id', 's.roll', 's.name', 't.id as tenant_id']) ?? abort(404);
         $exam = DB::table('jee_mocks')->where('tenant_id', $student->tenant_id)->find($mock) ?? abort(404);

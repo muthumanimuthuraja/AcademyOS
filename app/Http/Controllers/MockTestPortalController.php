@@ -52,7 +52,9 @@ class MockTestPortalController
         $classes = $rows->filter(function ($row) use ($eligibility, $assigned, $track) {
             $grade = $eligibility->grade($row->class_name, $row->roll);
             return $grade !== null
-                && $eligibility->eligible($row->class_name, $row->roll, $track, $grade)
+                && ($grade === 12
+                    ? $eligibility->eligibleRestricted($row->class_name, $row->roll, $track)
+                    : $eligibility->eligible($row->class_name, $row->roll, $track, $grade))
                 && isset($assigned[$row->tenant_id][$grade][$row->student_id]);
         })
             ->unique('id')->map(fn ($row) => (object) ['id' => $row->id, 'label' => $row->class_name.' · '.$row->campus])->values();
@@ -79,16 +81,18 @@ class MockTestPortalController
             ->where('students.roll', trim($data['roll']))
             ->first(['students.id', 'students.roll', 'users.id as user_id', 'users.password', 'users.must_change_password']) : null;
         $invalid = ['roll' => 'Check your class, roll number, password and mock assignment.'];
+        $grade = $eligibility->grade($batch->name, $student->roll ?? '');
         if (!$student || !Hash::check($data['password'], $student->password)
-            || !$eligibility->eligible($batch->name, $student->roll, $data['track'])) {
+            || !($grade === 12
+                ? $eligibility->eligibleRestricted($batch->name, $student->roll, $data['track'])
+                : $eligibility->eligible($batch->name, $student->roll, $data['track']))) {
             throw ValidationException::withMessages($invalid);
         }
-        $grade = $eligibility->grade($batch->name, $student->roll);
         $table = $data['track'] === 'jee' ? 'jee_mocks' : 'neet_mocks';
-        $mock = DB::table($table)->where('tenant_id', $batch->tenant_id)->where('grade', $grade)->orderByDesc('id')
-            ->get()->first(fn ($candidate) => in_array((int) $student->id,
+        $mocks = DB::table($table)->where('tenant_id', $batch->tenant_id)->where('grade', $grade)->orderByDesc('id')
+            ->get()->filter(fn ($candidate) => in_array((int) $student->id,
                 json_decode($candidate->candidates, true, flags: JSON_THROW_ON_ERROR), true));
-        if (!$mock) throw ValidationException::withMessages($invalid);
+        if ($mocks->isEmpty()) throw ValidationException::withMessages($invalid);
 
         $request->session()->regenerate();
         $request->session()->forget('mock_test_access');
@@ -101,7 +105,7 @@ class MockTestPortalController
         $request->session()->put('mock_test_access', [
             'user_id' => (int) $student->user_id,
             'track' => $data['track'], 'student_record_id' => (int) $student->id,
-            'mock_id' => (int) $mock->id, 'expires_at' => now()->addHours(4)->timestamp,
+            'mock_ids' => $mocks->pluck('id')->map(fn ($id) => (int) $id)->all(), 'expires_at' => now()->addHours(4)->timestamp,
         ]);
 
         return redirect()->route($data['track'].'.index');
