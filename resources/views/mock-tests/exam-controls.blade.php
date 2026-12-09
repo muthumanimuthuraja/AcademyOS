@@ -32,7 +32,7 @@
       <label>Exam date <input type="date" name="exam_date" value="{{ $s['exam_date'] ?? '' }}"></label>
       <label>Entry start <input type="time" name="start_time" value="{{ isset($s['start_time']) ? substr($s['start_time'],0,5) : '' }}"></label>
       <label>Entry end <input type="time" name="end_time" value="{{ isset($s['end_time']) ? substr($s['end_time'],0,5) : '' }}"></label>
-      <label>Publish results at <input type="datetime-local" name="result_publish_at" value="{{ isset($s['result_publish_at']) ? \Illuminate\Support\Carbon::parse($s['result_publish_at'])->format('Y-m-d\TH:i') : '' }}"></label>
+      <label>Publish results at (IST) <input type="datetime-local" name="result_publish_at" value="{{ isset($s['result_publish_at']) ? \Illuminate\Support\Carbon::parse($s['result_publish_at'])->setTimezone('Asia/Kolkata')->format('Y-m-d\TH:i') : '' }}"></label>
       <button>Save schedule</button>
       <span>Leave time blank = open all exam day. Leave publish blank = use Immediate/Post-later above.</span>
     </fieldset>

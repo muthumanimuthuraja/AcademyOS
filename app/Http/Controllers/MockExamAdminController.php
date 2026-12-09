@@ -31,7 +31,7 @@ class MockExamAdminController {
             if(array_key_exists($k,$data)) $patch[$k]=$data[$k]?:null;
         if(!empty($patch['result_publish_at']))
             $patch['result_publish_at']=\Illuminate\Support\Carbon::parse(
-                $patch['result_publish_at'],$tenant->timezone??'Asia/Kolkata')->utc()->toIso8601String();
+                $patch['result_publish_at'],'Asia/Kolkata')->utc()->toIso8601String();
         if(!empty($patch['start_time']) xor !empty($patch['end_time']))
             throw \Illuminate\Validation\ValidationException::withMessages(
                 ['start_time'=>'Set both start and end time, or clear both.']);

@@ -108,8 +108,11 @@ class MockRosterScheduleTest extends TestCase {
   // time band + result publish via admin settings
   $this->actingAs($owner)->post(route('tenant.jee.exam.settings',[$tenant,$mock]),[
    'exam_date'=>'2026-12-10','start_time'=>'09:00','end_time'=>'09:30',
-   'result_publish_at'=>'2026-12-10 16:00'])->assertRedirect();
+   'result_publish_at'=>'2026-12-10T16:00'])->assertRedirect();
   $m=DB::table('jee_mocks')->find($mock);
+  // Admin input is IST; the stored instant remains 10:30 UTC.
+  $this->assertStringContainsString('2026-12-10T10:30:00',
+   app(MockExamSettings::class)->get($m)['result_publish_at']);
   $this->assertFalse(app(MockExamSettings::class)->entryOpen($m,'Asia/Kolkata')); // 10:00 outside band
   $this->assertFalse(app(MockExamSettings::class)->resultVisible($m));
   // existing attempt can continue
@@ -119,8 +122,16 @@ class MockRosterScheduleTest extends TestCase {
   $this->assertTrue(app(MockExamSettings::class)->resultVisible(DB::table('jee_mocks')->find($mock)));
   // admin controls render schedule fields
   $this->actingAs($owner)->get(route('tenant.jee.index',$tenant))->assertOk()
-   ->assertSee('Exam date')->assertSee('Publish results at')->assertSee('Save schedule')
+   ->assertSee('Exam date')->assertSee('Publish results at (IST)')->assertSee('Save schedule')
+   ->assertSee('value="2026-12-10T16:00"',false)
+   ->assertDontSee('value="2026-12-10T10:30"',false)
    ->assertSee('Results / standings (admin');
+  // Saving the displayed IST value round-trips to the same stored instant.
+  $this->post(route('tenant.jee.exam.settings',[$tenant,$mock]),[
+   'exam_date'=>'2026-12-10','start_time'=>'09:00','end_time'=>'09:30',
+   'result_publish_at'=>'2026-12-10T16:00'])->assertRedirect();
+  $this->assertStringContainsString('2026-12-10T10:30:00',
+   app(MockExamSettings::class)->get(DB::table('jee_mocks')->find($mock))['result_publish_at']);
   // student still gated before 16:00 even though admin sees standings
   $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-10 15:00','Asia/Kolkata'));
   DB::table('jee_attempts')->where('jee_mock_id',$mock)->update(['submitted_at'=>now()->timestamp,'score'=>4]);
