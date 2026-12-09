@@ -119,13 +119,13 @@
     "difficulty": "medium",
     "kind": "mcq",
     "question": "Given below are two statements : one is labeled as Assertion A and\n the other is labeled as Reason R\n\nAssertion A: Photodiodes are used in forward bias usually for\nmeasuring the light intensity.\nReason R: For a p-n junction diode, at applied voltage\n$\\mathbf{V}$ the current in the forward bias is more than the\ncurrent in the reverse bias for\n$\\left| \\mathbf{V}_{\\mathbf{z}} \\right|\\mathbf{> \\pm V \\geq}\\left| \\mathbf{V}_{\\mathbf{0}} \\right|$\nwhere $\\mathbf{V}_{\\mathbf{o}}$ is the threshold voltage and\n$\\mathbf{V}_{\\mathbf{z}}$ is the breakdown voltage.\nIn the light of the above statements, choose the correct answer from\nthe options given below",
-    "answer": "C",
-    "solution": "(c) Photodiodes are used in reverse bias condition. For $P$ -\n $N$ junction diode current in forward bias ( for $V \\geq V_{0}$ ) is\n always greater than current in reverse bias (for $V \\leq V_{z}$ ).\n Hence Assertion if false but Reason is true.",
+    "answer": "D",
+    "solution": "(d) Photodiodes are used in reverse bias condition. For $P$ -\n $N$ junction diode current in forward bias ( for $V \\geq V_{0}$ ) is\n always greater than current in reverse bias (for $V \\leq V_{z}$ ).\n Hence Assertion if false but Reason is true.",
     "source_number": 8,
-    "option_a": "Both $A$ and $R$ are true and $R$ is correct explanation A",
-    "option_b": "Both $A$ and $R$ are true but $R$ is NOT the correct explanation\n$A$",
-    "option_c": "A is false but $R$ is true",
-    "option_d": "$A$ is true but $R$ is false"
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Physics",
@@ -902,14 +902,14 @@
     "portion": "Question 57",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Given below are two statements, one is labelled as Assertion (A)\n and the other is labelled as Reason (R). Assertion (A) The net\n dipole moment of $\\mathbf{BF}_{\\mathbf{3}}$ is zero B.M.\n\nReason (R) $\\mathbf{BF}_{\\mathbf{3}}$ is trigonal planar in\nstructure.\nIn the light of the above statements, choose the most appropriate\nanswer from the options given below.\n\\(a\\) Both",
-    "answer": "D",
-    "solution": "(d) ${BF}_{3}$ molecule has a symmetrical trigonal planar\n geometry. In such a structure, the resultant moment of any two\n $B - F$ dipoles is equal in magnitude but opposite in direction to\n the moment of the third one. Hence, the net dipole moment of\n ${BF}_{3}$ molecule is zero.\n\n[[IMAGE:pandoc/Solutions_-_GT_09_NEET_media/0615cf648e006d8020ea2ef5586668c94dd50b5d.png]]",
+    "question": "Given below are two statements, one is labelled as Assertion (A)\n and the other is labelled as Reason (R). Assertion (A) The net\n dipole moment of $\\mathbf{BF}_{\\mathbf{3}}$ is zero B.M.\n\nReason (R) $\\mathbf{BF}_{\\mathbf{3}}$ is trigonal planar in\nstructure.\nIn the light of the above statements, choose the most appropriate\nanswer from the options given below.\n",
+    "answer": "A",
+    "solution": "(a) ${BF}_{3}$ molecule has a symmetrical trigonal planar\n geometry. In such a structure, the resultant moment of any two\n $B - F$ dipoles is equal in magnitude but opposite in direction to\n the moment of the third one. Hence, the net dipole moment of\n ${BF}_{3}$ molecule is zero.\n\n[[IMAGE:pandoc/Solutions_-_GT_09_NEET_media/0615cf648e006d8020ea2ef5586668c94dd50b5d.png]]",
     "source_number": 57,
-    "option_a": "and (R) are true but (R) is not the correct explanation\nof $(A)$.",
-    "option_b": "(A) is true but (R) is false.",
-    "option_c": "(A) is false but (R) is true.",
-    "option_d": "Both (A) and (R) are true and (R) is the correct explanation of\n$(A)$."
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Chemistry",
@@ -1222,14 +1222,14 @@
     "portion": "Question 77",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Given below are two statements, one is labelled as\n\nAssertion (A) and the other is labelled as Reason (R).\nAssertion (A) Lanthanides have much less tendency to form complexes\nthan actinides.\nReason (R) Compared to actinides, the lanthanides have relatively\nlarger size of atoms and less nuclear charge.\nIn the light of the above statements, choose the most appropriate\nanswer from the options given below.\n\\(a\\) Both",
-    "answer": "D",
-    "solution": "(d) Because of higher effective nuclear charge and smaller size\n of atoms, the actinides have higher charge density and because of\n that they have greater tendency to form complexes than the\n lanthanides.",
+    "question": "Given below are two statements, one is labelled as\n\nAssertion (A) and the other is labelled as Reason (R).\nAssertion (A) Lanthanides have much less tendency to form complexes\nthan actinides.\nReason (R) Compared to actinides, the lanthanides have relatively\nlarger size of atoms and less nuclear charge.\nIn the light of the above statements, choose the most appropriate\nanswer from the options given below.\n",
+    "answer": "A",
+    "solution": "(a) Because of higher effective nuclear charge and smaller size\n of atoms, the actinides have higher charge density and because of\n that they have greater tendency to form complexes than the\n lanthanides.",
     "source_number": 77,
-    "option_a": "and (R) are true but (R) is not the correct explanation\nof $(A)$.",
-    "option_b": "(A) is true but (R) is false.",
-    "option_c": "(A) is false but (R) is true.",
-    "option_d": "Both (A) and (R) are true and (R) is the correct explanation of\n$(A)$."
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Chemistry",
@@ -1718,14 +1718,14 @@
     "portion": "Question 108",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Assertion (A): Pedigree analysis can not be done for Down\\'s\n syndrome.\n\nReason (R): Down\\'s syndrome is a chromosomal disorder.\n\\(a\\) Both",
+    "question": "Assertion (A): Pedigree analysis can not be done for Down\\'s\n syndrome.\n\nReason (R): Down\\'s syndrome is a chromosomal disorder.\n",
     "answer": "A",
     "solution": "(a)\n\nBroadly, genetic disorders may be grouped into two categories -\nMendelian disorders and Chromosomal disorders. Mendelian disorders are\nmainly determined by alteration or mutation in the single gene. These\ndisorders are transmitted to the offspring on the same lines as we\nhave studied in the principle of inheritance. The pattern of\ninheritance of such Mendelian disorders can be traced in a family by\nthe pedigree analysis. Most common and prevalent Mendelian disorders\nare Haemophilia, Cystic fibrosis, Sicklecell anemia, Colour blindness,\nPhenylketonuria, Thalassemia, etc. It is important to mention here\nthat such Mendelian disorders may be dominant or recessive. By\npedigree analysis one can easily understand whether the trait in\nquestion is dominant or recessive.",
     "source_number": 108,
-    "option_a": "and (R) are true and (R) is the correct explanation of\n$(A)$",
-    "option_b": "Both (A) and (R) are true but (R) is not the correct explanation\nof $\\mathbf{(A)}$",
-    "option_c": "(A) is true, but (R) is false",
-    "option_d": "Both (A) and (R) are false"
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Biology",
@@ -1850,10 +1850,10 @@
     "answer": "D",
     "solution": "(d) A true-breeding line is one that, having undergone\n continuous self-pollination, shows the stable trait inheritance and\n expression for several generations. Mendel selected 14\n true-breeding pea plant varieties, as pairs which were similar\n except for one character with contrasting traits.",
     "source_number": 116,
-    "option_a": "Assertion and Reason are true and Reason is the correct\nexplanation of Assertion",
-    "option_b": "Assertion and Reason are true but Reason is not the correct\nexplanation of Assertion",
-    "option_c": "Assertion is true but Reason is false",
-    "option_d": "Assertion is false but Reason is true"
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Biology",
@@ -2006,14 +2006,14 @@
     "portion": "Question 126",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Assertion (A): Fermentation is the incomplete oxidation of\n glucose into lactic acid or ethanol.\n\nReason (R): Fermentation takes place under anaerobic conditions in\nprokaryotes only.\n\\(a\\) Both",
+    "question": "Assertion (A): Fermentation is the incomplete oxidation of\n glucose into lactic acid or ethanol.\n\nReason (R): Fermentation takes place under anaerobic conditions in\nprokaryotes only.\n",
     "answer": "C",
     "solution": "(c)\n\nIn fermentation (yeast) the incomplete oxidation of glucose is\nachieved under anaerobic conditions by sets of reactions where pyruvic\nacid is converted to ${CO}_{2}$ and ethanol. The enzymes, pyruvic acid\ndecarboxylase and alcohol dehydrogenase catalyse these reactions.\nOther organisms like some bacteria and yeast produce lactic acid from\npyruvic acid.",
     "source_number": 126,
-    "option_a": "and (R) are true and (R) is correct explanation of\n$(A)$",
-    "option_b": "Both (A) and (R) are true but (R) is not correct explanation of\n$(A)$",
-    "option_c": "(A) is true but (R) is false",
-    "option_d": "(A) is false but (R) is true"
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Biology",

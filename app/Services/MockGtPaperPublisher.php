@@ -48,6 +48,10 @@ class MockGtPaperPublisher
     {
         $label = 'GT '.substr($gt, 2); // gt09 -> GT 09
         $papers ??= collect($tracks)->mapWithKeys(fn ($track) => [$track => $this->rows($track, $gt)])->all();
+        $normalizer = app(MockQuestionNormalizer::class);
+        foreach ($papers as $track => $rows) {
+            $papers[$track] = array_map(fn ($row) => $normalizer->normalizeRow($row), $rows);
+        }
         $result = ['inserted' => [], 'updated' => [], 'published' => [], 'candidates' => [],
             'warnings' => $gt === 'gt09' ? [
                 'JEE GT-09 answer key DOCX was blank; answers came from solutions.',

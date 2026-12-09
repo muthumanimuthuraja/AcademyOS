@@ -102,14 +102,14 @@
     "portion": "Question 7",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Given below are two statements: one is labelled as Assertion A and\n the other is labelled as Reason R.\n\nAssertion A : The Bohr model is applicable to hydrogen and\nhydrogen-like atoms only.\nReason R : The formulation of Bohr model does not include\nrepulsive force between electrons.\\\nIn the light of the above statements, choose the correct answer from\nthe options given below\\",
-    "answer": "C",
-    "solution": "(c)\n\nConeptual",
+    "question": "Given below are two statements: one is labelled as Assertion A and\n the other is labelled as Reason R.\n\nAssertion A : The Bohr model is applicable to hydrogen and\nhydrogen-like atoms only.\nReason R : The formulation of Bohr model does not include\nrepulsive force between electrons.\\\nIn the light of the above statements, choose the correct answer from\nthe options given below",
+    "answer": "A",
+    "solution": "(a)\n\nConeptual",
     "source_number": 7,
-    "option_a": "Both $\\mathbf{A}$ and $\\mathbf{R}$ are true but $\\mathbf{R}$ is\nNOT the correct explanation of $\\mathbf{A}$.\\",
-    "option_b": "$\\mathbf{A}$ is false but $\\mathbf{R}$ is true.\\",
-    "option_c": "Both $\\mathbf{A}$ and $\\mathbf{R}$ are true and $\\mathbf{R}$ is\nthe correct explanation of $\\mathbf{A}$.\\",
-    "option_d": "$\\mathbf{A}$ is true but $\\mathbf{R}$ is false"
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Physics",
@@ -310,14 +310,14 @@
     "portion": "Question 20",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Given below are two statements: one is labelled as Assertion A and\n the\n\nother is labelled as Reason R.\\\nAssertion A : If oxygen ion $\\left( O^{- 2} \\right)$ and Hydrogen\nion $\\left( H^{+} \\right)$enter normal to the magnetic field with\nequal momentum, then the path of $O^{- 2}$ ion has a smaller curvature\nthan that of $H^{+}$.\\\nReason R : A proton with same linear momentum as an electron will\nform a path of smaller radius of curvature on entering a uniform\nmagnetic field perpendicularly.\\\nIn the light of the above statement, choose the correct answer from\nthe options given below\\",
-    "answer": "A",
-    "solution": "(a)\n\n$$\\begin{matrix}\n & r = \\frac{mv}{qB} = \\frac{p}{qB} \\\\\n & r \\propto \\frac{1}{q}\n\\end{matrix}$$\nAssertion is true reason is false",
+    "question": "Given below are two statements: one is labelled as Assertion A and\n the\n\nother is labelled as Reason R.\\\nAssertion A : If oxygen ion $\\left( O^{- 2} \\right)$ and Hydrogen\nion $\\left( H^{+} \\right)$enter normal to the magnetic field with\nequal momentum, then the path of $O^{- 2}$ ion has a smaller curvature\nthan that of $H^{+}$.\\\nReason R : A proton with same linear momentum as an electron will\nform a path of smaller radius of curvature on entering a uniform\nmagnetic field perpendicularly.\\\nIn the light of the above statement, choose the correct answer from\nthe options given below",
+    "answer": "C",
+    "solution": "(c)\n\n$$\\begin{matrix}\n & r = \\frac{mv}{qB} = \\frac{p}{qB} \\\\\n & r \\propto \\frac{1}{q}\n\\end{matrix}$$\nAssertion is true reason is false",
     "source_number": 20,
-    "option_a": "$\\mathbf{A}$ is true but $\\mathbf{R}$ is false\\",
-    "option_b": "Both $\\mathbf{A}$ and $\\mathbf{R}$ are true but $\\mathbf{R}$ is\nNOT the correct explanation of $\\mathbf{A}$\\",
-    "option_c": "$\\mathbf{A}$ is false but $\\mathbf{R}$ is true\\",
-    "option_d": "Both $\\mathbf{A}$ and $\\mathbf{R}$ are true and $\\mathbf{R}$ is\nthe correct explanation of $\\mathbf{A}$"
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Physics",

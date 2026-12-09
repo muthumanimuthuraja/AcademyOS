@@ -902,14 +902,14 @@
     "portion": "Question 57",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Given below are two statements, one is labelled as Assertion (A)\n and the other is labelled as Reason (R) Assertion (A) I-\n $\\mathbf{Cl}$ is more reactive than\n $\\mathbf{I}_{\\mathbf{2}}$.\n\nReason (R) I-Cl bond is weaker than I-I bond. In the light of the\nabove statements, choose the correct answer from the options given\nbelow.\n\\(a\\) Both (A) and (R) are true but (R) not the correct explanation of\n$",
-    "answer": "B",
-    "solution": "(b) Both (A) and (R) are true and (R) is the correct explanation\n of $(A)$. ln general, interhalogen compounds are more reactive than\n halogens (except fluorine). This is because $X - X'$ bond in\n interhalogens is weaker than $X - X$ bond in halogens excepts\n $F - F$ bond. Therefore, $I - Cl$ is more reactive than $I_{2}$\n because of weaker $I - Cl$ bond than $I - I$ bond.",
+    "question": "Given below are two statements, one is labelled as Assertion (A)\n and the other is labelled as Reason (R) Assertion (A) I-\n $\\mathbf{Cl}$ is more reactive than\n $\\mathbf{I}_{\\mathbf{2}}$.\n\nReason (R) I-Cl bond is weaker than I-I bond. In the light of the\nabove statements, choose the correct answer from the options given\nbelow.\n",
+    "answer": "A",
+    "solution": "(a) Both (A) and (R) are true and (R) is the correct explanation\n of $(A)$. ln general, interhalogen compounds are more reactive than\n halogens (except fluorine). This is because $X - X'$ bond in\n interhalogens is weaker than $X - X$ bond in halogens excepts\n $F - F$ bond. Therefore, $I - Cl$ is more reactive than $I_{2}$\n because of weaker $I - Cl$ bond than $I - I$ bond.",
     "source_number": 57,
-    "option_a": "$.",
-    "option_b": "Both (A) and (R) are true and (R) is the correct explanation of\n$(A)$.",
-    "option_c": "(A) is false but (R) is true.",
-    "option_d": "(A) is true but (R) is false."
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Chemistry",
@@ -1222,14 +1222,14 @@
     "portion": "Question 77",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Given below are two statements, one is labelled as Assertion (A)\n and the other is labelled as Reason (R). Assertion (A) lonisation\n enthalpy increases along each series of the transition elements from\n left to right. However, small variations occur.\n\nReason (R) There is corresponding increase in nuclear charge which\naccompanies the filling of electrons in the inner\n$\\mathbf{d}$-orbitals.\nIn the light of the above statements, choose the most appropriate\nanswer from the options given below.\n\\(a\\) Both (A) and (R) are correct and (R) is the correct explanation\nof $",
+    "question": "Given below are two statements, one is labelled as Assertion (A)\n and the other is labelled as Reason (R). Assertion (A) lonisation\n enthalpy increases along each series of the transition elements from\n left to right. However, small variations occur.\n\nReason (R) There is corresponding increase in nuclear charge which\naccompanies the filling of electrons in the inner\n$\\mathbf{d}$-orbitals.\nIn the light of the above statements, choose the most appropriate\nanswer from the options given below.\n",
     "answer": "A",
     "solution": "(a) Both (A) and (R) are true and (R) is the correct explanation\n of $(A)$.\n\nIonization enthalpy increases along each series of the transition\nelements from left to right. This is because increase in the nuclear\ncharge with an atomic number at the beginning of the series.\nGradually, the shielding effect of the added electrons also increases.",
     "source_number": 77,
-    "option_a": "$.",
-    "option_b": "Both (A) and (R) are true but (R) is not the correct explanation\nof $(A)$.",
-    "option_c": "(A) is true but (R) is false.",
-    "option_d": "(A) is false but (R) is true."
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Chemistry",
@@ -1546,10 +1546,10 @@
     "answer": "C",
     "solution": "(c)\n\nIn some cereals such as rice and wheat, pollen grains lose viability\nwithin 30 minutes of their release, and in some members of Rosaceae,\nLeguminoseae and Solanaceae, they maintain viability for months. It is\npossible to store pollen grains of a large number of species for years\nin liquid nitrogen $\\left( - 196^{\\circ}C \\right)$.",
     "source_number": 97,
-    "option_a": "Both Assertion and Reason are true and Reason is the correct\nexplanation of Assertion",
-    "option_b": "Both Assertion and Reason are true but Reason is not the correct\nexplanation of Assertion",
-    "option_c": "Assertion is true but Reason is false",
-    "option_d": "Assertion is false but Reason is true"
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Biology",
@@ -1770,10 +1770,10 @@
     "answer": "B",
     "solution": "(b) Both Assertion and Reason are true, but Reason is not the\n correct explanation of Assertion.",
     "source_number": 111,
-    "option_a": "Both $A$ and $R$ are true and $R$ is the correct explanation of\n$A$",
-    "option_b": "Both $A$ and $R$ are true, but $R$ is not the correct\nexplanation of $A$",
-    "option_c": "$A$ is true, but $R$ is false",
-    "option_d": "$A$ is false, but $R$ is true"
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Biology",
@@ -2456,12 +2456,12 @@
     "kind": "mcq",
     "question": "Read the assertion and reason carefully to mark the correct\n option out of the options given below:\n\nAssertion (A): Neurohypophysis (Pars nervosa) is also known as\nposterior pituitary.\nReason (R): Posterior pituitary stores and releases two hormones\ncalled oxytocin and vasopressin.",
     "answer": "B",
-    "solution": "(b)\n\nNeurohypophysis (pars nervosa) also known as posterior pituitary,\nstores and releases two called oxytocin and vasopressin, which are\nactually synthesized by the hypothalamus and are transported axon ally\nto neurohypophysis.",
+    "solution": "(b) Neurohypophysis (pars nervosa) also known as posterior pituitary,\nstores and releases two called oxytocin and vasopressin, which are\nactually synthesized by the hypothalamus and are transported axon ally\nto neurohypophysis.",
     "source_number": 154,
-    "option_a": "Both the assertion and the reason are true and the reason is a\ncorrect explanation of the assertion.",
-    "option_b": "Both the assertion and reason are true but the reason is not a\ncorrect explanation of the assertion.",
-    "option_c": "Assertion is true but the reason is false.",
-    "option_d": "Both the assertion and reason are false."
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Biology",
@@ -2842,10 +2842,10 @@
     "answer": "A",
     "solution": "(a)\n\nBoth assertion and reason are correct and reason is the correct\nexplanation for assertion.",
     "source_number": 178,
-    "option_a": "Both assertion and reason are correct and reason is the correct\nexplanation for assertion",
-    "option_b": "Both assertion and reason are correct, but reason is not the\ncorrect explanation for assertion",
-    "option_c": "Assertion is correct, but reason is incorrect",
-    "option_d": "Both assertion and reason are incorrect"
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Biology",

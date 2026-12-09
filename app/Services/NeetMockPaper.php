@@ -66,7 +66,7 @@ class NeetMockPaper
             }
             $data['answer'] = $data['kind'] === 'numerical' ? (string) (int) $answer : $answer;
 
-            return $data;
+            return app(MockQuestionNormalizer::class)->normalizeRow($data);
         }, $input, array_keys($input));
     }
 

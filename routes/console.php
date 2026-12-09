@@ -102,3 +102,34 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Publish/update GT-09 exact papers for restricted classes only (idempotent, deletes nothing)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:normalize-questions {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) {
+            $this->error('Tenant not found.');
+
+            return 1;
+        }
+        $dryRun = (bool) $this->option('dry-run');
+        if (!$dryRun) {
+            $this->warn('Take an external production DB backup before running for real; this command does not back up.');
+        }
+        $report = app(\App\Services\MockQuestionNormalizer::class)->normalizeTenant($tenant->id, $dryRun);
+        foreach ($report['tracks'] as $track => $stats) {
+            $this->info(strtoupper($track).($dryRun ? ' (dry run)' : '')
+                .": bank changed {$stats['bank_changed']}, imports changed {$stats['imports_changed']}, "
+                ."normalization errors {$stats['errors']}, attempts on changed mocks {$stats['attempts_on_changed_mocks']}");
+            foreach ($stats['mocks'] as $mock) {
+                $this->line("  mock #{$mock['id']} {$mock['title']}: {$mock['changed']} questions changed, {$mock['attempts']} attempts already started (attempts untouched; answer remapping affects future scoring)");
+            }
+        }
+        $this->line($dryRun ? 'Dry run only; nothing written.' : 'Normalization complete; attempts were not touched.');
+
+        return 0;
+    }
+)->purpose('Apply fixed Assertion/Reason options and logical match display to bank, mocks and imports (idempotent)');

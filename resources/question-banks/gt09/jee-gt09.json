@@ -6,14 +6,14 @@
     "portion": "Question 1",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Given below are two statements: one is labelled as Assertion (A)\n and the other is labelled as Reason (R).\n\nAssertion (A) : Choke coil is simply a coil having a large\ninductance but a small resistance. Choke coils are used with\nfluorescent mercury-tube fittings. If household electric power is\ndirectly connected to a mercury tube, the tube will be damaged.\\\nReason (R): By using the choke coil, the voltage across the tube is\nreduced by a factor\n$\\left( \\mathbf{R/}\\sqrt{\\mathbf{R}^{\\mathbf{2}}\\mathbf{+}\\mathbf{\\omega}^{\\mathbf{2}}\\mathbf{L}^{\\mathbf{2}}} \\right)$,\nwhere $\\mathbf{\\omega}$ is frequency of the supply across\nresistor $\\mathbf{R}$ and inductor $\\mathbf{L}$. If the choke\ncoil were not used, the voltage across the resistor would be the same\nas the applied voltage. In the light of the above statements, choose\nthe most appropriate answer from the options given below:\\\n(a) Both (A) and (R) are true but (R) is not the correct explanation\nof",
-    "answer": "C",
-    "solution": "(c)",
+    "question": "Given below are two statements: one is labelled as Assertion (A)\n and the other is labelled as Reason (R).\n\nAssertion (A) : Choke coil is simply a coil having a large\ninductance but a small resistance. Choke coils are used with\nfluorescent mercury-tube fittings. If household electric power is\ndirectly connected to a mercury tube, the tube will be damaged.\\\nReason (R): By using the choke coil, the voltage across the tube is\nreduced by a factor\n$\\left( \\mathbf{R/}\\sqrt{\\mathbf{R}^{\\mathbf{2}}\\mathbf{+}\\mathbf{\\omega}^{\\mathbf{2}}\\mathbf{L}^{\\mathbf{2}}} \\right)$,\nwhere $\\mathbf{\\omega}$ is frequency of the supply across\nresistor $\\mathbf{R}$ and inductor $\\mathbf{L}$. If the choke\ncoil were not used, the voltage across the resistor would be the same\nas the applied voltage. In the light of the above statements, choose\nthe most appropriate answer from the options given below:\\\n",
+    "answer": "A",
+    "solution": "(a)",
     "source_number": 1,
-    "option_a": ".\\",
-    "option_b": "(A) is false but (R) is true.\\",
-    "option_c": "Both (A) and (R) are true and (R) is the correct explanation of\n(A).\\",
-    "option_d": "(A) is true but (R) is false."
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Physics",
@@ -70,14 +70,14 @@
     "portion": "Question 5",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Given below are two statements : one is labelled as Assertion (A)\n and the other is labelled as Reason (R).\n\nAssertion (A) : Time period of a simple pendulum is longer at the\ntop of a mountain than that at the base of the mountain.\\\nReason (R): Time period of a simple pendulum decreases with increasing\nvalue of acceleration due to gravity and vice-versa.\\\nIn the light of the above statements, choose the most appropriate\nanswer from the options given below:\\\n(a) Both (A) and (R) are true but (R) is not the correct explanation\nof",
-    "answer": "B",
-    "solution": "(b) As $h$ increases, $g$ decreases, T increases\n\n$$\\begin{matrix}\n & T = 2\\pi\\sqrt{\\frac{\\mathcal{l}}{\\text{ }g}} \\\\\n & \\text{ }g = \\frac{g_{0}R^{2}}{(R + h)^{2}}\n\\end{matrix}$$",
+    "question": "Given below are two statements : one is labelled as Assertion (A)\n and the other is labelled as Reason (R).\n\nAssertion (A) : Time period of a simple pendulum is longer at the\ntop of a mountain than that at the base of the mountain.\\\nReason (R): Time period of a simple pendulum decreases with increasing\nvalue of acceleration due to gravity and vice-versa.\\\nIn the light of the above statements, choose the most appropriate\nanswer from the options given below:\\\n",
+    "answer": "A",
+    "solution": "(a) As $h$ increases, $g$ decreases, T increases\n\n$$\\begin{matrix}\n & T = 2\\pi\\sqrt{\\frac{\\mathcal{l}}{\\text{ }g}} \\\\\n & \\text{ }g = \\frac{g_{0}R^{2}}{(R + h)^{2}}\n\\end{matrix}$$",
     "source_number": 5,
-    "option_a": ".\\",
-    "option_b": "Both (A) and (R) are true and (R) is the correct explanation of\n(A).\\",
-    "option_c": "(A) is true but (R) is false.",
-    "option_d": "(A) is false but (R) is true."
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Physics",
@@ -167,13 +167,13 @@
     "difficulty": "medium",
     "kind": "mcq",
     "question": "Given below are two statements: one is labelled as Assertion (A)\n and the other is labelled as Reason (R).\n\nAssertion (A) : Emission of electrons in photoelectric effect can be\nsuppressed by applying a sufficiently negative electron potential to\nthe photo emissive substance.\\\nReason (R) : A negative electric potential, which stops the emission\nof electrons from the surface of a photo emissive substance, varies\nlinearly with frequency of incident radiation.\\\nIn the light of the above statements, choose the most appropriate\nanswer from the options given below:\\\n(a)",
-    "answer": "D",
-    "solution": "(d) (A) : True\n\n\\(B\\) : True but not correct explanation",
+    "answer": "B",
+    "solution": "(b) (A) : True\n\n\\(B\\) : True but not correct explanation",
     "source_number": 11,
-    "option_a": "is false but (R) is true.\\",
-    "option_b": "(A) is true but (R) is false.\\",
-    "option_c": "Both (A) and (R) are true and (R) is the correct explanation of\n(A).\\",
-    "option_d": "Both (A) and (R) are true but (R) is not the correct explanation\nof (A)."
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Physics",
@@ -278,14 +278,14 @@
     "portion": "Question 18",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Match List-I with List-II.\n\n+---------+------------------------+-----------+--------------------------------------------------------------------------------------+\n| | List-I | | List-II |\n+:=======:+:======================:+:=========:+:====================================================================================:+\n| (A) | Electric field | (I) | $$\\mathbf{\\sigma/}\\mathbf{\\varepsilon}_{\\mathbf{0}}$$ |\n| | inside (distance | | |\n| | $\\mathbf{r > 0}$ | | |\n| | from center) of a | | |\n| | uniformly charged | | |\n| | spherical shell with | | |\n| | surface charge | | |\n| | density | | |\n| | $\\mathbf{\\sigma}$, | | |\n| | and radius | | |\n| | $\\mathbf{R}$. | | |\n+---------+------------------------+-----------+--------------------------------------------------------------------------------------+\n| (B) | Electric field at | (II) | $$\\mathbf{\\sigma/2}\\mathbf{\\varepsilon}_{\\mathbf{0}}$$ |\n| | distance | | |\n| | $\\mathbf{r > 0}$ | | |\n| | from a uniformly | | |\n| | charged infinite plane | | |\n| | sheet with surface | | |\n| | charge density | | |\n| | $\\mathbf{\\sigma}$. | | |\n+---------+------------------------+-----------+--------------------------------------------------------------------------------------+\n| (C) | Electric field | (III) | 0 |\n| | outside (distance r\\>0 | | |\n| | from center) of a | | |\n| | uniformly charged | | |\n| | spherical shell with | | |\n| | surface charge density | | |\n| | σ, and radius R | | |\n+---------+------------------------+-----------+--------------------------------------------------------------------------------------+\n| (D) | Electric field | (IV) | $$\\frac{\\mathbf{\\sigma}}{\\mathbf{\\varepsilon}_{\\mathbf{0}}\\mathbf{r}^{\\mathbf{2}}}$$ |\n| | between 2 | | |\n| | | | |\n| | Oppositely charged | | |\n| | infinite plane | | |\n| | parallel sheets with | | |\n| | uniform surface charge | | |\n| | density σ. | | |\n+---------+------------------------+-----------+--------------------------------------------------------------------------------------+\n\nChoose the correct answer from the options given below :\\\n(a) (A)-(IV), (B)-(I), (C)-(III), (D)-(II)\\\n(b) (A)-(IV), (B)-(II), (C)-(III), (D)-(I)\\\n(c) (A)-(II), (B)-(I), (C)-(IV), (D)-(III)\\\n(d)",
+    "question": "Match List-I with List-II.\n\n+---------+------------------------+-----------+--------------------------------------------------------------------------------------+\n| | List-I | | List-II |\n+:=======:+:======================:+:=========:+:====================================================================================:+\n| (A) | Electric field | (I) | $$\\mathbf{\\sigma/}\\mathbf{\\varepsilon}_{\\mathbf{0}}$$ |\n| | inside (distance | | |\n| | $\\mathbf{r > 0}$ | | |\n| | from center) of a | | |\n| | uniformly charged | | |\n| | spherical shell with | | |\n| | surface charge | | |\n| | density | | |\n| | $\\mathbf{\\sigma}$, | | |\n| | and radius | | |\n| | $\\mathbf{R}$. | | |\n+---------+------------------------+-----------+--------------------------------------------------------------------------------------+\n| (B) | Electric field at | (II) | $$\\mathbf{\\sigma/2}\\mathbf{\\varepsilon}_{\\mathbf{0}}$$ |\n| | distance | | |\n| | $\\mathbf{r > 0}$ | | |\n| | from a uniformly | | |\n| | charged infinite plane | | |\n| | sheet with surface | | |\n| | charge density | | |\n| | $\\mathbf{\\sigma}$. | | |\n+---------+------------------------+-----------+--------------------------------------------------------------------------------------+\n| (C) | Electric field | (III) | 0 |\n| | outside (distance r\\>0 | | |\n| | from center) of a | | |\n| | uniformly charged | | |\n| | spherical shell with | | |\n| | surface charge density | | |\n| | σ, and radius R | | |\n+---------+------------------------+-----------+--------------------------------------------------------------------------------------+\n| (D) | Electric field | (IV) | $$\\frac{\\mathbf{\\sigma}}{\\mathbf{\\varepsilon}_{\\mathbf{0}}\\mathbf{r}^{\\mathbf{2}}}$$ |\n| | between 2 | | |\n| | | | |\n| | Oppositely charged | | |\n| | infinite plane | | |\n| | parallel sheets with | | |\n| | uniform surface charge | | |\n| | density σ. | | |\n+---------+------------------------+-----------+--------------------------------------------------------------------------------------+\n\n\n\nChoose the correct answer from the options given below:",
     "answer": "D",
     "solution": "(d) (A) $\\rightarrow 0$ (III)\\\n (B) $\\rightarrow \\frac{\\sigma}{2\\varepsilon_{0}}$ (II)\\\n (C) $\\rightarrow \\frac{\\sigma R^{2}}{\\varepsilon_{0}r^{2}}$ (No row\n matching)\\\n $$(D) \\rightarrow \\frac{\\sigma}{\\varepsilon_{0}}(I)$$",
     "source_number": 18,
-    "option_a": "-(III),",
-    "option_b": "-(II),",
-    "option_c": "-(IV),",
-    "option_d": "-(I)"
+    "option_a": "(A)-(IV), (B)-(I), (C)-(III), (D)-(II)",
+    "option_b": "(A)-(IV), (B)-(II), (C)-(III), (D)-(I)",
+    "option_c": "(A)-(II), (B)-(I), (C)-(IV), (D)-(III)",
+    "option_d": "(A)-(III), (B)-(II), (C)-(IV), (D)-(I)"
   },
   {
     "subject": "Physics",
@@ -311,13 +311,13 @@
     "difficulty": "medium",
     "kind": "mcq",
     "question": "Given below are two statements : one is labelled as Assertion (A)\n and other is labelled as Reason (R).\n\nAssertion (A) : Electromagnetic waves carry energy but not\nmomentum.\nReason (R): Mass of a photon is zero.\\\nIn the light of the above statements, choose the most appropriate\nanswer from the options given below :\\\n(a)",
-    "answer": "B",
-    "solution": "(b) Assertion is false because em waves have momentum.\n\nSection - B",
+    "answer": "D",
+    "solution": "(d) Assertion is false because em waves have momentum.\n\nSection - B",
     "source_number": 20,
-    "option_a": "is true but (R) is false.\\",
-    "option_b": "(A) is false but $(R)$ is true.\\",
-    "option_c": "Both (A) and (R) are true but (R) is not the correct explanation\nof (A).\\",
-    "option_d": "Both (A) and (R) are true and (R) is the correct explanation of\n(A).\nSection- B"
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Physics",
@@ -518,14 +518,14 @@
     "portion": "Question 33",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Match List-I with List-II.\n\n+---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+\n| > List-I | List-II |\n| | |\n| (Complex) | Magnetic characters) |\n+---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+\n| (A) | $$\\left\\lbrack \\mathbf{MnBr}_{\\mathbf{4}} \\right\\rbrack^{\\mathbf{2 -}} | (I) | $\\mathbf{d}^{\\mathbf{2}}\\mathbf{sp}^{\\mathbf{3}}$ |\n| | $$ | | & diamagnetic |\n+---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+\n| (B) | $$\\left\\lbrack \\mathbf{FeF}_{\\mathbf{6}} \\right\\rbrack^{\\mathbf{3 -}}$$ | (II) | $\\mathbf{sp}^{\\mathbf{3}}\\mathbf{d}^{\\mathbf{2}}$ |\n| | | | paramagnetic |\n+---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+\n| (C) | $$\\left\\lbrack \\mathbf{Co}\\left( \\mathbf{C}_{\\mathbf{2}}\\mathbf{O}_{\\mathbf{4}} \\right)_{\\mathbf{3}} \\right\\rbrack^{\\mathbf{3 -}} | (III) | $\\mathbf{sp}^{\\mathbf{3}}$ & diamagnetic |\n| | $$ | | |\n+---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+\n| (D) | $$\\left\\lbrack \\mathbf{Ni(CO}\\mathbf{)}_{\\mathbf{4}} \\right\\rbrack$$ | (IV) | $\\mathbf{sp}^{\\mathbf{3}}\\mathbf{\\&}$ |\n| | | | paramagnetic |\n+---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+\n\nChoose the correct answer from the options given below :\\\n(a) (A)-(III), (B)-(II), (C)-(I), (D)-(IV)\\\n(b) (A)-(III), (B)-(I), (C)-(II), (D)-(IV)\\\n(c) (A)-(IV), (B)-(I), (C)-(II), (D)-(III)\\\n(d)",
+    "question": "Match List-I with List-II.\n\n+---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+\n| > List-I | List-II |\n| | |\n| (Complex) | Magnetic characters) |\n+---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+\n| (A) | $$\\left\\lbrack \\mathbf{MnBr}_{\\mathbf{4}} \\right\\rbrack^{\\mathbf{2 -}} | (I) | $\\mathbf{d}^{\\mathbf{2}}\\mathbf{sp}^{\\mathbf{3}}$ |\n| | $$ | | & diamagnetic |\n+---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+\n| (B) | $$\\left\\lbrack \\mathbf{FeF}_{\\mathbf{6}} \\right\\rbrack^{\\mathbf{3 -}}$$ | (II) | $\\mathbf{sp}^{\\mathbf{3}}\\mathbf{d}^{\\mathbf{2}}$ |\n| | | | paramagnetic |\n+---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+\n| (C) | $$\\left\\lbrack \\mathbf{Co}\\left( \\mathbf{C}_{\\mathbf{2}}\\mathbf{O}_{\\mathbf{4}} \\right)_{\\mathbf{3}} \\right\\rbrack^{\\mathbf{3 -}} | (III) | $\\mathbf{sp}^{\\mathbf{3}}$ & diamagnetic |\n| | $$ | | |\n+---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+\n| (D) | $$\\left\\lbrack \\mathbf{Ni(CO}\\mathbf{)}_{\\mathbf{4}} \\right\\rbrack$$ | (IV) | $\\mathbf{sp}^{\\mathbf{3}}\\mathbf{\\&}$ |\n| | | | paramagnetic |\n+---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+\n\n\n\nChoose the correct answer from the options given below:",
     "answer": "D",
     "solution": "(d)",
     "source_number": 33,
-    "option_a": "-(IV),",
-    "option_b": "-(II),",
-    "option_c": "-(I),",
-    "option_d": "-(III)"
+    "option_a": "(A)-(III), (B)-(II), (C)-(I), (D)-(IV)",
+    "option_b": "(A)-(III), (B)-(I), (C)-(II), (D)-(IV)",
+    "option_c": "(A)-(IV), (B)-(I), (C)-(II), (D)-(III)",
+    "option_d": "(A)-(IV), (B)-(II), (C)-(I), (D)-(III)"
   },
   {
     "subject": "Chemistry",
@@ -678,14 +678,14 @@
     "portion": "Question 43",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Match List - I with List - II.\n\nList - I List - II\n(Carbohydrate) (Linkage Source)\n(A) Amylose (I)\n$\\mathbf{\\beta}\\mathbf{-}\\mathbf{C}_{\\mathbf{1}}\\mathbf{-}\\mathbf{C}_{\\mathbf{4}}$,\nplant\\\n(B) Cellulose (II)\n$\\mathbf{\\alpha}\\mathbf{-}\\mathbf{C}_{\\mathbf{1}}\\mathbf{-}\\mathbf{C}_{\\mathbf{4}}$,\nanimal\\\n(C) Glycogen (III)\n$\\mathbf{\\alpha}\\mathbf{-}\\mathbf{C}_{\\mathbf{1}}\\mathbf{-}\\mathbf{C}_{\\mathbf{4}}$,\n$\\mathbf{\\alpha}\\mathbf{-}\\mathbf{C}_{\\mathbf{1}}\\mathbf{-}\\mathbf{C}_{\\mathbf{6}}$,\nplant\n(D) Amylopectin (IV)\n$\\mathbf{\\alpha}\\mathbf{-}\\mathbf{C}_{\\mathbf{1}}\\mathbf{-}\\mathbf{C}_{\\mathbf{4}}$,\nplant\nChoose the correct answer form the options given below :\\\n(a) (A)-(III), (B)-(II), (C)-(I), (D)-(IV)\\\n(b) (A)-(IV), (B)-(I), (C)-(II), (D)-(III)\\\n(c) (A)-(II), (B)-(III), (C)-(I), (D)-(IV)\\\n(d)",
+    "question": "Match List - I with List - II.\n\nList - I List - II\n(Carbohydrate) (Linkage Source)\n(A) Amylose (I)\n$\\mathbf{\\beta}\\mathbf{-}\\mathbf{C}_{\\mathbf{1}}\\mathbf{-}\\mathbf{C}_{\\mathbf{4}}$,\nplant\\\n(B) Cellulose (II)\n$\\mathbf{\\alpha}\\mathbf{-}\\mathbf{C}_{\\mathbf{1}}\\mathbf{-}\\mathbf{C}_{\\mathbf{4}}$,\nanimal\\\n(C) Glycogen (III)\n$\\mathbf{\\alpha}\\mathbf{-}\\mathbf{C}_{\\mathbf{1}}\\mathbf{-}\\mathbf{C}_{\\mathbf{4}}$,\n$\\mathbf{\\alpha}\\mathbf{-}\\mathbf{C}_{\\mathbf{1}}\\mathbf{-}\\mathbf{C}_{\\mathbf{6}}$,\nplant\n(D) Amylopectin (IV)\n$\\mathbf{\\alpha}\\mathbf{-}\\mathbf{C}_{\\mathbf{1}}\\mathbf{-}\\mathbf{C}_{\\mathbf{4}}$,\nplant\n\n\nChoose the correct answer from the options given below:",
     "answer": "B",
     "solution": "(b)",
     "source_number": 43,
-    "option_a": "-(IV),",
-    "option_b": "-(I),",
-    "option_c": "-(III),",
-    "option_d": "-(II)"
+    "option_a": "(A)-(III), (B)-(II), (C)-(I), (D)-(IV)",
+    "option_b": "(A)-(IV), (B)-(I), (C)-(II), (D)-(III)",
+    "option_c": "(A)-(II), (B)-(III), (C)-(I), (D)-(IV)",
+    "option_d": "(A)-(IV), (B)-(I), (C)-(III), (D)-(II)"
   },
   {
     "subject": "Chemistry",

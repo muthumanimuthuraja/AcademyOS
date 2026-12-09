@@ -100,6 +100,38 @@ class MockQuestionValidator
             }
         }
 
+        // Standing format rules: fixed Assertion/Reason options, logical match display.
+        $normalizer = app(MockQuestionNormalizer::class);
+        if (!empty($row['_normalization_error'])) {
+            $errors[] = (string) $row['_normalization_error'];
+        }
+        if ($kind === 'mcq' && $normalizer->isAssertionReason($row)) {
+            foreach (MockQuestionNormalizer::ASSERTION_REASON_OPTIONS as $letter => $fixed) {
+                if (trim((string) ($row['option_'.$letter] ?? '')) !== $fixed) {
+                    $errors[] = 'Assertion/Reason options must be the fixed A/B/C/D options; option '
+                        .strtoupper($letter).' differs.';
+                    break;
+                }
+            }
+        }
+        if ($kind === 'mcq' && $normalizer->isMatch($row)) {
+            foreach (['a', 'b', 'c', 'd'] as $letter) {
+                if ($normalizer->normalizeMappingOption((string) ($row['option_'.$letter] ?? '')) === null) {
+                    $errors[] = 'Match-the-following option '.strtoupper($letter)
+                        .' is a broken/incomplete mapping; show the full (A)-(I), (B)-(II) style mapping.';
+                }
+            }
+            $stem = (string) ($row['question'] ?? '');
+            $html = (string) ($row['question_html'] ?? '');
+            $hasStructure = str_contains($html, '<table') || str_contains($html, '<img')
+                || str_contains($stem, '[Table]') || str_contains($stem, '[Image]')
+                || preg_match('/\(A\).*\(I\)/s', $stem)
+                || preg_match('/list\s*-?\s*i\b.*list\s*-?\s*ii\b/is', $stem) && preg_match('/\([A-D]\)/', $stem);
+            if (!$hasStructure) {
+                $errors[] = 'Match-the-following question has no List-I/List-II table, image or list structure to match.';
+            }
+        }
+
         return array_values(array_unique($errors));
     }
 

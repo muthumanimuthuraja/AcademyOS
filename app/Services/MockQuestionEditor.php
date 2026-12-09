@@ -190,6 +190,7 @@ class MockQuestionEditor
                 unset($row[$field.'_html']); // stale rich html must not shadow the edit
             }
         }
+        $row = app(MockQuestionNormalizer::class)->normalizeRow($row);
         $row['_edited_at'] = now()->toIso8601String();
         if ($userId) $row['_edited_by'] = $userId;
         if ($note !== null && trim($note) !== '') $row['_editor_note'] = trim($note);

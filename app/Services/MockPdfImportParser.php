@@ -602,6 +602,7 @@ class MockPdfImportParser
             $row['solution'] = 'Solution not provided in PDF import — faculty review required.';
         }
         $row['answer'] = strtoupper(trim((string) $row['answer']));
+        $row = app(MockQuestionNormalizer::class)->normalizeRow($row);
         $row = MockRichContent::buildHtml($row);
     }
 
