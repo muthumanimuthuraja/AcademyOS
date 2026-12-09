@@ -18,12 +18,24 @@ class MockExamAdminController {
     private function settings(Request $r,Tenant $tenant,string $track,int $mock){
         $this->auth($r);
         $data=$r->validate(['order'=>['sometimes',Rule::in(MockExamSettings::ORDERS)],
-            'result_mode'=>'sometimes|in:immediate,later','post_now'=>'sometimes|boolean']);
+            'result_mode'=>'sometimes|in:immediate,later','post_now'=>'sometimes|boolean',
+            'exam_date'=>'sometimes|nullable|date_format:Y-m-d',
+            'start_time'=>'sometimes|nullable|date_format:H:i',
+            'end_time'=>'sometimes|nullable|date_format:H:i|after:start_time',
+            'result_publish_at'=>'sometimes|nullable|date']);
         $patch=[];
         if(isset($data['order'])) $patch['order']=$data['order'];
         if(isset($data['result_mode'])){ $patch['result_mode']=$data['result_mode'];
             $patch['result_posted']=$data['result_mode']==='immediate'; }
-        if(!empty($data['post_now'])){ $patch['result_posted']=true; }
+        foreach(['exam_date','start_time','end_time','result_publish_at'] as $k)
+            if(array_key_exists($k,$data)) $patch[$k]=$data[$k]?:null;
+        if(!empty($patch['result_publish_at']))
+            $patch['result_publish_at']=\Illuminate\Support\Carbon::parse(
+                $patch['result_publish_at'],$tenant->timezone??'Asia/Kolkata')->utc()->toIso8601String();
+        if(!empty($patch['start_time']) xor !empty($patch['end_time']))
+            throw \Illuminate\Validation\ValidationException::withMessages(
+                ['start_time'=>'Set both start and end time, or clear both.']);
+        if(!empty($data['post_now'])){ $patch['result_posted']=true; $patch['result_publish_at']=null; }
         app(MockExamSettings::class)->update($track,$tenant->id,$mock,$patch);
         return back()->with('status','Exam settings saved. Existing attempts keep their paper order.');
     }
@@ -60,7 +72,14 @@ class MockExamAdminController {
         $students=DB::table('student_records')->whereIn('id',$allIds)->get(['id','name','roll'])->keyBy('id');
         foreach($mocks as $m){
             $ids=array_map('intval',json_decode($m->candidates??'[]',true)?:[]);
-            $out[$m->id]=['settings'=>$settings->get($m),
+            // Admin/faculty see submitted results immediately, even before
+            // the student result publish time.
+            $standings=DB::table($track.'_attempts as a')
+                ->join('student_records as s','s.id','=','a.student_record_id')
+                ->where('a.'.$track.'_mock_id',$m->id)->whereNotNull('a.submitted_at')
+                ->orderByDesc('a.score')->orderBy('a.submitted_at')
+                ->get(['s.roll','s.name','a.score','a.submitted_at']);
+            $out[$m->id]=['settings'=>$settings->get($m),'standings'=>$standings,
                 'candidates'=>collect($ids)->map(fn($id)=>$students[$id]??null)->filter()->values()];
         }
         $results=collect();

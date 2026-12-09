@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 
 class StudentRecordsController
 {
@@ -96,6 +97,73 @@ class StudentRecordsController
         );
 
         return back()->with('status', 'Student record saved.');
+    }
+
+
+    public function editStudent(Request $request, Tenant $tenant, int $batch, int $student)
+    {
+        $this->authorizeRecords($request);
+        $record = $this->batches($tenant)->where('academic_batches.id', $batch)
+            ->first(['academic_batches.*', 'branches.name as branch_name']) ?? abort(404);
+        $stu = DB::table('student_records')->where('academic_batch_id', $batch)
+            ->where('id', $student)->first() ?? abort(404);
+        $link = DB::table('student_account_links')->where('tenant_id', $tenant->id)
+            ->where('student_record_id', $student)->first();
+        $profile = $link ? DB::table('student_profiles')->where('user_id', $link->user_id)
+            ->first(['preferred_name', 'date_of_birth', 'contact_phone', 'photo_mime']) : null;
+        $allBatches = $this->batches($tenant)->orderBy('academic_batches.name')
+            ->get(['academic_batches.id', 'academic_batches.name', 'branches.name as branch_name']);
+        return view('records.student-edit', compact('tenant', 'record', 'stu', 'profile', 'allBatches'));
+    }
+
+    public function updateStudent(Request $request, Tenant $tenant, int $batch, int $student)
+    {
+        $this->authorizeRecords($request);
+        abort_unless($this->batches($tenant)->where('academic_batches.id', $batch)->exists(), 404);
+        $stu = DB::table('student_records')->where('academic_batch_id', $batch)
+            ->where('id', $student)->first() ?? abort(404);
+        $data = $request->validate([
+            'name' => 'required|string|max:120',
+            'roll' => ['required', 'regex:/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/D'],
+            'academic_batch_id' => 'required|integer',
+            'phone' => ['nullable', 'string', 'max:40', 'regex:/\A[+0-9 ()-]*\z/'],
+            'email' => 'nullable|email|max:255',
+            'preferred_name' => 'nullable|string|max:100',
+            'date_of_birth' => 'nullable|date_format:Y-m-d|before_or_equal:today|after:1900-01-01',
+            'contact_phone' => ['nullable', 'string', 'max:30', 'regex:/\A[+0-9 ()-]*\z/'],
+            'photo' => 'nullable|image|mimes:jpeg,png,webp|max:512|dimensions:max_width=1600,max_height=1600',
+            'remove_photo' => 'sometimes|boolean',
+        ]);
+        abort_unless($this->batches($tenant)->where('academic_batches.id', $data['academic_batch_id'])->exists(), 404);
+        $duplicate = DB::table('student_records')->where('academic_batch_id', $data['academic_batch_id'])
+            ->where('roll', $data['roll'])->where('id', '!=', $student)->exists();
+        if ($duplicate) throw ValidationException::withMessages(
+            ['roll' => 'This roll number already exists in that batch.']);
+        DB::transaction(function () use ($request, $tenant, $student, $data) {
+            DB::table('student_records')->where('id', $student)->update([
+                'name' => $data['name'], 'roll' => $data['roll'],
+                'academic_batch_id' => $data['academic_batch_id'],
+                'phone' => $data['phone'] ?? null,
+                'email' => isset($data['email']) && $data['email'] ? mb_strtolower($data['email']) : null,
+            ]);
+            $link = DB::table('student_account_links')->where('tenant_id', $tenant->id)
+                ->where('student_record_id', $student)->first();
+            if ($link) {
+                DB::table('users')->where('id', $link->user_id)->update(['name' => $data['name']]);
+                $fields = ['preferred_name' => $data['preferred_name'] ?? null,
+                    'date_of_birth' => $data['date_of_birth'] ?? null,
+                    'contact_phone' => $data['contact_phone'] ?? null];
+                if ($file = $request->file('photo')) {
+                    $fields += ['photo' => base64_encode($file->get()), 'photo_mime' => $file->getMimeType()];
+                } elseif ($request->boolean('remove_photo')) {
+                    $fields += ['photo' => null, 'photo_mime' => null];
+                }
+                DB::table('student_profiles')->upsert(
+                    [['user_id' => $link->user_id] + $fields], ['user_id'], array_keys($fields));
+            }
+        });
+        return redirect()->route('tenant.records.show', [$tenant, $data['academic_batch_id']])
+            ->with('status', 'Student profile saved.');
     }
 
     public function admissions(Request $request, Tenant $tenant, int $batch)

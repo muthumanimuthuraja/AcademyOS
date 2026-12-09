@@ -18,7 +18,7 @@ class JeeMockStudentController
         $mockQuery = DB::table('jee_mocks')->whereIn('tenant_id', $records->pluck('tenant_id'))->orderByDesc('id');
         $scoped = $request->session()->get('mock_test_access');
         $mocks = $mockQuery->paginate(20,
-            ['id', 'tenant_id', 'title', 'grade', 'candidates']);
+            ['id', 'tenant_id', 'title', 'grade', 'candidates', 'settings']);
         $eligibility = app(MockClassEligibility::class);
         $available = [];
         foreach ($mocks as $mock) {
@@ -37,6 +37,13 @@ class JeeMockStudentController
     public function start(Request $request, int $mock, int $record, JeeMockAttempts $attempts)
     {
         [$exam, $student] = $this->access($request, $mock, $record);
+        $existing = $attempts->get($exam, $record);
+        if (!$existing && !app(\App\Services\MockExamSettings::class)
+                ->entryOpen($exam, $student->timezone ?? 'Asia/Kolkata')) {
+            throw ValidationException::withMessages(['roll' =>
+                'This exam is not open for entry now. '
+                .(app(\App\Services\MockExamSettings::class)->scheduleLabel($exam) ?? '')]);
+        }
         $scoped = $request->session()->get('mock_test_access');
         $roll = is_array($scoped) && ($scoped['track'] ?? null) === 'jee' ? $student->roll : $request->validate(['roll' => 'required|string|max:40'])['roll'];
         if ($roll !== $student->roll) {
@@ -124,7 +131,7 @@ class JeeMockStudentController
         if (is_array($scoped) && ($scoped['track'] ?? null) === 'jee') {
             abort_unless((int) ($scoped['student_record_id'] ?? 0) === $record, 404);
         }
-        $student = $this->records($request)->where('s.id', $record)->first(['s.id', 's.roll', 's.name', 't.id as tenant_id']) ?? abort(404);
+        $student = $this->records($request)->where('s.id', $record)->first(['s.id', 's.roll', 's.name', 't.id as tenant_id', 't.timezone']) ?? abort(404);
         $exam = DB::table('jee_mocks')->where('tenant_id', $student->tenant_id)->find($mock) ?? abort(404);
         $candidates = json_decode($exam->candidates, true, flags: JSON_THROW_ON_ERROR);
         abort_unless(in_array($record, $candidates, true)

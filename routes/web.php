@@ -155,6 +155,8 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/batches/{batch}/attendance/report', 'attendanceReport')->whereNumber('batch')->name('attendance.report');
             Route::post('/batches/{batch}/attendance', 'saveAttendance')->whereNumber('batch')->name('attendance.save');
             Route::post('/batches/{batch}/attendance/all-present', 'markAllPresent')->whereNumber('batch')->name('attendance.all-present');
+            Route::get('/batches/{batch}/students/{student}/edit', 'editStudent')->whereNumber(['batch', 'student'])->name('student.edit');
+            Route::post('/batches/{batch}/students/{student}/edit', 'updateStudent')->whereNumber(['batch', 'student'])->name('student.update');
             Route::get('/batches/{batch}/roster', 'roster')->whereNumber('batch')->name('roster');
         });
         Route::post('/records/batches/{batch}/students/{student}/completion', [SchoolCompletionController::class, 'issue'])->whereNumber(['batch', 'student'])->name('records.completion.issue');

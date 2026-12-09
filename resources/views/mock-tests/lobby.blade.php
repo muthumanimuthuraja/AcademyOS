@@ -27,6 +27,8 @@
         @forelse($available as [$mock, $student, $studentClass])
             <li><a href="{{ route($track.'.attempt', [$mock->id, $student->id]) }}">
                 <strong>{{ $mock->title }}</strong>
+                @php $sched = app(\App\Services\MockExamSettings::class)->scheduleLabel($mock); @endphp
+                @if($sched)<small>{{ $sched }}</small>@endif
                 <small>Class {{ $studentClass }} · {{ $student->institution }} · {{ $student->name }}</small>
                 <span>{{ $track === 'jee' ? '75 questions · 300 marks' : '180 questions · 720 marks' }} &nbsp; Open mock →</span>
             </a></li>

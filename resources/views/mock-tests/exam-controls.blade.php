@@ -26,6 +26,17 @@
       @endif
     </fieldset>
   </form>
+  <form method="post" action="{{ route("tenant.$track.exam.settings", [$tenant, $mock->id]) }}">
+    @csrf
+    <fieldset><legend>Exam date, time band &amp; result publish</legend>
+      <label>Exam date <input type="date" name="exam_date" value="{{ $s['exam_date'] ?? '' }}"></label>
+      <label>Entry start <input type="time" name="start_time" value="{{ isset($s['start_time']) ? substr($s['start_time'],0,5) : '' }}"></label>
+      <label>Entry end <input type="time" name="end_time" value="{{ isset($s['end_time']) ? substr($s['end_time'],0,5) : '' }}"></label>
+      <label>Publish results at <input type="datetime-local" name="result_publish_at" value="{{ isset($s['result_publish_at']) ? \Illuminate\Support\Carbon::parse($s['result_publish_at'])->format('Y-m-d\TH:i') : '' }}"></label>
+      <button>Save schedule</button>
+      <span>Leave time blank = open all exam day. Leave publish blank = use Immediate/Post-later above.</span>
+    </fieldset>
+  </form>
   <p><a href="{{ route("tenant.$track.exam.solutions", [$tenant, $mock->id]) }}">Download Solution PDF</a>
      · <a href="{{ route("tenant.$track.questions.index", [$tenant,'source'=>'mock','mock_id'=>$mock->id]) }}">Questions</a></p>
   @if(!empty($candidateSearch))
@@ -38,6 +49,12 @@
       </form>
     @empty <p>No student found for “{{ $candidateSearch }}”.</p> @endforelse
   @endif
+  <details open><summary>Results / standings (admin — visible immediately, {{ ($ctl['standings'] ?? collect())->count() }} submitted)</summary>
+    <ol>@foreach(($ctl['standings'] ?? collect()) as $row)
+      <li>{{ $row->name }} ({{ $row->roll }}) — <strong>{{ $row->score }}</strong></li>
+    @endforeach</ol>
+    @if(($ctl['standings'] ?? collect())->isEmpty())<p>No submitted attempts yet.</p>@endif
+  </details>
   <details><summary>Candidates ({{ $ctl['candidates']->count() }}) — remove</summary>
     <ul>@foreach($ctl['candidates'] as $stu)
       <li>{{ $stu->name }} ({{ $stu->roll }})

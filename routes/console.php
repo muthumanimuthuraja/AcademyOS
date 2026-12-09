@@ -147,3 +147,56 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Rename 12JEE/12NEET batches to A - JEE/A - NEET (idempotent, deletes nothing)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:fix-a-rosters {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
+        $r = app(\App\Services\MockRosterFix::class)->run($tenant->id, $dry);
+        $this->info(($dry ? '[dry-run] ' : '')."Removed NEET A 12109 Niranjan M: {$r['removed_neet_12109']} "
+            ."(from {$r['removed_from_mocks']} NEET mocks). JEE 12109 kept.");
+        foreach (['jee', 'neet'] as $t) {
+            $this->info(strtoupper($t).": SIMPLIFY 1-10 added {$r['added'][$t]}, already present {$r['existing'][$t]}, "
+                ."candidate seats added {$r['candidates_added'][$t]} across mocks [".implode(', ', $r['mocks'][$t]).'].');
+        }
+        $this->line('New student login password = roll number (must change at first sign-in). Question data untouched.');
+        return 0;
+    }
+)->purpose('Remove wrong NEET 12109, add SIMPLIFY 1-10 to A JEE/NEET + GT-09/GT-10 candidates (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:set-gt09-schedule {tenant : Tenant slug or id} {--date=2026-12-10} {--start=09:00} {--end=13:00} {--result-at=2026-12-10 16:00} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        $patch = ['exam_date' => $this->option('date') ?: null,
+            'start_time' => $this->option('start') ?: null,
+            'end_time' => $this->option('end') ?: null,
+            'result_publish_at' => $this->option('result-at')
+                ? \Illuminate\Support\Carbon::parse($this->option('result-at'), $tenant->timezone ?? 'Asia/Kolkata')->utc()->toIso8601String()
+                : null,
+            'result_mode' => 'later', 'result_posted' => false];
+        if ((bool) $patch['start_time'] xor (bool) $patch['end_time']) {
+            $this->error('Set both --start and --end, or neither.'); return 1;
+        }
+        foreach (['jee', 'neet'] as $track) {
+            $mocks = \Illuminate\Support\Facades\DB::table($track.'_mocks')->where('tenant_id', $tenant->id)
+                ->where(fn ($q) => $q->where('title', 'like', '%GT 09%')->orWhere('title', 'like', '%GT-09%'))
+                ->get(['id', 'title']);
+            foreach ($mocks as $m) {
+                $this->info(($dry ? '[dry-run] ' : '').strtoupper($track)." {$m->title} (#{$m->id}): date {$patch['exam_date']}"
+                    .($patch['start_time'] ? ", entry {$patch['start_time']}-{$patch['end_time']}" : ', open all day')
+                    .($patch['result_publish_at'] ? ", results {$patch['result_publish_at']}" : ', result mode unchanged'));
+                if (!$dry) app(\App\Services\MockExamSettings::class)->update($track, $tenant->id, $m->id, $patch);
+            }
+            if ($mocks->isEmpty()) $this->warn(strtoupper($track).' GT 09 mock not found.');
+        }
+        return 0;
+    }
+)->purpose('Set GT-09 schedule (default 2026-12-10, entry 09:00-13:00 IST, student results 16:00 IST; admin immediate)');

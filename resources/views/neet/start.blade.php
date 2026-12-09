@@ -6,6 +6,8 @@
     <nav class="visual-jump"><a href="{{ route('neet.index') }}">Back to my mocks</a></nav>
     <div class="jee-hero"><h1>{{ $exam->title }}</h1><p>Class {{ $exam->grade }} · 180 questions · 720 marks</p></div>
     <section>
+        @php $sched = app(\App\Services\MockExamSettings::class)->scheduleLabel($exam); @endphp
+        @if($sched)<p><strong>{{ $sched }}</strong></p>@endif
         <h2>Before you begin</h2>
         <ul>
             <li>Read and navigate for 15 minutes before answers unlock.</li>
