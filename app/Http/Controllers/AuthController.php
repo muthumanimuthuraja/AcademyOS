@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\MockClassEligibility;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +20,11 @@ class AuthController extends Controller
             ->join('tenants', 'tenants.id', '=', 'branches.tenant_id')
             ->where('branches.active', true)
             ->whereIn('tenants.status', ['trial', 'active'])
-            ->orderBy('tenants.name')->orderBy('branches.name')->orderBy('batches.name')
+            // Only the two A classes are shown at login; other batches'
+            // data is retained but hidden.
+            ->whereIn('batches.name', MockClassEligibility::A_BATCHES)
+            ->orderBy('tenants.name')->orderBy('branches.name')
+            ->orderByRaw('CASE WHEN batches.name = ? THEN 0 ELSE 1 END', [MockClassEligibility::A_BATCHES[0]])
             ->get(['batches.id', 'batches.name', 'batches.academic_year', 'branches.name as branch_name', 'tenants.name as institution_name']);
 
         return view('auth.login', compact('classes'));
@@ -37,6 +42,22 @@ class AuthController extends Controller
                 'password' => ['required', 'string'],
             ]);
 
+            // Only the two A classes may be selected. Students originally in
+            // 12JEE/12NEET/CVM-JEE/CVM-NEET (or the A batches) log in through
+            // the A class for their track; other batch selections are rejected.
+            $eligibility = app(MockClassEligibility::class);
+            $selected = DB::table('academic_batches as batches')
+                ->join('branches', 'branches.id', '=', 'batches.branch_id')
+                ->join('tenants', 'tenants.id', '=', 'branches.tenant_id')
+                ->where('batches.id', $data['class_id'])
+                ->where('branches.active', true)
+                ->whereIn('tenants.status', ['trial', 'active'])
+                ->first(['batches.name', 'tenants.id as tenant_id']);
+            $track = $selected ? $eligibility->trackForABatch($selected->name) : null;
+            if (!$selected || $track === null) {
+                throw ValidationException::withMessages(['class_id' => 'Choose A - JEE(2026-27) or A - NEET(2026-27).']);
+            }
+
             $candidates = DB::table('student_account_links as links')
                 ->join('users', 'users.id', '=', 'links.user_id')
                 ->join('student_records as students', 'students.id', '=', 'links.student_record_id')
@@ -44,11 +65,12 @@ class AuthController extends Controller
                 ->join('branches as campuses', 'campuses.id', '=', 'batches.branch_id')
                 ->join('tenants', 'tenants.id', '=', 'campuses.tenant_id')
                 ->whereColumn('links.tenant_id', 'tenants.id')
-                ->where('batches.id', $data['class_id'])
+                ->where('tenants.id', $selected->tenant_id)
                 ->where('students.roll', trim($data['roll']))
                 ->where('campuses.active', true)
                 ->whereIn('tenants.status', ['trial', 'active'])
-                ->get(['users.id', 'users.password']);
+                ->get(['users.id', 'users.password', 'students.roll', 'batches.name as batch_name'])
+                ->filter(fn ($candidate) => $eligibility->eligibleRestricted($candidate->batch_name, $candidate->roll, $track));
 
             $matches = $candidates->unique('id')->filter(fn ($candidate) => Hash::check($data['password'], $candidate->password));
             if ($matches->count() !== 1) {

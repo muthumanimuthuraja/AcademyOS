@@ -34,26 +34,38 @@ class AuthTest extends TestCase {
         ]);
         $classes = [];
         $users = [];
-        foreach (['Class 11', 'Class 12'] as $name) {
+        foreach (['A - JEE(2026-27)' => '001', 'A - NEET(2026-27)' => '003',
+                  'CVM-JEE-(2026-2027)' => '002', '11-JEE-(2026-2027)' => '004'] as $name => $roll) {
             $class = $db->table('academic_batches')->insertGetId([
                 'branch_id' => $branch, 'name' => $name, 'academic_year' => '2026-2027',
             ]);
             $student = $db->table('student_records')->insertGetId([
-                'academic_batch_id' => $class, 'roll' => '001', 'name' => 'Test student',
+                'academic_batch_id' => $class, 'roll' => $roll, 'name' => 'Test student',
             ]);
             $user = User::factory()->create(['password' => 'student-password']);
             $db->table('student_account_links')->insert([
                 'tenant_id' => $tenant, 'student_record_id' => $student,
                 'user_id' => $user->id, 'verified_at' => now(),
             ]);
-            $classes[] = $class;
-            $users[] = $user;
+            $classes[$name] = $class;
+            $users[$roll] = $user;
         }
-        $this->get('/login')->assertOk()->assertSee('Choose your class')->assertSee('Class 11')->assertSee('Class 12');
-        $credentials = ['account_type' => 'student', 'roll' => '001', 'password' => 'student-password'];
-        $this->post('/login', $credentials)->assertSessionHasErrors('class_id');
+        // Login shows only the two A classes.
+        $this->get('/login')->assertOk()->assertSee('Choose your class')
+            ->assertSee('A - JEE(2026-27)')->assertSee('A - NEET(2026-27)')
+            ->assertDontSee('CVM-JEE')->assertDontSee('11-JEE');
+        $credentials = ['account_type' => 'student', 'password' => 'student-password'];
+        $this->post('/login', $credentials + ['roll' => '001'])->assertSessionHasErrors('class_id');
+        // Other batch selections are rejected server-side.
+        $this->post('/login', $credentials + ['roll' => '002', 'class_id' => $classes['CVM-JEE-(2026-2027)']])
+            ->assertSessionHasErrors('class_id');
         $this->assertGuest();
-        $this->post('/login', $credentials + ['class_id' => $classes[1]])->assertRedirect('/dashboard');
-        $this->assertAuthenticatedAs($users[1]);
+        // CVM student logs in through the A - JEE class.
+        $this->post('/login', $credentials + ['roll' => '002', 'class_id' => $classes['A - JEE(2026-27)']])
+            ->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($users['002']);
+        // Data retained: hidden batches/students still exist.
+        $this->assertDatabaseCount('academic_batches', 4);
+        $this->assertDatabaseCount('student_records', 4);
     }
 }

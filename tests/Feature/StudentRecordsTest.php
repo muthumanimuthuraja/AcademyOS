@@ -124,4 +124,21 @@ class StudentRecordsTest extends TestCase
         $this->get("/t/other/records/batches/$batch/attendance/report?format=csv")->assertNotFound();
         $this->actingAs($faculty)->get($report.'?format=csv')->assertForbidden();
     }
+
+    public function test_records_grid_shows_only_a_batches_without_deleting_data(): void
+    {
+        $tenant = Tenant::create(['slug' => 'demo', 'name' => 'Demo', 'type' => 'academy']);
+        $owner = User::factory()->create();
+        TenantMembership::create(['tenant_id' => $tenant->id, 'user_id' => $owner->id, 'role' => 'owner']);
+        $branch = $tenant->branches()->create(['code' => 'MAIN', 'name' => 'Main']);
+        foreach (['A - JEE(2026-27)', 'A - NEET(2026-27)', 'CVM-JEE-(2026-2027)', '10 F (2026-2027)'] as $name) {
+            DB::table('academic_batches')->insert([
+                'branch_id' => $branch->id, 'name' => $name, 'academic_year' => '2026-2027',
+            ]);
+        }
+        $this->actingAs($owner)->get('/t/demo/records')->assertOk()
+            ->assertSee('A - JEE(2026-27)')->assertSee('A - NEET(2026-27)')
+            ->assertDontSee('CVM-JEE')->assertDontSee('10 F (2026-2027)');
+        $this->assertDatabaseCount('academic_batches', 4);
+    }
 }

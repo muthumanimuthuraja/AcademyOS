@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Tenant;
+use App\Support\MockClassEligibility;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -28,7 +29,10 @@ class StudentRecordsController
     {
         $this->authorizeRecords($request);
         $branches = $tenant->branches()->where('active', true)->orderBy('name')->get();
-        $batches = $this->batches($tenant)->orderByDesc('academic_year')->orderBy('academic_batches.name')
+        // Show only the two A batches; other batches/students are retained.
+        $batches = $this->batches($tenant)
+            ->whereIn('academic_batches.name', MockClassEligibility::A_BATCHES)
+            ->orderByRaw('CASE WHEN academic_batches.name = ? THEN 0 ELSE 1 END', [MockClassEligibility::A_BATCHES[0]])
             ->get(['academic_batches.*', 'branches.name as branch_name']);
 
         return view('records.index', compact('tenant', 'branches', 'batches'));

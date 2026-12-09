@@ -4,6 +4,18 @@ namespace App\Support;
 
 class MockClassEligibility
 {
+    /** The only two classes shown in login / records / portal displays. */
+    public const A_BATCHES = ['A - JEE(2026-27)', 'A - NEET(2026-27)'];
+
+    public function trackForABatch(string $class): ?string
+    {
+        return match (trim($class)) {
+            'A - JEE(2026-27)' => 'JEE',
+            'A - NEET(2026-27)' => 'NEET',
+            default => null,
+        };
+    }
+
     public function eligible(string $class, string $roll, string $track, ?int $grade = null): bool
     {
         $class = strtoupper($class);
