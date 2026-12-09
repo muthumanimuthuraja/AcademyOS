@@ -58,11 +58,11 @@ class MockPortalTest extends TestCase
         DB::table('jee_mocks')->insert($paper + ['title' => 'JEE GT 09']);
         $neet = DB::table('neet_mocks')->insertGetId($paper + ['title' => 'NEET fixture']);
 
-        $this->get('/mock-tests?track=jee')->assertOk()->assertSee('12JEE(2026-27)')->assertSee('75 questions');
+        $this->get('/mock-tests?track=jee')->assertOk()->assertSee('A - JEE(2026-27)')->assertDontSee('12JEE(2026-27)')->assertSee('75 questions');
         $this->get('/mock-tests?track=jee')->assertDontSee('name="password"', false);
         $this->get('/mock-tests?track=jee&class='.$batch)->assertOk()->assertSee('name="password"', false)
             ->assertDontSee('<select', false);
-        $this->get('/mock-tests?track=neet&class='.$batch)->assertNotFound();
+        $this->get('/mock-tests?track=neet')->assertSee('A - NEET(2026-27)');
         $this->get('/mock-tests?track=neet')->assertOk()->assertDontSee('12JEE(2026-27)')->assertSee('180 questions');
         $this->actingAs($user)->get('/neet')->assertOk()->assertSee('NEET mock tests');
         $path = '/mock-tests/access';

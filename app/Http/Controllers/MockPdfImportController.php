@@ -284,7 +284,8 @@ class MockPdfImportController
         }
 
         $replaceBank = (bool) ($data['replace_bank'] ?? false);
-        $mockId = DB::transaction(function () use ($tenant, $track, $record, $validated, $candidates, $replaceBank) {
+        $sourceFiles = json_decode($record->source_files ?? '{}', true) ?: [];
+        $mockId = DB::transaction(function () use ($tenant, $track, $record, $validated, $candidates, $replaceBank, $sourceFiles) {
             if ($replaceBank) {
                 // Faculty explicitly chose to delete old bank questions for
                 // this track/grade and replace them with this exact paper.
@@ -296,6 +297,9 @@ class MockPdfImportController
                 'seed' => Str::random(32),
                 'questions' => json_encode($validated, JSON_THROW_ON_ERROR),
                 'candidates' => json_encode($candidates, JSON_THROW_ON_ERROR),
+                'settings' => json_encode(['order' => 'original', 'result_mode' => 'immediate', 'result_posted' => true,
+                    'solutions_path' => $sourceFiles['solutions']['path'] ?? null,
+                    'solutions_name' => $sourceFiles['solutions']['name'] ?? null], JSON_THROW_ON_ERROR),
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             foreach ($validated as $row) {

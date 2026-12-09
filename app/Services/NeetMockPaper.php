@@ -88,6 +88,8 @@ class NeetMockPaper
 
     public function forSet(array $paper, string $set, string $seed): array
     {
+        if ($set === 'O') { // Original order given: questions and options unchanged.
+            foreach ($paper as &$q) { if (($q['kind'] ?? '') === 'mcq') { $q['options'] = array_combine(['A','B','C','D'], array_map(fn ($k) => $q['option_'.$k], ['a','b','c','d'])); $q['options_html'] = array_combine(['A','B','C','D'], array_map(fn ($k) => $q['option_'.$k.'_html'] ?? null, ['a','b','c','d'])); } } unset($q); return $paper; }
         $items = [];
         $offset = 0;
         foreach (['Physics' => 45, 'Chemistry' => 45, 'Biology' => 90] as $subject => $count) {

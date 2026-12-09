@@ -102,6 +102,8 @@ class JeeMockPaper
 
     public function forSet(array $paper, string $set, string $seed): array
     {
+        if ($set === 'O') { // Original order given: questions and options unchanged.
+            foreach ($paper as &$q) { if (($q['kind'] ?? '') === 'mcq') { $q['options'] = array_combine(['A','B','C','D'], array_map(fn ($k) => $q['option_'.$k], ['a','b','c','d'])); $q['options_html'] = array_combine(['A','B','C','D'], array_map(fn ($k) => $q['option_'.$k.'_html'] ?? null, ['a','b','c','d'])); } } unset($q); return $paper; }
         $items = [];
         foreach (array_chunk($paper, 25) as $i => $subject) {
             $sections = array_filter($subject, fn ($question) => $question['kind'] === 'numerical');

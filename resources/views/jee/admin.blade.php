@@ -103,6 +103,9 @@
         <ul>@forelse($mocks as $mock)<li>{{ $mock->title }} · Class {{ $mock->grade }} · <a href="{{ route('tenant.jee.questions.index', [$tenant, 'source' => 'mock', 'mock_id' => $mock->id]) }}">Questions</a> · <a href="{{ route('tenant.jee.questions.index', [$tenant, 'source' => 'mock', 'mock_id' => $mock->id, 'status' => 'errors']) }}">Errored</a></li>@empty<li>No mocks yet.</li>@endforelse</ul>
         {{ $mocks->links('components.pagination') }}
     </section>
+    @include('mock-tests.exam-controls', ['track' => 'jee'])
+    <section hidden>
+    </section>
 </div>
 <script>document.querySelector('.select-batches')?.addEventListener('change',event=>{document.querySelectorAll('input[name="batches[]"]').forEach(box=>box.checked=event.target.checked)})</script>
 @endsection

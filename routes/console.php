@@ -133,3 +133,17 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Apply fixed Assertion/Reason options and logical match display to bank, mocks and imports (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:rename-a-batches {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        foreach (app(\App\Services\MockBatchRename::class)->run($tenant->id, $dry) as $old => $r) {
+            $this->info(($dry ? '[dry-run] ' : '')."$old -> {$r['new']}: {$r['batches']} batch(es), {$r['students']} students, {$r['conflicts_skipped']} conflict(s) skipped, {$r['label_updates']} label update(s). Nothing deleted.");
+        }
+        return 0;
+    }
+)->purpose('Rename 12JEE/12NEET batches to A - JEE/A - NEET (idempotent, deletes nothing)');

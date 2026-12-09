@@ -20,7 +20,7 @@
         <h2>Scorecard</h2>
         <div class="actions">
             <a class="button secondary" href="{{ route('jee.attempt', [$exam->id, $record, 'format' => 'scorecard']) }}">Download scorecard PDF</a>
-            <a class="button secondary" href="{{ route('jee.attempt', [$exam->id, $record, 'format' => 'solutions']) }}">Download solutions PDF</a>
+            <a class="button secondary" href="{{ route('jee.solutions', [$exam->id, $record]) }}">Download solutions PDF</a>
         </div>
         <ul class="visual-chart jee-stats" role="list">
             @foreach([

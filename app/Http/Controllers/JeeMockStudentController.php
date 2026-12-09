@@ -63,6 +63,9 @@ class JeeMockStudentController
         $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
         $paper = $attempts->paper($exam, $attempt);
         if ($attempt->submitted_at !== null) {
+            if (!app(\App\Services\MockExamSettings::class)->resultVisible($exam)) {
+                return response()->view('mock-tests.submitted', compact('exam'))->header('Cache-Control', 'private, no-store');
+            }
             $submitted = DB::table('jee_attempts')->where('jee_mock_id', $mock)->whereNotNull('submitted_at');
             $cohort = (clone $submitted)->count();
             $rank = 1 + (clone $submitted)->where('score', '>', $attempt->score)->count();
@@ -73,7 +76,7 @@ class JeeMockStudentController
             $result = $papers->results($paper, $state);
             $format = $request->query('format');
             if (in_array($format, ['scorecard', 'solutions'], true)) {
-                return $export->download('JEE', $exam, $attempt, $result, compact('rank', 'cohort', 'percentile'), $format === 'solutions');
+                return $format === 'solutions' ? app(\App\Services\MockSolutionPdf::class)->download('jee', $exam) : $export->download('JEE', $exam, $attempt, $result, compact('rank', 'cohort', 'percentile'), false);
             }
 
             return response()->view('jee.result', compact('exam', 'result', 'attempt', 'rank', 'percentile', 'cohort', 'record'))
@@ -83,6 +86,15 @@ class JeeMockStudentController
 
         return response()->view('jee.console', compact('exam', 'student', 'attempt', 'questions', 'state', 'now', 'unlock', 'deadline'))
             ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function solutions(Request $request, int $mock, int $record, JeeMockAttempts $attempts)
+    {
+        [$exam] = $this->access($request, $mock, $record);
+        $attempt = $attempts->get($exam, $record);
+        abort_unless($attempt && $attempt->submitted_at !== null, 403);
+        abort_unless(app(\App\Services\MockExamSettings::class)->resultVisible($exam), 403);
+        return app(\App\Services\MockSolutionPdf::class)->download('jee', $exam);
     }
 
     public function save(Request $request, int $mock, int $record, JeeMockAttempts $attempts)

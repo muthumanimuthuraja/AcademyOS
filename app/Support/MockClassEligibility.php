@@ -37,7 +37,7 @@ class MockClassEligibility
         if (preg_match('/\b(?:DEMO|NCRT|NCERT)\b/', $name)) return false;
         if (!preg_match('/\b'.$track.'\b/', $name) || preg_match('/\b'.$other.'\b/', $name)) return false;
         if (preg_match('/(?<![0-9])11(?![0-9])/', $name)) return false;
-        $isTwelve = (bool) preg_match('/(?<![0-9])12(?![0-9])/', $name);
+        $isTwelve = (bool) preg_match('/(?<![0-9])12(?![0-9])/', $name) || (bool) preg_match('/\AA '.$track.'\b/', $name);
         $isCvm = (bool) preg_match('/\bCVM\b/', $name);
         if (!$isTwelve && !$isCvm) return false;
         // Reject other named programmes/cohorts sharing the label.
@@ -69,6 +69,7 @@ class MockClassEligibility
     {
         if ($encoded = $this->numberedRoll($roll)) return $encoded['grade'];
         if (preg_match('/\bCVM\b/', $this->normalizeBatchName($class))) return 12;
+        if (preg_match('/\AA (JEE|NEET)\b/', $this->normalizeBatchName($class))) return 12;
         $class = preg_replace('/\bGR[. ]*/', ' ', strtoupper($class));
         if (preg_match('/(?<![0-9])(11|12)(?![0-9])/', $class, $match)) return (int) $match[1];
         if (preg_match('/^\s*(11|12)/', $roll, $match)) return (int) $match[1];

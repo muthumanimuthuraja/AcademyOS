@@ -19,7 +19,7 @@ class NeetMockAdminController
         $batches = $this->batches($request, $tenant)->get(['academic_batches.id', 'academic_batches.name', 'branches.name as campus']);
         $counts = DB::table('neet_questions')->where('tenant_id', $tenant->id)
             ->selectRaw('grade, subject, kind, COUNT(*) as total')->groupBy('grade', 'subject', 'kind')->get();
-        $mocks = DB::table('neet_mocks')->where('tenant_id', $tenant->id)->orderByDesc('id')->paginate(20, ['id', 'title', 'grade']);
+        $mocks = DB::table('neet_mocks')->where('tenant_id', $tenant->id)->orderByDesc('id')->paginate(20, ['id', 'title', 'grade', 'candidates', 'settings']);
         $mockIds = $mocks->getCollection()->pluck('id');
         $assignedStudents = $mocks->getCollection()->sum(fn ($mock) => count(json_decode($mock->candidates ?? '[]', true) ?: []));
         $attemptSummary = DB::table('neet_attempts')->whereIn('neet_mock_id', $mockIds)
@@ -27,7 +27,7 @@ class NeetMockAdminController
 
         $pdfImports = DB::table('mock_pdf_imports')->where('tenant_id', $tenant->id)->where('track', 'neet')
             ->orderByDesc('id')->limit(10)->get(['id', 'title', 'grade', 'status']);
-        return response()->view('neet.admin', compact('tenant', 'batches', 'counts', 'mocks', 'attemptSummary', 'assignedStudents', 'pdfImports'))->header('Cache-Control', 'private, no-store');
+        return response()->view('neet.admin', compact('tenant', 'batches', 'counts', 'mocks', 'attemptSummary', 'assignedStudents', 'pdfImports') + \App\Http\Controllers\MockExamAdminController::controlsData($tenant, 'neet', $mocks, $request->query('candidate_search')))->header('Cache-Control', 'private, no-store');
     }
 
     public function import(Request $request, Tenant $tenant, NeetMockPaper $paper, ExamScorer $csv, JeeWorkbook $workbook)

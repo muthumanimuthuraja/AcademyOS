@@ -9,6 +9,10 @@
         <h1>Edit {{ strtoupper($track) }} Q{{ $number ?? ($row['source_number'] ?? $sourceId) }}</h1>
         <p>{{ $found['label'] }} · {{ $source }} #{{ $sourceId }}</p>
     </div>
+    <nav aria-label="Previous next question" style="display:flex;gap:1rem;margin:1rem 0">
+        @if(!empty($prev))<a class="button" href="{{ route("tenant.$track.questions.edit", array_merge([$tenant, $prev['source'], $prev['source_id'], $prev['source'] === 'bank' ? null : $prev['number']], $filters ?? [])) }}">← Previous question (Q{{ $prev['number'] }})</a>@endif
+        @if(!empty($next))<a class="button" href="{{ route("tenant.$track.questions.edit", array_merge([$tenant, $next['source'], $next['source_id'], $next['source'] === 'bank' ? null : $next['number']], $filters ?? [])) }}">Next question (Q{{ $next['number'] }}) →</a>@endif
+    </nav>
     @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
     @if($errors->any())<section class="error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>@endif
     @if($found['attempts'] > 0)
@@ -45,7 +49,7 @@
         </article>
     </section>
 
-    <form method="post" action="{{ route("tenant.$track.questions.update", [$tenant, $source, $sourceId, $number]) }}">
+    <form method="post" action="{{ route("tenant.$track.questions.update", array_merge([$tenant, $source, $sourceId, $number], $filters ?? [])) }}">
         @csrf
         <div class="grid">
             <label>Subject
@@ -74,7 +78,8 @@
             <label>Difficulty <input name="difficulty" maxlength="40" value="{{ old('difficulty', $row['difficulty'] ?? '') }}"></label>
         </div>
         <p><small>LaTeX: use \( ... \) inline and \[ ... \] display (or $...$ / $$...$$).
-            Keep [Image] / [Table] placeholders where figures/tables belong — they are preserved on save.</small></p>
+            Keep [Image] / [Table] placeholders where figures/tables belong — they are preserved on save. Paste (Ctrl+V), drop, or insert an image into any box below.</small></p>
+        <p><label>Insert image into focused box <input type="file" id="editor-image-file" accept="image/png,image/jpeg,image/gif,image/webp"></label> <span id="editor-image-status" role="status"></span></p>
         <label>Question
             <textarea name="question" rows="8" required maxlength="10000">{{ old('question', $row['question'] ?? '') }}</textarea>
         </label>
@@ -102,4 +107,21 @@
         </div>
     </form>
 </div>
+<script>
+(function(){let focused=null;const boxes=document.querySelectorAll('textarea[name="question"],textarea[name^="option_"],textarea[name="solution"]');
+boxes.forEach(b=>b.addEventListener('focus',()=>focused=b));
+async function upload(file,box){if(!file||!box)return;const st=document.getElementById('editor-image-status');st.textContent='Uploading image…';
+const fd=new FormData();fd.append('image',file);fd.append('_token','{{ csrf_token() }}');
+try{const r=await fetch('{{ route("tenant.$track.questions.image", $tenant) }}',{method:'POST',body:fd,headers:{Accept:'application/json'}});
+const d=await r.json();if(!r.ok)throw new Error(d.message||'Upload failed');
+const t=' '+d.token+' ';const a=box.selectionStart??box.value.length,b=box.selectionEnd??a;
+box.value=box.value.slice(0,a)+t+box.value.slice(b);box.focus();box.selectionStart=box.selectionEnd=a+t.length;
+box.dispatchEvent(new Event('input',{bubbles:true}));st.textContent='Image inserted. Save to keep it.';const pv=document.querySelector('[aria-label="Rich preview"] article');if(pv){const im=document.createElement('img');im.src=d.url;im.style.maxWidth='100%';pv.appendChild(im);}}
+catch(e){st.textContent=e.message;}}
+boxes.forEach(b=>{b.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();upload(f,b);}});
+b.addEventListener('drop',e=>{const f=[...(e.dataTransfer?.files||[])].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();upload(f,b);}});
+b.addEventListener('dragover',e=>e.preventDefault());});
+document.getElementById('editor-image-file')?.addEventListener('change',e=>upload(e.target.files[0],focused||boxes[0]));
+})();
+</script>
 @endsection

@@ -19,7 +19,7 @@ class JeeMockAttempts
     {
         DB::table('jee_attempts')->insertOrIgnore([
             'jee_mock_id' => $mock->id, 'student_record_id' => $record, 'started_at' => now()->timestamp,
-            'paper_set' => $this->papers->setForRoll($roll), 'state' => '{}',
+            'paper_set' => app(MockExamSettings::class)->paperSet($mock, $roll), 'state' => '{}',
         ]);
     }
 

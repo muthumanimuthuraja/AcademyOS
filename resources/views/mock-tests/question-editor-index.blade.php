@@ -82,7 +82,7 @@
             @if($item['paper_errors'])
                 <p><small>Paper-level: {{ implode(' ', $item['paper_errors']) }}</small></p>
             @endif
-            <p><a href="{{ route("tenant.$track.questions.edit", [$tenant, $item['source'], $item['source_id'], $item['source'] === 'bank' ? null : $item['number']]) }}">Edit Q{{ $item['number'] }}</a></p>
+            <p><a href="{{ route("tenant.$track.questions.edit", array_merge([$tenant, $item['source'], $item['source_id'], $item['source'] === 'bank' ? null : $item['number']], array_filter($filters))) }}">Edit Q{{ $item['number'] }}</a></p>
         </article>
     @empty
         <p>No questions match these filters.</p>

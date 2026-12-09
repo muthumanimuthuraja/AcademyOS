@@ -5,6 +5,7 @@ use App\Http\Controllers\StudentPasswordController;
 use App\Http\Controllers\StudentProfileController;
 use App\Http\Controllers\JeeMockAdminController;
 use App\Http\Controllers\MockPdfImportController;
+use App\Http\Controllers\MockExamAdminController;
 use App\Http\Controllers\MockAssetController;
 use App\Http\Controllers\MockQuestionEditorController;
 use App\Http\Controllers\NeetMockAdminController;
@@ -104,6 +105,10 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/questions', [MockQuestionEditorController::class, 'indexJee'])->name('questions.index');
             Route::get('/questions/{source}/{id}/{number?}', [MockQuestionEditorController::class, 'editJee'])
                 ->whereIn('source', ['mock', 'bank', 'import'])->whereNumber(['id', 'number'])->name('questions.edit');
+            Route::post('/exam/{mock}/settings', [MockExamAdminController::class, 'settingsJee'])->whereNumber('mock')->name('exam.settings');
+            Route::post('/exam/{mock}/candidate', [MockExamAdminController::class, 'candidateJee'])->whereNumber('mock')->name('exam.candidate');
+            Route::get('/exam/{mock}/solutions.pdf', [MockExamAdminController::class, 'solutionsJee'])->whereNumber('mock')->name('exam.solutions');
+            Route::post('/questions/image', [MockQuestionEditorController::class, 'imageJee'])->middleware('throttle:60,1')->name('questions.image');
             Route::post('/questions/{source}/{id}/{number?}', [MockQuestionEditorController::class, 'updateJee'])
                 ->whereIn('source', ['mock', 'bank', 'import'])->whereNumber(['id', 'number'])
                 ->middleware('throttle:30,1')->name('questions.update');
@@ -120,6 +125,10 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/questions', [MockQuestionEditorController::class, 'indexNeet'])->name('questions.index');
             Route::get('/questions/{source}/{id}/{number?}', [MockQuestionEditorController::class, 'editNeet'])
                 ->whereIn('source', ['mock', 'bank', 'import'])->whereNumber(['id', 'number'])->name('questions.edit');
+            Route::post('/exam/{mock}/settings', [MockExamAdminController::class, 'settingsNeet'])->whereNumber('mock')->name('exam.settings');
+            Route::post('/exam/{mock}/candidate', [MockExamAdminController::class, 'candidateNeet'])->whereNumber('mock')->name('exam.candidate');
+            Route::get('/exam/{mock}/solutions.pdf', [MockExamAdminController::class, 'solutionsNeet'])->whereNumber('mock')->name('exam.solutions');
+            Route::post('/questions/image', [MockQuestionEditorController::class, 'imageNeet'])->middleware('throttle:60,1')->name('questions.image');
             Route::post('/questions/{source}/{id}/{number?}', [MockQuestionEditorController::class, 'updateNeet'])
                 ->whereIn('source', ['mock', 'bank', 'import'])->whereNumber(['id', 'number'])
                 ->middleware('throttle:30,1')->name('questions.update');
@@ -206,12 +215,14 @@ Route::middleware('mock.portal')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/{mock}/{record}', 'show')->whereNumber(['mock', 'record'])->name('attempt');
         Route::post('/{mock}/{record}/start', 'start')->whereNumber(['mock', 'record'])->middleware('throttle:10,1')->name('start');
+        Route::get('/{mock}/{record}/solutions.pdf', 'solutions')->whereNumber(['mock', 'record'])->name('solutions');
         Route::post('/{mock}/{record}', 'save')->whereNumber(['mock', 'record'])->middleware('throttle:180,1')->name('save');
     });
     Route::prefix('/neet')->name('neet.')->controller(NeetMockStudentController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/{mock}/{record}', 'show')->whereNumber(['mock', 'record'])->name('attempt');
         Route::post('/{mock}/{record}/start', 'start')->whereNumber(['mock', 'record'])->middleware('throttle:10,1')->name('start');
+        Route::get('/{mock}/{record}/solutions.pdf', 'solutions')->whereNumber(['mock', 'record'])->name('solutions');
         Route::post('/{mock}/{record}', 'save')->whereNumber(['mock', 'record'])->middleware('throttle:180,1')->name('save');
     });
 });

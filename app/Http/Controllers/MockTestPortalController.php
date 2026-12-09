@@ -33,32 +33,26 @@ class MockTestPortalController
         abort_unless(is_string($track) && in_array(strtolower($track), ['jee', 'neet'], true), 404);
         $track = strtolower($track);
         $mockTable = $track === 'jee' ? 'jee_mocks' : 'neet_mocks';
-        $assigned = [];
-        foreach (DB::table($mockTable)->select('tenant_id', 'grade', 'candidates')->cursor() as $mock) {
-            foreach (json_decode($mock->candidates, true, flags: JSON_THROW_ON_ERROR) as $record) {
-                $assigned[$mock->tenant_id][$mock->grade][$record] = true;
-            }
+        // Only ONE batch is shown per track: A - JEE(2026-27) / A - NEET(2026-27).
+        // Assigned candidates from any original batch (incl. CVM) enter via it.
+        $label = $track === 'jee' ? 'A - JEE(2026-27)' : 'A - NEET(2026-27)';
+        $classes = collect();
+        $mocks = DB::table($mockTable)->where('grade', 12)->get(['tenant_id', 'candidates']);
+        $tenantIds = $mocks->pluck('tenant_id')->unique();
+        foreach ($tenantIds as $tenantId) {
+            $assignedIds = $mocks->where('tenant_id', $tenantId)
+                ->flatMap(fn ($m) => json_decode($m->candidates, true) ?: [])->unique();
+            if ($assignedIds->isEmpty()) continue;
+            $batch = DB::table('academic_batches as batches')
+                ->join('branches as campuses', 'campuses.id', '=', 'batches.branch_id')
+                ->join('tenants', 'tenants.id', '=', 'campuses.tenant_id')
+                ->where('tenants.id', $tenantId)->where('campuses.active', true)
+                ->whereIn('tenants.status', ['trial', 'active'])
+                ->orderByRaw('CASE WHEN batches.name = ? THEN 0 ELSE 1 END', [$label])
+                ->first(['batches.id']);
+            if ($batch) $classes->push((object) ['id' => $batch->id, 'label' => $label]);
         }
-        $rows = DB::table('academic_batches as batches')
-            ->join('student_records as students', 'students.academic_batch_id', '=', 'batches.id')
-            ->join('branches as campuses', 'campuses.id', '=', 'batches.branch_id')
-            ->join('tenants', 'tenants.id', '=', 'campuses.tenant_id')
-            ->where('campuses.active', true)->whereIn('tenants.status', ['trial', 'active'])
-            ->join('student_account_links as links', 'links.student_record_id', '=', 'students.id')
-            ->whereColumn('links.tenant_id', 'tenants.id')
-            ->whereIn('tenants.id', array_keys($assigned))
-            ->orderBy('batches.name')->orderBy('campuses.name')
-            ->get(['batches.id', 'batches.name as class_name', 'campuses.name as campus', 'students.roll', 'students.id as student_id', 'tenants.id as tenant_id']);
-        $classes = $rows->filter(function ($row) use ($eligibility, $assigned, $track) {
-            $grade = $eligibility->grade($row->class_name, $row->roll);
-            return $grade !== null
-                && ($grade === 12
-                    ? $eligibility->eligibleRestricted($row->class_name, $row->roll, $track)
-                    : $eligibility->eligible($row->class_name, $row->roll, $track, $grade))
-                && isset($assigned[$row->tenant_id][$grade][$row->student_id]);
-        })
-            ->unique('id')->map(fn ($row) => (object) ['id' => $row->id, 'label' => $row->class_name.' · '.$row->campus])->values();
-
+        $classes = $classes->unique('id')->values();
         $selected = $request->query('class');
         $chosenClass = is_string($selected) ? $classes->first(fn ($class) => (string) $class->id === $selected) : null;
         abort_if($request->has('class') && !$chosenClass, 404);
@@ -74,25 +68,30 @@ class MockTestPortalController
             ->join('tenants', 'tenants.id', '=', 'campuses.tenant_id')->where('batches.id', $data['batch_id'])
             ->where('campuses.active', true)->whereIn('tenants.status', ['trial', 'active'])
             ->first(['batches.id', 'batches.name', 'tenants.id as tenant_id']);
-        $student = $batch ? DB::table('student_records as students')
+        $invalid = ['roll' => 'Check your class, roll number, password and mock assignment.'];
+        if (!$batch) throw ValidationException::withMessages($invalid);
+        $table = $data['track'] === 'jee' ? 'jee_mocks' : 'neet_mocks';
+        $grade = 12;
+        // Access by candidate assignment + roll + password, regardless of the
+        // student's original batch name (12/CVM/A batches all enter via A batch).
+        $candidates = DB::table('student_records as students')
             ->join('student_account_links as links', 'links.student_record_id', '=', 'students.id')
             ->join('users', 'users.id', '=', 'links.user_id')
-            ->where('links.tenant_id', $batch->tenant_id)->where('students.academic_batch_id', $batch->id)
+            ->join('academic_batches as sb', 'sb.id', '=', 'students.academic_batch_id')
+            ->join('branches as sc', 'sc.id', '=', 'sb.branch_id')
+            ->where('sc.tenant_id', $batch->tenant_id)->where('links.tenant_id', $batch->tenant_id)
             ->where('students.roll', trim($data['roll']))
-            ->first(['students.id', 'students.roll', 'users.id as user_id', 'users.password', 'users.must_change_password']) : null;
-        $invalid = ['roll' => 'Check your class, roll number, password and mock assignment.'];
-        $grade = $eligibility->grade($batch->name, $student->roll ?? '');
-        if (!$student || !Hash::check($data['password'], $student->password)
-            || !($grade === 12
-                ? $eligibility->eligibleRestricted($batch->name, $student->roll, $data['track'])
-                : $eligibility->eligible($batch->name, $student->roll, $data['track']))) {
-            throw ValidationException::withMessages($invalid);
+            ->get(['students.id', 'students.roll', 'users.id as user_id', 'users.password', 'users.must_change_password']);
+        $student = null; $mocks = collect();
+        foreach ($candidates as $cand) {
+            if (!Hash::check($data['password'], $cand->password)) continue;
+            if (!app(MockClassEligibility::class)->matchesPublishedMock($cand->roll, strtoupper($data['track']), 12)) continue;
+            $assigned = DB::table($table)->where('tenant_id', $batch->tenant_id)->where('grade', $grade)
+                ->orderByDesc('id')->get()->filter(fn ($m) => in_array((int) $cand->id,
+                    json_decode($m->candidates, true, flags: JSON_THROW_ON_ERROR), true));
+            if ($assigned->isNotEmpty()) { $student = $cand; $mocks = $assigned; break; }
         }
-        $table = $data['track'] === 'jee' ? 'jee_mocks' : 'neet_mocks';
-        $mocks = DB::table($table)->where('tenant_id', $batch->tenant_id)->where('grade', $grade)->orderByDesc('id')
-            ->get()->filter(fn ($candidate) => in_array((int) $student->id,
-                json_decode($candidate->candidates, true, flags: JSON_THROW_ON_ERROR), true));
-        if ($mocks->isEmpty()) throw ValidationException::withMessages($invalid);
+        if (!$student) throw ValidationException::withMessages($invalid);
 
         $request->session()->regenerate();
         $request->session()->forget('mock_test_access');

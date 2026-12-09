@@ -6,6 +6,7 @@ use App\Models\Tenant;
 use App\Services\MockQuestionEditor;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -45,6 +46,27 @@ class MockQuestionEditorController
         return $this->update($request, $tenant, 'neet', $source, $id, $number);
     }
 
+    public function imageJee(Request $request, Tenant $tenant) { return $this->image($request, $tenant); }
+    public function imageNeet(Request $request, Tenant $tenant) { return $this->image($request, $tenant); }
+    /** Paste/drop/file image upload from editor text boxes. */
+    private function image(Request $request, Tenant $tenant)
+    {
+        $this->authorizeAdmin($request);
+        $file = $request->validate(['image' => 'required|file|max:5120'])['image'];
+        $mime = $file->getMimeType();
+        $ext = ['image/png'=>'png','image/jpeg'=>'jpg','image/gif'=>'gif','image/webp'=>'webp'][$mime] ?? null;
+        if (!$ext || @getimagesize($file->getRealPath()) === false) {
+            throw ValidationException::withMessages(['image' => 'Paste a PNG, JPG, GIF or WebP image up to 5 MB.']);
+        }
+        $uuid = (string) Str::uuid();
+        $dir = storage_path('app/private/mock-question-assets/'.$tenant->id.'/'.$uuid);
+        if (!is_dir($dir)) mkdir($dir, 0775, true);
+        $name = 'editor-'.Str::random(12).'.'.$ext;
+        $file->move($dir, $name);
+        $url = '/mock-assets/'.$tenant->id.'/'.$uuid.'/'.$name;
+        return response()->json(['url' => $url, 'token' => '[[image:'.$url.']]']);
+    }
+
     private function index(Request $request, Tenant $tenant, string $track)
     {
         $this->authorizeAdmin($request);
@@ -75,10 +97,22 @@ class MockQuestionEditorController
         $this->authorizeAdmin($request);
         abort_unless(in_array($source, ['mock', 'bank', 'import'], true), 404);
         $found = app(MockQuestionEditor::class)->find($tenant->id, $track, $source, $id, $number);
+        $filters = array_filter($request->only(['source','mock_id','import_id','subject','status','q']),
+            fn ($v) => $v !== null && $v !== '');
+        $items = app(MockQuestionEditor::class)->list($tenant->id, $track,
+            array_merge(['source' => $source], $filters, ['source' => $filters['source'] ?? $source]));
+        $pos = null;
+        foreach ($items as $i => $item) {
+            if ($item['source'] === $source && (int) $item['source_id'] === $id
+                && ($source === 'bank' || (int) $item['number'] === (int) $number)) { $pos = $i; break; }
+        }
+        $prev = $pos !== null && $pos > 0 ? $items[$pos - 1] : null;
+        $next = $pos !== null && $pos < count($items) - 1 ? $items[$pos + 1] : null;
 
         return response()->view('mock-tests.question-editor-edit', [
             'tenant' => $tenant, 'track' => $track, 'source' => $source,
             'sourceId' => $id, 'number' => $number, 'found' => $found,
+            'prev' => $prev, 'next' => $next, 'filters' => $filters,
             'subjects' => $track === 'neet'
                 ? ['Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics'],
         ])->header('Cache-Control', 'private, no-store');
@@ -129,7 +163,7 @@ class MockQuestionEditorController
             $message .= ' Still flagged: '.implode(' ', $summary['errors']);
         }
 
-        return redirect()->route("tenant.$track.questions.edit", [$tenant, $source, $id, $number])
+        return redirect()->route("tenant.$track.questions.edit", array_merge([$tenant, $source, $id, $number], array_filter($request->only(['source','mock_id','import_id','subject','status','q']))))
             ->with('status', $message);
     }
 
