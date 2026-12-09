@@ -70,7 +70,9 @@ class NeetMockAdminController
         $batchNames = DB::table('academic_batches')->whereIn('id', $ids)->pluck('name', 'id');
         $candidates = DB::table('student_records')->whereIn('academic_batch_id', $ids)->orderBy('id')->limit(10001)
             ->get(['id', 'academic_batch_id', 'roll'])
-            ->filter(fn ($student) => $eligibility->eligible($batchNames[$student->academic_batch_id] ?? '', $student->roll, 'NEET', $data['grade']))
+            ->filter(fn ($student) => (int) $data['grade'] === 12
+                ? $eligibility->eligibleRestricted($batchNames[$student->academic_batch_id] ?? '', $student->roll, 'NEET')
+                : $eligibility->eligible($batchNames[$student->academic_batch_id] ?? '', $student->roll, 'NEET', $data['grade']))
             ->pluck('id')->map(fn ($id) => (int) $id)->all();
         if (!$candidates || count($candidates) > 2000) {
             throw ValidationException::withMessages(['batches' => 'Choose batches with a combined roster of 1–2,000 students.']);

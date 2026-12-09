@@ -35,6 +35,8 @@
             <h3>Warnings — verify these</h3>
             <ul>@foreach($report['warnings'] as $warning)<li>{{ $warning }}</li>@endforeach</ul>
         @endif
+        <p><a href="{{ route("tenant.$track.questions.index", [$tenant, 'source' => 'import', 'import_id' => $import->id, 'status' => 'errors']) }}">Rectify errored questions in the editor</a>
+           · <a href="{{ route("tenant.$track.questions.index", [$tenant, 'source' => 'import', 'import_id' => $import->id]) }}">All questions in this import</a></p>
         <p><a href="{{ route("tenant.$track.pdf.excel", [$tenant, $import->id]) }}">Download converted Excel (.xlsx)</a>
            · <a href="{{ route("tenant.$track.index", $tenant) }}">Back to {{ strtoupper($track) }} mocks</a></p>
         <p><small>Conversion is from the PDF text layer only. Formulas, diagrams and scanned pages can be wrong or missing —
@@ -46,6 +48,7 @@
         @forelse(array_slice($questions, 0, 10) as $question)
             <article class="panel" style="margin-bottom:1rem">
                 <p><strong>Q{{ $question['source_number'] ?? '' }} · {{ $question['subject'] }} · {{ $question['kind'] }}</strong></p>
+                <p><a href="{{ route("tenant.$track.questions.edit", [$tenant, 'import', $import->id, $question['source_number'] ?? null]) }}">Edit Q{{ $question['source_number'] ?? '' }}</a></p>
                 <div class="jee-math">@if(!empty($question['question_html'])){!! $question['question_html'] !!}@else{{ $question['question'] }}@endif</div>
                 @if($question['kind'] === 'mcq')
                     <ol type="A">

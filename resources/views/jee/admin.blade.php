@@ -65,7 +65,15 @@
             </form>
         </section>
     </div>
-    @include('mock-tests.pdf-import-form', ['track' => 'jee'])
+        <section aria-label="Question editor">
+        <h2>Question editor — rectify mistaken questions</h2>
+        <p>Show all JEE questions (GT 09 / GT 10 mocks, bank, imports), see errored questions with exact reasons,
+           select a question number and edit it in the site. Class-12 papers are assigned only to
+           12 JEE and CVM JEE.</p>
+        <p><a href="{{ route('tenant.jee.questions.index', $tenant) }}">All JEE questions</a>
+           · <a href="{{ route('tenant.jee.questions.index', [$tenant, 'status' => 'errors']) }}">Errored questions</a></p>
+    </section>
+@include('mock-tests.pdf-import-form', ['track' => 'jee'])
     <section aria-label="Participation analytics">
         <h2>Participation analytics</h2>
         @php
@@ -92,7 +100,7 @@
     </section>
     <section>
         <h2>Published mocks</h2>
-        <ul>@forelse($mocks as $mock)<li>{{ $mock->title }} · Class {{ $mock->grade }}</li>@empty<li>No mocks yet.</li>@endforelse</ul>
+        <ul>@forelse($mocks as $mock)<li>{{ $mock->title }} · Class {{ $mock->grade }} · <a href="{{ route('tenant.jee.questions.index', [$tenant, 'source' => 'mock', 'mock_id' => $mock->id]) }}">Questions</a> · <a href="{{ route('tenant.jee.questions.index', [$tenant, 'source' => 'mock', 'mock_id' => $mock->id, 'status' => 'errors']) }}">Errored</a></li>@empty<li>No mocks yet.</li>@endforelse</ul>
         {{ $mocks->links('components.pagination') }}
     </section>
 </div>

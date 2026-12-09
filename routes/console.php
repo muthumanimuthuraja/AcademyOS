@@ -58,3 +58,47 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Replace tenant JEE/NEET questions, mocks and attempts with GT-10 exact papers (backs up first)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:publish-gt09 {tenant : Tenant slug or id} {--track=both : jee, neet or both} {--batches= : Comma-separated batch ids; default auto-selects restricted classes} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) {
+            $this->error('Tenant not found.');
+
+            return 1;
+        }
+        $tracks = $this->option('track') === 'both' ? ['jee', 'neet'] : [$this->option('track')];
+        if (array_diff($tracks, ['jee', 'neet'])) {
+            $this->error('Track must be jee, neet or both.');
+
+            return 1;
+        }
+        $batches = $this->option('batches')
+            ? array_map('intval', explode(',', $this->option('batches'))) : null;
+        try {
+            $result = app(\App\Services\MockGtPaperPublisher::class)
+                ->publish($tenant->id, $tracks, 'gt09', $batches, null, (bool) $this->option('dry-run'));
+        } catch (\Throwable $exception) {
+            $this->error($exception->getMessage());
+
+            return 1;
+        }
+        foreach ($tracks as $track) {
+            $this->info(strtoupper($track).' GT 09: '
+                .($this->option('dry-run') ? 'dry run, ' : '')
+                ."bank inserted {$result['inserted'][$track]}, updated {$result['updated'][$track]}, "
+                ."candidates {$result['candidates'][$track]} (12 ".strtoupper($track).' / CVM '.strtoupper($track).' only), '
+                .($result['published'][$track] ? 'mock #'.$result['published'][$track] : 'mock not published'));
+        }
+        foreach ($result['warnings'] as $warning) {
+            $this->warn($warning);
+        }
+        $this->line('GT-10 and all attempts were left untouched.');
+
+        return 0;
+    }
+)->purpose('Publish/update GT-09 exact papers for restricted classes only (idempotent, deletes nothing)');

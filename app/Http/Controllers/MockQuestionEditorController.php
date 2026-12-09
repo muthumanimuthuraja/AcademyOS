@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Tenant;
+use App\Services\MockQuestionEditor;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Faculty/admin question editor: list ALL JEE/NEET questions (published
+ * mocks, bank, imports), surface errored questions with exact reasons,
+ * select a question number and rectify it with a real in-site edit.
+ */
+class MockQuestionEditorController
+{
+    public function indexJee(Request $request, Tenant $tenant)
+    {
+        return $this->index($request, $tenant, 'jee');
+    }
+
+    public function indexNeet(Request $request, Tenant $tenant)
+    {
+        return $this->index($request, $tenant, 'neet');
+    }
+
+    public function editJee(Request $request, Tenant $tenant, string $source, int $id, ?int $number = null)
+    {
+        return $this->edit($request, $tenant, 'jee', $source, $id, $number);
+    }
+
+    public function editNeet(Request $request, Tenant $tenant, string $source, int $id, ?int $number = null)
+    {
+        return $this->edit($request, $tenant, 'neet', $source, $id, $number);
+    }
+
+    public function updateJee(Request $request, Tenant $tenant, string $source, int $id, ?int $number = null)
+    {
+        return $this->update($request, $tenant, 'jee', $source, $id, $number);
+    }
+
+    public function updateNeet(Request $request, Tenant $tenant, string $source, int $id, ?int $number = null)
+    {
+        return $this->update($request, $tenant, 'neet', $source, $id, $number);
+    }
+
+    private function index(Request $request, Tenant $tenant, string $track)
+    {
+        $this->authorizeAdmin($request);
+        $filters = $request->validate([
+            'source' => 'nullable|in:all,mock,bank,import',
+            'mock_id' => 'nullable|integer',
+            'import_id' => 'nullable|integer',
+            'subject' => 'nullable|string|max:40',
+            'number' => 'nullable|integer|min:1|max:1000',
+            'status' => 'nullable|in:all,errors,ok',
+            'q' => 'nullable|string|max:200',
+        ]);
+        $editor = app(MockQuestionEditor::class);
+        $items = $editor->list($tenant->id, $track, $filters);
+        $errorCount = count(array_filter($items, fn ($item) => $item['errors'] !== []));
+
+        return response()->view('mock-tests.question-editor-index', [
+            'tenant' => $tenant, 'track' => $track, 'items' => $items,
+            'filters' => $filters, 'errorCount' => $errorCount,
+            'sources' => $editor->sources($tenant->id, $track),
+            'subjects' => $track === 'neet'
+                ? ['Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics'],
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function edit(Request $request, Tenant $tenant, string $track, string $source, int $id, ?int $number)
+    {
+        $this->authorizeAdmin($request);
+        abort_unless(in_array($source, ['mock', 'bank', 'import'], true), 404);
+        $found = app(MockQuestionEditor::class)->find($tenant->id, $track, $source, $id, $number);
+
+        return response()->view('mock-tests.question-editor-edit', [
+            'tenant' => $tenant, 'track' => $track, 'source' => $source,
+            'sourceId' => $id, 'number' => $number, 'found' => $found,
+            'subjects' => $track === 'neet'
+                ? ['Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics'],
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function update(Request $request, Tenant $tenant, string $track, string $source, int $id, ?int $number)
+    {
+        $this->authorizeAdmin($request);
+        abort_unless(in_array($source, ['mock', 'bank', 'import'], true), 404);
+        $subjects = $track === 'neet'
+            ? ['Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics'];
+        $data = $request->validate([
+            'subject' => ['required', Rule::in($subjects)],
+            'grade' => 'required|integer|in:11,12',
+            'chapter' => 'nullable|string|max:200',
+            'portion' => 'nullable|string|max:200',
+            'difficulty' => 'nullable|string|max:40',
+            'kind' => ['required', Rule::in($track === 'neet' ? ['mcq'] : ['mcq', 'numerical'])],
+            'question' => 'required|string|max:10000',
+            'option_a' => 'nullable|string|max:2000',
+            'option_b' => 'nullable|string|max:2000',
+            'option_c' => 'nullable|string|max:2000',
+            'option_d' => 'nullable|string|max:2000',
+            'answer' => 'required|string|max:20',
+            'solution' => 'required|string|max:12000',
+            'editor_note' => 'nullable|string|max:500',
+        ]);
+        if ($data['kind'] === 'mcq') {
+            foreach (['option_a', 'option_b', 'option_c', 'option_d'] as $field) {
+                if (trim((string) ($data[$field] ?? '')) === '') {
+                    throw ValidationException::withMessages([$field => 'All options A-D are required for MCQ.']);
+                }
+            }
+            if (!in_array(strtoupper(trim($data['answer'])), ['A', 'B', 'C', 'D'], true)) {
+                throw ValidationException::withMessages(['answer' => 'MCQ answer must be A, B, C or D.']);
+            }
+        } elseif (!preg_match('/\A-?\d{1,9}\z/D', trim($data['answer']))) {
+            throw ValidationException::withMessages(['answer' => 'Numerical answer must be an integer.']);
+        }
+        $note = $data['editor_note'] ?? null;
+        unset($data['editor_note']);
+        $summary = app(MockQuestionEditor::class)->save(
+            $tenant->id, $track, $source, $id, $number, $data, $request->user()?->id, $note);
+
+        $message = 'Question saved and synchronized (mock: '.$summary['mock']
+            .', bank: '.$summary['bank'].', import: '.$summary['import'].'). Attempts/scores unchanged.';
+        if ($summary['errors'] !== []) {
+            $message .= ' Still flagged: '.implode(' ', $summary['errors']);
+        }
+
+        return redirect()->route("tenant.$track.questions.edit", [$tenant, $source, $id, $number])
+            ->with('status', $message);
+    }
+
+    private function authorizeAdmin(Request $request): void
+    {
+        abort_unless(in_array($request->attributes->get('tenantMembership')->role,
+            ['owner', 'org_admin'], true), 403);
+    }
+}

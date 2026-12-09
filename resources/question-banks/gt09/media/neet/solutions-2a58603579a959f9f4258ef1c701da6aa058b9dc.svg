@@ -1,0 +1,82 @@
+<svg id="smiles-lrbn8hdg1litb6hrvbzh" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 143 101.58833555511744" style="width: 142.60723153694326px; height: 101.58833555511744px; overflow: visible;"><defs><linearGradient id="line-lrbn8hdg1litb6hrvbzh-1" gradientUnits="userSpaceOnUse" x1="73.32744192072002" y1="49.7766905409767" x2="100.60723153694326" y2="65.52670890587387"><stop stop-color="currentColor" offset="20%"></stop><stop stop-color="currentColor" offset="100%"></stop></linearGradient><linearGradient id="line-lrbn8hdg1litb6hrvbzh-3" gradientUnits="userSpaceOnUse" x1="42" y1="53.06931604411474" x2="73.32744192072002" y2="49.7766905409767"><stop stop-color="currentColor" offset="20%"></stop><stop stop-color="currentColor" offset="100%"></stop></linearGradient><linearGradient id="line-lrbn8hdg1litb6hrvbzh-5" gradientUnits="userSpaceOnUse" x1="60.515257036444346" y1="21" x2="73.32744192072002" y2="49.7766905409767"><stop stop-color="currentColor" offset="20%"></stop><stop stop-color="currentColor" offset="100%"></stop></linearGradient><linearGradient id="line-lrbn8hdg1litb6hrvbzh-7" gradientUnits="userSpaceOnUse" x1="66.77820291740242" y1="80.58833555511744" x2="73.32744192072002" y2="49.7766905409767"><stop stop-color="currentColor" offset="20%"></stop><stop stop-color="currentColor" offset="100%"></stop></linearGradient><linearGradient id="line-lrbn8hdg1litb6hrvbzh-9" gradientUnits="userSpaceOnUse" x1="73.32744192072002" y1="49.7766905409767" x2="96.73651811280999" y2="28.699092199777454"><stop stop-color="currentColor" offset="20%"></stop><stop stop-color="currentColor" offset="100%"></stop></linearGradient></defs><mask id="text-mask-lrbn8hdg1litb6hrvbzh"><rect x="0" y="0" width="100%" height="100%" fill="white"></rect><circle cx="100.60723153694326" cy="65.52670890587387" r="7.875" fill="black"></circle><circle cx="73.32744192072002" cy="49.7766905409767" r="7.875" fill="black"></circle><circle cx="42" cy="53.06931604411474" r="7.875" fill="black"></circle><circle cx="60.515257036444346" cy="21" r="7.875" fill="black"></circle><circle cx="66.77820291740242" cy="80.58833555511744" r="7.875" fill="black"></circle><circle cx="96.73651811280999" cy="28.699092199777454" r="7.875" fill="black"></circle></mask><style>
+                .element-lrbn8hdg1litb6hrvbzh {
+                    font: 14px Helvetica, Arial, sans-serif;
+                    alignment-baseline: 'middle';
+                }
+                .sub-lrbn8hdg1litb6hrvbzh {
+                    font: 8.4px Helvetica, Arial, sans-serif;
+                }
+            </style><g mask="url(#text-mask-lrbn8hdg1litb6hrvbzh)"><line x1="73.32744192072002" y1="49.7766905409767" x2="100.60723153694326" y2="65.52670890587387" style="stroke-linecap:round;stroke-dasharray:none;stroke-width:1.26" stroke="url('#line-lrbn8hdg1litb6hrvbzh-1')"></line><line x1="42" y1="53.06931604411474" x2="73.32744192072002" y2="49.7766905409767" style="stroke-linecap:round;stroke-dasharray:none;stroke-width:1.26" stroke="url('#line-lrbn8hdg1litb6hrvbzh-3')"></line><line x1="60.515257036444346" y1="21" x2="73.32744192072002" y2="49.7766905409767" style="stroke-linecap:round;stroke-dasharray:none;stroke-width:1.26" stroke="url('#line-lrbn8hdg1litb6hrvbzh-5')"></line><line x1="66.77820291740242" y1="80.58833555511744" x2="73.32744192072002" y2="49.7766905409767" style="stroke-linecap:round;stroke-dasharray:none;stroke-width:1.26" stroke="url('#line-lrbn8hdg1litb6hrvbzh-7')"></line><line x1="73.32744192072002" y1="49.7766905409767" x2="96.73651811280999" y2="28.699092199777454" style="stroke-linecap:round;stroke-dasharray:none;stroke-width:1.26" stroke="url('#line-lrbn8hdg1litb6hrvbzh-9')"></line></g><g><text x="96.66973153694326" y="70.77670890587387" class="element-lrbn8hdg1litb6hrvbzh" fill="currentColor" style="
+                text-anchor: start;
+                writing-mode: horizontal-tb;
+                text-orientation: mixed;
+                letter-spacing: normal;
+                direction: ltr;
+            "><tspan style="
+                unicode-bidi: plaintext;
+                writing-mode: lr-tb;
+                letter-spacing: normal;
+                text-anchor: start;
+            ">Cl</tspan></text><text x="100.60723153694326" y="65.52670890587387" class="debug" fill="#ff0000" style="
+                font: 5px Droid Sans, sans-serif;
+            "></text><text x="73.32744192072002" y="41.9016905409767" class="element-lrbn8hdg1litb6hrvbzh" fill="currentColor" style="
+                text-anchor: start;
+                writing-mode: vertical-rl;
+                text-orientation: upright;
+                letter-spacing: -1px;
+                direction: ltr;
+            "><tspan>P</tspan></text><text x="73.32744192072002" y="49.7766905409767" class="debug" fill="#ff0000" style="
+                font: 5px Droid Sans, sans-serif;
+            "></text><text x="47.25" y="58.31931604411474" class="element-lrbn8hdg1litb6hrvbzh" fill="currentColor" style="
+                text-anchor: start;
+                writing-mode: horizontal-tb;
+                text-orientation: mixed;
+                letter-spacing: normal;
+                direction: rtl; unicode-bidi: bidi-override;
+            "><tspan style="
+                unicode-bidi: plaintext;
+                writing-mode: lr-tb;
+                letter-spacing: normal;
+                text-anchor: start;
+            ">Cl</tspan></text><text x="42" y="53.06931604411474" class="debug" fill="#ff0000" style="
+                font: 5px Droid Sans, sans-serif;
+            "></text><text x="55.265257036444346" y="26.25" class="element-lrbn8hdg1litb6hrvbzh" fill="currentColor" style="
+                text-anchor: start;
+                writing-mode: horizontal-tb;
+                text-orientation: mixed;
+                letter-spacing: normal;
+                direction: ltr;
+            "><tspan style="
+                unicode-bidi: plaintext;
+                writing-mode: lr-tb;
+                letter-spacing: normal;
+                text-anchor: middle;
+            ">Cl</tspan></text><text x="60.515257036444346" y="21" class="debug" fill="#ff0000" style="
+                font: 5px Droid Sans, sans-serif;
+            "></text><text x="66.77820291740242" y="85.83833555511744" class="element-lrbn8hdg1litb6hrvbzh" fill="currentColor" style="
+                text-anchor: start;
+                writing-mode: horizontal-tb;
+                text-orientation: mixed;
+                letter-spacing: normal;
+                direction: ltr;
+            "><tspan style="
+                unicode-bidi: plaintext;
+                writing-mode: lr-tb;
+                letter-spacing: normal;
+                text-anchor: middle;
+            ">Cl</tspan></text><text x="66.77820291740242" y="80.58833555511744" class="debug" fill="#ff0000" style="
+                font: 5px Droid Sans, sans-serif;
+            "></text><text x="92.79901811280999" y="33.94909219977745" class="element-lrbn8hdg1litb6hrvbzh" fill="currentColor" style="
+                text-anchor: start;
+                writing-mode: horizontal-tb;
+                text-orientation: mixed;
+                letter-spacing: normal;
+                direction: ltr;
+            "><tspan style="
+                unicode-bidi: plaintext;
+                writing-mode: lr-tb;
+                letter-spacing: normal;
+                text-anchor: start;
+            ">Cl</tspan></text><text x="96.73651811280999" y="28.699092199777454" class="debug" fill="#ff0000" style="
+                font: 5px Droid Sans, sans-serif;
+            "></text></g></svg>

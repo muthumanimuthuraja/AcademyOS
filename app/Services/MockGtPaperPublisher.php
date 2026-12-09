@@ -1,0 +1,170 @@
+<?php
+
+namespace App\Services;
+
+use App\Support\MockClassEligibility;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/**
+ * Idempotent GT paper publisher (GT-09; reusable for later GT papers).
+ *
+ * Inserts/updates the bundled bank rows and publishes/updates the exact
+ * mock for the restricted classes only (12 JEE / CVM JEE / 12 NEET /
+ * CVM NEET). Never deletes other mocks (e.g. GT-10), questions or attempts.
+ */
+class MockGtPaperPublisher
+{
+    public function __construct(private MockPdfImportParser $parser)
+    {
+    }
+
+    public function rows(string $track, string $gt = 'gt09', int $grade = 12, ?string $basePath = null): array
+    {
+        $base = $basePath ?? resource_path('question-banks/'.$gt);
+        $path = $base.'/'.$track.'-'.$gt.'.json';
+        if (!is_file($path)) {
+            throw new RuntimeException("Bundled $gt $track paper not found at $path");
+        }
+        $rows = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+        $parsed = $this->parser->fromRows($track, $grade, $rows);
+        if (!$parsed['report']['publishable']) {
+            throw new RuntimeException(strtoupper($gt)." $track paper is not publishable: "
+                .implode(' ', array_slice($parsed['report']['errors'], 0, 5)));
+        }
+
+        return $this->parser->orderedForPaper($track, $parsed['questions']);
+    }
+
+    /**
+     * @param  string[]  $tracks
+     * @param  ?int[]  $batchIds  null = auto-select restricted batches
+     * @param  ?array  $papers  pre-parsed rows per track (tests/fixtures)
+     * @return array{inserted:array,updated:array,published:array,candidates:array,warnings:string[]}
+     */
+    public function publish(int $tenantId, array $tracks = ['jee', 'neet'], string $gt = 'gt09',
+        ?array $batchIds = null, ?array $papers = null, bool $dryRun = false): array
+    {
+        $label = 'GT '.substr($gt, 2); // gt09 -> GT 09
+        $papers ??= collect($tracks)->mapWithKeys(fn ($track) => [$track => $this->rows($track, $gt)])->all();
+        $result = ['inserted' => [], 'updated' => [], 'published' => [], 'candidates' => [],
+            'warnings' => $gt === 'gt09' ? [
+                'JEE GT-09 answer key DOCX was blank; answers came from solutions.',
+                'Faculty-verify GT-09 corrections: JEE Q30, NEET Q122/Q136/Q165 (see gt09 README).',
+            ] : []];
+
+        $work = function () use ($tenantId, $tracks, $papers, $label, $batchIds, $dryRun, &$result) {
+            foreach ($tracks as $track) {
+                $rows = $papers[$track];
+                $candidates = $this->candidates($tenantId, $track, $batchIds);
+                $result['candidates'][$track] = count($candidates);
+                $result['inserted'][$track] = 0;
+                $result['updated'][$track] = 0;
+                if ($dryRun) {
+                    $existing = DB::table($track.'_mocks')->where('tenant_id', $tenantId)
+                        ->where('title', strtoupper($track).' '.$label)->where('grade', 12)->value('id');
+                    $result['published'][$track] = $existing ? (int) $existing : null;
+                    continue;
+                }
+                foreach ($rows as $row) {
+                    $bankId = $this->findBankRow($tenantId, $track, $row);
+                    if ($bankId) {
+                        DB::table($track.'_questions')->where('id', $bankId)->update([
+                            'grade' => 12, 'subject' => $row['subject'], 'kind' => $row['kind'],
+                            'chapter' => $row['chapter'], 'portion' => $row['portion'],
+                            'difficulty' => $row['difficulty'],
+                            'fingerprint' => MockQuestionEditor::fingerprint($row),
+                            'content' => json_encode($row, JSON_THROW_ON_ERROR), 'updated_at' => now(),
+                        ]);
+                        $result['updated'][$track]++;
+                    } else {
+                        $result['inserted'][$track] += DB::table($track.'_questions')->insertOrIgnore([
+                            'tenant_id' => $tenantId, 'grade' => 12, 'subject' => $row['subject'],
+                            'kind' => $row['kind'], 'chapter' => $row['chapter'], 'portion' => $row['portion'],
+                            'difficulty' => $row['difficulty'],
+                            'fingerprint' => MockQuestionEditor::fingerprint($row),
+                            'content' => json_encode($row, JSON_THROW_ON_ERROR),
+                            'created_at' => now(), 'updated_at' => now(),
+                        ]);
+                    }
+                }
+                if (!$candidates || count($candidates) > 2000) {
+                    $result['published'][$track] = null;
+                    $result['warnings'][] = strtoupper($track).' '.$label
+                        .': no restricted-class candidates (12 '.strtoupper($track).' / CVM '.strtoupper($track)
+                        .'); bank updated, mock not published.';
+                    continue;
+                }
+                $title = strtoupper($track).' '.$label;
+                $existing = DB::table($track.'_mocks')->where('tenant_id', $tenantId)
+                    ->where('title', $title)->where('grade', 12)->orderBy('id')->first();
+                if ($existing) {
+                    // Idempotent re-run: refresh questions/candidates in place,
+                    // preserve seed, mock id and all attempts.
+                    DB::table($track.'_mocks')->where('id', $existing->id)->update([
+                        'questions' => json_encode($rows, JSON_THROW_ON_ERROR),
+                        'candidates' => json_encode($candidates, JSON_THROW_ON_ERROR),
+                        'updated_at' => now(),
+                    ]);
+                    $result['published'][$track] = (int) $existing->id;
+                } else {
+                    $result['published'][$track] = DB::table($track.'_mocks')->insertGetId([
+                        'tenant_id' => $tenantId, 'title' => $title, 'grade' => 12,
+                        'seed' => Str::random(32),
+                        'questions' => json_encode($rows, JSON_THROW_ON_ERROR),
+                        'candidates' => json_encode($candidates, JSON_THROW_ON_ERROR),
+                        'created_at' => now(), 'updated_at' => now(),
+                    ]);
+                }
+            }
+        };
+
+        if ($dryRun) {
+            $work();
+        } else {
+            DB::transaction($work, 3);
+        }
+
+        return $result;
+    }
+
+    private function findBankRow(int $tenantId, string $track, array $row): ?int
+    {
+        $bank = DB::table($track.'_questions')->where('tenant_id', $tenantId)
+            ->where('grade', 12)->get(['id', 'content', 'fingerprint']);
+        foreach ($bank as $record) {
+            $content = json_decode($record->content, true) ?: [];
+            if (!empty($row['source_number'])
+                && (int) ($content['source_number'] ?? 0) === (int) $row['source_number']
+                && ($content['subject'] ?? '') === $row['subject']
+                && ($content['chapter'] ?? '') === ($row['chapter'] ?? '')
+                && ($row['chapter'] ?? '') !== '') {
+                return (int) $record->id;
+            }
+            if ($record->fingerprint === MockQuestionEditor::fingerprint($row)) {
+                return (int) $record->id;
+            }
+        }
+
+        return null;
+    }
+
+    /** Restricted classes only: 12 JEE/CVM JEE or 12 NEET/CVM NEET. */
+    public function candidates(int $tenantId, string $track, ?array $batchIds = null): array
+    {
+        $batches = DB::table('academic_batches')
+            ->join('branches', 'branches.id', '=', 'academic_batches.branch_id')
+            ->where('branches.tenant_id', $tenantId)->where('branches.active', true)
+            ->when($batchIds, fn ($query) => $query->whereIn('academic_batches.id', $batchIds))
+            ->pluck('academic_batches.name', 'academic_batches.id');
+        $eligibility = app(MockClassEligibility::class);
+        $batches = $batches->filter(fn ($name) => $eligibility->restrictedBatch($name, strtoupper($track)));
+
+        return DB::table('student_records')->whereIn('academic_batch_id', $batches->keys())
+            ->orderBy('id')->limit(10001)->get(['id', 'academic_batch_id', 'roll'])
+            ->filter(fn ($student) => $eligibility->eligibleRestricted(
+                $batches[$student->academic_batch_id] ?? '', $student->roll, strtoupper($track)))
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+}

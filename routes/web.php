@@ -6,6 +6,7 @@ use App\Http\Controllers\StudentProfileController;
 use App\Http\Controllers\JeeMockAdminController;
 use App\Http\Controllers\MockPdfImportController;
 use App\Http\Controllers\MockAssetController;
+use App\Http\Controllers\MockQuestionEditorController;
 use App\Http\Controllers\NeetMockAdminController;
 use App\Http\Controllers\NeetMockStudentController;
 use App\Http\Controllers\MockTestPortalController;
@@ -54,6 +55,8 @@ Route::withoutMiddleware([
 Route::get('/mock-tests', [MockTestPortalController::class, 'index'])->name('mock.tests.index');
 Route::get('/mock-assets/gt10/{track}/{file}', [MockAssetController::class, 'gt10'])
     ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt10');
+Route::get('/mock-assets/gt09/{track}/{file}', [MockAssetController::class, 'gt09'])
+    ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt09');
 Route::get('/mock-assets/{tenant}/{uuid}/{file}', [MockAssetController::class, 'imported'])
     ->whereNumber('tenant')->where('uuid', '[0-9a-fA-F-]{36}')->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.imported');
 Route::get('/session/token', fn () => response()->json(['token' => csrf_token()])
@@ -98,6 +101,12 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/pdf-import/{import}', [MockPdfImportController::class, 'previewJee'])->whereNumber('import')->name('pdf.preview');
             Route::get('/pdf-import/{import}/excel', [MockPdfImportController::class, 'excelJee'])->whereNumber('import')->name('pdf.excel');
             Route::post('/pdf-import/{import}/publish', [MockPdfImportController::class, 'publishJee'])->whereNumber('import')->middleware('throttle:10,1')->name('pdf.publish');
+            Route::get('/questions', [MockQuestionEditorController::class, 'indexJee'])->name('questions.index');
+            Route::get('/questions/{source}/{id}/{number?}', [MockQuestionEditorController::class, 'editJee'])
+                ->whereIn('source', ['mock', 'bank', 'import'])->whereNumber(['id', 'number'])->name('questions.edit');
+            Route::post('/questions/{source}/{id}/{number?}', [MockQuestionEditorController::class, 'updateJee'])
+                ->whereIn('source', ['mock', 'bank', 'import'])->whereNumber(['id', 'number'])
+                ->middleware('throttle:30,1')->name('questions.update');
         });
         Route::prefix('/neet-mocks')->name('neet.')->controller(NeetMockAdminController::class)->group(function () {
             Route::get('/', 'index')->name('index');
@@ -108,6 +117,12 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/pdf-import/{import}', [MockPdfImportController::class, 'previewNeet'])->whereNumber('import')->name('pdf.preview');
             Route::get('/pdf-import/{import}/excel', [MockPdfImportController::class, 'excelNeet'])->whereNumber('import')->name('pdf.excel');
             Route::post('/pdf-import/{import}/publish', [MockPdfImportController::class, 'publishNeet'])->whereNumber('import')->middleware('throttle:10,1')->name('pdf.publish');
+            Route::get('/questions', [MockQuestionEditorController::class, 'indexNeet'])->name('questions.index');
+            Route::get('/questions/{source}/{id}/{number?}', [MockQuestionEditorController::class, 'editNeet'])
+                ->whereIn('source', ['mock', 'bank', 'import'])->whereNumber(['id', 'number'])->name('questions.edit');
+            Route::post('/questions/{source}/{id}/{number?}', [MockQuestionEditorController::class, 'updateNeet'])
+                ->whereIn('source', ['mock', 'bank', 'import'])->whereNumber(['id', 'number'])
+                ->middleware('throttle:30,1')->name('questions.update');
         });
         Route::prefix('/records')->name('records.')->controller(StudentRosterImportController::class)->group(function () {
             Route::get('/import', 'index')->name('import');

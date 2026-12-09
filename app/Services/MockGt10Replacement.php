@@ -122,8 +122,8 @@ class MockGt10Replacement
 
         return DB::table('student_records')->whereIn('academic_batch_id', $batches->keys())
             ->orderBy('id')->limit(10001)->get(['id', 'academic_batch_id', 'roll'])
-            ->filter(fn ($student) => $eligibility->eligible(
-                $batches[$student->academic_batch_id] ?? '', $student->roll, strtoupper($track), $grade))
+            ->filter(fn ($student) => $eligibility->eligibleRestricted(
+                $batches[$student->academic_batch_id] ?? '', $student->roll, strtoupper($track)))
             ->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 

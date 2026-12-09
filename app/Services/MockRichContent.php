@@ -42,17 +42,25 @@ class MockRichContent
             fn ($match) => '\\['.$match[1].'\\]', $value) ?? $value;
         $value = preg_replace_callback('/\$([^$\n]+?)\$/',
             fn ($match) => '\\('.$match[1].'\\)', $value) ?? $value;
-        // GT-10 conversion placeholders: [[IMAGE:pandoc/<doc>-media/<file>]]
+        // GT conversion placeholders, both naming schemes:
+        // GT-10: [[IMAGE:pandoc/Question_Paper_-_JEE_GT_10-media/<file>]]
+        // GT-09: [[IMAGE:pandoc/Question_Paper_-_GT_09_JEE_media/<file>]]
         $value = preg_replace_callback('/\[\[IMAGE:([^\]]+)\]\]/', function ($match) {
             $path = trim($match[1]);
-            if (preg_match('#(?:^|/)(Question_Paper|Solutions|Teacher_s_Copy|Answer_Key)_-_(JEE|NEET)_GT_10-media/([A-Za-z0-9_.-]+)\z#', $path, $found)) {
+            if (preg_match('#(?:^|/)(Question_Paper|Solutions|Teacher_s_Copy|Answer_Key)_-_(JEE|NEET)_GT_(09|10)-media/([A-Za-z0-9_.-]+)\z#', $path, $found)
+                || preg_match('#(?:^|/)(Question_Paper|Solutions|Teacher_s_Copy|Answer_Key)_-_GT_(09|10)_(JEE|NEET)_media/([A-Za-z0-9_.-]+)\z#', $path, $alt)) {
+                if (!empty($alt)) {
+                    $found = [$alt[0], $alt[1], $alt[3], $alt[2], $alt[4]];
+                }
                 $prefix = strtolower(str_replace('_s_', 's-', $found[1]));
                 $prefix = str_replace('_', '-', $prefix);
 
-                return '[[image:/mock-assets/gt10/'.strtolower($found[2]).'/'.$prefix.'-'.$found[3].']]';
+                return '[[image:/mock-assets/gt'.$found[3].'/'.strtolower($found[2]).'/'.$prefix.'-'.$found[4].']]';
             }
+            $gt = str_contains($path, 'GT_09') ? 'gt09' : 'gt10';
+            $track = str_contains(strtoupper($path), 'NEET') ? 'neet' : 'jee';
 
-            return '[[image:/mock-assets/gt10/jee/'.basename($path).']]';
+            return '[[image:/mock-assets/'.$gt.'/'.$track.'/'.basename($path).']]';
         }, $value) ?? $value;
 
         return $value;

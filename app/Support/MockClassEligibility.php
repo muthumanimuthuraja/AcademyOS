@@ -22,9 +22,53 @@ class MockClassEligibility
         return in_array($level, [11, 12], true) && ($grade === null || $level === $grade);
     }
 
+    /**
+     * GT / Class-12 exact papers are restricted to exactly four classes:
+     * 12 JEE, CVM JEE, 12 NEET and CVM NEET. CVM is a Class-12 equivalent.
+     * Normalizes case, spacing and punctuation, and ignores a trailing
+     * academic-year / section suffix (e.g. "12-JEE-(2026-2027)", "CVM JEE A").
+     */
+    public function restrictedBatch(string $class, string $track): bool
+    {
+        $track = strtoupper($track);
+        if (!in_array($track, ['JEE', 'NEET'], true)) return false;
+        $other = $track === 'JEE' ? 'NEET' : 'JEE';
+        $name = $this->normalizeBatchName($class);
+        if (preg_match('/\b(?:DEMO|NCRT|NCERT)\b/', $name)) return false;
+        if (!preg_match('/\b'.$track.'\b/', $name) || preg_match('/\b'.$other.'\b/', $name)) return false;
+        if (preg_match('/(?<![0-9])11(?![0-9])/', $name)) return false;
+        $isTwelve = (bool) preg_match('/(?<![0-9])12(?![0-9])/', $name);
+        $isCvm = (bool) preg_match('/\bCVM\b/', $name);
+        if (!$isTwelve && !$isCvm) return false;
+        // Reject other named programmes/cohorts sharing the label.
+        $rest = preg_replace('/\b(?:CLASS|GRADE|STD|GR|CVM|JEE|NEET)\b/', ' ', $name);
+        $rest = preg_replace('/\b20\d{2}\s+(?:20\d{2}|\d{2})\b/', ' ', $rest ?? '');
+        $rest = preg_replace('/(?<![0-9])(?:11|12|20\d{2})(?![0-9])/', ' ', $rest ?? '');
+        $rest = trim(preg_replace('/\s+/', ' ', $rest ?? ''));
+        // Allow nothing, or a single-letter section suffix.
+        return $rest === '' || (bool) preg_match('/\A[A-Z]\z/', $rest);
+    }
+
+    public function eligibleRestricted(string $class, string $roll, string $track): bool
+    {
+        return $this->restrictedBatch($class, $track)
+            && $this->eligible($class, $roll, $track, 12);
+    }
+
+    public function normalizeBatchName(string $class): string
+    {
+        $name = strtoupper(trim($class));
+        $name = preg_replace('/(?<=\d)(JEE|NEET)\b/', ' $1', $name) ?? $name;
+        $name = preg_replace('/\b(JEE|NEET)(?=\d)/', '$1 ', $name) ?? $name;
+        $name = preg_replace('/[^A-Z0-9]+/', ' ', $name) ?? $name;
+
+        return trim(preg_replace('/\s+/', ' ', $name) ?? '');
+    }
+
     public function grade(string $class, string $roll = ''): ?int
     {
         if ($encoded = $this->numberedRoll($roll)) return $encoded['grade'];
+        if (preg_match('/\bCVM\b/', $this->normalizeBatchName($class))) return 12;
         $class = preg_replace('/\bGR[. ]*/', ' ', strtoupper($class));
         if (preg_match('/(?<![0-9])(11|12)(?![0-9])/', $class, $match)) return (int) $match[1];
         if (preg_match('/^\s*(11|12)/', $roll, $match)) return (int) $match[1];

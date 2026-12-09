@@ -11,9 +11,20 @@ class MockAssetController
 {
     public function gt10(string $track, string $file)
     {
-        abort_unless(in_array($track, ['jee', 'neet'], true), 404);
+        return $this->gt('gt10', $track, $file);
+    }
 
-        return $this->serve(resource_path('question-banks/gt10/media/'.$track.'/'.$file));
+    public function gt09(string $track, string $file)
+    {
+        return $this->gt('gt09', $track, $file);
+    }
+
+    public function gt(string $gt, string $track, string $file)
+    {
+        abort_unless(in_array($gt, ['gt09', 'gt10'], true)
+            && in_array($track, ['jee', 'neet'], true), 404);
+
+        return $this->serve(resource_path('question-banks/'.$gt.'/media/'.$track.'/'.$file));
     }
 
     public function imported(int $tenant, string $uuid, string $file)
