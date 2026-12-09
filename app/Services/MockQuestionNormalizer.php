@@ -230,6 +230,19 @@ class MockQuestionNormalizer
             unset($row['_normalization_error']);
         }
 
+        // Already boxed (e.g. image-only Q30 whose plain stem still holds
+        // the collapsed grid with [Image] cells): never degrade the
+        // rendered table by re-parsing placeholder cells.
+        if (!$broken && str_contains($oldHtml, 'class="match-table"')
+            && (str_contains($stem, '[Image]')
+                || preg_match('/^\|\s*(list|column)\s*-?\s*i\s*\|/im', $stem))) {
+            if ($embedded !== null) {
+                $row['question'] = trim(preg_replace('/\[\[(?:IMAGE|image):[^\]]+\]\]/', '[Image]', $stem) ?? $stem);
+            }
+
+            return $row;
+        }
+
         $parsed = str_contains($stem, '[Table]') ? null : $this->parseMatchPairs($stem);
         if ($parsed === null && $oldHtml !== '') {
             // Live rows: plain stem may only carry a [Table] placeholder
@@ -319,6 +332,10 @@ class MockQuestionNormalizer
      */
     public function parseMatchPairs(string $stem): ?array
     {
+        // Live rows collapse newlines to spaces, turning a pandoc grid
+        // into one line: "+---+---+ | (A) | text | (I) | text | ...".
+        // Expand that back to a multiline grid before parsing.
+        $stem = $this->expandCollapsedGrid($stem);
         $outro = '';
         if (preg_match('/\n\s*(choose[^\n]*)\s*\z/i', trim($stem), $m)) {
             $outro = trim($m[1]);
@@ -336,12 +353,74 @@ class MockQuestionNormalizer
         $head = $firstTable !== null ? substr($stem, 0, $firstTable) : '';
         $head = preg_replace('/\A\s*match\s+(?:list\s*-?\s*i{1,2}\s+with\s+list\s*-?\s*ii|column\s*-?\s*i{1,2}\s+with\s+column\s*-?\s*ii)\.?\s*/i', '', $head) ?? $head;
         $head = preg_replace('/\A\s*match\s+the following\s*/i', '', $head) ?? $head;
+        $head = preg_replace('/\s*(?:and\s+)?choose\b.*\z/is', '', $head) ?? $head;
         $head = trim(preg_replace('/\b(list|column)\s*-?\s*i{1,2}\b/i', '', $head) ?? '');
         if (mb_strlen($head) >= 15) {
             $intro = trim(preg_replace('/\s+/', ' ', $head) ?? '');
         }
 
         return [$pairs, $intro, $outro];
+    }
+
+    /**
+     * Expand a single-line collapsed pandoc grid back to multiline form.
+     * Borders ("+---+---+") delimit logical rows; inside a block the
+     * pipe-separated fragments are the original lines' cells in order,
+     * with one whitespace fragment between consecutive lines, so cells
+     * regroup in chunks of (columns + 1). Multiline stems pass through.
+     */
+    private function expandCollapsedGrid(string $stem): string
+    {
+        if (!str_contains($stem, '|')
+            || !preg_match('/\+(?::?[-=]+:?\+)+/', $stem, $border)) {
+            return $stem;
+        }
+        // Already multiline grid: lines start with | or +.
+        if (preg_match_all('/^\s*[|+]/m', $stem) >= 3) {
+            return $stem;
+        }
+        $columns = substr_count($border[0], '+') - 1;
+        if ($columns < 2 || $columns > 6) {
+            return $stem;
+        }
+        $blocks = preg_split('/\+(?::?[-=]+:?\+)+/', $stem) ?: [];
+        $lines = [];
+        foreach ($blocks as $index => $block) {
+            if (!str_contains($block, '|')) {
+                $text = trim($block);
+                if ($text !== '') {
+                    $lines[] = $text;
+                }
+                if ($index > 0 && $index < count($blocks) - 1) {
+                    $lines[] = '+'.str_repeat('---+', $columns);
+                }
+                continue;
+            }
+            $fragments = explode('|', $block);
+            // First fragment is text before the first pipe (intro on the
+            // first block, whitespace after a border on later blocks).
+            $lead = trim((string) array_shift($fragments));
+            if ($lead !== '') {
+                $lines[] = $lead;
+            }
+            $trailing = '';
+            foreach (array_chunk($fragments, $columns + 1) as $chunk) {
+                $cells = array_map('trim', array_slice($chunk, 0, $columns));
+                $cells = array_pad($cells, $columns, '');
+                $lines[] = '| '.implode(' | ', $cells).' |';
+                // The separator fragment is normally whitespace; text
+                // there is outro after the final pipe (e.g. "Choose...").
+                if (isset($chunk[$columns]) && trim($chunk[$columns]) !== '') {
+                    $trailing = trim($chunk[$columns]);
+                }
+            }
+            $lines[] = '+'.str_repeat('---+', $columns);
+            if ($trailing !== '') {
+                $lines[] = $trailing;
+            }
+        }
+
+        return implode("\n", $lines);
     }
 
     private function pairsFromTableRows(string $stem): ?array
@@ -547,21 +626,46 @@ class MockQuestionNormalizer
     private function pairsFromInline(string $stem, int $min = 2): ?array
     {
         $text = preg_replace('/^\s*[-=]{3,}.*$/m', '', $stem) ?? $stem;
-        $text = preg_replace('/\A\s*match\b[^\n]*\n?/i', '', $text) ?? $text;
-        $text = preg_replace('/^\s*(list|column)\s*-?\s*i\b.*$/im', '', $text) ?? $text;
-        $pattern = '/(?:^|\n)\s*\(?([A-D])\)?\.?\s+(.+?)\s+\(?((?:iv|iii|ii|i|v)|[p-s])\)?\.?\s+(.+?)'
-            .'(?=(?:\n\s*\(?[A-D]\)?\.?\s+\S)|\n\s*choose\b|\z)/is';
-        if (!preg_match_all($pattern, $text, $matches, PREG_SET_ORDER)) {
-            return null;
+        // Heading is its own line only in multiline stems; in collapsed
+        // single-line live stems stripping to end-of-line would erase
+        // the whole question, so the patterns search past the heading.
+        if (str_contains($text, "\n")) {
+            $text = preg_replace('/\A\s*match\b[^\n]*\n?/i', '', $text) ?? $text;
+            $text = preg_replace('/^\s*(list|column)\s*-?\s*i\b.*$/im', '', $text) ?? $text;
         }
-        $pairs = [];
-        foreach ($matches as $m) {
-            $rightLabel = preg_match('/\A[ivx]+\z/i', $m[3]) ? strtoupper($m[3]) : strtolower($m[3]);
-            $pairs[] = ['('.strtoupper($m[1]).') '.$this->tidyCell($m[2]),
-                '('.$rightLabel.') '.$this->tidyCell($m[4])];
+        $patterns = [
+            // Multiline: "A Psilopsida i Selaginella" per line.
+            '/(?:^|\n)\s*\(?([A-D])\)?\.?\s+(.+?)\s+\(?((?:iv|iii|ii|i|v)|[p-s])\)?\.?\s+(.+?)'
+                .'(?=(?:\n\s*\(?[A-D]\)?\.?\s+\S)|\n\s*choose\b|\z)/is',
+            // Collapsed single line, parenthesized labels (live Q43):
+            // "(A) Amylose (I) ... plant\ (B) Cellulose (II) ... animal\"
+            '/\(\s*([A-D])\s*\)\s+(.+?)\s+\(\s*((?:iv|iii|ii|i|v)|[p-s])\s*\)\s+(.+?)'
+                .'(?=\s*\\\\?\s*\(\s*[A-D]\s*\)\s+\S|\s*\\\\?\s*choose\b|\z)/is',
+            // Collapsed, bare left label + parenthesized right (GT10 Q63):
+            // "A. $$PCl_5$$ (i) Square pyramidal B. $$SF_6$$ (ii) ..."
+            '/(?:^|\s)([A-D])\.\s+(.+?)\s+\(\s*((?:iv|iii|ii|i|v)|[p-s])\s*\)\s+(.+?)'
+                .'(?=\s+[A-D]\.\s|\s*-{3,}|\s*choose\b|\z)/is',
+            // Collapsed single line, bare labels + dashed runs (live Q91):
+            // "------- A Psilopsida i Selaginella B Lycopsida ii ..."
+            '/(?:^|\s)([A-D])\s+([A-Z][^()]*?)\s+((?:iv|iii|ii|i|v)|[p-s])\s+(.+?)'
+                .'(?=\s+[A-D]\s+[A-Z]|\s*-{3,}|\s*choose\b|\z)/is',
+        ];
+        foreach ($patterns as $pattern) {
+            if (!preg_match_all($pattern, $text, $matches, PREG_SET_ORDER)) {
+                continue;
+            }
+            $pairs = [];
+            foreach ($matches as $m) {
+                $rightLabel = preg_match('/\A[ivx]+\z/i', $m[3]) ? strtoupper($m[3]) : strtolower($m[3]);
+                $pairs[] = ['('.strtoupper($m[1]).') '.$this->tidyCell($m[2]),
+                    '('.$rightLabel.') '.$this->tidyCell($m[4])];
+            }
+            if (count($pairs) >= $min) {
+                return $pairs;
+            }
         }
 
-        return count($pairs) >= $min ? $pairs : null;
+        return null;
     }
 
     private function tidyCell(string $cell): string
@@ -630,7 +734,9 @@ class MockQuestionNormalizer
 
     private function stripEmbeddedMappingOptions(string $stem): string
     {
-        $stripped = preg_replace('/\s*(?:choose[^:\n]*:\s*)?\(\s*[aA]\s*\)(?!\s*-)\s*(?:\([A-D]\)\s*-\s*\([^)]+\)[,\s]*)+\(\s*[bB]\s*\)(?!\s*-).*\z/s', '', $stem);
+        // Live Q43: "Choose ... below :\ (a) (A)-(III), ...\ (b) ..." —
+        // backslash line-breaks survive the newline collapse.
+        $stripped = preg_replace('/\s*(?:choose[^:\n]*:[\\\\\s]*)?\(\s*[aA]\s*\)(?!\s*-)\s*(?:\([A-D]\)\s*-\s*\([^)]+\)[,\s]*)+\(\s*[bB]\s*\)(?!\s*-).*\z/s', '', $stem);
 
         return trim($stripped ?? $stem);
     }

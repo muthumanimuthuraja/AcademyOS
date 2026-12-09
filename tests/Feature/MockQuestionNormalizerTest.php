@@ -284,4 +284,103 @@ class MockQuestionNormalizerTest extends TestCase
         $this->assertSame($out['question'], $fixed['question']);
         $this->assertSame($fixed, $n->normalizeRow($fixed));
     }
+
+    public function test_match_live_collapsed_single_line_grid_q18_q33(): void
+    {
+        $n = app(MockQuestionNormalizer::class);
+        // Exact live shape (GT09 JEE Q18): newlines collapsed to spaces,
+        // broken fragment options, no embedded options in the stem.
+        $row = ['subject' => 'Physics', 'grade' => 12, 'chapter' => 'GT 09', 'portion' => 'Question 18',
+            'difficulty' => 'medium', 'kind' => 'mcq', 'source_number' => 18,
+            'question' => 'Match List-I with List-II. +---------+------------------------+-----------+--------------------------------------------------------------------------------------+ | | List-I | | List-II | +:=======:+:======================:+:=========:+:====================================================================================:+ | (A) | Electric field | (I) | \[\mathbf{\sigma/}\mathbf{\varepsilon}_{\mathbf{0}}\] | | | inside (distance | | | | | \(\mathbf{r > 0}\) | | | | | from center) of a | | | | | uniformly charged | | | | | spherical shell with | | | | | surface charge | | | | | density | | | | | \(\mathbf{\sigma}\), | | | | | and radius | | | | | \(\mathbf{R}\). | | | +---------+------------------------+-----------+--------------------------------------------------------------------------------------+ | (B) | Electric field at | (II) | \[\mathbf{\sigma/2}\mathbf{\varepsilon}_{\mathbf{0}}\] | | | distance | | | | | \(\mathbf{r > 0}\) | | | | | from a uniformly | | | | | charged infinite plane | | | | | sheet with surface | | | | | charge density | | | | | \(\mathbf{\sigma}\). | | | +---------+------------------------+-----------+--------------------------------------------------------------------------------------+ | (C) | Electric field | (III) | 0 | | | outside (distance r\>0 | | | | | from center) of a | | | | | uniformly charged | | | | | spherical shell with | | | | | surface charge density | | | | | σ, and radius R | | | +---------+------------------------+-----------+--------------------------------------------------------------------------------------+ | (D) | Electric field | (IV) | \[\frac{\mathbf{\sigma}}{\mathbf{\varepsilon}_{\mathbf{0}}\mathbf{r}^{\mathbf{2}}}\] | | | between 2 | | | | | | | | | | Oppositely charged | | | | | infinite plane | | | | | parallel sheets with | | | | | uniform surface charge | | | | | density σ. | | | +---------+------------------------+-----------+--------------------------------------------------------------------------------------+ Choose the correct answer from the options given below:',
+            'option_a' => '-(III),', 'option_b' => '-(II),', 'option_c' => '-(IV),', 'option_d' => '-(I)',
+            'answer' => 'D', 'solution' => '(d) mapping',
+            '_normalization_error' => 'Match-the-following options are broken/incomplete mappings; faculty must restore the full mapping options from the source.'];
+        $out = $n->normalizeRow($row);
+        $this->assertStringContainsString('class="match-table"', $out['question_html']);
+        $this->assertStringContainsString('<th>List-I</th><th>List-II</th>', $out['question_html']);
+        $this->assertStringContainsString('| List-I | List-II |', $out['question']);
+        $this->assertStringContainsString('(A) Electric field inside (distance', $out['question']);
+        $this->assertStringContainsString('(III) 0', $out['question']);
+        $this->assertStringContainsString('Choose the correct answer from the options given below:', $out['question']);
+        // No embedded options to repair from: fragments and error stay,
+        // answer untouched, but the table boxes are built.
+        $this->assertSame(['-(III),', '-(II),', '-(IV),', '-(I)'],
+            [$out['option_a'], $out['option_b'], $out['option_c'], $out['option_d']]);
+        $this->assertSame('D', $out['answer']);
+        $this->assertArrayHasKey('_normalization_error', $out);
+        $this->assertSame($out, $n->normalizeRow($out));
+
+        // GT09 JEE Q33 header shape: "> List-I | List-II" + sub-header row.
+        $row['question'] = 'Match List-I with List-II. +---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+ | > List-I | List-II | | | | | (Complex) | Magnetic characters) | +---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+ | (A) | \[\left\lbrack \mathbf{MnBr}_{\mathbf{4}} \right\rbrack^{\mathbf{2 -}} | (I) | \(\mathbf{d}^{\mathbf{2}}\mathbf{sp}^{\mathbf{3}}\) | | | \] | | & diamagnetic | +---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+ | (B) | \[\left\lbrack \mathbf{FeF}_{\mathbf{6}} \right\rbrack^{\mathbf{3 -}}\] | (II) | \(\mathbf{sp}^{\mathbf{3}}\mathbf{d}^{\mathbf{2}}\) | | | | | paramagnetic | +---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+ | (C) | \[\left\lbrack \mathbf{Co}\left( \mathbf{C}_{\mathbf{2}}\mathbf{O}_{\mathbf{4}} \right)_{\mathbf{3}} \right\rbrack^{\mathbf{3 -}} | (III) | \(\mathbf{sp}^{\mathbf{3}}\) & diamagnetic | | | \] | | | +---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+ | (D) | \[\left\lbrack \mathbf{Ni(CO}\mathbf{)}_{\mathbf{4}} \right\rbrack\] | (IV) | \(\mathbf{sp}^{\mathbf{3}}\mathbf{\&}\) | | | | | paramagnetic | +---------+-----------------------------------------------------------------------------------------------------------------------------------+-----------+---------------------------------------------------+ Choose the correct answer from the options given below:';
+        $row['option_a'] = '-(IV),';
+        $row['option_b'] = '-(II),';
+        $row['option_c'] = '-(I),';
+        $row['option_d'] = '-(III)';
+        $out = $n->normalizeRow($row);
+        $this->assertStringContainsString('class="match-table"', $out['question_html']);
+        $this->assertStringContainsString('&amp; diamagnetic', $out['question_html']);
+        $this->assertStringContainsString('(IV)', $out['question']);
+        $this->assertSame('D', $out['answer']);
+        $this->assertSame($out, $n->normalizeRow($out));
+    }
+
+    public function test_match_live_collapsed_inline_q43_q91_and_grid_q129(): void
+    {
+        $n = app(MockQuestionNormalizer::class);
+        // Exact live GT09 JEE Q43: inline pairs + embedded (a)-(d) options
+        // with backslash line-breaks; broken fragment options repaired.
+        $row = ['subject' => 'Chemistry', 'grade' => 12, 'chapter' => 'GT 09', 'portion' => 'Question 43',
+            'difficulty' => 'medium', 'kind' => 'mcq', 'source_number' => 43,
+            'question' => 'Match List - I with List - II. List - I List - II (Carbohydrate) (Linkage Source) (A) Amylose (I) \(\mathbf{\beta}\mathbf{-}\mathbf{C}_{\mathbf{1}}\mathbf{-}\mathbf{C}_{\mathbf{4}}\), plant\ (B) Cellulose (II) \(\mathbf{\alpha}\mathbf{-}\mathbf{C}_{\mathbf{1}}\mathbf{-}\mathbf{C}_{\mathbf{4}}\), animal\ (C) Glycogen (III) \(\mathbf{\alpha}\mathbf{-}\mathbf{C}_{\mathbf{1}}\mathbf{-}\mathbf{C}_{\mathbf{4}}\), \(\mathbf{\alpha}\mathbf{-}\mathbf{C}_{\mathbf{1}}\mathbf{-}\mathbf{C}_{\mathbf{6}}\), plant (D) Amylopectin (IV) \(\mathbf{\alpha}\mathbf{-}\mathbf{C}_{\mathbf{1}}\mathbf{-}\mathbf{C}_{\mathbf{4}}\), plant Choose the correct answer form the options given below :\ (a) (A)-(III), (B)-(II), (C)-(I), (D)-(IV)\ (b) (A)-(IV), (B)-(I), (C)-(II), (D)-(III)\ (c) (A)-(II), (B)-(III), (C)-(I), (D)-(IV)\ (d) (A)-(IV), (B)-(I), (C)-(III), (D)-(II)',
+            'option_a' => '-(IV),', 'option_b' => '-(I),', 'option_c' => '-(III),', 'option_d' => '-(II)',
+            'answer' => 'B', 'solution' => '(b)',
+            '_normalization_error' => 'Match-the-following options are broken/incomplete mappings; faculty must restore the full mapping options from the source.'];
+        $out = $n->normalizeRow($row);
+        $this->assertStringContainsString('class="match-table"', $out['question_html']);
+        $this->assertStringContainsString('| (A) Amylose | (I)', $out['question']);
+        $this->assertStringContainsString('| (D) Amylopectin | (IV)', $out['question']);
+        $this->assertStringNotContainsString('(a) (A)-', $out['question']);
+        $this->assertSame('(A)-(III), (B)-(II), (C)-(I), (D)-(IV)', $out['option_a']);
+        $this->assertSame('(A)-(IV), (B)-(I), (C)-(II), (D)-(III)', $out['option_b']);
+        $this->assertSame('(A)-(IV), (B)-(I), (C)-(III), (D)-(II)', $out['option_d']);
+        $this->assertSame('B', $out['answer']);
+        $this->assertArrayNotHasKey('_normalization_error', $out);
+        $this->assertSame($out, $n->normalizeRow($out));
+
+        // Exact live GT09 NEET Q91: inline dashed, bare labels.
+        $options = ['(A-iii), (B-i), (C-ii), (D-iv)', '(A-iv), (B-i), (C-ii), (D-iii)',
+            '(A-i), (B-iii), (C-ii), (D-iv)', '(A-iii), (B-ii), (C-i), (D-iv)'];
+        $row = ['subject' => 'Biology', 'grade' => 12, 'chapter' => 'GT 09', 'portion' => 'Question 91',
+            'difficulty' => 'medium', 'kind' => 'mcq', 'source_number' => 91,
+            'question' => 'Match the following and choose the correct option ------- ----------------- --------- ----------------- A Psilopsida i Selaginella B Lycopsida ii Equisetum C Sphenopsida iii Psilotum D Pteropsida iv Adiantum ------- ----------------- --------- -----------------',
+            'option_a' => $options[0], 'option_b' => $options[1],
+            'option_c' => $options[2], 'option_d' => $options[3],
+            'answer' => 'A', 'solution' => '(a) mapping'];
+        $out = $n->normalizeRow($row);
+        $this->assertStringContainsString('class="match-table"', $out['question_html']);
+        $this->assertStringContainsString('| (A) Psilopsida | (I) Selaginella |', $out['question']);
+        $this->assertStringContainsString('| (D) Pteropsida | (IV) Adiantum |', $out['question']);
+        $this->assertSame($options, [$out['option_a'], $out['option_b'], $out['option_c'], $out['option_d']]);
+        $this->assertSame('A', $out['answer']);
+        $this->assertSame($out, $n->normalizeRow($out));
+
+        // Exact live GT09 NEET Q129: collapsed grid, Column-I/II, p/q/r/s.
+        $options = ['A-(q); B-(r); C-(s); D-(p)', '\(A - (q);B - (s):C - (r);D - (p)\)',
+            'A-(s); B-(r); C-(q); D-(p)', 'A-(s); B-(p): C-(r); D-(q)'];
+        $row['question'] = 'Match the following list of microbes and their commercially important products and choose the correct option +------------+-------------------+-----------+-----------+ | ----------------- | --------------- | | Column-I | Column-II | | | | | (Bacterium) | (Product) | | ----------------- | --------------- | +------------+-------------------+-----------+-----------+ | A. | Aspergillus | p. | Lactic | | | niger | | acid | +------------+-------------------+-----------+-----------+ | B. | Acetobacter | q. | Butyric | | | aceti | | acid | +------------+-------------------+-----------+-----------+ | C. | Clostridium | r. | Acetic | | | butylicum | | acid | +------------+-------------------+-----------+-----------+ | D. | Lactobacillus | s. | Citric | | | | | acid | +------------+-------------------+-----------+-----------+';
+        $row['option_a'] = $options[0];
+        $row['option_b'] = $options[1];
+        $row['option_c'] = $options[2];
+        $row['option_d'] = $options[3];
+        $out = $n->normalizeRow($row);
+        $this->assertStringContainsString('<th>Column-I</th><th>Column-II</th>', $out['question_html']);
+        $this->assertStringContainsString('| (A) Aspergillus niger | (p) Lactic acid |', $out['question']);
+        $this->assertStringContainsString('| (D) Lactobacillus | (s) Citric acid |', $out['question']);
+        $this->assertSame($options, [$out['option_a'], $out['option_b'], $out['option_c'], $out['option_d']]);
+        $this->assertSame('A', $out['answer']);
+        $this->assertSame($out, $n->normalizeRow($out));
+        $errors = app(MockQuestionValidator::class)->errors($out, 'neet');
+        $this->assertEmpty(array_filter($errors, fn ($e) => str_contains($e, 'two-column')));
+    }
 }
