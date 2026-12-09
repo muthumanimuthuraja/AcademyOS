@@ -15,9 +15,10 @@
         <h1>Edit {{ strtoupper($track) }} Q{{ $number ?? ($row['source_number'] ?? $sourceId) }}</h1>
         <p>{{ $found['label'] }} · {{ $source }} #{{ $sourceId }}</p>
     </div>
-    <nav aria-label="Previous next question" style="display:flex;gap:1rem;margin:1rem 0">
+    <nav aria-label="Previous next save question" style="display:flex;gap:1rem;margin:1rem 0;flex-wrap:wrap;align-items:center">
         @if(!empty($prev))<a class="button" href="{{ $editUrl($prev) }}">← Previous question (Q{{ $prev['number'] }})</a>@endif
         @if(!empty($next))<a class="button" href="{{ $editUrl($next) }}">Next question (Q{{ $next['number'] }}) →</a>@endif
+        <button type="submit" form="question-editor-form">Save rectified</button>
     </nav>
     @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
     @if($errors->any())<section class="error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>@endif
@@ -55,7 +56,7 @@
         </article>
     </section>
 
-    <form method="post" action="{{ route("tenant.$track.questions.update", ['tenant' => $tenant, 'source' => $source, 'id' => $sourceId, 'number' => $number]).$filterSuffix }}">
+    <form id="question-editor-form" method="post" action="{{ route("tenant.$track.questions.update", ['tenant' => $tenant, 'source' => $source, 'id' => $sourceId, 'number' => $number]).$filterSuffix }}">
         @csrf
         <div class="grid">
             <label>Subject
@@ -107,11 +108,16 @@
             <p><small>Last edited {{ $row['_edited_at'] }}@if(!empty($row['_edited_by'])) by user #{{ $row['_edited_by'] }}@endif</small></p>
         @endif
         <div class="actions">
-            <button>Save rectified question</button>
+            <button type="submit">Save rectified</button>
             <a href="{{ $erroredUrl }}">Back to errored questions</a>
             · <a href="{{ route("tenant.$track.questions.index", $tenant) }}">All questions</a>
         </div>
     </form>
+    <nav aria-label="Previous next save question" style="display:flex;gap:1rem;margin:1rem 0;flex-wrap:wrap;align-items:center">
+        @if(!empty($prev))<a class="button" href="{{ $editUrl($prev) }}">← Previous question (Q{{ $prev['number'] }})</a>@endif
+        @if(!empty($next))<a class="button" href="{{ $editUrl($next) }}">Next question (Q{{ $next['number'] }}) →</a>@endif
+        <button type="submit" form="question-editor-form">Save rectified</button>
+    </nav>
 </div>
 <script>
 (function(){let focused=null;const boxes=document.querySelectorAll('textarea[name="question"],textarea[name^="option_"],textarea[name="solution"]');

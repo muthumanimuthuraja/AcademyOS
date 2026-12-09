@@ -102,7 +102,7 @@ class MockQuestionEditorTest extends TestCase
         $row = $this->row(1, 'Link question?');
         $jeeMockId = DB::table('jee_mocks')->insertGetId([
             'tenant_id' => $tenant->id, 'title' => 'JEE GT 09', 'grade' => 12, 'seed' => 's',
-            'questions' => json_encode([$row, $this->row(2, 'Second?')]), 'candidates' => '[]',
+            'questions' => json_encode([$row, $this->row(2, 'Second?'), $this->row(3, 'Third?')]), 'candidates' => '[]',
             'created_at' => now(), 'updated_at' => now(),
         ]);
         $neetMockId = DB::table('neet_mocks')->insertGetId([
@@ -140,6 +140,20 @@ class MockQuestionEditorTest extends TestCase
         $this->get("/t/$slug/jee-mocks/questions/mock/$jeeMockId/2?source=mock&mock_id=$jeeMockId&status=all")
             ->assertOk()
             ->assertSee("/t/$slug/jee-mocks/questions/mock/$jeeMockId/1?source=mock&amp;mock_id=$jeeMockId&amp;status=all", false);
+        // Nav order is Previous | Next | Save rectified at top and bottom,
+        // all submitting the same update form (nav buttons via form attribute).
+        $edit = $this->get("/t/$slug/jee-mocks/questions/mock/$jeeMockId/2?source=mock&mock_id=$jeeMockId&status=all")
+            ->assertOk()->getContent();
+        $this->assertSame(2, substr_count($edit, 'form="question-editor-form">Save rectified</button>'));
+        $this->assertSame(3, substr_count($edit, '>Save rectified</button>'));
+        $this->assertStringContainsString('id="question-editor-form"', $edit);
+        // Top nav: Previous, then Next, then Save rectified.
+        $this->assertLessThan(strpos($edit, 'Next question'), strpos($edit, 'Previous question'));
+        $this->assertLessThan(strpos($edit, 'Save rectified'), strpos($edit, 'Next question'));
+        // Bottom nav (after the form) keeps the same order.
+        $this->assertGreaterThan(strpos($edit, '</form>'), strrpos($edit, 'Save rectified'));
+        $this->assertLessThan(strrpos($edit, 'Next question'), strrpos($edit, 'Previous question'));
+        $this->assertLessThan(strrpos($edit, 'Save rectified'), strrpos($edit, 'Next question'));
     }
 
     public function test_editor_authorization_and_tenant_isolation(): void
