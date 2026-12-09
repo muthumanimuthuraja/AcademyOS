@@ -3,6 +3,10 @@
 @section('content')
 @include($track.'.style')
 @include('jee.math')
+@php
+    $filterQuery = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
+    $erroredUrl = route("tenant.$track.questions.index", array_merge(['tenant' => $tenant], $filterQuery, ['status' => 'errors']));
+@endphp
 <div class="jee-surface">
     <div class="jee-hero">
         <h1>{{ strtoupper($track) }} question editor</h1>
@@ -61,7 +65,7 @@
         </div>
         <div class="actions">
             <button>Filter questions</button>
-            <a href="{{ route("tenant.$track.questions.index", [$tenant, 'status' => 'errors']) }}">Show errored questions</a>
+            <a href="{{ $erroredUrl }}">Show errored questions</a>
             · <a href="{{ route("tenant.$track.index", $tenant) }}">Back to {{ strtoupper($track) }} mocks</a>
         </div>
     </form>
@@ -82,7 +86,8 @@
             @if($item['paper_errors'])
                 <p><small>Paper-level: {{ implode(' ', $item['paper_errors']) }}</small></p>
             @endif
-            <p><a href="{{ route("tenant.$track.questions.edit", array_merge([$tenant, $item['source'], $item['source_id'], $item['source'] === 'bank' ? null : $item['number']], array_filter($filters))) }}">Edit Q{{ $item['number'] }}</a></p>
+            @php $editUrl = route("tenant.$track.questions.edit", ['tenant' => $tenant, 'source' => $item['source'], 'id' => $item['source_id'], 'number' => $item['source'] === 'bank' ? null : $item['number']]).($filterQuery ? '?'.http_build_query($filterQuery) : ''); @endphp
+            <p><a href="{{ $editUrl }}">Edit Q{{ $item['number'] }}</a></p>
         </article>
     @empty
         <p>No questions match these filters.</p>

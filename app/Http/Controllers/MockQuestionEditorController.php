@@ -163,8 +163,13 @@ class MockQuestionEditorController
             $message .= ' Still flagged: '.implode(' ', $summary['errors']);
         }
 
-        return redirect()->route("tenant.$track.questions.edit", array_merge([$tenant, $source, $id, $number], array_filter($request->only(['source','mock_id','import_id','subject','status','q']))))
-            ->with('status', $message);
+        $filterQuery = array_filter($request->only(['source','mock_id','import_id','subject','status','q']),
+            fn ($v) => $v !== null && $v !== '');
+        $editUrl = route("tenant.$track.questions.edit", [
+            'tenant' => $tenant, 'source' => $source, 'id' => $id, 'number' => $number,
+        ]).($filterQuery ? '?'.http_build_query($filterQuery) : '');
+
+        return redirect()->to($editUrl)->with('status', $message);
     }
 
     private function authorizeAdmin(Request $request): void

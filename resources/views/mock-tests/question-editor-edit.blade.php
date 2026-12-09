@@ -3,15 +3,21 @@
 @section('content')
 @include($track.'.style')
 @include('jee.math')
-@php $row = $found['row']; @endphp
+@php
+    $row = $found['row'];
+    $filterQuery = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');
+    $filterSuffix = $filterQuery ? '?'.http_build_query($filterQuery) : '';
+    $editUrl = fn ($item) => route("tenant.$track.questions.edit", ['tenant' => $tenant, 'source' => $item['source'], 'id' => $item['source_id'], 'number' => $item['source'] === 'bank' ? null : $item['number']]).$filterSuffix;
+    $erroredUrl = route("tenant.$track.questions.index", array_merge(['tenant' => $tenant], $filterQuery, ['status' => 'errors']));
+@endphp
 <div class="jee-surface">
     <div class="jee-hero">
         <h1>Edit {{ strtoupper($track) }} Q{{ $number ?? ($row['source_number'] ?? $sourceId) }}</h1>
         <p>{{ $found['label'] }} · {{ $source }} #{{ $sourceId }}</p>
     </div>
     <nav aria-label="Previous next question" style="display:flex;gap:1rem;margin:1rem 0">
-        @if(!empty($prev))<a class="button" href="{{ route("tenant.$track.questions.edit", array_merge([$tenant, $prev['source'], $prev['source_id'], $prev['source'] === 'bank' ? null : $prev['number']], $filters ?? [])) }}">← Previous question (Q{{ $prev['number'] }})</a>@endif
-        @if(!empty($next))<a class="button" href="{{ route("tenant.$track.questions.edit", array_merge([$tenant, $next['source'], $next['source_id'], $next['source'] === 'bank' ? null : $next['number']], $filters ?? [])) }}">Next question (Q{{ $next['number'] }}) →</a>@endif
+        @if(!empty($prev))<a class="button" href="{{ $editUrl($prev) }}">← Previous question (Q{{ $prev['number'] }})</a>@endif
+        @if(!empty($next))<a class="button" href="{{ $editUrl($next) }}">Next question (Q{{ $next['number'] }}) →</a>@endif
     </nav>
     @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
     @if($errors->any())<section class="error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>@endif
@@ -49,7 +55,7 @@
         </article>
     </section>
 
-    <form method="post" action="{{ route("tenant.$track.questions.update", array_merge([$tenant, $source, $sourceId, $number], $filters ?? [])) }}">
+    <form method="post" action="{{ route("tenant.$track.questions.update", ['tenant' => $tenant, 'source' => $source, 'id' => $sourceId, 'number' => $number]).$filterSuffix }}">
         @csrf
         <div class="grid">
             <label>Subject
@@ -102,7 +108,7 @@
         @endif
         <div class="actions">
             <button>Save rectified question</button>
-            <a href="{{ route("tenant.$track.questions.index", [$tenant, 'status' => 'errors']) }}">Back to errored questions</a>
+            <a href="{{ $erroredUrl }}">Back to errored questions</a>
             · <a href="{{ route("tenant.$track.questions.index", $tenant) }}">All questions</a>
         </div>
     </form>

@@ -96,6 +96,52 @@ class MockQuestionEditorTest extends TestCase
         $this->assertSame('{"answers":{"1":"A"}}', $attempt->state);
     }
 
+    public function test_editor_links_use_named_params_and_errored_link_keeps_filters(): void
+    {
+        [$tenant, $owner] = $this->setupInstitute();
+        $row = $this->row(1, 'Link question?');
+        $jeeMockId = DB::table('jee_mocks')->insertGetId([
+            'tenant_id' => $tenant->id, 'title' => 'JEE GT 09', 'grade' => 12, 'seed' => 's',
+            'questions' => json_encode([$row, $this->row(2, 'Second?')]), 'candidates' => '[]',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $neetMockId = DB::table('neet_mocks')->insertGetId([
+            'tenant_id' => $tenant->id, 'title' => 'NEET GT 09', 'grade' => 12, 'seed' => 's',
+            'questions' => json_encode([$row]), 'candidates' => '[]',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $bankId = $this->insertBank($tenant->id, $row);
+        $importId = DB::table('mock_pdf_imports')->insertGetId([
+            'tenant_id' => $tenant->id, 'track' => 'jee', 'grade' => 12, 'title' => 'Import',
+            'questions' => json_encode([$row]), 'report' => '{}', 'source_files' => '{}',
+            'status' => 'preview', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $slug = $tenant->slug;
+
+        $this->actingAs($owner)
+            ->get("/t/$slug/jee-mocks/questions?source=mock&mock_id=$jeeMockId&status=all")
+            ->assertOk()
+            ->assertSee("/t/$slug/jee-mocks/questions/mock/$jeeMockId/1?source=mock&amp;mock_id=$jeeMockId&amp;status=all", false)
+            ->assertSee("/t/$slug/jee-mocks/questions?source=mock&amp;mock_id=$jeeMockId&amp;status=errors", false)
+            ->assertDontSee("/questions/mock/mock/", false);
+        $this->get("/t/$slug/neet-mocks/questions?source=mock&mock_id=$neetMockId&status=all")
+            ->assertOk()
+            ->assertSee("/t/$slug/neet-mocks/questions/mock/$neetMockId/1?source=mock&amp;mock_id=$neetMockId&amp;status=all", false)
+            ->assertSee("/t/$slug/neet-mocks/questions?source=mock&amp;mock_id=$neetMockId&amp;status=errors", false)
+            ->assertDontSee("/questions/mock/mock/", false);
+        $this->get("/t/$slug/jee-mocks/questions?source=bank")
+            ->assertOk()->assertSee("/t/$slug/jee-mocks/questions/bank/$bankId?source=bank", false);
+        $this->get("/t/$slug/jee-mocks/questions?source=import&import_id=$importId")
+            ->assertOk()->assertSee("/t/$slug/jee-mocks/questions/import/$importId/1?source=import&amp;import_id=$importId", false);
+        // Prev/next keep the same correct path + filter query.
+        $this->get("/t/$slug/jee-mocks/questions/mock/$jeeMockId/1?source=mock&mock_id=$jeeMockId&status=all")
+            ->assertOk()
+            ->assertSee("/t/$slug/jee-mocks/questions/mock/$jeeMockId/2?source=mock&amp;mock_id=$jeeMockId&amp;status=all", false);
+        $this->get("/t/$slug/jee-mocks/questions/mock/$jeeMockId/2?source=mock&mock_id=$jeeMockId&status=all")
+            ->assertOk()
+            ->assertSee("/t/$slug/jee-mocks/questions/mock/$jeeMockId/1?source=mock&amp;mock_id=$jeeMockId&amp;status=all", false);
+    }
+
     public function test_editor_authorization_and_tenant_isolation(): void
     {
         [$tenant, $owner] = $this->setupInstitute();

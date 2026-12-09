@@ -48,7 +48,7 @@
         @forelse(array_slice($questions, 0, 10) as $question)
             <article class="panel" style="margin-bottom:1rem">
                 <p><strong>Q{{ $question['source_number'] ?? '' }} · {{ $question['subject'] }} · {{ $question['kind'] }}</strong></p>
-                <p><a href="{{ route("tenant.$track.questions.edit", [$tenant, 'import', $import->id, $question['source_number'] ?? null]) }}">Edit Q{{ $question['source_number'] ?? '' }}</a></p>
+                <p><a href="{{ route("tenant.$track.questions.edit", ['tenant' => $tenant, 'source' => 'import', 'id' => $import->id, 'number' => $question['source_number'] ?? null]) }}">Edit Q{{ $question['source_number'] ?? '' }}</a></p>
                 <div class="jee-math">@if(!empty($question['question_html'])){!! $question['question_html'] !!}@else{{ $question['question'] }}@endif</div>
                 @if($question['kind'] === 'mcq')
                     <ol type="A">
