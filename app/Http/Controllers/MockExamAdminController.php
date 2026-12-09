@@ -26,7 +26,9 @@ class MockExamAdminController {
         $patch=[];
         if(isset($data['order'])) $patch['order']=$data['order'];
         if(isset($data['result_mode'])){ $patch['result_mode']=$data['result_mode'];
-            $patch['result_posted']=$data['result_mode']==='immediate'; }
+            $patch['result_posted']=$data['result_mode']==='immediate';
+            // Immediate clears any scheduled publish; Post later keeps it.
+            if($data['result_mode']==='immediate') $patch['result_publish_at']=null; }
         foreach(['exam_date','start_time','end_time','result_publish_at'] as $k)
             if(array_key_exists($k,$data)) $patch[$k]=$data[$k]?:null;
         if(!empty($patch['result_publish_at']))
@@ -36,8 +38,15 @@ class MockExamAdminController {
             throw \Illuminate\Validation\ValidationException::withMessages(
                 ['start_time'=>'Set both start and end time, or clear both.']);
         if(!empty($data['post_now'])){ $patch['result_posted']=true; $patch['result_publish_at']=null; }
-        app(MockExamSettings::class)->update($track,$tenant->id,$mock,$patch);
-        return back()->with('status','Exam settings saved. Existing attempts keep their paper order.');
+        $svc=app(MockExamSettings::class);
+        $saved=$svc->update($track,$tenant->id,$mock,$patch);
+        if($r->expectsJson() || $r->ajax()){
+            return response()->json(['ok'=>true,'message'=>'Saved ✓','settings'=>$saved,
+                'active_order'=>$saved['order'] ?? 'original',
+                'active_result_mode'=>$svc->activeResultMode($saved)]);
+        }
+        return back()->with('status','Exam settings saved. Existing attempts keep their paper order.')
+            ->withFragment("exam-$track-$mock");
     }
     private function candidate(Request $r,Tenant $tenant,string $track,int $mock){
         $this->auth($r);

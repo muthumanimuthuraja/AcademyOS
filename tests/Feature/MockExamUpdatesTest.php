@@ -57,6 +57,42 @@ class MockExamUpdatesTest extends TestCase {
   // admin anytime
   $this->actingAs($owner)->get(route('tenant.jee.exam.solutions',[$tenant,$mock]))->assertOk();
  }
+ public function test_exam_control_buttons_active_ajax_and_patch_isolation(): void {
+  [$tenant,$owner,,,,,,$mock]=$this->setupAll();
+  $publish=now()->addDay()->utc()->toIso8601String();
+  $settings=['order'=>'set_b','result_mode'=>'immediate','result_posted'=>true,
+    'exam_date'=>'2026-12-10','start_time'=>'09:00','end_time'=>'13:00',
+    'result_publish_at'=>$publish];
+  DB::table('jee_mocks')->where('id',$mock)->update(['settings'=>json_encode($settings)]);
+  // Future publish => Post result later is the active button, visibly.
+  $this->actingAs($owner)->get(route('tenant.jee.index',$tenant))->assertOk()
+    ->assertSee('✓ Set B')->assertSee('✓ Post result later')
+    ->assertSee('data-value="set_b"',false)->assertSee('aria-pressed="true"',false)
+    ->assertSee('exam-ctl-btn is-active',false)->assertSee('exam-ctl-status',false);
+  // AJAX order patch preserves schedule + result publish.
+  $this->postJson(route('tenant.jee.exam.settings',[$tenant,$mock]),['order'=>'shuffle'])
+    ->assertOk()->assertJson(['ok'=>true,'active_order'=>'shuffle','active_result_mode'=>'later']);
+  $s=json_decode(DB::table('jee_mocks')->where('id',$mock)->value('settings'),true);
+  $this->assertSame('2026-12-10',$s['exam_date']);
+  $this->assertSame('09:00',$s['start_time']);
+  $this->assertSame($publish,$s['result_publish_at']);
+  // Post later keeps publish; Immediate clears it, order/schedule untouched.
+  $this->postJson(route('tenant.jee.exam.settings',[$tenant,$mock]),['result_mode'=>'later'])
+    ->assertOk()->assertJson(['active_result_mode'=>'later']);
+  $s=json_decode(DB::table('jee_mocks')->where('id',$mock)->value('settings'),true);
+  $this->assertSame($publish,$s['result_publish_at']);
+  $this->postJson(route('tenant.jee.exam.settings',[$tenant,$mock]),['result_mode'=>'immediate'])
+    ->assertOk()->assertJson(['active_order'=>'shuffle','active_result_mode'=>'immediate']);
+  $s=json_decode(DB::table('jee_mocks')->where('id',$mock)->value('settings'),true);
+  $this->assertNull($s['result_publish_at']);
+  $this->assertTrue($s['result_posted']);
+  $this->assertSame('shuffle',$s['order']);
+  $this->assertSame('2026-12-10',$s['exam_date']);
+  // Non-JS fallback redirects back to this mock's section anchor.
+  $this->from(route('tenant.jee.index',$tenant))
+    ->post(route('tenant.jee.exam.settings',[$tenant,$mock]),['order'=>'set_a'])
+    ->assertRedirect(route('tenant.jee.index',$tenant)."#exam-jee-$mock");
+ }
  public function test_candidate_add_remove_and_editor_image_prev_next(): void {
   [$tenant,$owner,$branch,$batch,,,,$mock]=$this->setupAll();
   $new=DB::table('student_records')->insertGetId(['academic_batch_id'=>$batch,'roll'=>'12102','name'=>'New One']);

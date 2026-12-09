@@ -1,5 +1,10 @@
 {{-- Per-exam controls: order set, result posting, candidates, solution PDF --}}
 <section aria-label="Exam controls">
+<style>
+.exam-ctl-btn{background:#dbeafe;color:#1e3a5f;border:2px solid #93c5fd;border-radius:.5rem;padding:.45rem .8rem;cursor:pointer}
+.exam-ctl-btn.is-active{background:#15803d !important;color:#fff !important;border-color:#14532d;font-weight:800}
+.exam-ctl-status{margin-left:.6rem;font-weight:700}
+</style>
 <h2>Exam controls</h2>
 <form method="get" action="{{ route("tenant.$track.index", $tenant) }}">
   <label>Search student by name or roll to add
@@ -7,23 +12,31 @@
   <button>Search</button>
 </form>
 @foreach($mocks as $mock)
-@php $ctl = $examControls[$mock->id] ?? ['settings'=>['order'=>'original','result_mode'=>'immediate','result_posted'=>true],'candidates'=>collect()]; $s=$ctl['settings']; @endphp
-<article class="panel" style="margin:1rem 0">
+@php $ctl = $examControls[$mock->id] ?? ['settings'=>['order'=>'original','result_mode'=>'immediate','result_posted'=>true],'candidates'=>collect()]; $s=$ctl['settings'];
+  $activeOrder=$s['order']??'original';
+  $activeResult=app(\App\Services\MockExamSettings::class)->activeResultMode($s); @endphp
+<article class="panel exam-controls-card" id="exam-{{ $track }}-{{ $mock->id }}" style="margin:1rem 0">
   <h3>{{ $mock->title }} · Class {{ $mock->grade }} · {{ $ctl['candidates']->count() }} candidates</h3>
-  <form method="post" action="{{ route("tenant.$track.exam.settings", [$tenant, $mock->id]) }}">
+  <form method="post" class="exam-toggle-form" action="{{ route("tenant.$track.exam.settings", [$tenant, $mock->id]) }}">
     @csrf
     <fieldset><legend>Question order for new attempts</legend>
       @foreach(['original'=>'Original order','set_a'=>'Set A','set_b'=>'Set B','set_c'=>'Set C','set_d'=>'Set D','shuffle'=>'Shuffle sets'] as $val=>$label)
-        <button name="order" value="{{ $val }}" @if(($s['order']??'original')===$val) aria-current="true" style="font-weight:800" @endif>{{ $label }}</button>
+        <button type="submit" name="order" value="{{ $val }}" data-group="order" data-value="{{ $val }}" data-label="{{ $label }}"
+          class="exam-ctl-btn{{ $activeOrder===$val ? ' is-active' : '' }}"
+          aria-pressed="{{ $activeOrder===$val ? 'true' : 'false' }}">@if($activeOrder===$val)✓ @endif{{ $label }}</button>
       @endforeach
     </fieldset>
     <fieldset><legend>Result</legend>
-      <button name="result_mode" value="immediate" @if(($s['result_mode']??'immediate')==='immediate') style="font-weight:800" @endif>Immediate result</button>
-      <button name="result_mode" value="later" @if(($s['result_mode']??'')==='later') style="font-weight:800" @endif>Post result later</button>
-      @if(($s['result_mode']??'')==='later' && empty($s['result_posted']))
-        <button name="post_now" value="1">Post results now</button>
+      @foreach(['immediate'=>'Immediate result','later'=>'Post result later'] as $val=>$label)
+        <button type="submit" name="result_mode" value="{{ $val }}" data-group="result" data-value="{{ $val }}" data-label="{{ $label }}"
+          class="exam-ctl-btn{{ $activeResult===$val ? ' is-active' : '' }}"
+          aria-pressed="{{ $activeResult===$val ? 'true' : 'false' }}">@if($activeResult===$val)✓ @endif{{ $label }}</button>
+      @endforeach
+      <span class="exam-post-now" @if(!($activeResult==='later' && empty($s['result_posted']))) hidden @endif>
+        <button type="submit" name="post_now" value="1" data-post-now="1" class="exam-ctl-btn">Post results now</button>
         <span>Results not posted yet — students see “submitted” only.</span>
-      @endif
+      </span>
+      <span class="exam-ctl-status" role="status" aria-live="polite"></span>
     </fieldset>
   </form>
   <form method="post" action="{{ route("tenant.$track.exam.settings", [$tenant, $mock->id]) }}">
@@ -68,4 +81,51 @@
   </details>
 </article>
 @endforeach
+<script>
+(function(){
+  if(window.__examCtlBound) return; window.__examCtlBound=true;
+  function setActive(form,group,value){
+    form.querySelectorAll('[data-group="'+group+'"]').forEach(function(b){
+      var on=b.dataset.value===value;
+      b.classList.toggle('is-active',on);
+      b.setAttribute('aria-pressed',on?'true':'false');
+      b.textContent=(on?'✓ ':'')+b.dataset.label;
+    });
+  }
+  document.querySelectorAll('.exam-toggle-form').forEach(function(form){
+    form.addEventListener('submit',function(e){
+      var btn=e.submitter; if(!btn||!btn.name) return;
+      e.preventDefault();
+      var status=form.querySelector('.exam-ctl-status');
+      var group=btn.dataset.group||null;
+      var prev=group?form.querySelector('[data-group="'+group+'"].is-active'):null;
+      var prevVal=prev?prev.dataset.value:null;
+      if(group) setActive(form,group,btn.dataset.value); // optimistic
+      if(status) status.textContent='Saving…';
+      var body=new FormData();
+      body.append('_token',form.querySelector('[name="_token"]').value);
+      body.append(btn.name,btn.value); // only the sent field is patched
+      fetch(form.action,{method:'POST',body:body,headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}})
+        .then(function(r){ if(!r.ok) throw new Error('save failed'); return r.json(); })
+        .then(function(d){
+          setActive(form,'order',d.active_order);
+          setActive(form,'result',d.active_result_mode);
+          var card=form.closest('.exam-controls-card');
+          if(card){
+            if(d.active_result_mode==='immediate'){
+              var pub=card.querySelector('[name="result_publish_at"]'); if(pub) pub.value='';
+            }
+            var pn=card.querySelector('.exam-post-now');
+            if(pn) pn.hidden=!(d.active_result_mode==='later' && !(d.settings&&d.settings.result_posted));
+          }
+          if(status) status.textContent='Saved ✓';
+        })
+        .catch(function(){
+          if(group&&prevVal) setActive(form,group,prevVal);
+          if(status) status.textContent='Could not save — try again.';
+        });
+    });
+  });
+})();
+</script>
 </section>

@@ -21,6 +21,13 @@ class MockExamSettings {
             default=>'O',
         };
     }
+    /** Which Result button is active: a future scheduled publish means
+     *  "Post result later" even if the stored mode says immediate. */
+    public function activeResultMode(array $s): string {
+        if(!empty($s['result_publish_at'])
+            && now()->lessThan(Carbon::parse($s['result_publish_at']))) return 'later';
+        return ($s['result_mode'] ?? 'immediate') === 'later' ? 'later' : 'immediate';
+    }
     public function resultVisible(object $mock): bool {
         $s=$this->get($mock);
         if(!empty($s['result_publish_at'])){
