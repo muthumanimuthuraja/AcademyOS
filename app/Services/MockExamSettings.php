@@ -73,6 +73,14 @@ class MockExamSettings {
         $t=$now->format('H:i');
         return $t>=substr($s['start_time'],0,5) && $t<=substr($s['end_time'],0,5);
     }
+    /** Start-of-exam-day timestamp (Asia/Kolkata), or null if no exam_date.
+     *  Attempts started before this are earlier test attempts. */
+    public function examDayStart(object $mock): ?int {
+        $date=$this->get($mock)['exam_date'] ?? null;
+        if(empty($date)) return null;
+        try { return Carbon::createFromFormat('Y-m-d',$date,'Asia/Kolkata')->startOfDay()->timestamp; }
+        catch (\Throwable) { return null; }
+    }
     public function scheduleLabel(object $mock): ?string {
         $s=$this->get($mock);
         if(empty($s['exam_date']) && empty($s['start_time']) && empty($s['result_publish_at'])) return null;

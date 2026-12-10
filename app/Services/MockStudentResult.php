@@ -9,6 +9,11 @@ class MockStudentResult {
         $state = json_decode($attempt->state ?: '{}', true) ?: [];
         $paper = $attempts->paper($exam, $attempt);
         $submitted = DB::table($track.'_attempts')->where($track.'_mock_id', $exam->id)->whereNotNull('submitted_at');
+        // Exam-day cohort only: earlier test attempts must not pollute rank.
+        // An earlier attempt itself still previews against the full cohort.
+        $dayStart = app(MockExamSettings::class)->examDayStart($exam);
+        if ($dayStart !== null && (int) $attempt->started_at >= $dayStart)
+            $submitted->where('started_at', '>=', $dayStart);
         $cohort = (clone $submitted)->count();
         $rank = 1 + (clone $submitted)->where('score', '>', $attempt->score)->count();
         $percentile = 100 * (clone $submitted)->where('score', '<=', $attempt->score)->count() / max(1, $cohort);

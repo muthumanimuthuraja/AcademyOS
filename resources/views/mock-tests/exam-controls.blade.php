@@ -69,6 +69,10 @@
         · <a href="{{ route("tenant.$track.exam.results.preview", [$tenant, $mock->id, $row->student_record_id]) }}">View as student</a></li>
     @endforeach</ol>
     @if(($ctl['standings'] ?? collect())->isEmpty())<p>No submitted attempts yet.</p>@endif
+    @if(!empty($ctl['earlier_standings']) && $ctl['earlier_standings']->isNotEmpty())
+      <p><small>🧪 Earlier test attempts (excluded above): {{ $ctl['earlier_standings']->count() }}
+      @foreach($ctl['earlier_standings'] as $row) · {{ $row->name }} ({{ $row->roll }}){{ $row->submitted_at ? ' — '.$row->score : ' — in progress' }}@endforeach</small></p>
+    @endif
   </details>
   <details><summary>Candidates ({{ $ctl['candidates']->count() }}) — remove</summary>
     <ul>@foreach($ctl['candidates'] as $stu)

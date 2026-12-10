@@ -4,7 +4,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 /** Aggregates every candidate/attempt of one mock for the Total Results dashboard. */
 class MockTotalResults {
-    public function build(string $track, object $exam): array {
+    public function build(string $track, object $exam, bool $includeEarlier = false): array {
         $candidateIds = array_map('intval', json_decode($exam->candidates ?? '[]', true) ?: []);
         $students = DB::table('student_records as s')
             ->leftJoin('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
@@ -17,18 +17,21 @@ class MockTotalResults {
         $questions = json_decode($exam->questions, true) ?: [];
         $max = count($questions) * 4;
         $subjects = $track === 'jee' ? JeeMockPaper::SUBJECTS : NeetMockPaper::SUBJECTS;
-        $rows = []; $qStats = [];
+        $examDate = app(MockExamSettings::class)->get($exam)['exam_date'] ?? null;
+        $dayStart = $includeEarlier ? null : app(MockExamSettings::class)->examDayStart($exam);
+        $rows = []; $earlierRows = []; $qStats = [];
         foreach ($candidateIds as $id) {
             $stu = $students[$id] ?? null; if (!$stu) continue;
             $a = $attempts[$id] ?? null;
-            $status = !$a ? 'absent' : ($a->submitted_at ? 'finished' : 'in_progress');
+            $isEarlier = $a && $dayStart !== null && (int) $a->started_at < $dayStart;
+            $status = (!$a || $isEarlier) ? 'absent' : ($a->submitted_at ? 'finished' : 'in_progress');
             $row = ['id' => (int) $id, 'roll' => $stu->roll, 'name' => $stu->name, 'batch' => $stu->batch,
                 'status' => $status, 'rank' => null, 'score' => null, 'max' => $max, 'percent' => null,
                 'subject_marks' => array_fill_keys($subjects, null), 'correct' => null, 'wrong' => null,
-                'omitted' => null, 'answered' => 0, 'started_at' => $a?->started_at,
-                'submitted_at' => $a?->submitted_at, 'duration' => null, 'violations' => 0,
-                'paper_set' => $a?->paper_set];
-            if ($a) {
+                'omitted' => null, 'answered' => 0, 'started_at' => $isEarlier ? null : $a?->started_at,
+                'submitted_at' => $isEarlier ? null : $a?->submitted_at, 'duration' => null, 'violations' => 0,
+                'paper_set' => $isEarlier ? null : $a?->paper_set];
+            if ($a && !$isEarlier) {
                 $state = json_decode($a->state ?: '{}', true) ?: [];
                 $row['answered'] = count($state['answers'] ?? []);
                 $row['violations'] = (int) ($state['violation_count'] ?? count($state['violations'] ?? []));
@@ -48,8 +51,28 @@ class MockTotalResults {
                     }
                 }
             }
+            if ($isEarlier) {
+                $state = json_decode($a->state ?: '{}', true) ?: [];
+                $er = $row;
+                $er['status'] = $a->submitted_at ? 'finished' : 'in_progress';
+                $er['started_at'] = $a->started_at; $er['submitted_at'] = $a->submitted_at;
+                $er['paper_set'] = $a->paper_set;
+                $er['answered'] = count($state['answers'] ?? []);
+                $er['violations'] = (int) ($state['violation_count'] ?? count($state['violations'] ?? []));
+                if ($a->submitted_at) {
+                    $result = $papers->results($attemptSvc->paper($exam, $a), $state);
+                    $t = $result['totals'];
+                    $er['score'] = (int) $t['marks'];
+                    $er['percent'] = $max ? round(100 * $t['marks'] / $max, 1) : 0;
+                    $er['correct'] = $t['correct']; $er['wrong'] = $t['wrong']; $er['omitted'] = $t['omitted'];
+                    foreach ($subjects as $sub) $er['subject_marks'][$sub] = $result['subjects'][$sub]['marks'] ?? 0;
+                    $er['duration'] = max(0, (int) $a->submitted_at - (int) $a->started_at);
+                }
+                $earlierRows[] = $er;
+            }
             $rows[] = $row;
         }
+        usort($earlierRows, fn ($x, $y) => $x['started_at'] <=> $y['started_at']);
         $finished = array_values(array_filter($rows, fn ($r) => $r['status'] === 'finished'));
         usort($finished, fn ($x, $y) => [$y['score'], $x['submitted_at']] <=> [$x['score'], $y['submitted_at']]);
         foreach ($finished as $i => $f) {
@@ -97,7 +120,9 @@ class MockTotalResults {
         unset($q);
         $hardest = $qList; usort($hardest, fn ($x, $y) => $x['correct_percent'] <=> $y['correct_percent']);
         $omitted = $qList; usort($omitted, fn ($x, $y) => $y['omitted'] <=> $x['omitted']);
-        return ['rows' => $rows, 'kpi' => $kpi, 'subjects' => $subjectStats,
+        return ['rows' => $rows, 'earlier_rows' => $earlierRows,
+            'earlier_count' => count($earlierRows), 'exam_date' => $examDate,
+            'include_earlier' => $includeEarlier, 'kpi' => $kpi, 'subjects' => $subjectStats,
             'strongest' => $byAvg ? array_key_first($byAvg) : null,
             'weakest' => $byAvg ? array_key_last($byAvg) : null,
             'bands' => $bands, 'top5' => array_slice($finished, 0, 5),

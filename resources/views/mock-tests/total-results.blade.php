@@ -29,6 +29,14 @@
     <h1>{{ $exam->title }}</h1>
     <p>Class {{ $exam->grade }} · {{ $kpi['candidates'] }} candidates · Max {{ $kpi['max'] }} marks · Admin view (immediate)</p>
     <p class="tr-noprint"><a style="color:#bbf7d0" href="{{ route("tenant.$track.index", $tenant) }}">← Back to {{ strtoupper($track) }} mocks</a></p>
+    @if(!empty($exam_date))
+      <p>Exam date: {{ \Illuminate\Support\Carbon::parse($exam_date)->format('d-m-Y') }} ·
+      @if($include_earlier) Including earlier test attempts in all numbers.
+        <a style="color:#bbf7d0" href="{{ route("tenant.$track.exam.results", [$tenant, $exam->id]) }}">Show exam day only</a>
+      @else Numbers below are exam-day attempts only{{ $earlier_count ? ' · '.$earlier_count.' earlier test attempt(s) excluded' : '' }}.
+        @if($earlier_count)<a style="color:#bbf7d0" href="{{ route("tenant.$track.exam.results", [$tenant, $exam->id, 'include_earlier' => 1]) }}">Include earlier test attempts</a>@endif
+      @endif</p>
+    @endif
   </div>
 
   <section class="tr-kpis" aria-label="Key numbers">
@@ -75,7 +83,7 @@
       <option value="">All statuses</option><option value="finished">Finished</option>
       <option value="in_progress">In progress</option><option value="absent">Absent / not started</option>
     </select>
-    <a class="button" href="{{ route("tenant.$track.exam.results.csv", [$tenant, $exam->id]) }}">⬇ Export CSV</a>
+    <a class="button" href="{{ route("tenant.$track.exam.results.csv", array_filter([$tenant, $exam->id, 'include_earlier' => $include_earlier ? 1 : null])) }}">⬇ Export CSV</a>
     <button type="button" onclick="window.print()">🖨 Print</button>
   </div>
 
@@ -98,6 +106,18 @@
       </tr>
     @endforeach
     </tbody></table></div>
+
+  @if(!empty($earlier_rows))
+  <section class="tr-card" style="margin-top:1rem"><h2>🧪 Earlier test attempts ({{ $earlier_count }})</h2>
+    <p><small>Started before the exam date — excluded from the numbers above.</small></p>
+    @foreach($earlier_rows as $r)
+      <p><strong>{{ $r['name'] }}</strong> ({{ $r['roll'] }}) ·
+        {{ $r['status']==='finished' ? 'Finished · '.$r['score'].' / '.$r['max'].' ('.$r['percent'].'%)' : 'In progress' }} ·
+        Started {{ $fmt::ist($r['started_at']) }}
+        @if($r['status']==='finished')· <a href="{{ route("tenant.$track.exam.results.preview", [$tenant, $exam->id, $r['id']]) }}">View as student</a>@endif</p>
+    @endforeach
+  </section>
+  @endif
 </div>
 <script>
 (function(){

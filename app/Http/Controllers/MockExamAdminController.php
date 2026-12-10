@@ -85,14 +85,14 @@ class MockExamAdminController {
     }
     private function total(Request $r,Tenant $tenant,string $track,int $mock){
         $this->auth($r); $exam=$this->exam($tenant,$track,$mock);
-        $data=app(MockTotalResults::class)->build($track,$exam);
+        $data=app(MockTotalResults::class)->build($track,$exam,$r->boolean('include_earlier'));
         return response()->view('mock-tests.total-results',
             array_merge($data,['tenant'=>$tenant,'track'=>$track,'exam'=>$exam]))
             ->header('Cache-Control','private, no-store');
     }
     private function totalCsv(Request $r,Tenant $tenant,string $track,int $mock){
         $this->auth($r); $exam=$this->exam($tenant,$track,$mock);
-        $data=app(MockTotalResults::class)->build($track,$exam);
+        $data=app(MockTotalResults::class)->build($track,$exam,$r->boolean('include_earlier'));
         $subjects=$data['subject_names'];
         return response()->streamDownload(function() use ($data,$subjects){
             $out=fopen('php://output','w');
@@ -141,12 +141,20 @@ class MockExamAdminController {
             $ids=array_map('intval',json_decode($m->candidates??'[]',true)?:[]);
             // Admin/faculty see submitted results immediately, even before
             // the student result publish time.
-            $standings=DB::table($track.'_attempts as a')
+            $dayStart=$settings->examDayStart($m);
+            $standingsQ=DB::table($track.'_attempts as a')
                 ->join('student_records as s','s.id','=','a.student_record_id')
-                ->where('a.'.$track.'_mock_id',$m->id)->whereNotNull('a.submitted_at')
-                ->orderByDesc('a.score')->orderBy('a.submitted_at')
-                ->get(['s.id as student_record_id','s.roll','s.name','a.score','a.submitted_at']);
+                ->where('a.'.$track.'_mock_id',$m->id)->whereNotNull('a.submitted_at');
+            if($dayStart!==null) $standingsQ->where('a.started_at','>=',$dayStart);
+            $standings=$standingsQ->orderByDesc('a.score')->orderBy('a.submitted_at')
+                ->get(['s.id as student_record_id','s.roll','s.name','a.score','a.submitted_at','a.started_at']);
+            $earlierStandings=$dayStart===null ? collect() : DB::table($track.'_attempts as a')
+                ->join('student_records as s','s.id','=','a.student_record_id')
+                ->where('a.'.$track.'_mock_id',$m->id)->where('a.started_at','<',$dayStart)
+                ->orderBy('a.started_at')
+                ->get(['s.id as student_record_id','s.roll','s.name','a.score','a.submitted_at','a.started_at']);
             $out[$m->id]=['settings'=>$settings->get($m),'standings'=>$standings,
+                'earlier_standings'=>$earlierStandings,
                 'candidates'=>collect($ids)->map(fn($id)=>$students[$id]??null)->filter()->values()];
         }
         $results=collect();

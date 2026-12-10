@@ -33,9 +33,9 @@ class MockTotalResultsTest extends TestCase {
    'questions'=>json_encode($nrows),'candidates'=>json_encode(array_values($recs)),'created_at'=>now(),'updated_at'=>now()]);
   return [$tenant,$owner,$recs,$stu,$mock,$nmock];
  }
- private function attempt($track,$mock,$rec,$answers,$submitted=true,$score=null){
+ private function attempt($track,$mock,$rec,$answers,$submitted=true,$score=null,$started=null){
   DB::table($track.'_attempts')->insert([$track.'_mock_id'=>$mock,'student_record_id'=>$rec,'paper_set'=>'O',
-   'started_at'=>now()->timestamp-3600,'submitted_at'=>$submitted?now()->timestamp:null,'score'=>$score,
+   'started_at'=>$started ?? now()->timestamp-3600,'submitted_at'=>$submitted?($started!==null?$started+3600:now()->timestamp):null,'score'=>$score,
    'state'=>json_encode(['answers'=>$answers,'violation_count'=>1])]);
  }
  public function test_admin_preview_matches_student_and_bypasses_gate(): void {
@@ -70,6 +70,49 @@ class MockTotalResultsTest extends TestCase {
   $this->assertStringContainsString('Rank,Roll,Name,Batch,Status',$content);
   $this->assertStringContainsString('Asha',$content);
   $this->assertStringContainsString('Absent / not started',$content);
+ }
+ public function test_earlier_test_attempts_excluded_by_default(): void {
+  [$tenant,$owner,$recs,$stu,$mock]=$this->setupAll();
+  $examDate=now('Asia/Kolkata')->toDateString();
+  $dayStart=\Illuminate\Support\Carbon::createFromFormat('Y-m-d',$examDate,'Asia/Kolkata')->startOfDay()->timestamp;
+  app(MockExamSettings::class)->update('jee',$tenant->id,$mock,['exam_date'=>$examDate]);
+  // Exam day: Asha 8, Bala -1 => finished 2, average 3.5
+  $this->attempt('jee',$mock,$recs['Asha'],[0=>'B',1=>'B'],true,8,$dayStart+3600);
+  $this->attempt('jee',$mock,$recs['Bala'],[0=>'A'],true,-1,$dayStart+3700);
+  // Earlier test attempts: Cara finished 24 (would top rank/avg), Dev in progress
+  $this->attempt('jee',$mock,$recs['Cara'],[0=>'B',1=>'B',2=>'B',3=>'B',4=>'B',5=>'B'],true,24,$dayStart-86400);
+  $this->attempt('jee',$mock,$recs['Dev'],[0=>'B'],false,null,$dayStart-80000);
+  $page=$this->actingAs($owner)->get(route('tenant.jee.exam.results',[$tenant,$mock]))->assertOk();
+  $page->assertSee('Earlier test attempts (2)')->assertSee('exam-day attempts only')
+   ->assertSee('Include earlier test attempts');
+  $data=app(\App\Services\MockTotalResults::class)->build('jee',DB::table('jee_mocks')->find($mock));
+  $this->assertSame(2,$data['kpi']['finished']);
+  $this->assertSame(2,$data['kpi']['started']);
+  $this->assertSame(3.5,$data['kpi']['average']);
+  $this->assertSame(8,$data['kpi']['highest']);
+  $this->assertSame(2,$data['earlier_count']);
+  $this->assertSame('Asha',$data['top5'][0]['name']);
+  $cara=collect($data['rows'])->firstWhere('name','Cara');
+  $this->assertSame('absent',$cara['status']); $this->assertNull($cara['rank']);
+  // CSV default excludes Cara's finished score; toggle includes everything
+  $csv=$this->actingAs($owner)->get(route('tenant.jee.exam.results.csv',[$tenant,$mock]))->streamedContent();
+  $this->assertStringNotContainsString('Cara,CVM', $csv);
+  $this->assertMatchesRegularExpression('/Cara,[^\n]*Absent \/ not started/',$csv);
+  $all=app(\App\Services\MockTotalResults::class)->build('jee',DB::table('jee_mocks')->find($mock),true);
+  $this->assertSame(3,$all['kpi']['finished']); $this->assertSame(0,$all['earlier_count']);
+  $this->assertSame('Cara',$all['top5'][0]['name']);
+  $this->actingAs($owner)->get(route('tenant.jee.exam.results',[$tenant,$mock,'include_earlier'=>1]))
+   ->assertOk()->assertSee('Including earlier test attempts')->assertDontSee('Earlier test attempts (2)');
+  // Standings (exam controls) + student rank cohort exclude earlier
+  $ctl=\App\Http\Controllers\MockExamAdminController::controlsData($tenant,'jee',
+   new \Illuminate\Pagination\LengthAwarePaginator([DB::table('jee_mocks')->find($mock)],1,10),null);
+  $this->assertCount(2,$ctl['examControls'][$mock]['standings']);
+  $this->assertCount(2,$ctl['examControls'][$mock]['earlier_standings']);
+  $this->actingAs($owner)->get(route('tenant.jee.exam.results.preview',[$tenant,$mock,$recs['Asha'],'format'=>'standings']))
+   ->assertOk()->assertJson(['rank'=>1,'cohort'=>2]);
+  // View as student still works for an earlier attempt
+  $this->actingAs($owner)->get(route('tenant.jee.exam.results.preview',[$tenant,$mock,$recs['Cara']]))
+   ->assertOk()->assertSee('Admin preview — student view');
  }
  public function test_abc_sets_by_roll_and_gt10_command(): void {
   [$tenant,$owner,$recs,$stu,$mock,$nmock]=$this->setupAll();
