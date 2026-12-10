@@ -17,11 +17,11 @@
             <div class="topic-meter" role="progressbar" aria-label="{{ $topic['label'] }} correct answers" aria-valuemin="0" aria-valuemax="{{ $questionCount }}" aria-valuenow="{{ $topic['correct'] }}">
                 <span style="--topic-width:{{ $percent }}%"></span>
             </div>
-            <p class="topic-count">{{ $topic['correct'] }} of {{ $questionCount }} correct · {{ count($topic['missed']) }} to revisit</p>
-            @if($topic['missed'])
-                <div class="topic-questions" aria-label="Questions to revisit in {{ $topic['label'] }}">
-                    @foreach(array_slice($topic['missed'], 0, 4) as $index)
-                        <button type="button" data-open="{{ $index }}" aria-label="Review question {{ $index + 1 }} in {{ $topic['label'] }}">Q{{ $index + 1 }}</button>
+            <p class="topic-count">{{ $topic['correct'] }} correct · {{ $topic['wrong'] }} wrong · {{ $topic['omitted'] }} omitted</p>
+            @if(!empty($topic['questions']))
+                <div class="topic-questions" aria-label="All questions in {{ $topic['label'] }}">
+                    @foreach($topic['questions'] as $question)
+                        <button type="button" data-open="{{ $question['index'] }}" data-state="{{ $question['outcome'] }}" aria-label="Review question {{ $question['index'] + 1 }} in {{ $topic['label'] }}, {{ $question['outcome'] }}">Q{{ $question['index'] + 1 }}</button>
                     @endforeach
                 </div>
             @endif

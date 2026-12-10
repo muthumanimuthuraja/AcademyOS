@@ -155,7 +155,7 @@ class JeeMockPaper
             $topicKey = json_encode([$question['subject'], $question['grade'], $question['chapter'], $question['portion']], JSON_THROW_ON_ERROR);
             $subjects[$question['subject']] ??= $counts;
             $topics[$topicKey] ??= $counts + ['label' => $question['chapter'], 'portion' => $question['portion'],
-                'grade' => $question['grade'], 'subject' => $question['subject'], 'missed' => []];
+                'grade' => $question['grade'], 'subject' => $question['subject'], 'missed' => [], 'questions' => []];
             foreach (['outcome' => 1, 'marks' => $marks, 'seconds' => $seconds] as $metric => $amount) {
                 $key = $metric === 'outcome' ? $outcome : $metric;
                 $subjects[$question['subject']][$key] += $amount;
@@ -164,9 +164,13 @@ class JeeMockPaper
             if ($outcome !== 'correct') {
                 $topics[$topicKey]['missed'][] = $index;
             }
+            $topics[$topicKey]['questions'][] = ['index' => $index, 'outcome' => $outcome];
             $review[] = $question + compact('selected', 'outcome', 'marks');
         }
-        usort($topics, fn ($a, $b) => count($b['missed']) <=> count($a['missed']));
+        // Wrong answers first (active mistakes to fix), then omitted, then total missed.
+        usort($topics, fn ($a, $b) => ($b['wrong'] <=> $a['wrong'])
+            ?: ($b['omitted'] <=> $a['omitted'])
+            ?: (count($b['missed']) <=> count($a['missed'])));
         $total = array_map(fn ($metric) => array_sum(array_column($subjects, $metric)), array_keys($counts));
 
         return ['totals' => array_combine(array_keys($counts), $total), 'subjects' => $subjects, 'topics' => $topics, 'review' => $review];

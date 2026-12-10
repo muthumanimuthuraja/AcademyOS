@@ -88,19 +88,7 @@
     </section>
     <section id="neet-revision">
         <h2>Priority revision plan</h2>
-        @forelse(array_slice(array_filter($result['topics'], fn ($topic) => $topic['missed']), 0, 5) as $topic)
-            <div class="panel revision-topic-card revision-subject-{{ \Illuminate\Support\Str::slug(strtolower($topic['subject'])) }}">
-                <h3>{{ $topic['label'] }} · {{ $topic['portion'] }}</h3>
-                <p>{{ $topic['wrong'] }} wrong · {{ $topic['omitted'] }} omitted. Retry the questions before opening the worked solution.</p>
-                <div class="neet-palette">
-                    @foreach($topic['missed'] as $index)
-                        <button type="button" data-open="{{ $index }}" data-state="{{ $result['review'][$index]['outcome'] }}" aria-label="Review question {{ $index + 1 }}">Q{{ $index + 1 }}</button>
-                    @endforeach
-                </div>
-            </div>
-        @empty
-            <p>No missed questions on this mock.</p>
-        @endforelse
+        @include('components.priority-revision', ['result' => $result, 'paletteClass' => 'neet-palette'])
     </section>
 
     @foreach($result['review'] as $index => $row)
