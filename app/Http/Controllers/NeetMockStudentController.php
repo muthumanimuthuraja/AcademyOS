@@ -73,14 +73,11 @@ class NeetMockStudentController
             if (!app(\App\Services\MockExamSettings::class)->resultVisible($exam)) {
                 return response()->view('mock-tests.submitted', compact('exam'))->header('Cache-Control', 'private, no-store');
             }
-            $submitted = DB::table('neet_attempts')->where('neet_mock_id', $mock)->whereNotNull('submitted_at');
-            $cohort = (clone $submitted)->count();
-            $rank = 1 + (clone $submitted)->where('score', '>', $attempt->score)->count();
-            $percentile = 100 * $submitted->where('score', '<=', $attempt->score)->count() / max(1, $cohort);
+            ['result' => $result, 'rank' => $rank, 'percentile' => $percentile, 'cohort' => $cohort]
+                = app(\App\Services\MockStudentResult::class)->data('neet', $exam, $attempt);
             if ($request->query('format') === 'standings') {
                 return response()->json(compact('rank', 'cohort', 'percentile'))->header('Cache-Control', 'private, no-store');
             }
-            $result = $papers->results($paper, $state);
             $format = $request->query('format');
             if (in_array($format, ['scorecard', 'solutions'], true)) {
                 return $format === 'solutions' ? app(\App\Services\MockSolutionPdf::class)->download('neet', $exam) : $export->download('NEET', $exam, $attempt, $result, compact('rank', 'cohort', 'percentile'), false);

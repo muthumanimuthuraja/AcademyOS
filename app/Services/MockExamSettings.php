@@ -6,7 +6,7 @@ use Illuminate\Support\Carbon;
 /** Per-exam settings stored in jee_mocks/neet_mocks.settings JSON.
  * Defaults: original question/option order, immediate result. */
 class MockExamSettings {
-    public const ORDERS=['original','set_a','set_b','set_c','set_d','shuffle'];
+    public const ORDERS=['original','set_a','set_b','set_c','set_d','shuffle','abc_roll'];
     public function get(object $mock): array {
         $s=[];
         if (isset($mock->settings) && $mock->settings) $s=json_decode($mock->settings,true)?:[];
@@ -14,12 +14,36 @@ class MockExamSettings {
             'solutions_path'=>null,'solutions_name'=>null,
             'exam_date'=>null,'start_time'=>null,'end_time'=>null,'result_publish_at'=>null],$s);
     }
-    public function paperSet(object $mock,string $roll): string {
-        return match($this->get($mock)['order']) {
+    public function paperSet(object $mock,string $roll,?int $recordId=null): string {
+        $order=$this->get($mock)['order'];
+        if($order==='abc_roll'){
+            $map=$this->abcAssignments($mock);
+            if($recordId!==null && isset($map[$recordId])) return $map[$recordId]['set'];
+            foreach($map as $a) if((string)$a['roll']===trim($roll)) return $a['set'];
+            return 'A';
+        }
+        return match($order) {
             'set_a'=>'A','set_b'=>'B','set_c'=>'C','set_d'=>'D',
             'shuffle'=>'ABCD'[hexdec(substr(hash('sha256',trim($roll)),0,2))%4],
             default=>'O',
         };
+    }
+    /** Sets A/B/C by consecutive roll numbers: candidates sorted by numeric
+     *  roll (name, then id, tiebreak for duplicate rolls), 1st=A,2nd=B,3rd=C,4th=A… */
+    public function abcAssignments(object $mock): array {
+        $ids=array_map('intval',json_decode($mock->candidates??'[]',true)?:[]);
+        $students=DB::table('student_records')->whereIn('id',$ids?:[0])
+            ->get(['id','name','roll'])->keyBy('id');
+        $list=[];
+        foreach($ids as $id) if(isset($students[$id])) $list[]=$students[$id];
+        usort($list,function($x,$y){
+            $rx=preg_match('/\d+/',$x->roll,$m)?(int)$m[0]:PHP_INT_MAX;
+            $ry=preg_match('/\d+/',$y->roll,$m)?(int)$m[0]:PHP_INT_MAX;
+            return [$rx,$x->roll,$x->name,$x->id]<=>[$ry,$y->roll,$y->name,$y->id];
+        });
+        $out=[];
+        foreach($list as $i=>$stu) $out[(int)$stu->id]=['set'=>'ABC'[$i%3],'roll'=>$stu->roll,'name'=>$stu->name,'position'=>$i+1];
+        return $out;
     }
     /** Which Result button is active: a future scheduled publish means
      *  "Post result later" even if the stored mode says immediate. */

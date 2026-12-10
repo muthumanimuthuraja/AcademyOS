@@ -20,7 +20,7 @@
   <form method="post" class="exam-toggle-form" action="{{ route("tenant.$track.exam.settings", [$tenant, $mock->id]) }}">
     @csrf
     <fieldset><legend>Question order for new attempts</legend>
-      @foreach(['original'=>'Original order','set_a'=>'Set A','set_b'=>'Set B','set_c'=>'Set C','set_d'=>'Set D','shuffle'=>'Shuffle sets'] as $val=>$label)
+      @foreach(['original'=>'Original order','set_a'=>'Set A','set_b'=>'Set B','set_c'=>'Set C','set_d'=>'Set D','shuffle'=>'Shuffle sets','abc_roll'=>'Sets A/B/C by roll'] as $val=>$label)
         <button type="submit" name="order" value="{{ $val }}" data-group="order" data-value="{{ $val }}" data-label="{{ $label }}"
           class="exam-ctl-btn{{ $activeOrder===$val ? ' is-active' : '' }}"
           aria-pressed="{{ $activeOrder===$val ? 'true' : 'false' }}">@if($activeOrder===$val)✓ @endif{{ $label }}</button>
@@ -50,7 +50,8 @@
       <span>Leave time blank = open all exam day. Leave publish blank = use Immediate/Post-later above.</span>
     </fieldset>
   </form>
-  <p><a href="{{ route("tenant.$track.exam.solutions", [$tenant, $mock->id]) }}">Download Solution PDF</a>
+  <p><a class="button" href="{{ route("tenant.$track.exam.results", [$tenant, $mock->id]) }}">📊 Total Results</a>
+     · <a href="{{ route("tenant.$track.exam.solutions", [$tenant, $mock->id]) }}">Download Solution PDF</a>
      · <a href="{{ route("tenant.$track.questions.index", [$tenant,'source'=>'mock','mock_id'=>$mock->id]) }}">Questions</a></p>
   @if(!empty($candidateSearch))
     <h4>Add candidate</h4>
@@ -64,7 +65,8 @@
   @endif
   <details open><summary>Results / standings (admin — visible immediately, {{ ($ctl['standings'] ?? collect())->count() }} submitted)</summary>
     <ol>@foreach(($ctl['standings'] ?? collect()) as $row)
-      <li>{{ $row->name }} ({{ $row->roll }}) — <strong>{{ $row->score }}</strong></li>
+      <li>{{ $row->name }} ({{ $row->roll }}) — <strong>{{ $row->score }}</strong>
+        · <a href="{{ route("tenant.$track.exam.results.preview", [$tenant, $mock->id, $row->student_record_id]) }}">View as student</a></li>
     @endforeach</ol>
     @if(($ctl['standings'] ?? collect())->isEmpty())<p>No submitted attempts yet.</p>@endif
   </details>

@@ -3,6 +3,9 @@ namespace App\Http\Controllers;
 use App\Models\Tenant;
 use App\Services\MockExamSettings;
 use App\Services\MockSolutionPdf;
+use App\Services\MockStudentResult;
+use App\Services\MockTotalResults;
+use App\Services\MockResultExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -14,6 +17,12 @@ class MockExamAdminController {
     public function candidateNeet(Request $r,Tenant $tenant,int $mock){return $this->candidate($r,$tenant,'neet',$mock);}
     public function solutionsJee(Request $r,Tenant $tenant,int $mock){return $this->solutions($r,$tenant,'jee',$mock);}
     public function solutionsNeet(Request $r,Tenant $tenant,int $mock){return $this->solutions($r,$tenant,'neet',$mock);}
+    public function totalJee(Request $r,Tenant $tenant,int $mock){return $this->total($r,$tenant,'jee',$mock);}
+    public function totalNeet(Request $r,Tenant $tenant,int $mock){return $this->total($r,$tenant,'neet',$mock);}
+    public function totalCsvJee(Request $r,Tenant $tenant,int $mock){return $this->totalCsv($r,$tenant,'jee',$mock);}
+    public function totalCsvNeet(Request $r,Tenant $tenant,int $mock){return $this->totalCsv($r,$tenant,'neet',$mock);}
+    public function previewJee(Request $r,Tenant $tenant,int $mock,int $record){return $this->preview($r,$tenant,'jee',$mock,$record);}
+    public function previewNeet(Request $r,Tenant $tenant,int $mock,int $record){return $this->preview($r,$tenant,'neet',$mock,$record);}
 
     private function settings(Request $r,Tenant $tenant,string $track,int $mock){
         $this->auth($r);
@@ -71,6 +80,55 @@ class MockExamAdminController {
         $exam=DB::table($track.'_mocks')->where('tenant_id',$tenant->id)->find($mock) ?? abort(404);
         return app(MockSolutionPdf::class)->download($track,$exam);
     }
+    private function exam(Tenant $tenant,string $track,int $mock){
+        return DB::table($track.'_mocks')->where('tenant_id',$tenant->id)->find($mock) ?? abort(404);
+    }
+    private function total(Request $r,Tenant $tenant,string $track,int $mock){
+        $this->auth($r); $exam=$this->exam($tenant,$track,$mock);
+        $data=app(MockTotalResults::class)->build($track,$exam);
+        return response()->view('mock-tests.total-results',
+            array_merge($data,['tenant'=>$tenant,'track'=>$track,'exam'=>$exam]))
+            ->header('Cache-Control','private, no-store');
+    }
+    private function totalCsv(Request $r,Tenant $tenant,string $track,int $mock){
+        $this->auth($r); $exam=$this->exam($tenant,$track,$mock);
+        $data=app(MockTotalResults::class)->build($track,$exam);
+        $subjects=$data['subject_names'];
+        return response()->streamDownload(function() use ($data,$subjects){
+            $out=fopen('php://output','w');
+            fputcsv($out,array_merge(['Rank','Roll','Name','Batch','Status','Set','Score','Max','Percent'],
+                array_map(fn($s)=>$s.' marks',$subjects),
+                ['Correct','Wrong','Omitted','Answered','Started IST','Submitted IST','Duration','Violations']));
+            foreach($data['rows'] as $row){
+                fputcsv($out,array_merge([$row['rank'],$row['roll'],$row['name'],$row['batch'],
+                    ['finished'=>'Finished','in_progress'=>'In progress','absent'=>'Absent / not started'][$row['status']],
+                    $row['paper_set'],$row['score'],$row['max'],$row['percent']],
+                    array_map(fn($s)=>$row['subject_marks'][$s],$subjects),
+                    [$row['correct'],$row['wrong'],$row['omitted'],$row['answered'],
+                     MockTotalResults::ist($row['started_at']),MockTotalResults::ist($row['submitted_at']),
+                     MockTotalResults::duration($row['duration']),$row['violations']]));
+            }
+            fclose($out);
+        },strtoupper($track).'-'.preg_replace('/[^A-Za-z0-9]+/','-',$exam->title).'-total-results.csv',
+            ['Content-Type'=>'text/csv']);
+    }
+    /** Exact student result view, admin bypassing the publish gate. */
+    private function preview(Request $r,Tenant $tenant,string $track,int $mock,int $record){
+        $this->auth($r); $exam=$this->exam($tenant,$track,$mock);
+        $student=DB::table('student_records')->find($record) ?? abort(404);
+        $attempt=DB::table($track.'_attempts')->where($track.'_mock_id',$mock)
+            ->where('student_record_id',$record)->whereNotNull('submitted_at')->first() ?? abort(404);
+        ['result'=>$result,'rank'=>$rank,'percentile'=>$percentile,'cohort'=>$cohort]
+            =app(MockStudentResult::class)->data($track,$exam,$attempt);
+        if($r->query('format')==='standings')
+            return response()->json(compact('rank','cohort','percentile'))->header('Cache-Control','private, no-store');
+        if($r->query('format')==='scorecard')
+            return app(MockResultExport::class)->download(strtoupper($track),$exam,$attempt,$result,
+                compact('rank','cohort','percentile'),false);
+        return response()->view($track.'.result',compact('exam','result','attempt','rank','percentile','cohort','record')
+            +['adminPreview'=>true,'tenant'=>$tenant,'previewStudent'=>$student])
+            ->header('Cache-Control','private, no-store');
+    }
     private function auth(Request $r): void {
         abort_unless(in_array($r->attributes->get('tenantMembership')->role,['owner','org_admin'],true),403);
     }
@@ -87,7 +145,7 @@ class MockExamAdminController {
                 ->join('student_records as s','s.id','=','a.student_record_id')
                 ->where('a.'.$track.'_mock_id',$m->id)->whereNotNull('a.submitted_at')
                 ->orderByDesc('a.score')->orderBy('a.submitted_at')
-                ->get(['s.roll','s.name','a.score','a.submitted_at']);
+                ->get(['s.id as student_record_id','s.roll','s.name','a.score','a.submitted_at']);
             $out[$m->id]=['settings'=>$settings->get($m),'standings'=>$standings,
                 'candidates'=>collect($ids)->map(fn($id)=>$students[$id]??null)->filter()->values()];
         }

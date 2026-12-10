@@ -4,13 +4,14 @@
 @include('jee.style')
 @include('jee.math')
 @php
-    $standingsUrl = route('jee.attempt', [$exam->id, $record, 'format' => 'standings']);
+    $standingsUrl = !empty($adminPreview) ? route('tenant.jee.exam.results.preview', [$tenant, $exam->id, $record, 'format' => 'standings']) : route('jee.attempt', [$exam->id, $record, 'format' => 'standings']);
     $total = $result['totals'];
     $attempted = $total['correct'] + $total['wrong'];
 @endphp
 <div class="jee-surface jee-result-play">
+    @if(!empty($adminPreview))<p role="status" style="background:#14532d;color:#fff;padding:.6rem 1rem;border-radius:.6rem;font-weight:700">Admin preview — student view{{ isset($previewStudent) ? ' · '.$previewStudent->name.' ('.$previewStudent->roll.')' : '' }} · <a style="color:#bbf7d0" href="{{ route('tenant.jee.exam.results', [$tenant, $exam->id]) }}">← Total Results</a></p>@endif
     <nav class="visual-jump" aria-label="Result sections">
-        <a href="{{ route('jee.index') }}">My mocks</a>
+        @if(empty($adminPreview))<a href="{{ route('jee.index') }}">My mocks</a>@endif
         <a href="#jee-review">Question review</a>
         <a href="#jee-mastery">Topic heatmap</a>
         <a href="#jee-revision">Revision priorities</a>
@@ -19,8 +20,8 @@
     <section>
         <h2>Scorecard</h2>
         <div class="actions">
-            <a class="button secondary" href="{{ route('jee.attempt', [$exam->id, $record, 'format' => 'scorecard']) }}">Download scorecard PDF</a>
-            <a class="button secondary" href="{{ route('jee.solutions', [$exam->id, $record]) }}">Download solutions PDF</a>
+            <a class="button secondary" href="{{ !empty($adminPreview) ? route('tenant.jee.exam.results.preview', [$tenant, $exam->id, $record, 'format' => 'scorecard']) : route('jee.attempt', [$exam->id, $record, 'format' => 'scorecard']) }}">Download scorecard PDF</a>
+            <a class="button secondary" href="{{ !empty($adminPreview) ? route('tenant.jee.exam.solutions', [$tenant, $exam->id]) : route('jee.solutions', [$exam->id, $record]) }}">Download solutions PDF</a>
         </div>
         <ul class="visual-chart jee-stats" role="list">
             @foreach([

@@ -200,3 +200,32 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Set GT-09 schedule (default 2026-12-10, entry 09:00-13:00 IST, student results 16:00 IST; admin immediate)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:set-gt10-abc-sets {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        $settings = app(\App\Services\MockExamSettings::class);
+        foreach (['jee', 'neet'] as $track) {
+            $mocks = \Illuminate\Support\Facades\DB::table($track.'_mocks')->where('tenant_id', $tenant->id)
+                ->where(fn ($q) => $q->where('title', 'like', '%GT 10%')->orWhere('title', 'like', '%GT-10%'))
+                ->get();
+            foreach ($mocks as $m) {
+                $map = $settings->abcAssignments($m);
+                $counts = ['A' => 0, 'B' => 0, 'C' => 0];
+                foreach ($map as $a) $counts[$a['set']]++;
+                $first = collect($map)->sortBy('position')->take(6)
+                    ->map(fn ($a) => $a['roll'].'='.$a['set'])->implode(', ');
+                $this->info(($dry ? '[dry-run] ' : '').strtoupper($track)." {$m->title} (#{$m->id}): order=abc_roll"
+                    ." (Sets A/B/C by roll) A={$counts['A']} B={$counts['B']} C={$counts['C']}; first: $first");
+                if (!$dry) $settings->update($track, $tenant->id, $m->id, ['order' => 'abc_roll']);
+            }
+            if ($mocks->isEmpty()) $this->warn(strtoupper($track).' GT 10 mock not found.');
+        }
+        $this->line('Existing attempts keep their stored paper set; only new attempts get A/B/C by roll.');
+        return 0;
+    }
+)->purpose('Set GT-10 JEE+NEET to Sets A/B/C by consecutive roll numbers');

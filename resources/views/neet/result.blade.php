@@ -4,13 +4,14 @@
 @include('neet.style')
 @include('jee.math')
 @php
-    $standingsUrl = route('neet.attempt', [$exam->id, $record, 'format' => 'standings']);
+    $standingsUrl = !empty($adminPreview) ? route('tenant.neet.exam.results.preview', [$tenant, $exam->id, $record, 'format' => 'standings']) : route('neet.attempt', [$exam->id, $record, 'format' => 'standings']);
     $total = $result['totals'];
     $attempted = $total['correct'] + $total['wrong'];
 @endphp
 <div class="neet-surface neet-result-play">
+    @if(!empty($adminPreview))<p role="status" style="background:#14532d;color:#fff;padding:.6rem 1rem;border-radius:.6rem;font-weight:700">Admin preview — student view{{ isset($previewStudent) ? ' · '.$previewStudent->name.' ('.$previewStudent->roll.')' : '' }} · <a style="color:#bbf7d0" href="{{ route('tenant.neet.exam.results', [$tenant, $exam->id]) }}">← Total Results</a></p>@endif
     <nav class="visual-jump" aria-label="Result sections">
-        <a href="{{ route('neet.index') }}">My mocks</a>
+        @if(empty($adminPreview))<a href="{{ route('neet.index') }}">My mocks</a>@endif
         <a href="#neet-review">Question review</a>
         <a href="#neet-mastery">Topic heatmap</a>
         <a href="#neet-revision">Revision priorities</a>
@@ -19,8 +20,8 @@
     <section>
         <h2>Scorecard</h2>
         <div class="actions">
-            <a class="button secondary" href="{{ route('neet.attempt', [$exam->id, $record, 'format' => 'scorecard']) }}">Download scorecard PDF</a>
-            <a class="button secondary" href="{{ route('neet.solutions', [$exam->id, $record]) }}">Download solutions PDF</a>
+            <a class="button secondary" href="{{ !empty($adminPreview) ? route('tenant.neet.exam.results.preview', [$tenant, $exam->id, $record, 'format' => 'scorecard']) : route('neet.attempt', [$exam->id, $record, 'format' => 'scorecard']) }}">Download scorecard PDF</a>
+            <a class="button secondary" href="{{ !empty($adminPreview) ? route('tenant.neet.exam.solutions', [$tenant, $exam->id]) : route('neet.solutions', [$exam->id, $record]) }}">Download solutions PDF</a>
         </div>
         <ul class="visual-chart neet-stats" role="list">
             @foreach([

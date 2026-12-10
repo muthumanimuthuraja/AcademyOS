@@ -1,0 +1,114 @@
+<?php
+namespace App\Services;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+/** Aggregates every candidate/attempt of one mock for the Total Results dashboard. */
+class MockTotalResults {
+    public function build(string $track, object $exam): array {
+        $candidateIds = array_map('intval', json_decode($exam->candidates ?? '[]', true) ?: []);
+        $students = DB::table('student_records as s')
+            ->leftJoin('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
+            ->whereIn('s.id', $candidateIds ?: [0])
+            ->get(['s.id', 's.name', 's.roll', 'b.name as batch'])->keyBy('id');
+        $attempts = DB::table($track.'_attempts')->where($track.'_mock_id', $exam->id)->get()
+            ->keyBy('student_record_id');
+        $papers = app($track === 'jee' ? JeeMockPaper::class : NeetMockPaper::class);
+        $attemptSvc = app($track === 'jee' ? JeeMockAttempts::class : NeetMockAttempts::class);
+        $questions = json_decode($exam->questions, true) ?: [];
+        $max = count($questions) * 4;
+        $subjects = $track === 'jee' ? JeeMockPaper::SUBJECTS : NeetMockPaper::SUBJECTS;
+        $rows = []; $qStats = [];
+        foreach ($candidateIds as $id) {
+            $stu = $students[$id] ?? null; if (!$stu) continue;
+            $a = $attempts[$id] ?? null;
+            $status = !$a ? 'absent' : ($a->submitted_at ? 'finished' : 'in_progress');
+            $row = ['id' => (int) $id, 'roll' => $stu->roll, 'name' => $stu->name, 'batch' => $stu->batch,
+                'status' => $status, 'rank' => null, 'score' => null, 'max' => $max, 'percent' => null,
+                'subject_marks' => array_fill_keys($subjects, null), 'correct' => null, 'wrong' => null,
+                'omitted' => null, 'answered' => 0, 'started_at' => $a?->started_at,
+                'submitted_at' => $a?->submitted_at, 'duration' => null, 'violations' => 0,
+                'paper_set' => $a?->paper_set];
+            if ($a) {
+                $state = json_decode($a->state ?: '{}', true) ?: [];
+                $row['answered'] = count($state['answers'] ?? []);
+                $row['violations'] = (int) ($state['violation_count'] ?? count($state['violations'] ?? []));
+                if ($a->submitted_at) {
+                    $result = $papers->results($attemptSvc->paper($exam, $a), $state);
+                    $t = $result['totals'];
+                    $row['score'] = (int) $t['marks'];
+                    $row['percent'] = $max ? round(100 * $t['marks'] / $max, 1) : 0;
+                    $row['correct'] = $t['correct']; $row['wrong'] = $t['wrong']; $row['omitted'] = $t['omitted'];
+                    foreach ($subjects as $sub) $row['subject_marks'][$sub] = $result['subjects'][$sub]['marks'] ?? 0;
+                    $row['duration'] = max(0, (int) $a->submitted_at - (int) $a->started_at);
+                    foreach ($result['review'] as $q) {
+                        $key = ($q['portion'] ?? '').'|'.$q['subject'];
+                        $qStats[$key] ??= ['label' => $q['portion'] ?? 'Question', 'subject' => $q['subject'],
+                            'chapter' => $q['chapter'] ?? '', 'correct' => 0, 'wrong' => 0, 'omitted' => 0];
+                        $qStats[$key][$q['outcome']]++;
+                    }
+                }
+            }
+            $rows[] = $row;
+        }
+        $finished = array_values(array_filter($rows, fn ($r) => $r['status'] === 'finished'));
+        usort($finished, fn ($x, $y) => [$y['score'], $x['submitted_at']] <=> [$x['score'], $y['submitted_at']]);
+        foreach ($finished as $i => $f) {
+            foreach ($rows as &$r) if ($r['id'] === $f['id']) $r['rank'] = $i + 1;
+            unset($r);
+        }
+        // Display order: ranked finished first, then in-progress, then absent by roll.
+        usort($rows, function ($x, $y) {
+            $order = ['finished' => 0, 'in_progress' => 1, 'absent' => 2];
+            return [$order[$x['status']], $x['rank'] ?? PHP_INT_MAX, (int) $x['roll']]
+                <=> [$order[$y['status']], $y['rank'] ?? PHP_INT_MAX, (int) $y['roll']];
+        });
+        $scores = array_column($finished, 'score'); sort($scores);
+        $n = count($scores);
+        $median = $n ? ($n % 2 ? $scores[intdiv($n, 2)] : ($scores[$n/2 - 1] + $scores[$n/2]) / 2) : null;
+        $started = count(array_filter($rows, fn ($r) => $r['status'] !== 'absent'));
+        $kpi = ['candidates' => count($rows), 'started' => $started, 'finished' => $n,
+            'in_progress' => count(array_filter($rows, fn ($r) => $r['status'] === 'in_progress')),
+            'absent' => count(array_filter($rows, fn ($r) => $r['status'] === 'absent')),
+            'attendance' => count($rows) ? round(100 * $started / count($rows), 1) : 0,
+            'average' => $n ? round(array_sum($scores) / $n, 1) : null, 'median' => $median,
+            'highest' => $n ? max($scores) : null, 'lowest' => $n ? min($scores) : null,
+            'avg_time' => $n ? (int) round(array_sum(array_column($finished, 'duration')) / $n) : null,
+            'violations' => array_sum(array_column($rows, 'violations')), 'max' => $max];
+        $subjectStats = [];
+        foreach ($subjects as $sub) {
+            $marks = array_map(fn ($r) => $r['subject_marks'][$sub] ?? 0, $finished);
+            $subMax = 4 * count(array_filter($questions, fn ($q) => ($q['subject'] ?? '') === $sub));
+            $subjectStats[$sub] = ['avg' => $n ? round(array_sum($marks) / $n, 1) : null, 'max' => $subMax,
+                'avg_percent' => $n && $subMax ? round(100 * (array_sum($marks) / $n) / $subMax, 1) : null,
+                'correct' => 0, 'wrong' => 0, 'omitted' => 0];
+        }
+        foreach ($qStats as $q) foreach (['correct', 'wrong', 'omitted'] as $k)
+            if (isset($subjectStats[$q['subject']])) $subjectStats[$q['subject']][$k] += $q[$k];
+        $byAvg = array_filter($subjectStats, fn ($s) => $s['avg_percent'] !== null);
+        uasort($byAvg, fn ($x, $y) => $y['avg_percent'] <=> $x['avg_percent']);
+        $bands = ['Below 0%' => 0, '0–25%' => 0, '25–50%' => 0, '50–75%' => 0, '75–100%' => 0];
+        foreach ($finished as $r) {
+            $p = $r['percent'];
+            $bands[$p < 0 ? 'Below 0%' : ($p < 25 ? '0–25%' : ($p < 50 ? '25–50%' : ($p < 75 ? '50–75%' : '75–100%')))]++;
+        }
+        $qList = array_values($qStats);
+        foreach ($qList as &$q) { $tot = $q['correct'] + $q['wrong'] + $q['omitted'];
+            $q['correct_percent'] = $tot ? round(100 * $q['correct'] / $tot, 1) : 0; }
+        unset($q);
+        $hardest = $qList; usort($hardest, fn ($x, $y) => $x['correct_percent'] <=> $y['correct_percent']);
+        $omitted = $qList; usort($omitted, fn ($x, $y) => $y['omitted'] <=> $x['omitted']);
+        return ['rows' => $rows, 'kpi' => $kpi, 'subjects' => $subjectStats,
+            'strongest' => $byAvg ? array_key_first($byAvg) : null,
+            'weakest' => $byAvg ? array_key_last($byAvg) : null,
+            'bands' => $bands, 'top5' => array_slice($finished, 0, 5),
+            'hardest' => array_slice($hardest, 0, 10), 'most_omitted' => array_slice($omitted, 0, 10),
+            'subject_names' => $subjects];
+    }
+    public static function ist($ts): string {
+        return $ts ? Carbon::createFromTimestamp((int) $ts)->setTimezone('Asia/Kolkata')->format('d-m-Y h:i A') : '—';
+    }
+    public static function duration($s): string {
+        if ($s === null) return '—';
+        return sprintf('%dh %02dm %02ds', intdiv($s, 3600), intdiv($s % 3600, 60), $s % 60);
+    }
+}
