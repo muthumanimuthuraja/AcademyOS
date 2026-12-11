@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\MockExamSettings;
 use App\Support\MockClassEligibility;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,9 +34,14 @@ class MockTestPortalController
         abort_unless(is_string($track) && in_array(strtolower($track), ['jee', 'neet'], true), 404);
         $track = strtolower($track);
         $mockTable = $track === 'jee' ? 'jee_mocks' : 'neet_mocks';
-        // Only ONE batch is shown per track: A - JEE(2026-27) / A - NEET(2026-27).
-        // Assigned candidates from any original batch (incl. CVM) enter via it.
-        $label = $track === 'jee' ? 'A - JEE(2026-27)' : 'A - NEET(2026-27)';
+        // JEE shows A - JEE(2026-27) and Simplify JEE; NEET shows A - NEET.
+        // The A label covers assigned candidates from any original batch
+        // (12JEE/12NEET, CVM, or the A batch itself); Simplify JEE is its
+        // own batch with its own mock. A class is shown only if that batch
+        // actually has assigned candidates for this track.
+        $labels = $track === 'jee'
+            ? ['A - JEE(2026-27)', MockClassEligibility::SIMPLIFY_JEE_BATCH]
+            : ['A - NEET(2026-27)'];
         $classes = collect();
         $mocks = DB::table($mockTable)->where('grade', 12)->get(['tenant_id', 'candidates']);
         $tenantIds = $mocks->pluck('tenant_id')->unique();
@@ -43,14 +49,26 @@ class MockTestPortalController
             $assignedIds = $mocks->where('tenant_id', $tenantId)
                 ->flatMap(fn ($m) => json_decode($m->candidates, true) ?: [])->unique();
             if ($assignedIds->isEmpty()) continue;
-            $batch = DB::table('academic_batches as batches')
+            $batches = DB::table('academic_batches as batches')
                 ->join('branches as campuses', 'campuses.id', '=', 'batches.branch_id')
                 ->join('tenants', 'tenants.id', '=', 'campuses.tenant_id')
+                ->join('student_records as sr', 'sr.academic_batch_id', '=', 'batches.id')
                 ->where('tenants.id', $tenantId)->where('campuses.active', true)
                 ->whereIn('tenants.status', ['trial', 'active'])
-                ->orderByRaw('CASE WHEN batches.name = ? THEN 0 ELSE 1 END', [$label])
-                ->first(['batches.id']);
-            if ($batch) $classes->push((object) ['id' => $batch->id, 'label' => $label]);
+                ->whereIn('sr.id', $assignedIds->all())
+                ->get(['batches.id', 'batches.name', 'sr.roll']);
+            $seenLabels = [];
+            foreach ($batches->groupBy('id') as $batchRows) {
+                $first = $batchRows->first();
+                // A label is the display label for any batch with assigned
+                // candidates on this track (12/CVM/A originals all enter
+                // via it, as before); Simplify JEE is its own label.
+                $label = $first->name === MockClassEligibility::SIMPLIFY_JEE_BATCH
+                    ? MockClassEligibility::SIMPLIFY_JEE_BATCH : $labels[0];
+                if (in_array($label, $seenLabels, true)) continue;
+                $seenLabels[] = $label;
+                $classes->push((object) ['id' => $first->id, 'label' => $label]);
+            }
         }
         $classes = $classes->unique('id')->values();
         $selected = $request->query('class');
@@ -89,6 +107,9 @@ class MockTestPortalController
             $assigned = DB::table($table)->where('tenant_id', $batch->tenant_id)->where('grade', $grade)
                 ->orderByDesc('id')->get()->filter(fn ($m) => in_array((int) $cand->id,
                     json_decode($m->candidates, true, flags: JSON_THROW_ON_ERROR), true));
+            if (app(MockExamSettings::class)::simplifyOnlyToday()) {
+                $assigned = $assigned->filter(fn ($m) => $m->title === \App\Services\MockSimplifyJee::MOCK_TITLE);
+            }
             if ($assigned->isNotEmpty()) { $student = $cand; $mocks = $assigned; break; }
         }
         if (!$student) throw ValidationException::withMessages($invalid);

@@ -111,6 +111,8 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/exam/{mock}/results', [MockExamAdminController::class, 'totalJee'])->whereNumber('mock')->name('exam.results');
             Route::get('/exam/{mock}/results.csv', [MockExamAdminController::class, 'totalCsvJee'])->whereNumber('mock')->name('exam.results.csv');
             Route::get('/exam/{mock}/results/{record}', [MockExamAdminController::class, 'previewJee'])->whereNumber(['mock','record'])->name('exam.results.preview');
+            Route::get('/exam/{mock}/set-key/{set?}', [MockExamAdminController::class, 'setKeyJee'])->whereIn('set', ['A','B','C'])->name('exam.set-key');
+            Route::get('/exam/{mock}/live', [MockExamAdminController::class, 'liveJee'])->whereNumber('mock')->name('exam.live');
             Route::post('/questions/image', [MockQuestionEditorController::class, 'imageJee'])->middleware('throttle:60,1')->name('questions.image');
             Route::post('/questions/{source}/{id}/{number?}', [MockQuestionEditorController::class, 'updateJee'])
                 ->whereIn('source', ['mock', 'bank', 'import'])->whereNumber(['id', 'number'])

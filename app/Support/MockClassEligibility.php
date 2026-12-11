@@ -6,11 +6,12 @@ class MockClassEligibility
 {
     /** The only two classes shown in login / records / portal displays. */
     public const A_BATCHES = ['A - JEE(2026-27)', 'A - NEET(2026-27)'];
+    public const SIMPLIFY_JEE_BATCH = 'Simplify JEE';
 
     public function trackForABatch(string $class): ?string
     {
         return match (trim($class)) {
-            'A - JEE(2026-27)' => 'JEE',
+            'A - JEE(2026-27)', 'Simplify JEE' => 'JEE',
             'A - NEET(2026-27)' => 'NEET',
             default => null,
         };
@@ -80,6 +81,7 @@ class MockClassEligibility
     public function grade(string $class, string $roll = ''): ?int
     {
         if ($encoded = $this->numberedRoll($roll)) return $encoded['grade'];
+        if (str_contains($this->normalizeBatchName($class), 'SIMPLIFY JEE')) return 12;
         if (preg_match('/\bCVM\b/', $this->normalizeBatchName($class))) return 12;
         if (preg_match('/\AA (JEE|NEET)\b/', $this->normalizeBatchName($class))) return 12;
         $class = preg_replace('/\bGR[. ]*/', ' ', strtoupper($class));

@@ -51,7 +51,9 @@
     </fieldset>
   </form>
   <p><a class="button" href="{{ route("tenant.$track.exam.results", [$tenant, $mock->id]) }}">📊 Total Results</a>
+     · <a href="{{ route("tenant.$track.exam.live", [$tenant, $mock->id]) }}">🔴 Live monitor</a>
      · <a href="{{ route("tenant.$track.exam.solutions", [$tenant, $mock->id]) }}">Download Solution PDF</a>
+     @if($track==='jee') · Set answer key: <a href="{{ route("tenant.$track.exam.set-key", [$tenant, $mock->id, 'A']) }}">Set A PDF</a> · <a href="{{ route("tenant.$track.exam.set-key", [$tenant, $mock->id, 'B']) }}">Set B PDF</a> · <a href="{{ route("tenant.$track.exam.set-key", [$tenant, $mock->id, 'C']) }}">Set C PDF</a> · <a href="{{ route("tenant.$track.exam.set-key", [$tenant, $mock->id]) }}">All sets PDF</a>@endif
      · <a href="{{ route("tenant.$track.questions.index", [$tenant,'source'=>'mock','mock_id'=>$mock->id]) }}">Questions</a></p>
   @if(!empty($candidateSearch))
     <h4>Add candidate</h4>

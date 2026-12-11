@@ -229,3 +229,24 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Set GT-10 JEE+NEET to Sets A/B/C by consecutive roll numbers');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:create-simplify-jee {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
+        try { $r = app(\App\Services\MockSimplifyJee::class)->run($tenant->id, $dry); }
+        catch (\Throwable $e) { $this->error($e->getMessage()); return 1; }
+        $this->info(($dry ? '[dry-run] ' : '')."Simplify JEE batch #{$r['batch_id']}".($r['batch_created'] ? ' (created)' : ' (exists)')
+            .": students added {$r['added']}, existing {$r['existing']}, logins repaired {$r['repaired']}.");
+        $this->info(($dry ? '[dry-run] ' : '')."Mock '{$r['mock_id']}' ".\App\Services\MockSimplifyJee::MOCK_TITLE
+            .($r['mock_created'] ? ' (created)' : ' (updated)').": {$r['mock_questions']} questions, {$r['candidates']} candidates, "
+            ."sets A={$r['sets']['A']} B={$r['sets']['B']} C={$r['sets']['C']}, order=abc_roll, no entry band, student results 16:00 IST on submit day.");
+        $this->info("Practice mock '{$r['practice']['action']}'".($r['practice']['id'] ? " (#{$r['practice']['id']}, {$r['practice']['attempts']} attempts)" : ''));
+        $this->line('Login password = roll number for all 30. GT-09/GT-10 mocks and bank questions untouched.');
+        return 0;
+    }
+)->purpose('Create Simplify JEE batch (13001-13030) + JEE GT-10 clone mock, Sets A/B/C by roll, any-time entry (idempotent)');

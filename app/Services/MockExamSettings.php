@@ -7,11 +7,21 @@ use Illuminate\Support\Carbon;
  * Defaults: original question/option order, immediate result. */
 class MockExamSettings {
     public const ORDERS=['original','set_a','set_b','set_c','set_d','shuffle','abc_roll'];
+    /** Sat 2026-12-12 only: ONLY the Simplify JEE mock is available to
+     *  students (GT-09/GT-10/other mocks hidden that day, not deleted;
+     *  normal visibility returns after the date). */
+    public const SIMPLIFY_ONLY_DATE = '2026-12-12';
+    public static function simplifyOnlyToday(): bool {
+        return now('Asia/Kolkata')->toDateString() === self::SIMPLIFY_ONLY_DATE;
+    }
+    public static function isSimplifyMock(object $mock): bool {
+        return ($mock->title ?? '') === \App\Services\MockSimplifyJee::MOCK_TITLE;
+    }
     public function get(object $mock): array {
         $s=[];
         if (isset($mock->settings) && $mock->settings) $s=json_decode($mock->settings,true)?:[];
         return array_merge(['order'=>'original','result_mode'=>'immediate','result_posted'=>true,
-            'solutions_path'=>null,'solutions_name'=>null,
+            'solutions_path'=>null,'solutions_name'=>null,'result_publish_mode'=>null,
             'exam_date'=>null,'start_time'=>null,'end_time'=>null,'result_publish_at'=>null],$s);
     }
     public function paperSet(object $mock,string $roll,?int $recordId=null): string {
@@ -53,7 +63,18 @@ class MockExamSettings {
         return ($s['result_mode'] ?? 'immediate') === 'later' ? 'later' : 'immediate';
     }
     public function resultVisible(object $mock): bool {
+        return $this->resultVisibleFor($mock, null);
+    }
+    /** Student gate. result_publish_mode=same_day_16: a submitted attempt
+     *  becomes visible at 16:00 IST on its submit day (admin bypasses this
+     *  via preview/Total Results, which never call this method). */
+    public function resultVisibleFor(object $mock, ?int $submittedAt = null): bool {
         $s=$this->get($mock);
+        if(($s['result_publish_mode'] ?? null)==='same_day_16'){
+            if($submittedAt===null) return false;
+            $unlock=Carbon::createFromTimestamp($submittedAt,'Asia/Kolkata')->setTime(16,0,0);
+            return now('Asia/Kolkata')->greaterThanOrEqualTo($unlock);
+        }
         if(!empty($s['result_publish_at'])){
             // Scheduled publish: hidden before, visible from that moment
             // (acts as posting even in later mode). Post-now clears it.

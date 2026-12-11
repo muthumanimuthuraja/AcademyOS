@@ -31,6 +31,8 @@ class NeetMockStudentController
             }
         }
 
+        // Sat 2026-12-12 only: no NEET mock is available; only Simplify JEE.
+        if (app(\App\Services\MockExamSettings::class)::simplifyOnlyToday()) $available = [];
         return response()->view('neet.lobby', compact('available', 'mocks'))->header('Cache-Control', 'private, no-store');
     }
 
@@ -38,6 +40,9 @@ class NeetMockStudentController
     {
         [$exam, $student] = $this->access($request, $mock, $record);
         $existing = $attempts->get($exam, $record);
+        if (!$existing && app(\App\Services\MockExamSettings::class)::simplifyOnlyToday()) {
+            throw ValidationException::withMessages(['roll' => 'Only the Simplify JEE mock is available today (Sat 12.12.2026).']);
+        }
         if (!$existing && !app(\App\Services\MockExamSettings::class)
                 ->entryOpen($exam, $student->timezone ?? 'Asia/Kolkata')) {
             throw ValidationException::withMessages(['roll' =>

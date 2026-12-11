@@ -68,10 +68,12 @@ class JeeMockAttempts
             }
             if ($active && isset($command['focus'])) {
                 $state['focus'] = $command['focus'];
+                $state['current_question'] = $command['focus'];
                 $state['seen'] = $now;
             }
             if ($active && isset($command['question'])) {
                 $index = $command['question'];
+                $state['current_question'] = $index;
                 if (array_key_exists('answer', $command)) {
                     $answer = $command['answer'];
                     $question = $this->paper($mock, $attempt)[$index];

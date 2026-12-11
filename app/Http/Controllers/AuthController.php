@@ -22,7 +22,7 @@ class AuthController extends Controller
             ->whereIn('tenants.status', ['trial', 'active'])
             // Only the two A classes are shown at login; other batches'
             // data is retained but hidden.
-            ->whereIn('batches.name', MockClassEligibility::A_BATCHES)
+            ->whereIn('batches.name', array_merge(MockClassEligibility::A_BATCHES, [MockClassEligibility::SIMPLIFY_JEE_BATCH]))
             ->orderBy('tenants.name')->orderBy('branches.name')
             ->orderByRaw('CASE WHEN batches.name = ? THEN 0 ELSE 1 END', [MockClassEligibility::A_BATCHES[0]])
             ->get(['batches.id', 'batches.name', 'batches.academic_year', 'branches.name as branch_name', 'tenants.name as institution_name']);
@@ -55,7 +55,7 @@ class AuthController extends Controller
                 ->first(['batches.name', 'tenants.id as tenant_id']);
             $track = $selected ? $eligibility->trackForABatch($selected->name) : null;
             if (!$selected || $track === null) {
-                throw ValidationException::withMessages(['class_id' => 'Choose A - JEE(2026-27) or A - NEET(2026-27).']);
+                throw ValidationException::withMessages(['class_id' => 'Choose A - JEE(2026-27), A - NEET(2026-27) or Simplify JEE.']);
             }
 
             $candidates = DB::table('student_account_links as links')
@@ -70,7 +70,9 @@ class AuthController extends Controller
                 ->where('campuses.active', true)
                 ->whereIn('tenants.status', ['trial', 'active'])
                 ->get(['users.id', 'users.password', 'students.roll', 'batches.name as batch_name'])
-                ->filter(fn ($candidate) => $eligibility->eligibleRestricted($candidate->batch_name, $candidate->roll, $track));
+                ->filter(fn ($candidate) => $candidate->batch_name === MockClassEligibility::SIMPLIFY_JEE_BATCH
+                    ? $track === 'JEE'
+                    : $eligibility->eligibleRestricted($candidate->batch_name, $candidate->roll, $track));
 
             $matches = $candidates->unique('id')->filter(fn ($candidate) => Hash::check($data['password'], $candidate->password));
             if ($matches->count() !== 1) {

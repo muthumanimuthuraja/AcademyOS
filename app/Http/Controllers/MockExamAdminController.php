@@ -22,6 +22,8 @@ class MockExamAdminController {
     public function totalCsvJee(Request $r,Tenant $tenant,int $mock){return $this->totalCsv($r,$tenant,'jee',$mock);}
     public function totalCsvNeet(Request $r,Tenant $tenant,int $mock){return $this->totalCsv($r,$tenant,'neet',$mock);}
     public function previewJee(Request $r,Tenant $tenant,int $mock,int $record){return $this->preview($r,$tenant,'jee',$mock,$record);}
+    public function setKeyJee(Request $r,Tenant $tenant,int $mock,?string $set=null){return $this->setKey($r,$tenant,'jee',$mock,$set);}
+    public function liveJee(Request $r,Tenant $tenant,int $mock){return $this->live($r,$tenant,'jee',$mock);}
     public function previewNeet(Request $r,Tenant $tenant,int $mock,int $record){return $this->preview($r,$tenant,'neet',$mock,$record);}
 
     private function settings(Request $r,Tenant $tenant,string $track,int $mock){
@@ -74,6 +76,19 @@ class MockExamAdminController {
         DB::table($track.'_mocks')->where('id',$mock)->update([
             'candidates'=>json_encode(array_values($candidates)),'updated_at'=>now()]);
         return back()->with('status','Candidate '.($data['action']==='add'?'added':'removed').'. Attempts untouched.');
+    }
+    private function setKey(Request $r,Tenant $tenant,string $track,int $mock,?string $set=null){
+        $this->auth($r); $exam=$this->exam($tenant,$track,$mock);
+        if($track!=='jee') abort(404);
+        if($set!==null && !in_array(strtoupper($set),['A','B','C'],true)) abort(404);
+        return app(\App\Services\MockSetAnswerKey::class)->download($exam,$set?strtoupper($set):null);
+    }
+    /** Live monitor page (polls ?format=json every 10s). Read-only. */
+    private function live(Request $r,Tenant $tenant,string $track,int $mock){
+        $this->auth($r); $exam=$this->exam($tenant,$track,$mock);
+        $rows=app(\App\Services\MockLiveMonitor::class)->rows($track,$exam);
+        if($r->query('format')==='json') return response()->json(['rows'=>$rows,'at'=>now()->toIso8601String()])->header('Cache-Control','private, no-store');
+        return response()->view('mock-tests.live-monitor',compact('tenant','track','exam','rows'))->header('Cache-Control','private, no-store');
     }
     private function solutions(Request $r,Tenant $tenant,string $track,int $mock){
         $this->auth($r);

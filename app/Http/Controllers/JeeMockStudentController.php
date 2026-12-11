@@ -31,6 +31,10 @@ class JeeMockStudentController
             }
         }
 
+        // Sat 2026-12-12 only: lobby shows ONLY the Simplify JEE mock.
+        if (app(\App\Services\MockExamSettings::class)::simplifyOnlyToday()) {
+            $available = array_values(array_filter($available, fn ($a) => app(\App\Services\MockExamSettings::class)::isSimplifyMock($a[0])));
+        }
         return response()->view('jee.lobby', compact('available', 'mocks'))->header('Cache-Control', 'private, no-store');
     }
 
@@ -38,6 +42,10 @@ class JeeMockStudentController
     {
         [$exam, $student] = $this->access($request, $mock, $record);
         $existing = $attempts->get($exam, $record);
+        if (!$existing && app(\App\Services\MockExamSettings::class)::simplifyOnlyToday()
+            && !app(\App\Services\MockExamSettings::class)::isSimplifyMock($exam)) {
+            throw ValidationException::withMessages(['roll' => 'Only the Simplify JEE mock is available today (Sat 12.12.2026).']);
+        }
         if (!$existing && !app(\App\Services\MockExamSettings::class)
                 ->entryOpen($exam, $student->timezone ?? 'Asia/Kolkata')) {
             throw ValidationException::withMessages(['roll' =>
@@ -70,7 +78,7 @@ class JeeMockStudentController
         $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
         $paper = $attempts->paper($exam, $attempt);
         if ($attempt->submitted_at !== null) {
-            if (!app(\App\Services\MockExamSettings::class)->resultVisible($exam)) {
+            if (!app(\App\Services\MockExamSettings::class)->resultVisibleFor($exam, (int) $attempt->submitted_at)) {
                 return response()->view('mock-tests.submitted', compact('exam'))->header('Cache-Control', 'private, no-store');
             }
             ['result' => $result, 'rank' => $rank, 'percentile' => $percentile, 'cohort' => $cohort]
@@ -97,7 +105,7 @@ class JeeMockStudentController
         [$exam] = $this->access($request, $mock, $record);
         $attempt = $attempts->get($exam, $record);
         abort_unless($attempt && $attempt->submitted_at !== null, 403);
-        abort_unless(app(\App\Services\MockExamSettings::class)->resultVisible($exam), 403);
+        abort_unless(app(\App\Services\MockExamSettings::class)->resultVisibleFor($exam, (int) $attempt->submitted_at), 403);
         return app(\App\Services\MockSolutionPdf::class)->download('jee', $exam);
     }
 
