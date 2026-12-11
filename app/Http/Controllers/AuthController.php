@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use AppServicesMockExamSettings;
+use App\Services\MockExamSettings;
 use App\Support\MockClassEligibility;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
