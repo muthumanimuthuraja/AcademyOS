@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use AppServicesMockExamSettings;
 use App\Support\MockClassEligibility;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -20,9 +21,9 @@ class AuthController extends Controller
             ->join('tenants', 'tenants.id', '=', 'branches.tenant_id')
             ->where('branches.active', true)
             ->whereIn('tenants.status', ['trial', 'active'])
-            // Only the two A classes are shown at login; other batches'
+            // On the Simplify JEE day only that batch is shown at login;
             // data is retained but hidden.
-            ->whereIn('batches.name', array_merge(MockClassEligibility::A_BATCHES, [MockClassEligibility::SIMPLIFY_JEE_BATCH]))
+            ->whereIn('batches.name', MockExamSettings::simplifyOnlyToday() ? [MockClassEligibility::SIMPLIFY_JEE_BATCH] : array_merge(MockClassEligibility::A_BATCHES, [MockClassEligibility::SIMPLIFY_JEE_BATCH]))
             ->orderBy('tenants.name')->orderBy('branches.name')
             ->orderByRaw('CASE WHEN batches.name = ? THEN 0 ELSE 1 END', [MockClassEligibility::A_BATCHES[0]])
             ->get(['batches.id', 'batches.name', 'batches.academic_year', 'branches.name as branch_name', 'tenants.name as institution_name']);
