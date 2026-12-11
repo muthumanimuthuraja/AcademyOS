@@ -113,5 +113,5 @@ jobs:
       - name: Check dependency advisories
         run: composer audit --locked
 
-          continue-on-error: true
+        continue-on-error: true
         
