@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\ExamRun;
 use App\Models\Tenant;
+use App\Services\MockExamSettings;
 use App\Services\StudentExamProgress;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class StudentResultsController
@@ -32,9 +34,59 @@ class StudentResultsController
         $publications = $this->publications($request)
             ->orderByDesc('publications.published_at')->orderByDesc('publications.id')
             ->paginate(20, ['publications.id', 'exam_runs.title', 'exam_runs.batch', 'tenants.name as institution']);
+        $mockResults = $this->mockResults($request);
 
-        return response()->view('exams.published', compact('publications'))
+        return response()->view('exams.published', compact('publications', 'mockResults'))
             ->header('Cache-Control', 'private, no-store');
+    }
+
+    /**
+     * Submitted JEE/NEET mock attempts of the signed-in student's linked
+     * records, listed only once the mock's own result gate allows it.
+     * Reuses MockExamSettings::resultVisibleFor() exactly — same_day_16
+     * (16:00 IST on the submit day, visible afterwards), result_publish_at
+     * and result_mode included — so nothing here invents a publish time.
+     * Each tile links to the existing student result page (jee/neet.attempt),
+     * whose show() gate still shows the waiting view before publish time.
+     */
+    private function mockResults(Request $request): array
+    {
+        $recordIds = DB::table('student_account_links')
+            ->where('user_id', $request->user()->id)
+            ->pluck('student_record_id');
+        if ($recordIds->isEmpty()) return [];
+
+        $settings = app(MockExamSettings::class);
+        $results = [];
+        foreach (['jee' => 'JEE', 'neet' => 'NEET'] as $track => $label) {
+            $rows = DB::table($track.'_attempts as a')
+                ->join($track.'_mocks as m', 'm.id', '=', 'a.'.$track.'_mock_id')
+                ->join('student_records as s', 's.id', '=', 'a.student_record_id')
+                ->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
+                ->whereIn('a.student_record_id', $recordIds)
+                ->whereNotNull('a.submitted_at')
+                ->orderByDesc('a.submitted_at')
+                ->get(['a.'.$track.'_mock_id as mock_id', 'a.student_record_id as record_id',
+                    'a.submitted_at', 'a.score', 'm.title', 'm.questions', 'm.settings', 'b.name as batch']);
+            foreach ($rows as $row) {
+                $mock = (object) ['title' => $row->title, 'settings' => $row->settings, 'questions' => $row->questions];
+                if (!$settings->resultVisibleFor($mock, (int) $row->submitted_at)) continue;
+                $results[] = [
+                    'track' => $label,
+                    'title' => $row->title,
+                    'batch' => $row->batch,
+                    'submitted_at' => (int) $row->submitted_at,
+                    'submitted_label' => Carbon::createFromTimestamp((int) $row->submitted_at, 'Asia/Kolkata')
+                        ->format('D d M Y, h:i A'),
+                    'score' => $row->score,
+                    'max' => 4 * count(json_decode($row->questions, true) ?: []),
+                    'url' => route($track.'.attempt', [(int) $row->mock_id, (int) $row->record_id]),
+                ];
+            }
+        }
+        usort($results, fn ($a, $b) => $b['submitted_at'] <=> $a['submitted_at']);
+
+        return $results;
     }
 
     public function progress(Request $request, StudentExamProgress $progress)

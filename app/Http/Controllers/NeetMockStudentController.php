@@ -75,7 +75,7 @@ class NeetMockStudentController
         $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
         $paper = $attempts->paper($exam, $attempt);
         if ($attempt->submitted_at !== null) {
-            if (!app(\App\Services\MockExamSettings::class)->resultVisible($exam)) {
+            if (!app(\App\Services\MockExamSettings::class)->resultVisibleFor($exam, (int) $attempt->submitted_at)) {
                 return response()->view('mock-tests.submitted', compact('exam'))->header('Cache-Control', 'private, no-store');
             }
             ['result' => $result, 'rank' => $rank, 'percentile' => $percentile, 'cohort' => $cohort]
@@ -102,7 +102,7 @@ class NeetMockStudentController
         [$exam] = $this->access($request, $mock, $record);
         $attempt = $attempts->get($exam, $record);
         abort_unless($attempt && $attempt->submitted_at !== null, 403);
-        abort_unless(app(\App\Services\MockExamSettings::class)->resultVisible($exam), 403);
+        abort_unless(app(\App\Services\MockExamSettings::class)->resultVisibleFor($exam, (int) $attempt->submitted_at), 403);
         return app(\App\Services\MockSolutionPdf::class)->download('neet', $exam);
     }
 

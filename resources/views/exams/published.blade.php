@@ -8,6 +8,23 @@
         <a class="button" href="{{ route('student.results.progress') }}">Compare exam progress</a>
     @endif
 </div>
+@if(!empty($mockResults))
+<div class="workspace-hero">
+    <h2>Mock test results</h2>
+    <p>Your JEE and NEET mock results appear here once they are published.</p>
+</div>
+<div class="grid workspace-tiles">
+@foreach($mockResults as $result)
+    <a class="panel tile workspace-tile visual-link-card" href="{{ $result['url'] }}">
+        <small>{{ $result['track'] }} · {{ $result['batch'] }}</small>
+        <h2>{{ $result['title'] }}</h2>
+        <p>Submitted {{ $result['submitted_label'] }}</p>
+        <p>Score: {{ $result['score'] }} / {{ $result['max'] }}</p>
+        <span>Open result <span aria-hidden="true">→</span></span>
+    </a>
+@endforeach
+</div>
+@endif
 <div class="grid workspace-tiles">
 @forelse($publications as $publication)
     <a class="panel tile workspace-tile visual-link-card" href="{{ route('student.results.show', $publication->id) }}">
@@ -17,7 +34,9 @@
         <span>Open result <span aria-hidden="true">→</span></span>
     </a>
 @empty
+    @if(empty($mockResults))
     <section>There are no published results linked to your account.</section>
+    @endif
 @endforelse
 </div>
 {{ $publications->links('components.pagination') }}
