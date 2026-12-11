@@ -11,8 +11,8 @@
         <h2>Before you begin</h2>
         <ul>
             <li>Read and navigate for 15 minutes before answers unlock.</li>
-            <li>You then have 180 minutes to answer. The server deadline keeps running if you leave the page.</li>
-            <li>Each correct answer earns 4 marks. A wrong answer costs 1 mark. Skipping earns 0.</li>
+            <li>You then have 180 minutes (3 hours) to answer. The server deadline keeps running if you leave the page.</li>
+            <li>Each correct answer earns 4 marks (+4). A wrong answer is -1 mark. Skipping earns 0.</li>
             <li>The exam runs in fullscreen for the 15-minute reading time and the 3-hour answering time. Do not switch tabs, windows or browsers: each time is recorded as a violation, the questions blur, the timer keeps running, and 3 violations auto-submit your exam.</li>
         </ul>
         @if(!session()->has('mock_test_access'))
