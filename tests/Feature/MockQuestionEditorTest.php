@@ -93,7 +93,7 @@ class MockQuestionEditorTest extends TestCase
         }
         $attempt = DB::table('jee_attempts')->sole();
         $this->assertSame(4, $attempt->score);
-        $this->assertSame('{"answers":{"1":"A"}}', $attempt->state);
+        $this->assertEquals(["answers" => ["1" => "A"]], json_decode($attempt->state, true));
     }
 
     public function test_editor_links_use_named_params_and_errored_link_keeps_filters(): void
