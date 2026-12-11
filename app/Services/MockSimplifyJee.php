@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
  * - New mock "JEE GT-10 — Simplify JEE": questions copied verbatim from the
  *   latest JEE GT-10 mock (75), same seed so Set A/B/C permutations match GT-10,
  *   candidates = only the 30 Simplify JEE students, order=abc_roll,
- *   no exam date/entry band (any time), result_mode=later +
+ *   exam on 2026-12-12, entry from 08:00 IST (no end time), result_mode=later +
  *   result_publish_mode=same_day_16 (students 16:00 IST on submit day,
  *   admin/faculty immediate via preview/Total Results).
  * - "Class 12 JEE practice" mock: deleted if no attempts; if it has attempts
@@ -76,7 +76,7 @@ class MockSimplifyJee
             $report['mock_questions'] = count($questions);
             if (count($questions) !== 75) throw new \RuntimeException('JEE GT-10 source has '.count($questions).' questions, expected 75.');
             $settings = ['order'=>'abc_roll','result_mode'=>'later','result_posted'=>false,
-                'result_publish_mode'=>'same_day_16','exam_date'=>null,'start_time'=>null,'end_time'=>null,
+                'result_publish_mode'=>'same_day_16','exam_date'=>'2026-12-12','start_time'=>'08:00','end_time'=>null,
                 'result_publish_at'=>null,'solutions_path'=>null,'solutions_name'=>null];
             $existingMock = DB::table('jee_mocks')->where('tenant_id',$tenantId)->where('title',self::MOCK_TITLE)->where('grade',12)->orderBy('id')->first();
             if ($existingMock) {

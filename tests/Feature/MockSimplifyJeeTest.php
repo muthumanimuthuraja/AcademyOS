@@ -45,9 +45,10 @@ class MockSimplifyJeeTest extends TestCase
         $this->assertSame('seed123',$mock->seed);
         $this->assertSame(json_decode(DB::table('jee_mocks')->find($gt10)->questions,true),json_decode($mock->questions,true));
         $s = app(MockExamSettings::class)->get($mock);
-        $this->assertSame('abc_roll',$s['order']); $this->assertNull($s['exam_date']);
-        $this->assertNull($s['start_time']); $this->assertNull($s['end_time']);
+        $this->assertSame('abc_roll',$s['order']); $this->assertSame('2026-12-12', $s['exam_date']);
+        $this->assertSame('08:00', $s['start_time']); $this->assertNull($s['end_time']);
         $this->assertSame('later',$s['result_mode']); $this->assertSame('same_day_16',$s['result_publish_mode']);
+        Carbon::setTestNow(Carbon::create(2026, 12, 12, 8, 30, 0, 'Asia/Kolkata'));
         $this->assertTrue(app(MockExamSettings::class)->entryOpen($mock));
         // Sets rotate by consecutive roll: 13001=A, 13002=B, 13003=C, 13030=C
         $settings = app(MockExamSettings::class);
