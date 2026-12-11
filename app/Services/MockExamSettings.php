@@ -90,8 +90,11 @@ class MockExamSettings {
         $now=now($timezone);
         $date=$s['exam_date'] ?: $now->toDateString();
         if($now->toDateString()!==$date) return false;
-        if(empty($s['start_time']) || empty($s['end_time'])) return true;
+        // Start-only (no end): open from the start time onwards that day.
+        // End-only (no start): open until the end time that day.
         $t=$now->format('H:i');
+        if(!empty($s['start_time']) && empty($s['end_time'])) return $t>=substr($s['start_time'],0,5);
+        if(empty($s['start_time']) && !empty($s['end_time'])) return $t<=substr($s['end_time'],0,5);
         return $t>=substr($s['start_time'],0,5) && $t<=substr($s['end_time'],0,5);
     }
     /** Start-of-exam-day timestamp (Asia/Kolkata), or null if no exam_date.
