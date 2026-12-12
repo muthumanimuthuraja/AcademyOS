@@ -124,6 +124,8 @@ class MockSimplifyJeeTest extends TestCase
     }
     public function test_a_batch_student_keeps_gt10_and_never_sees_simplify_mock(): void
     {
+        // Exercise regular access outside the Simplify-only exam day.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-13 09:00', 'Asia/Kolkata'));
         [$tenant,$owner,$gt10,$practice] = $this->setupAll();
         $r = app(MockSimplifyJee::class)->run($tenant->id);
         $aBatch = DB::table('academic_batches')->where('name','A - JEE(2026-27)')->first();

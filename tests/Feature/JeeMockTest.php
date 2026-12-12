@@ -71,6 +71,8 @@ class JeeMockTest extends TestCase
 
     public function test_import_publish_reading_autosave_and_expiration_follow_the_assigned_roster(): void
     {
+        // Exercise regular access outside the Simplify-only exam day.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-13 09:00', 'Asia/Kolkata'));
         $tenant = Tenant::create(['name' => 'Example Institute', 'slug' => 'example', 'type' => 'academy']);
         $owner = User::factory()->create();
         $learner = User::factory()->create();
