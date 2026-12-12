@@ -21,7 +21,12 @@
 .tr-badge{padding:.15rem .55rem;border-radius:99px;font-weight:700}
 .tr-finished{background:#14532d;color:#bbf7d0}.tr-in_progress{background:#713f12;color:#fde68a}.tr-absent{background:#450a0a;color:#fecaca}
 .tr-tools{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}.tr-tools input,.tr-tools select{padding:.55rem .7rem;border-radius:.6rem}
-@media print{.tr-tools,.tr-noprint{display:none}body{background:#fff}.tr-wrap{color:#111}}
+.tr-subject-head{margin:1.4rem 0 .2rem;color:#fff}
+.tr-subject-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1rem;margin:.6rem 0 1rem}
+.tr-subject-card{background:var(--glass);border:1px solid var(--line);border-radius:1rem;padding:.8rem;overflow-x:auto}
+.tr-subject-card h3{margin:.2rem 0 .6rem;color:#fff}
+.tr-subject-table{min-width:0}
+@media print{.tr-tools,.tr-noprint{display:none}body{background:#fff}.tr-wrap{color:#111}.tr-subject-card{break-inside:avoid;background:#fff}.tr-subject-head,.tr-subject-card h3{color:#111}}
 </style>
 <div class="tr-wrap">
   <div class="tr-hero">
@@ -106,6 +111,35 @@
       </tr>
     @endforeach
     </tbody></table></div>
+
+  <h2 class="tr-subject-head">📐 Subject-wise marks</h2>
+  <p><small>Submitted students ranked within each subject. Absent / not started and in-progress students have no subject score yet, so they are counted below each subject, not ranked.</small></p>
+  <div class="tr-subject-grid">
+  @foreach($subject_wise as $subject=>$table)
+    <section class="tr-subject-card">
+      <h3>{{ $subject }} <small>(max {{ $table['max'] }} marks)</small></h3>
+      @if($table['rows'])
+      <table class="tr-table tr-subject-table">
+        <thead><tr><th>{{ $subject }} rank</th><th>Roll</th><th>Name</th><th>{{ $subject }} marks</th>
+          <th>Correct</th><th>Wrong</th><th>Omitted</th><th>Total score</th></tr></thead>
+        <tbody>
+        @foreach($table['rows'] as $r)
+          <tr>
+            <td>{{ $r['subject_rank'] }}</td><td>{{ $r['roll'] }}</td><td>{{ $r['name'] }}</td>
+            <td><strong>{{ $r['marks'] }} / {{ $r['max'] }}</strong></td>
+            <td>{{ $r['correct'] }}</td><td>{{ $r['wrong'] }}</td><td>{{ $r['omitted'] }}</td>
+            <td>{{ $r['score'] }} / {{ $r['score_max'] }}@if($r['rank']) <small>(overall rank {{ $r['rank'] }})</small>@endif</td>
+          </tr>
+        @endforeach
+        </tbody>
+      </table>
+      @else
+      <p>No submitted attempts yet.</p>
+      @endif
+      <p><small>{{ $table['finished'] }} submitted · {{ $table['in_progress'] }} in progress · {{ $table['absent'] }} absent / not started</small></p>
+    </section>
+  @endforeach
+  </div>
 
   @if(!empty($earlier_rows))
   <section class="tr-card" style="margin-top:1rem"><h2>🧪 Earlier test attempts ({{ $earlier_count }})</h2>

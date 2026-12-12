@@ -114,6 +114,43 @@ class MockTotalResultsTest extends TestCase {
   $this->actingAs($owner)->get(route('tenant.jee.exam.results.preview',[$tenant,$mock,$recs['Cara']]))
    ->assertOk()->assertSee('Admin preview — student view');
  }
+ public function test_subject_wise_marks_ranking(): void {
+  [$tenant,$owner,$recs,$stu,$mock]=$this->setupAll();
+  // Paper order (set O): 0,1 Physics · 2,3 Chemistry · 4,5 Mathematics; answer B.
+  // Asha: Physics 8/8 only, total 8. Bala: Chemistry+Mathematics 8+8, Physics omitted, total 16.
+  $this->attempt('jee',$mock,$recs['Asha'],[0=>'B',1=>'B'],true,8);
+  $this->attempt('jee',$mock,$recs['Bala'],[2=>'B',3=>'B',4=>'B',5=>'B'],true,16);
+  $this->attempt('jee',$mock,$recs['Cara'],[0=>'B'],false); // in progress, not ranked
+  $data=app(\App\Services\MockTotalResults::class)->build('jee',DB::table('jee_mocks')->find($mock));
+  $physics=$data['subject_wise']['Physics'];
+  // Physics-strong Asha ranks 1 in Physics even though Bala has the higher total.
+  $this->assertSame('Asha',$physics['rows'][0]['name']);
+  $this->assertSame(1,$physics['rows'][0]['subject_rank']);
+  $this->assertSame(8,$physics['rows'][0]['marks']); $this->assertSame(8,$physics['rows'][0]['max']);
+  $this->assertSame(2,$physics['rows'][0]['correct']); $this->assertSame(0,$physics['rows'][0]['wrong']);
+  $this->assertSame(8,$physics['rows'][0]['score']); $this->assertSame(2,$physics['rows'][0]['rank']);
+  $this->assertSame('Bala',$physics['rows'][1]['name']);
+  $this->assertSame(2,$physics['rows'][1]['subject_rank']);
+  $this->assertSame(0,$physics['rows'][1]['marks']); $this->assertSame(2,$physics['rows'][1]['omitted']);
+  $this->assertSame(16,$physics['rows'][1]['score']); $this->assertSame(1,$physics['rows'][1]['rank']);
+  $this->assertSame('Bala',$data['subject_wise']['Chemistry']['rows'][0]['name']);
+  $this->assertSame('Bala',$data['subject_wise']['Mathematics']['rows'][0]['name']);
+  // Subject marks match the rank table's subject_marks exactly (same source).
+  foreach($data['subject_wise'] as $subject=>$table)
+   foreach($table['rows'] as $entry){
+    $row=collect($data['rows'])->firstWhere('id',$entry['id']);
+    $this->assertSame($row['subject_marks'][$subject],$entry['marks']);
+   }
+  // Absent / in-progress are counted, not ranked: 7 candidates, 2 finished, 1 in progress, 4 absent.
+  $this->assertCount(2,$physics['rows']);
+  $this->assertSame(2,$physics['finished']); $this->assertSame(1,$physics['in_progress']);
+  $this->assertSame(4,$physics['absent']);
+  $page=$this->actingAs($owner)->get(route('tenant.jee.exam.results',[$tenant,$mock]))
+   ->assertOk()->assertSee('Subject-wise marks')->assertSee('Physics rank')
+   ->assertSee('2 submitted · 1 in progress · 4 absent / not started');
+  $section=substr($page->getContent(),strpos($page->getContent(),'Subject-wise marks'));
+  $this->assertLessThan(strpos($section,'Bala'),strpos($section,'Asha')); // Physics card: Asha first
+ }
  public function test_abc_sets_by_roll_and_gt10_command(): void {
   [$tenant,$owner,$recs,$stu,$mock,$nmock]=$this->setupAll();
   $svc=app(MockExamSettings::class);
