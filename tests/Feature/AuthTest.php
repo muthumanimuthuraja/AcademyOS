@@ -25,6 +25,8 @@ class AuthTest extends TestCase {
 
     public function test_student_login_requires_class_and_scopes_duplicate_rolls(): void
     {
+        // Exercise regular access outside the Simplify-only exam day.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-13 09:00', 'Asia/Kolkata'));
         $db = app('db');
         $tenant = $db->table('tenants')->insertGetId([
             'name' => 'Test academy', 'slug' => 'test-academy', 'type' => 'academy', 'status' => 'active',

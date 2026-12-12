@@ -29,6 +29,8 @@ class MockRosterScheduleTest extends TestCase {
   return [$tenant,$owner,$jeeBatch,$neetBatch,$jee12109,$neet12109,$mocks];
  }
  public function test_fix_a_rosters_dry_run_real_idempotent(): void {
+  // Exercise regular access outside the Simplify-only exam day.
+  $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-13 09:00', 'Asia/Kolkata'));
   [$tenant,$owner,$jeeBatch,$neetBatch,$jee12109,$neet12109,$mocks]=$this->setupAll();
   $dry=app(MockRosterFix::class)->run($tenant->id,true);
   $this->assertSame(1,$dry['removed_neet_12109']); $this->assertSame(10,$dry['added']['jee']);
