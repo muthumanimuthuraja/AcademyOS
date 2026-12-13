@@ -12,6 +12,31 @@ namespace App\Http\Controllers;
  */
 class PwaAssetController
 {
+    /**
+     * Digital Asset Links for the Android TWA (in.simplifyconnect.twa).
+     * Without this at /.well-known/assetlinks.json Android cannot verify
+     * the app owns the domain and shows the browser bar (simplifyconnect.in)
+     * on top of the app. Served by Laravel because public/* is not
+     * directly web-accessible in production.
+     */
+    public function assetLinks()
+    {
+        return response()->json([[
+            'relation' => ['delegate_permission/common.handle_all_urls'],
+            'target' => [
+                'namespace' => 'android_app',
+                'package_name' => 'in.simplifyconnect.twa',
+                'sha256_cert_fingerprints' => [
+                    'EE:50:12:6C:4A:60:18:82:23:15:E8:7E:2A:D7:1C:A8:BB:88:1A:50:1E:8F:0D:30:28:21:AB:77:26:9D:8D:EA',
+                ],
+            ],
+        ]], 200, [
+            'Content-Type' => 'application/json',
+            'Cache-Control' => 'public, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function manifest()
     {
         return $this->serve('manifest.webmanifest', 'application/manifest+json; charset=UTF-8',

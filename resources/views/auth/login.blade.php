@@ -43,7 +43,7 @@
     </style>
     @include('layouts.brand-head')
 </head>
-<body class="sc-login">
+<body class="sc-login">@include('layouts.app-loading')
 <div class="shell">
     <aside class="hero">
         <a class="brand" href="{{ route('home') }}">@include('components.brand-logo')</a>

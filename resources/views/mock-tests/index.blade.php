@@ -20,7 +20,7 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 .mock-empty{padding:1.15rem;border:1px solid #455779;border-radius:14px;background:#172341}.mock-empty strong{color:#fff}.mock-empty p{color:#c6d3eb}.mock-empty a{color:#9fc7ff}
 </style></head>
-<body class="mock-page"><div class="mock-wrap">
+<body class="mock-page">@include('layouts.app-loading')<div class="mock-wrap">
 <header class="mock-nav"><a href="{{ route('home') }}" class="entry-brand">@include('components.brand-logo')</a><a class="entry-link" href="{{ route('login') }}">Account sign in</a></header>
 <main class="mock-panel"><div class="mock-kicker">SIMPLIFY CONNECT · UNIFIED MOCK HUB</div>
 <h1>Choose your {{ strtoupper($track) }} practice path</h1>

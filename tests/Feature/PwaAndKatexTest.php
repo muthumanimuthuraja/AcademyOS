@@ -98,6 +98,46 @@ class PwaAndKatexTest extends TestCase
             ->assertHeader('Content-Type', 'font/woff2');
     }
 
+    public function test_assetlinks_verifies_android_twa(): void
+    {
+        $expected = [[
+            'relation' => ['delegate_permission/common.handle_all_urls'],
+            'target' => [
+                'namespace' => 'android_app',
+                'package_name' => 'in.simplifyconnect.twa',
+                'sha256_cert_fingerprints' => [
+                    'EE:50:12:6C:4A:60:18:82:23:15:E8:7E:2A:D7:1C:A8:BB:88:1A:50:1E:8F:0D:30:28:21:AB:77:26:9D:8D:EA',
+                ],
+            ],
+        ]];
+        $this->get('/.well-known/assetlinks.json')->assertOk()
+            ->assertHeader('Content-Type', 'application/json')
+            ->assertExactJson($expected);
+        // Static copy kept in sync for any host that serves public/ directly.
+        $this->assertSame($expected,
+            json_decode(file_get_contents(public_path('.well-known/assetlinks.json')), true));
+    }
+
+    public function test_first_load_splash_markup_on_portal_not_console(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSee('id="sc-loading"', false)
+            ->assertSee('Simplify Connect')
+            ->assertSee('sc-breathe', false)
+            ->assertSee('prefers-reduced-motion', false)
+            ->assertSee('sc-splash-shown', false);
+        // Portal/lobby/login carry the splash via their layouts (file check:
+        // /mock-tests itself needs a seeded DB).
+        foreach (['mock-tests/index', 'layouts/workspace', 'auth/login'] as $view) {
+            $this->assertStringContainsString("@include('layouts.app-loading')",
+                file_get_contents(resource_path('views/'.$view.'.blade.php')), $view);
+        }
+        // Live exam console must never carry the splash.
+        $console = file_get_contents(resource_path('views/mock-tests/console.blade.php'));
+        $this->assertStringNotContainsString('app-loading', $console);
+        $this->assertStringNotContainsString('sc-loading', $console);
+    }
+
     public function test_pwa_static_routes_block_traversal_and_missing(): void
     {
         $this->get('/icons/../manifest.webmanifest')->assertNotFound();

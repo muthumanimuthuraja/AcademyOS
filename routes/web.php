@@ -58,6 +58,7 @@ Route::withoutMiddleware([
 
     // PWA/KaTeX statics: public_html only routes to public/index.php, so
     // public/* files 404 live unless Laravel serves them.
+    Route::get('/.well-known/assetlinks.json', [PwaAssetController::class, 'assetLinks'])->name('pwa.assetlinks');
     Route::get('/manifest.webmanifest', [PwaAssetController::class, 'manifest'])->name('pwa.manifest');
     Route::get('/sw.js', [PwaAssetController::class, 'serviceWorker'])->name('pwa.service-worker');
     Route::get('/pwa.js', [PwaAssetController::class, 'pwaScript'])->name('pwa.script');

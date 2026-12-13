@@ -17,7 +17,7 @@
     @include('layouts.visual-styles')
     @include('layouts.brand-head')
 </head>
-<body class="entry-page">
+<body class="entry-page">@include('layouts.app-loading')
     <a class="entry-skip" href="#main">Skip to content</a>
     <header class="entry-header entry-wrap">
         <a class="entry-brand" href="{{ route('home') }}">@include('components.brand-logo')</a>
