@@ -22,7 +22,7 @@ p{font-size:20px;line-height:1.55;margin:8px 0}.marks{font:800 30px system-ui;co
 <div class="actions"><button onclick="window.print()">🖨 Print / Save PDF</button>
 <a href="{{ $cert['verify_url'] }}">Verify certificate</a></div>
 <main class="cert">
-<img class="logo" src="/icons/logo-splash.png" alt="Simplify Connect logo">
+<img class="logo" src="/icons/logo-splash.png?v=3" alt="Simplify Connect logo">
 <div class="brand">SIMPLIFY <span>CONNECT</span></div>
 <div class="sub">{{ $tenant->name }}</div>
 <h1>Certificate of Achievement</h1>

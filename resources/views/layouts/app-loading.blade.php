@@ -3,7 +3,7 @@
      Never included on the live exam console. --}}
 <div id="sc-loading" role="status" aria-label="Simplify Connect is loading">
     <div class="sc-loading-orb" aria-hidden="true"></div>
-    <img class="sc-loading-logo" src="/icons/logo-splash.png" alt="" width="168" height="168">
+    <img class="sc-loading-logo" src="/icons/logo-splash.png?v=3" alt="" width="168" height="168">
     <div class="sc-loading-name">Simplify Connect</div>
     <div class="sc-loading-tag">Breathe in slowly… breathe out slowly. You are ready.</div>
     <div class="sc-loading-bar" aria-hidden="true"><span></span></div>

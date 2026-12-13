@@ -3,13 +3,14 @@
    - NEVER cache exam answers, API, auth or any POST / non-GET request.
    - HTML pages: network-first, offline fallback page only.
    - Static assets (icons, KaTeX, brand css/js): cache-first. */
-const CACHE = 'simplify-static-v1';
+const CACHE = 'simplify-static-v3';
 const STATIC_ASSETS = [
   '/offline.html',
   '/manifest.webmanifest',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
+  '/icons/icon-192.png?v=3',
+  '/icons/icon-512.png?v=3',
+  '/icons/icon-maskable-512.png?v=3',
+  '/icons/logo-splash.png?v=3',
   '/vendor/katex/katex-swap.min.css',
   '/vendor/katex/katex.min.js',
   '/vendor/katex/contrib/auto-render.min.js',

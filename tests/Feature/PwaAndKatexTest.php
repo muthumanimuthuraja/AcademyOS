@@ -17,7 +17,9 @@ class PwaAndKatexTest extends TestCase
         $this->assertContains('512x512', $sizes);
         $this->assertContains('maskable', array_column($manifest['icons'], 'purpose'));
         foreach ($manifest['icons'] as $icon) {
-            $path = public_path(ltrim($icon['src'], '/'));
+            // Cache-busted so phones drop the old damaged logo.
+            $this->assertStringEndsWith('?v=3', $icon['src']);
+            $path = public_path(ltrim(strtok($icon['src'], '?'), '/'));
             $this->assertFileExists($path);
             [$width, $height] = getimagesize($path);
             $this->assertSame($icon['sizes'], $width.'x'.$height);
@@ -27,6 +29,9 @@ class PwaAndKatexTest extends TestCase
     public function test_service_worker_never_caches_exam_or_auth(): void
     {
         $sw = file_get_contents(public_path('sw.js'));
+        $this->assertStringContainsString("const CACHE = 'simplify-static-v3';", $sw);
+        $this->assertStringContainsString("'/icons/icon-192.png?v=3'", $sw);
+        $this->assertStringContainsString("'/icons/logo-splash.png?v=3'", $sw);
         $this->assertStringContainsString("request.method !== 'GET'", $sw);
         $this->assertStringContainsString('jee|neet|mock-tests|my-results|login|logout|session', $sw);
         $this->assertStringContainsString("caches.match('/offline.html')", $sw);
@@ -87,6 +92,11 @@ class PwaAndKatexTest extends TestCase
             ->assertHeader('Content-Type', 'image/png');
         $this->get('/icons/icon-maskable-512.png')->assertOk()
             ->assertHeader('Content-Type', 'image/png');
+        // Cache-bust query must still serve the icon file.
+        foreach (['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'logo-splash.png'] as $icon) {
+            $this->get('/icons/'.$icon.'?v=3')->assertOk()
+                ->assertHeader('Content-Type', 'image/png');
+        }
         $this->get('/vendor/katex/katex-swap.min.css')->assertOk()
             ->assertHeader('Content-Type', 'text/css; charset=UTF-8');
         $this->get('/vendor/katex/katex.min.js')->assertOk()
@@ -124,11 +134,11 @@ class PwaAndKatexTest extends TestCase
         // Clean S-symbol splash logo (supplied stacked logo, text excluded).
         [$w, $h] = getimagesize(public_path('icons/logo-splash.png'));
         $this->assertSame([640, 640], [$w, $h]);
-        $this->get('/icons/logo-splash.png')->assertOk()
+        $this->get('/icons/logo-splash.png?v=3')->assertOk()
             ->assertHeader('Content-Type', 'image/png');
         $this->get('/')->assertOk()
             ->assertSee('id="sc-loading"', false)
-            ->assertSee('/icons/logo-splash.png', false)
+            ->assertSee('/icons/logo-splash.png?v=3', false)
             ->assertSee('Simplify Connect')
             ->assertSee('sc-breathe', false)
             ->assertSee('prefers-reduced-motion', false)

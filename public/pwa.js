@@ -22,7 +22,7 @@
     banner.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;display:flex;gap:12px;align-items:center;'
       + 'background:#131e34;color:#edf3ff;border:1px solid #5946d8;border-radius:16px;padding:12px 14px;'
       + 'font:15px/1.4 system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.45)';
-    banner.innerHTML = '<img src="/icons/icon-192.png" alt="" width="44" height="44" style="border-radius:11px">'
+    banner.innerHTML = '<img src="/icons/icon-192.png?v=3" alt="" width="44" height="44" style="border-radius:11px">'
       + '<div style="flex:1"><strong>Install Simplify Connect</strong><br>'
       + '<span style="color:#b9c6e4">Add to home screen for one-tap exam entry.</span></div>'
       + '<button id="sc-install-yes" style="padding:10px 16px;border:0;border-radius:11px;background:#5946d8;color:#fff;font:inherit;font-weight:700;cursor:pointer">Install</button>'
