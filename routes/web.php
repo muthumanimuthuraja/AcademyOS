@@ -136,6 +136,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/exam/{mock}/results', [MockExamAdminController::class, 'totalNeet'])->whereNumber('mock')->name('exam.results');
             Route::get('/exam/{mock}/results.csv', [MockExamAdminController::class, 'totalCsvNeet'])->whereNumber('mock')->name('exam.results.csv');
             Route::get('/exam/{mock}/results/{record}', [MockExamAdminController::class, 'previewNeet'])->whereNumber(['mock','record'])->name('exam.results.preview');
+            Route::get('/exam/{mock}/live', [MockExamAdminController::class, 'liveNeet'])->whereNumber('mock')->name('exam.live');
             Route::post('/questions/image', [MockQuestionEditorController::class, 'imageNeet'])->middleware('throttle:60,1')->name('questions.image');
             Route::post('/questions/{source}/{id}/{number?}', [MockQuestionEditorController::class, 'updateNeet'])
                 ->whereIn('source', ['mock', 'bank', 'import'])->whereNumber(['id', 'number'])

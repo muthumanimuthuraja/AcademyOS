@@ -250,3 +250,49 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Create Simplify JEE batch (13001-13030) + JEE GT-10 clone mock, Sets A/B/C by roll, any-time entry (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:open-all-exams {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
+        $r = app(\App\Services\MockOpenAllExams::class)->run($tenant->id, $dry);
+        foreach ($r['mocks'] as $m) {
+            $this->info(($dry ? '[dry-run] ' : '').strtoupper($m['track'])." #{$m['id']} {$m['title']}"
+                .($m['simplify'] ? ' (Simplify JEE: candidates kept)' : '')
+                .": candidates {$m['candidates_before']} -> {$m['candidates_after']}"
+                .($m['restored'] ? " (restored {$m['restored']} from A batch)" : '')
+                .'; gates cleared: '.($m['gates_cleared'] ? implode(', ', $m['gates_cleared']) : 'none')
+                ."; attempts {$m['attempts']} (untouched)");
+        }
+        $this->line(($dry ? 'Dry run only; nothing written. ' : '')
+            .'All exams: no exam date/entry band, results Immediate/posted for students. '
+            .'Note: restored lists are the A batch only (earlier GT-09/GT-10 JEE had 88 incl. CVM assignees).');
+        return 0;
+    }
+)->purpose('Open all JEE/NEET exams: clear entry+result gates, restore cleared candidate lists from A batches (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:clean-trailing-backslashes {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
+        $r = app(\App\Services\MockQuestionNormalizer::class)->cleanTrailingBackslashesTenant($tenant->id, $dry);
+        foreach ($r['tracks'] as $track => $s) {
+            $this->info(($dry ? '[dry-run] ' : '').strtoupper($track)
+                .": bank {$s['bank_fields']} fields in {$s['bank_rows']} rows, imports {$s['import_fields']} fields in {$s['imports_changed']} imports");
+            foreach ($s['mocks'] as $m) {
+                $this->line("  mock #{$m['id']} {$m['title']}: {$m['fields']} fields cleaned, {$m['attempts']} attempts (untouched)");
+            }
+        }
+        $this->line($dry ? 'Dry run only; nothing written.'
+            : 'Trailing-backslash cleanup complete; answers and attempts untouched.');
+        return 0;
+    }
+)->purpose('Remove stray trailing backslash artifacts from question/option/solution text in bank, mocks, imports (idempotent)');

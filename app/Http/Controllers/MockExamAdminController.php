@@ -24,6 +24,7 @@ class MockExamAdminController {
     public function previewJee(Request $r,Tenant $tenant,int $mock,int $record){return $this->preview($r,$tenant,'jee',$mock,$record);}
     public function setKeyJee(Request $r,Tenant $tenant,int $mock,?string $set=null){return $this->setKey($r,$tenant,'jee',$mock,$set);}
     public function liveJee(Request $r,Tenant $tenant,int $mock){return $this->live($r,$tenant,'jee',$mock);}
+    public function liveNeet(Request $r,Tenant $tenant,int $mock){return $this->live($r,$tenant,'neet',$mock);}
     public function previewNeet(Request $r,Tenant $tenant,int $mock,int $record){return $this->preview($r,$tenant,'neet',$mock,$record);}
 
     private function settings(Request $r,Tenant $tenant,string $track,int $mock){

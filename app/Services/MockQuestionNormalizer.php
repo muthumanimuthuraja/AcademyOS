@@ -22,12 +22,54 @@ class MockQuestionNormalizer
         'd' => 'Assertion (A) is false, but Reason (R) is true.',
     ];
 
+    /** Pandoc line-break artifact: fields end with a stray "\" (seen in
+     *  the editor at the end of questions and the first options). Strip
+     *  trailing backslashes/whitespace at the very end of the text only;
+     *  backslashes inside LaTeX (\\ in matrices, \$ escapes) are kept. */
+    public static function stripTrailingBackslashes(string $text): string
+    {
+        $stripped = preg_replace('/(?:\\\\[ \t]*)+$/', '', rtrim($text)) ?? $text;
+
+        return rtrim($stripped);
+    }
+
+    /** Strip trailing-backslash artifacts from the six text fields of a
+     *  row (stored text, so editor/console/results/PDF all agree) and
+     *  refresh *_html for changed fields. Returns [row, changedFields]. */
+    public function cleanTrailingBackslashesRow(array $row): array
+    {
+        $original = $row;
+        $changed = 0;
+        foreach (MockRichContent::FIELDS as $field) {
+            if (!isset($row[$field]) || !is_string($row[$field])) {
+                continue;
+            }
+            $cleaned = self::stripTrailingBackslashes($row[$field]);
+            if ($cleaned !== $row[$field]) {
+                $row[$field] = $cleaned;
+                $changed++;
+                if ($field === 'question'
+                    && str_contains((string) ($original['question_html'] ?? ''), 'class="match-table"')) {
+                    // Never rebuild (and degrade) a boxed match table for a
+                    // trailing artifact; strip it from the html tail only.
+                    $row['question_html'] = preg_replace('/\\\\(\s*(?:<\/[a-z]+>\s*)*)$/i', '$1',
+                        (string) $original['question_html']) ?? $original['question_html'];
+                } else {
+                    $row = $this->refreshHtml($row, $original, $field);
+                }
+            }
+        }
+
+        return [$row, $changed];
+    }
+
     public function normalizeRow(array $row): array
     {
+        $original = $row;
+        [$row] = $this->cleanTrailingBackslashesRow($row);
         if (($row['kind'] ?? 'mcq') !== 'mcq' && !empty($row['kind'])) {
             return $row;
         }
-        $original = $row;
         if ($this->isAssertionReason($row)) {
             $row = $this->normalizeAssertionReason($row);
         }
@@ -766,6 +808,89 @@ class MockQuestionNormalizer
         }
 
         return $row;
+    }
+
+    /**
+     * Remove trailing-backslash artifacts from a tenant's bank rows,
+     * published mocks and imports in place. Only the artifact is removed:
+     * answers, option meaning and attempts are never touched. Idempotent.
+     * Report counts changed FIELDS per bank/mock/import.
+     */
+    public function cleanTrailingBackslashesTenant(int $tenantId, bool $dryRun = false): array
+    {
+        $report = ['dry_run' => $dryRun, 'tracks' => []];
+        $work = function () use ($tenantId, $dryRun, &$report) {
+            foreach (['jee', 'neet'] as $track) {
+                $stats = ['bank_fields' => 0, 'bank_rows' => 0, 'mocks' => [],
+                    'import_fields' => 0, 'imports_changed' => 0];
+                foreach (DB::table($track.'_questions')->where('tenant_id', $tenantId)->get() as $record) {
+                    $row = json_decode($record->content, true) ?: [];
+                    [$cleaned, $changed] = $this->cleanTrailingBackslashesRow($row);
+                    if ($changed > 0) {
+                        $stats['bank_fields'] += $changed;
+                        $stats['bank_rows']++;
+                        if (!$dryRun) {
+                            DB::table($track.'_questions')->where('id', $record->id)->update([
+                                'fingerprint' => MockQuestionEditor::fingerprint($cleaned),
+                                'content' => json_encode($cleaned, JSON_THROW_ON_ERROR),
+                                'updated_at' => now(),
+                            ]);
+                        }
+                    }
+                }
+                foreach (DB::table($track.'_mocks')->where('tenant_id', $tenantId)->get() as $mock) {
+                    $questions = json_decode($mock->questions, true) ?: [];
+                    $fields = 0;
+                    $cleaned = [];
+                    foreach ($questions as $row) {
+                        [$row, $changed] = $this->cleanTrailingBackslashesRow(is_array($row) ? $row : []);
+                        $fields += $changed;
+                        $cleaned[] = $row;
+                    }
+                    if ($fields > 0) {
+                        $stats['mocks'][] = ['id' => (int) $mock->id, 'title' => $mock->title,
+                            'fields' => $fields,
+                            'attempts' => DB::table($track.'_attempts')
+                                ->where($track.'_mock_id', $mock->id)->count()];
+                        if (!$dryRun) {
+                            DB::table($track.'_mocks')->where('id', $mock->id)->update([
+                                'questions' => json_encode($cleaned, JSON_THROW_ON_ERROR),
+                                'updated_at' => now(),
+                            ]);
+                        }
+                    }
+                }
+                foreach (DB::table('mock_pdf_imports')->where('tenant_id', $tenantId)
+                    ->where('track', $track)->get() as $import) {
+                    $questions = json_decode($import->questions, true) ?: [];
+                    $fields = 0;
+                    $cleaned = [];
+                    foreach ($questions as $row) {
+                        [$row, $changed] = $this->cleanTrailingBackslashesRow(is_array($row) ? $row : []);
+                        $fields += $changed;
+                        $cleaned[] = $row;
+                    }
+                    if ($fields > 0) {
+                        $stats['import_fields'] += $fields;
+                        $stats['imports_changed']++;
+                        if (!$dryRun) {
+                            DB::table('mock_pdf_imports')->where('id', $import->id)->update([
+                                'questions' => json_encode($cleaned, JSON_THROW_ON_ERROR),
+                                'updated_at' => now(),
+                            ]);
+                        }
+                    }
+                }
+                $report['tracks'][$track] = $stats;
+            }
+        };
+        if ($dryRun) {
+            $work();
+        } else {
+            DB::transaction($work, 3);
+        }
+
+        return $report;
     }
 
     /**
