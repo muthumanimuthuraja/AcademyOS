@@ -41,16 +41,19 @@ class MockAssetController
 
     private function serve(string $path)
     {
-        abort_unless((bool) preg_match('/\.(png|jpe?g|gif|webp)\z/i', $path) && is_file($path), 404);
+        abort_unless((bool) preg_match('/\.(png|jpe?g|gif|webp|svg)\z/i', $path) && is_file($path), 404);
         $type = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
             'png' => 'image/png', 'jpg', 'jpeg' => 'image/jpeg',
-            'gif' => 'image/gif', 'webp' => 'image/webp', default => 'application/octet-stream',
+            'gif' => 'image/gif', 'webp' => 'image/webp',
+            'svg' => 'image/svg+xml', default => 'application/octet-stream',
         };
 
         return response()->file($path, [
             'Content-Type' => $type,
             'Cache-Control' => 'private, max-age=604800, immutable',
             'X-Content-Type-Options' => 'nosniff',
+            // Bundled/imported SVG figures render as images only.
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
         ]);
     }
 }

@@ -117,8 +117,15 @@ class MockQuestionValidator
             }
             if (preg_match_all('/<img[^>]+src="([^"]+)"/i', $html, $matches)) {
                 foreach ($matches[1] as $src) {
-                    if (!preg_match('#\A/mock-assets/(?:gt09|gt10|gt11)/(?:jee|neet)/[A-Za-z0-9_.-]+\z#', $src)
-                        && !preg_match('#\A/mock-assets/\d+/[0-9a-f-]{36}/[A-Za-z0-9_.-]+\z#i', $src)) {
+                    if (preg_match('#\A/mock-assets/(gt09|gt10|gt11)/(jee|neet)/([A-Za-z0-9_.-]+)\z#', $src, $asset)) {
+                        // Bundled GT figure must exist on disk, otherwise
+                        // students see a broken-image error (GT-11 shipped
+                        // 18 referenced figures that were never copied).
+                        $path = resource_path('question-banks/'.$asset[1].'/media/'.$asset[2].'/'.$asset[3]);
+                        if (!is_file($path) || filesize($path) === 0) {
+                            $errors[] = $label.' figure file is missing from the bundled media: '.$src;
+                        }
+                    } elseif (!preg_match('#\A/mock-assets/\d+/[0-9a-f-]{36}/[A-Za-z0-9_.-]+\z#i', $src)) {
                         $errors[] = $label.' has an image with an unknown/broken asset path: '.$src;
                     }
                 }

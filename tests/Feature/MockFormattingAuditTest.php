@@ -88,6 +88,49 @@ class MockFormattingAuditTest extends TestCase
         }
     }
 
+    /** Every figure referenced by a bundled GT paper must exist as a
+     *  valid bundled media file and render as <img>; GT-11 shipped 18
+     *  referenced figures that were never copied (broken-image error
+     *  in faculty preview). No orphan media either. */
+    public function test_all_bundled_gt_figures_exist_and_render(): void
+    {
+        $parser = app(MockPdfImportParser::class);
+        $normalizer = app(MockQuestionNormalizer::class);
+        foreach (['gt09', 'gt10', 'gt11'] as $gt) {
+            foreach (['jee', 'neet'] as $track) {
+                $path = resource_path("question-banks/$gt/$track-$gt.json");
+                $rows = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+                $parsed = $parser->fromRows($track, 12, $rows);
+                $referenced = [];
+                foreach ($parsed['questions'] as $row) {
+                    $row = $normalizer->normalizeRow($row);
+                    foreach (MockRichContent::FIELDS as $field) {
+                        $html = (string) ($row[$field.'_html'] ?? '');
+                        if (preg_match_all('#<img[^>]+src="/mock-assets/'.$gt.'/'.$track.'/([A-Za-z0-9_.-]+)"#', $html, $m)) {
+                            foreach ($m[1] as $file) {
+                                $referenced[$file] = true;
+                                $full = resource_path("question-banks/$gt/media/$track/$file");
+                                $this->assertFileExists($full, "$gt $track Q".($row['source_number'] ?? '?')." $field figure $file");
+                                $this->assertGreaterThan(0, filesize($full), "$file empty");
+                                $valid = str_ends_with(strtolower($file), '.svg')
+                                    ? str_contains((string) file_get_contents($full), '<svg')
+                                    : @getimagesize($full) !== false;
+                                $this->assertTrue($valid, "$file not a valid image");
+                            }
+                        }
+                        $this->assertDoesNotMatchRegularExpression('/\[\[(?:IMAGE|image):/', $html,
+                            "$gt $track Q".($row['source_number'] ?? '?')." $field figure placeholder leak");
+                    }
+                }
+                $onDisk = array_values(array_diff(scandir(resource_path("question-banks/$gt/media/$track")) ?: [], ['.', '..']));
+                sort($onDisk);
+                $refs = array_keys($referenced);
+                sort($refs);
+                $this->assertSame($refs, $onDisk, "$gt $track bundled media must match referenced figures exactly");
+            }
+        }
+    }
+
     /** Live-like rows: newlines collapsed by import finalizeRow and
      *  stale *_html holding the raw ASCII grid (GT-10 JEE Q49 solution,
      *  NEET Q140 grid-split options + literal $$, NEET Q49 match figure
