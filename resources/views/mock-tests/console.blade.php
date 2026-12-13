@@ -419,6 +419,9 @@ html { scroll-behavior:smooth; }
         });
         submit.disabled = true;
     });
+    // Heartbeat 30s (was 5s): answer clicks still save immediately;
+    // this only retries pending saves and pings focus, so 1000-student
+    // load drops ~6x without changing exam behaviour.
     setInterval(() => {
         if (active && !document.hidden) {
             retryPending();
@@ -426,7 +429,7 @@ html { scroll-behavior:smooth; }
         } else if (active && pending.size) {
             retryPending();
         }
-    }, 5000);
+    }, 30000);
 
     // ---- Exam panel shortcuts (students + faculty, this console only) ----
     // Ctrl+Enter = Save & next question (faculty proofread mode: the

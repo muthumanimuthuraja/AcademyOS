@@ -1,6 +1,8 @@
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex-swap.min.css" integrity="sha384-/YlNbK67U4WeyjZpwGJd2C4H3Lm8gq0m47PFlrmuKj9TDQzW6HbfSbWI6gpHx2ol" crossorigin="anonymous">
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"></script>
+{{-- Self-hosted KaTeX 0.19.1 (MIT, public/vendor/katex) so exam-day math
+     never depends on a CDN; CDN is only a fallback if local files are missing. --}}
+<link rel="stylesheet" href="/vendor/katex/katex-swap.min.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex-swap.min.css'">
+<script defer src="/vendor/katex/katex.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js';document.head.appendChild(s)"></script>
+<script defer src="/vendor/katex/contrib/auto-render.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js';document.head.appendChild(s)"></script>
 <script>
 // Shared KaTeX typesetting for every rich-content surface (exam console,
 // JEE + NEET result Q-box dialogs, editor, import preview). Both tracks'

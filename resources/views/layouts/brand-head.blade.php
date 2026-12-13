@@ -1,4 +1,11 @@
 <link rel="icon" type="image/webp" href="{{ route('brand.asset', ['file' => 'square'], false) }}">
 <link rel="apple-touch-icon" href="{{ route('brand.asset', ['file' => 'touch'], false) }}">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b142b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Simplify">
+<script defer src="/pwa.js"></script>
 <link rel="stylesheet" href="{{ route('brand.asset', ['file' => 'stylesheet'], false) }}">
 <script defer src="{{ route('brand.asset', ['file' => 'session-script'], false) }}"></script>

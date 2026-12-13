@@ -1,0 +1,71 @@
+<?php
+
+namespace Tests\Feature;
+
+use Tests\TestCase;
+
+class PwaAndKatexTest extends TestCase
+{
+    public function test_manifest_is_valid_and_icons_exist(): void
+    {
+        $manifest = json_decode(file_get_contents(public_path('manifest.webmanifest')), true);
+        $this->assertSame('Simplify Connect', $manifest['name']);
+        $this->assertSame('standalone', $manifest['display']);
+        $this->assertSame('#0b142b', $manifest['theme_color']);
+        $sizes = array_column($manifest['icons'], 'sizes');
+        $this->assertContains('192x192', $sizes);
+        $this->assertContains('512x512', $sizes);
+        $this->assertContains('maskable', array_column($manifest['icons'], 'purpose'));
+        foreach ($manifest['icons'] as $icon) {
+            $path = public_path(ltrim($icon['src'], '/'));
+            $this->assertFileExists($path);
+            [$width, $height] = getimagesize($path);
+            $this->assertSame($icon['sizes'], $width.'x'.$height);
+        }
+    }
+
+    public function test_service_worker_never_caches_exam_or_auth(): void
+    {
+        $sw = file_get_contents(public_path('sw.js'));
+        $this->assertStringContainsString("request.method !== 'GET'", $sw);
+        $this->assertStringContainsString('jee|neet|mock-tests|my-results|login|logout|session', $sw);
+        $this->assertStringContainsString("caches.match('/offline.html')", $sw);
+        $this->assertFileExists(public_path('offline.html'));
+
+        $pwa = file_get_contents(public_path('pwa.js'));
+        $this->assertStringContainsString("navigator.serviceWorker.register('/sw.js')", $pwa);
+        $this->assertStringContainsString('beforeinstallprompt', $pwa);
+        $this->assertStringContainsString('sc-install-dismissed', $pwa);
+    }
+
+    public function test_home_page_advertises_pwa(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSee('/manifest.webmanifest', false)
+            ->assertSee('theme-color', false)
+            ->assertSee('/pwa.js', false);
+    }
+
+    public function test_heartbeat_is_30_seconds(): void
+    {
+        $console = file_get_contents(resource_path('views/mock-tests/console.blade.php'));
+        $this->assertStringContainsString('}, 30000);', $console);
+        $this->assertStringNotContainsString('}, 5000);', $console);
+    }
+
+    public function test_katex_is_self_hosted_with_cdn_fallback(): void
+    {
+        $math = file_get_contents(resource_path('views/jee/math.blade.php'));
+        $this->assertStringContainsString('/vendor/katex/katex-swap.min.css', $math);
+        $this->assertStringContainsString('/vendor/katex/katex.min.js', $math);
+        $this->assertStringContainsString('/vendor/katex/contrib/auto-render.min.js', $math);
+        $this->assertStringContainsString('onerror', $math);
+
+        foreach (['vendor/katex/katex-swap.min.css', 'vendor/katex/katex.min.js',
+                  'vendor/katex/contrib/auto-render.min.js', 'vendor/katex/LICENSE'] as $file) {
+            $this->assertFileExists(public_path($file));
+        }
+        $fonts = glob(public_path('vendor/katex/fonts/*.woff2'));
+        $this->assertGreaterThanOrEqual(15, count($fonts));
+    }
+}
