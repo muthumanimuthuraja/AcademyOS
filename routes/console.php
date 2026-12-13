@@ -517,3 +517,28 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Seed faculty1..faculty50 reviewer accounts (idempotent, never resets existing)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:open-gt11-exam-day {tenant : Tenant slug or id} {--date=2026-12-14} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
+        try {
+            $r = app(\App\Services\MockGt11ExamDay::class)->run($tenant->id, $dry, $this->option('date'));
+        } catch (\Throwable $e) { $this->error($e->getMessage()); return 1; }
+        foreach ($r['tracks'] as $track => $t) {
+            $batches = collect($t['batches'])->map(fn ($n, $name) => "$name=$n")->implode(', ');
+            $this->info(($dry ? '[dry-run] ' : '').strtoupper($track)." GT 11 mock #{$t['mock_id']}: "
+                ."candidates {$t['candidates_before']} -> {$t['candidates']} "
+                ."($batches, faculty={$t['faculty']}); attempts {$t['attempts']} (untouched); "
+                ."entry {$r['date']} 08:00 IST onwards (no end time), entry_closed=false; "
+                ."Sets A-E by roll; student marks 16:00 IST, admin immediate.");
+        }
+        $this->line("Other exams entry-closed: {$r['others_closed']} newly closed (rest already closed). "
+            .'CVM batches not included. Questions/attempts untouched.');
+        return 0;
+    }
+)->purpose('Open GT-11 gate exam day: A-JEE+Simplify / A-NEET + faculty, 8 AM entry, 4 PM student marks (idempotent)');

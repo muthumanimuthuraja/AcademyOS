@@ -1,13 +1,14 @@
 <?php
 namespace App\Services;
 use Illuminate\Support\Facades\DB;
-/** Read-only live monitor rows for one JEE mock. No attempt is mutated.
- *  Current question comes from attempt state: 'current_question' (set on
- *  every answer/navigation save) falling back to 'focus'. Last activity is
- *  state['seen'] (last autosave) or started_at. */
+/** Read-only live monitor rows for one mock (JEE or NEET). No attempt is
+ *  mutated. Polled every 1 second by admin: queries stay light (students,
+ *  attempts, one change-log scan; papers built once per set only when
+ *  live marks are requested). Faculty/demo candidates excluded.
+ *  Live marks are admin-only — students never reach this service. */
 class MockLiveMonitor
 {
-    public function rows(string $track, object $exam): array
+    public function rows(string $track, object $exam, bool $withMarks = false): array
     {
         $candidateIds = array_values(array_diff(
             array_map('intval', json_decode($exam->candidates ?? '[]', true) ?: []),
@@ -15,28 +16,85 @@ class MockLiveMonitor
         $students = DB::table('student_records as s')->leftJoin('academic_batches as b','b.id','=','s.academic_batch_id')
             ->whereIn('s.id', $candidateIds ?: [0])->get(['s.id','s.name','s.roll','b.name as batch'])->keyBy('id');
         $attempts = DB::table($track.'_attempts')->where($track.'_mock_id',$exam->id)->get()->keyBy('student_record_id');
-        $now = now()->timestamp; $rows = [];
+        $questions = json_decode($exam->questions ?? '[]', true) ?: [];
+        $total = count($questions);
+        $reading = $track === 'jee' ? JeeMockPaper::READING : NeetMockPaper::READING;
+        $writing = $track === 'jee' ? JeeMockPaper::WRITING : NeetMockPaper::WRITING;
+        $now = now()->timestamp;
+        $deadlines = []; $writingStart = [];
+        foreach ($candidateIds as $id) {
+            $a = $attempts[$id] ?? null;
+            $deadlines[$id] = $a ? (int) $a->started_at + $reading + $writing : null;
+            $writingStart[$id] = $a ? (int) $a->started_at + $reading : null;
+        }
+        $changes = app(MockAnswerChangeLog::class)
+            ->summary($track, (int) $exam->id, $deadlines, $writingStart);
+        $papersBySet = [];
+        $rows = [];
         foreach ($candidateIds as $id) {
             $stu = $students[$id] ?? null; if (!$stu) continue;
             $a = $attempts[$id] ?? null;
             $row = ['id'=>(int)$id,'roll'=>$stu->roll,'name'=>$stu->name,'batch'=>$stu->batch,
-                'status'=>'not_started','set'=>null,'answered'=>0,'current_question'=>null,
-                'elapsed'=>null,'violations'=>0,'last_activity'=>null,'started_at'=>null,'submitted_at'=>null];
+                'status'=>'not_started','phase'=>null,'set'=>null,'answered'=>0,'total'=>$total,
+                'current_question'=>null,'elapsed'=>null,'time_left'=>null,'violations'=>0,
+                'last_activity'=>null,'started_at'=>null,'submitted_at'=>null,
+                'changes'=>$changes[$id]['changes'] ?? 0,
+                'last_change_at'=>$changes[$id]['last_change_at'] ?? null,
+                'flags'=>$changes[$id]['flags'] ?? []];
+            if ($withMarks) $row += ['correct'=>null,'wrong'=>null,'unanswered'=>null,
+                'marks'=>null,'max_marks'=>$total * 4];
             if ($a) {
                 $state = json_decode($a->state ?: '{}', true) ?: [];
+                $answers = $state['answers'] ?? [];
                 $row['set'] = $a->paper_set;
-                $row['answered'] = count($state['answers'] ?? []);
+                $row['answered'] = count($answers);
                 $row['violations'] = (int)($state['violation_count'] ?? count($state['violations'] ?? []));
-                $row['started_at'] = (int)$a->started_at; $row['submitted_at'] = $a->submitted_at ? (int)$a->submitted_at : null;
+                $row['started_at'] = (int)$a->started_at;
+                $row['submitted_at'] = $a->submitted_at ? (int)$a->submitted_at : null;
                 $row['last_activity'] = (int)($state['seen'] ?? $a->started_at);
                 $row['status'] = $a->submitted_at ? 'submitted' : 'in_progress';
+                $row['phase'] = $a->submitted_at ? 'submitted'
+                    : ($now < $writingStart[$id] ? 'reading' : 'writing');
                 $row['elapsed'] = max(0, ($a->submitted_at ? (int)$a->submitted_at : $now) - (int)$a->started_at);
+                $row['time_left'] = $a->submitted_at ? 0 : max(0, $deadlines[$id] - $now);
                 $cur = $state['current_question'] ?? $state['focus'] ?? null;
                 $row['current_question'] = $cur !== null ? (int)$cur + 1 : null;
+                if ($withMarks) {
+                    $set = $a->paper_set ?: 'O';
+                    $papersBySet[$set] ??= ($track === 'jee' ? app(JeeMockPaper::class) : app(NeetMockPaper::class))
+                        ->forSet($questions, $set, $exam->seed);
+                    $correct = $wrong = 0;
+                    foreach ($papersBySet[$set] as $i => $q) {
+                        if (!isset($answers[$i])) continue;
+                        ((string) $answers[$i] === (string) $q['answer']) ? $correct++ : $wrong++;
+                    }
+                    $row['correct'] = $correct; $row['wrong'] = $wrong;
+                    $row['unanswered'] = $total - $correct - $wrong;
+                    $row['marks'] = $correct * 4 - $wrong;
+                }
             }
             $rows[] = $row;
         }
         usort($rows, fn($x,$y)=>[(int)$x['roll']] <=> [(int)$y['roll']]);
         return $rows;
+    }
+
+    public function summary(array $rows, bool $withMarks = false): array
+    {
+        $s = ['candidates'=>count($rows),'not_started'=>0,'in_progress'=>0,'submitted'=>0,
+            'flagged'=>0,'total_changes'=>0];
+        $marks = [];
+        foreach ($rows as $r) {
+            $s[$r['status']]++;
+            if ($r['flags']) $s['flagged']++;
+            $s['total_changes'] += $r['changes'];
+            if ($withMarks && $r['marks'] !== null)
+                $marks[] = ['roll'=>$r['roll'],'name'=>$r['name'],'marks'=>$r['marks']];
+        }
+        if ($withMarks) {
+            $s['average_marks'] = $marks ? round(array_sum(array_column($marks,'marks')) / count($marks), 1) : null;
+            $s['top'] = $marks ? collect($marks)->sortByDesc('marks')->first() : null;
+        }
+        return $s;
     }
 }

@@ -79,14 +79,21 @@ class JeeMockAttempts
                 if (array_key_exists('answer', $command)) {
                     $answer = $command['answer'];
                     $question = $this->paper($mock, $attempt)[$index];
+                    $oldAnswer = isset($state['answers'][$index]) ? (string) $state['answers'][$index] : null;
                     if ($answer === null) {
                         unset($state['answers'][$index]);
+                        $newAnswer = null;
                     } else {
                         abort_unless($question['kind'] === 'mcq'
                             ? in_array($answer, ['A', 'B', 'C', 'D'], true)
                             : preg_match('/\A-?\d{1,9}\z/D', $answer), 422, 'Choose a valid answer.');
-                        $state['answers'][$index] = $question['kind'] === 'mcq' ? $answer : (string) (int) $answer;
+                        $newAnswer = $question['kind'] === 'mcq' ? $answer : (string) (int) $answer;
+                        $state['answers'][$index] = $newAnswer;
                     }
+                    // Immutable audit: only real changes (incl. clear), server time.
+                    app(MockAnswerChangeLog::class)->record('jee', $mock, $record, $question,
+                        (int) $index, $attempt->paper_set, $oldAnswer, $newAnswer,
+                        (int) $attempt->started_at, $now, $now < $unlock ? 'reading' : 'writing');
                 }
                 if (array_key_exists('review', $command)) {
                     $state['review'][$index] = (bool) $command['review'];

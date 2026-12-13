@@ -123,6 +123,8 @@ class MockExamSettings {
         if(!empty($s['exam_date'])) $parts[]='Exam date: '.Carbon::parse($s['exam_date'])->format('D d M Y');
         if(!empty($s['start_time']) && !empty($s['end_time']))
             $parts[]='Entry time: '.substr($s['start_time'],0,5).' – '.substr($s['end_time'],0,5);
+        elseif(!empty($s['start_time']))
+            $parts[]='Entry from: '.substr($s['start_time'],0,5).' onwards';
         if(!empty($s['result_publish_at']))
             $parts[]='Results publish: '.Carbon::parse($s['result_publish_at'])->setTimezone('Asia/Kolkata')->format('D d M Y, h:i A');
         return implode(' · ',$parts);

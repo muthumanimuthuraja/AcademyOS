@@ -25,6 +25,8 @@ class MockExamAdminController {
     public function setKeyJee(Request $r,Tenant $tenant,int $mock,?string $set=null){return $this->setKey($r,$tenant,'jee',$mock,$set);}
     public function liveJee(Request $r,Tenant $tenant,int $mock){return $this->live($r,$tenant,'jee',$mock);}
     public function liveNeet(Request $r,Tenant $tenant,int $mock){return $this->live($r,$tenant,'neet',$mock);}
+    public function liveChangesJee(Request $r,Tenant $tenant,int $mock,int $record){return $this->liveChanges($r,$tenant,'jee',$mock,$record);}
+    public function liveChangesNeet(Request $r,Tenant $tenant,int $mock,int $record){return $this->liveChanges($r,$tenant,'neet',$mock,$record);}
     public function previewNeet(Request $r,Tenant $tenant,int $mock,int $record){return $this->preview($r,$tenant,'neet',$mock,$record);}
 
     private function settings(Request $r,Tenant $tenant,string $track,int $mock){
@@ -84,12 +86,40 @@ class MockExamAdminController {
         if($set!==null && !in_array(strtoupper($set),['A','B','C'],true)) abort(404);
         return app(\App\Services\MockSetAnswerKey::class)->download($exam,$set?strtoupper($set):null);
     }
-    /** Live monitor page (polls ?format=json every 10s). Read-only. */
+    /** Live monitor page (polls ?format=json every 1s; ?marks=1 adds
+     *  admin-only live correct/wrong/marks). Read-only. */
     private function live(Request $r,Tenant $tenant,string $track,int $mock){
         $this->auth($r); $exam=$this->exam($tenant,$track,$mock);
-        $rows=app(\App\Services\MockLiveMonitor::class)->rows($track,$exam);
-        if($r->query('format')==='json') return response()->json(['rows'=>$rows,'at'=>now()->toIso8601String()])->header('Cache-Control','private, no-store');
-        return response()->view('mock-tests.live-monitor',compact('tenant','track','exam','rows'))->header('Cache-Control','private, no-store');
+        $monitor=app(\App\Services\MockLiveMonitor::class);
+        $withMarks=$r->boolean('marks');
+        $rows=$monitor->rows($track,$exam,$withMarks);
+        $summary=$monitor->summary($rows,$withMarks);
+        if($r->query('format')==='json'){
+            $payload=['rows'=>$rows,'summary'=>$summary,'marks'=>$withMarks,'at'=>now()->toIso8601String()];
+            $etag='"'.md5(json_encode([$rows,$summary])).'"';
+            if($r->header('If-None-Match')===$etag)
+                return response('',304)->header('ETag',$etag)->header('Cache-Control','private, no-cache');
+            return response()->json($payload)->header('ETag',$etag)
+                ->header('Cache-Control','private, no-cache');
+        }
+        return response()->view('mock-tests.live-monitor',compact('tenant','track','exam','rows','summary'))
+            ->header('Cache-Control','private, no-store');
+    }
+    /** One student's answer-change timeline (admin only). */
+    private function liveChanges(Request $r,Tenant $tenant,string $track,int $mock,int $record){
+        $this->auth($r); $exam=$this->exam($tenant,$track,$mock);
+        $student=DB::table('student_records')->find($record) ?? abort(404);
+        $attempt=DB::table($track.'_attempts')->where($track.'_mock_id',$mock)
+            ->where('student_record_id',$record)->first();
+        $reading=$track==='jee'?\App\Services\JeeMockPaper::READING:\App\Services\NeetMockPaper::READING;
+        $writing=$track==='jee'?\App\Services\JeeMockPaper::WRITING:\App\Services\NeetMockPaper::WRITING;
+        $deadline=$attempt?(int)$attempt->started_at+$reading+$writing:null;
+        $writingStart=$attempt?(int)$attempt->started_at+$reading:null;
+        $changes=app(\App\Services\MockAnswerChangeLog::class)
+            ->timeline($track,$mock,$record,$deadline,$writingStart);
+        return response()->json(['student'=>['id'=>(int)$student->id,'roll'=>$student->roll,
+            'name'=>$student->name],'changes'=>$changes,'count'=>count($changes)])
+            ->header('Cache-Control','private, no-store');
     }
     private function solutions(Request $r,Tenant $tenant,string $track,int $mock){
         $this->auth($r);
