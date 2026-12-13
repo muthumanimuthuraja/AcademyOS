@@ -4,7 +4,8 @@
 @include('jee.style')
 <div class="jee-surface">
     <nav class="visual-jump"><a href="{{ route('jee.index') }}">Back to my mocks</a></nav>
-    <div class="jee-hero"><h1>{{ $exam->title }}</h1><p>Class {{ $exam->grade }} · 75 questions · 300 marks</p></div>
+    <div class="jee-hero"><span class="mock-kicker">SIMPLIFY CONNECT</span><h1>{{ $exam->title }}</h1><p>Class {{ $exam->grade }} · 75 questions · 300 marks</p></div>
+    @include('mock-tests.entry-countdown', ['mock' => $exam, 'variant' => 'banner'])
     <section>
         @php $sched = app(\App\Services\MockExamSettings::class)->scheduleLabel($exam); @endphp
         @if($sched)<p><strong>{{ $sched }}</strong></p>@endif
@@ -19,7 +20,10 @@
         @if(!session()->has('mock_test_access'))
         @error('roll')<p class="error" role="alert">{{ $message }}</p>@enderror
         @endif
-        @if(empty($demo) && app(\App\Services\MockExamSettings::class)->entryClosed($exam))
+        @php $entryState = app(\App\Services\MockExamSettings::class)->entryState($exam); @endphp
+        @if(empty($demo) && $entryState['state'] === 'upcoming')
+        <p role="status"><strong>Please wait calmly.</strong> Entry opens at {{ $entryState['opens_label'] }} IST — this page will refresh itself when the gate opens.</p>
+        @elseif(empty($demo) && $entryState['state'] === 'closed')
         <p class="error" role="alert"><strong>Entry closed.</strong> This exam is not open for new entry. If you already submitted, open <a href="{{ route('student.results.index') }}">My exam results</a> to see your result.</p>
         @else
         <form method="post" id="cbt-start-form" action="{{ route('jee.start', [$exam->id, $student->id]) }}">

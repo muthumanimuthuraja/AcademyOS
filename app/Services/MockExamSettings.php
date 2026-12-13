@@ -107,6 +107,26 @@ class MockExamSettings {
         if(empty($s['start_time']) && !empty($s['end_time'])) return $t<=substr($s['end_time'],0,5);
         return $t>=substr($s['start_time'],0,5) && $t<=substr($s['end_time'],0,5);
     }
+    /** Entry state for student lobby/waiting countdown (all exams):
+     *  upcoming (future entry start, target epoch for HH:MM:SS ticking),
+     *  open, or closed (entry_closed flag, past date, or past end time).
+     *  Server time is authoritative: server_now epoch is embedded in the
+     *  page and the client ticks from that offset. */
+    public function entryState(object $mock,string $timezone='Asia/Kolkata'): array {
+        $s=$this->get($mock);
+        $now=now($timezone);
+        $base=['server_now'=>$now->timestamp,'target'=>null,'opens_label'=>null];
+        if(!empty($s['entry_closed'])) return array_merge($base,['state'=>'closed']);
+        if(empty($s['exam_date']) && empty($s['start_time'])) return array_merge($base,['state'=>'open']);
+        $date=$s['exam_date'] ?: $now->toDateString();
+        $start=!empty($s['start_time']) ? substr($s['start_time'],0,5) : '00:00';
+        try { $opens=Carbon::createFromFormat('Y-m-d H:i',$date.' '.$start,$timezone); }
+        catch (\Throwable) { return array_merge($base,['state'=>$this->entryOpen($mock,$timezone)?'open':'closed']); }
+        if($now->lessThan($opens)) return array_merge($base,['state'=>'upcoming','target'=>$opens->timestamp,
+            'opens_label'=>$opens->format('D d M Y, h:i A')]);
+        return array_merge($base,['state'=>$this->entryOpen($mock,$timezone)?'open':'closed',
+            'opens_label'=>$opens->format('D d M Y, h:i A')]);
+    }
     /** Start-of-exam-day timestamp (Asia/Kolkata), or null if no exam_date.
      *  Attempts started before this are earlier test attempts. */
     public function examDayStart(object $mock): ?int {
