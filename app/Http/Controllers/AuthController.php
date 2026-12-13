@@ -76,6 +76,10 @@ class AuthController extends Controller
                     ? $track === 'JEE'
                     : $eligibility->eligibleRestricted($candidate->batch_name, $candidate->roll, $track));
 
+            // Password Manager deactivation: inactive membership blocks login.
+            $candidates = $candidates->reject(fn ($candidate) => DB::table('tenant_memberships')
+                ->where('tenant_id', $selected->tenant_id)->where('user_id', $candidate->id)
+                ->where('active', false)->exists());
             $matches = $candidates->unique('id')->filter(fn ($candidate) => Hash::check($data['password'], $candidate->password));
             if ($matches->count() !== 1) {
                 throw ValidationException::withMessages(['password' => 'Invalid or ambiguous student login. Check your class, roll number and password.']);
@@ -122,6 +126,9 @@ class AuthController extends Controller
             }
         }
 
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'last_login_at')) {
+            DB::table('users')->where('id', Auth::id())->update(['last_login_at' => now()]);
+        }
         $request->session()->regenerate();
 
         // Faculty demo lands in the student JEE lobby (the student view

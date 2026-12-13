@@ -104,6 +104,9 @@ class MockTestPortalController
         $student = null; $mocks = collect();
         foreach ($candidates as $cand) {
             if (!Hash::check($data['password'], $cand->password)) continue;
+            // Password Manager deactivation blocks portal entry too.
+            if (DB::table('tenant_memberships')->where('tenant_id', $batch->tenant_id)
+                ->where('user_id', $cand->user_id)->where('active', false)->exists()) continue;
             if (!app(MockClassEligibility::class)->matchesPublishedMock($cand->roll, strtoupper($data['track']), 12)) continue;
             $assigned = DB::table($table)->where('tenant_id', $batch->tenant_id)->where('grade', $grade)
                 ->orderByDesc('id')->get()->filter(fn ($m) => in_array((int) $cand->id,
@@ -115,6 +118,9 @@ class MockTestPortalController
         }
         if (!$student) throw ValidationException::withMessages($invalid);
 
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'last_login_at')) {
+            DB::table('users')->where('id', $student->user_id)->update(['last_login_at' => now()]);
+        }
         $request->session()->regenerate();
         $request->session()->forget('mock_test_access');
         if ($student->must_change_password) {

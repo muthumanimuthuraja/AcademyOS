@@ -5,6 +5,7 @@
 <div class="jee-surface">
     <div class="jee-hero">
         <h1>Faculty accounts</h1>
+        <p><a class="button" href="{{ route('tenant.password-manager.index', $tenant) }}">🔐 Open Password Manager (all logins)</a></p>
         <p>faculty1–faculty50 + shared demo. Student view on every exam (incl. hidden GT-11),
            no time limit, question editor + error reports, excluded from results and rankings.
            Edit name / emp id / school / subject / status here or via Excel. Passwords are never shown.</p>

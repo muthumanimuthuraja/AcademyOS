@@ -10,6 +10,7 @@ use App\Http\Controllers\MockAssetController;
 use App\Http\Controllers\MockQuestionEditorController;
 use App\Http\Controllers\MockQuestionErrorReportController;
 use App\Http\Controllers\FacultyReviewerAdminController;
+use App\Http\Controllers\PasswordManagerController;
 use App\Http\Controllers\NeetMockAdminController;
 use App\Http\Controllers\NeetMockStudentController;
 use App\Http\Controllers\MockTestPortalController;
@@ -106,6 +107,14 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         Route::get('/faculty-reviewers.xlsx', [FacultyReviewerAdminController::class, 'download'])->name('faculty-reviewers.download');
         Route::post('/faculty-reviewers-upload', [FacultyReviewerAdminController::class, 'upload'])->middleware('throttle:10,1')->name('faculty-reviewers.upload');
         Route::post('/faculty-reviewers-upload/confirm', [FacultyReviewerAdminController::class, 'confirmUpload'])->name('faculty-reviewers.upload.confirm');
+        Route::get('/password-manager', [PasswordManagerController::class, 'index'])->name('password-manager.index');
+        Route::post('/password-manager/bulk', [PasswordManagerController::class, 'bulk'])->middleware('throttle:10,1')->name('password-manager.bulk');
+        Route::post('/password-manager/{user}/reset', [PasswordManagerController::class, 'reset'])->whereNumber('user')->middleware('throttle:30,1')->name('password-manager.reset');
+        Route::post('/password-manager/{user}/set-roll', [PasswordManagerController::class, 'setRoll'])->whereNumber('user')->name('password-manager.set-roll');
+        Route::post('/password-manager/{user}/toggle', [PasswordManagerController::class, 'toggleActive'])->whereNumber('user')->name('password-manager.toggle');
+        Route::get('/password-manager.xlsx', [PasswordManagerController::class, 'download'])->name('password-manager.download');
+        Route::post('/password-manager-upload', [PasswordManagerController::class, 'upload'])->middleware('throttle:10,1')->name('password-manager.upload');
+        Route::post('/password-manager-upload/confirm', [PasswordManagerController::class, 'confirmUpload'])->name('password-manager.upload.confirm');
         Route::get('/system-health', [SystemHealthController::class, 'index'])->name('system-health.index');
         Route::prefix('/jee-mocks')->name('jee.')->controller(JeeMockAdminController::class)->group(function () {
             Route::get('/', 'index')->name('index');
