@@ -60,14 +60,22 @@ class MockProofreadTest extends TestCase
             ->assertSee('✓ Proof read done', false)->assertSee('⚠ Mention error', false)
             ->assertSee('✎ Change', false)->assertSee('Faculty proofread', false)
             ->assertSee('Proofread not done', false)
-            ->assertSee('<kbd>Ctrl+Enter</kbd>', false)->assertSee('<kbd>Ctrl+E</kbd>', false)
-            ->assertSee('<kbd>Ctrl+K</kbd>', false)->assertSee('<kbd>Ctrl+S</kbd>', false)
+            // No shortcut text on faculty button labels; hover tooltip tells it.
+            ->assertDontSee('<kbd>', false)
             ->assertSee('data-shortcut="Ctrl+Enter"', false)
+            ->assertSee('data-shortcut="Ctrl+E"', false)
+            ->assertSee('data-shortcut="Ctrl+K"', false)
+            ->assertSee('data-shortcut="Ctrl+S"', false)
+            ->assertSee('title="Shortcut: Ctrl+Enter', false)
+            ->assertSee('title="Shortcut: Ctrl+E', false)
+            ->assertSee('title="Shortcut: Ctrl+K', false)
             ->assertSee('title="Shortcut: Ctrl+S', false)
             ->assertSee('button[data-shortcut]:hover::after', false)
-            ->assertDontSee('<kbd>P</kbd>', false)
             ->assertSee('Keyboard shortcuts (faculty proofread only, 2-key)', false)
-            ->assertSee("target.tagName === 'TEXTAREA'", false)
+            ->assertSee('isTextEntry(target)', false)
+            // Exam panel shortcuts also work for faculty; Ctrl+Enter stays proofread.
+            ->assertSee('Exam panel shortcuts (students + faculty', false)
+            ->assertSee('Keyboard: Ctrl+Enter proof read done &amp; next · Ctrl+←/→ prev/next · Ctrl+A–D options · Ctrl+M review', false)
             ->assertSee('__prSaveNext', false)
             // Dark theme matching question box above (no whitish box).
             ->assertSee('background:linear-gradient(160deg,#131e34,#101828)', false)
@@ -133,8 +141,25 @@ class MockProofreadTest extends TestCase
             ->assertDontSee('proofread-bar', false)
             ->assertDontSee('is-answer-key', false)->assertDontSee('✓ Answer key', false)
             ->assertDontSee('pr-numeric-answer', false)
-            ->assertDontSee('<kbd>Ctrl+Enter</kbd>', false)
-            ->assertDontSee('Keyboard shortcuts (faculty proofread only, 2-key)', false);
+            ->assertDontSee('<kbd>', false)
+            ->assertDontSee('data-shortcut=', false)
+            ->assertDontSee('Keyboard shortcuts (faculty proofread only, 2-key)', false)
+            // Student exam panel shortcuts + help line + tooltips.
+            ->assertSee('Keyboard: Ctrl+Enter save &amp; next · Ctrl+←/→ prev/next · Ctrl+A–D options · Ctrl+M review', false)
+            ->assertSee('Exam panel shortcuts (students + faculty', false)
+            ->assertSee('function saveAndNext()', false)
+            ->assertSee("event.key === 'ArrowRight'", false)
+            ->assertSee("event.key === 'ArrowLeft'", false)
+            ->assertSee("['a', 'b', 'c', 'd'].includes(key)", false)
+            ->assertSee("key === 'm'", false)
+            ->assertSee('title="Shortcut: Ctrl+Enter — save and next question"', false)
+            ->assertSee('title="Shortcut: Ctrl+Left — previous question"', false)
+            ->assertSee('title="Shortcut: Ctrl+A — select option A"', false)
+            ->assertSee('title="Shortcut: Ctrl+M — mark for review"', false)
+            // Plain Up/Down scroll the page, never navigate questions.
+            ->assertSee('Plain ArrowUp/ArrowDown = normal page scroll', false)
+            ->assertSee('html { scroll-behavior:smooth; }', false)
+            ->assertSee("window.scrollBy({top: event.key === 'ArrowDown' ? 240 : -240, behavior:'smooth'})", false);
         $this->postJson("/jee/$mock/$record/proofread/done", ['question_number' => 1])->assertForbidden();
         $this->postJson("/jee/$mock/$record/proofread/error", ['question_number' => 1,
             'error_type' => 'Other', 'note' => 'x'])->assertForbidden();

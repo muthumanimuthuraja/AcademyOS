@@ -15,13 +15,15 @@
 #cbt-lock-overlay button { padding:.8rem 1.4rem; border-radius:.7rem; border:0; font:inherit; font-weight:700; cursor:pointer; }
 #cbt-warning { margin:.6rem 0; padding:.6rem .9rem; border:1px solid #f0b35b; border-radius:.6rem; background:#fff8e8; color:#6b4a00; }
 #cbt-warning[hidden] { display:none; }
+.jee-shortcuts-help { margin:.6rem 0 0; color:inherit; opacity:.72; font-size:.78rem; text-align:center; }
+html { scroll-behavior:smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
 @if(!empty($demo) && !empty($proofread))
 #proofread-bar { margin-top:1rem; padding:1rem; border:1px solid #367c6b; border-radius:.8rem; background:linear-gradient(160deg,#131e34,#101828); color:#edf3ff; box-shadow:0 12px 40px #03071455; }
 #proofread-bar[hidden], .proofread-panel[hidden] { display:none; }
 #proofread-bar .pr-actions { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.6rem; }
 #proofread-bar button { position:relative; padding:.75rem 1.1rem; border-radius:.6rem; border:1px solid #367c6b; font:inherit; font-weight:700; cursor:pointer; background:#18243d; color:#e7eeff; }
 #proofread-bar button:hover { background:#1e2d4a; border-color:#4dc6a1; }
-#proofread-bar kbd { margin-left:.35rem; padding:.1rem .4rem; border:1px solid #455574; border-bottom-width:2px; border-radius:.35rem; background:#101a2d; color:#9edfc8; font:600 .78rem ui-monospace,monospace; }
 #pr-done { background:#1e7a4f !important; border-color:#2e9e6b !important; color:#fff !important; font-size:1.05rem; }
 #pr-done.is-done { background:#14532d !important; color:#b1f0da !important; }
 #proofread-bar button[data-shortcut]::after { content:attr(data-shortcut); position:absolute; left:50%; bottom:calc(100% + 6px); transform:translateX(-50%); background:#0b1020; border:1px solid #367c6b; color:#b1f0da; padding:.3rem .55rem; border-radius:.4rem; font-size:.8rem; font-weight:600; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .15s; z-index:5; }
@@ -102,7 +104,7 @@
                                 <div class="jee-options">
                                     @foreach($question['options'] as $letter => $option)
                                         @php $isAnswerKey = !empty($demo) && !empty($proofread) && strtoupper((string) $letter) === strtoupper((string) ($proofread['rows'][$index]['display_answer'] ?? '')); @endphp
-                                        <label class="jee-option @if($isAnswerKey) is-answer-key @endif">
+                                        <label class="jee-option @if($isAnswerKey) is-answer-key @endif" title="Shortcut: Ctrl+{{ $letter }} — select option {{ $letter }}">
                                             <input type="radio" name="q{{ $index }}" value="{{ $letter }}" @checked(($state['answers'][$index] ?? null) === $letter)>
                                             <span class="jee-option-letter">{{ $letter }}</span>
                                             <span class="jee-math jee-option-copy">@if(!empty($question['options_html'][$letter])){!! $question['options_html'][$letter] !!}@else{{ $option }}@endif</span>
@@ -118,7 +120,7 @@
                             @endif
                             <div class="jee-question-tools">
                                 <button type="button" class="jee-tool-button" data-clear>Clear response</button>
-                                <button type="button" class="jee-tool-button" data-review aria-pressed="{{ !empty($state['review'][$index]) ? 'true' : 'false' }}">
+                                <button type="button" class="jee-tool-button" data-review title="Shortcut: Ctrl+M — mark for review" aria-pressed="{{ !empty($state['review'][$index]) ? 'true' : 'false' }}">
                                     <span aria-hidden="true">◇</span> Mark for review
                                 </button>
                             </div>
@@ -126,19 +128,20 @@
                     </article>
                 @endforeach
                 <div class="jee-question-navigation">
-                    <button type="button" class="jee-nav-button" id="jee-prev">← <span>Previous</span></button>
+                    <button type="button" class="jee-nav-button" id="jee-prev" title="Shortcut: Ctrl+Left — previous question">← <span>Previous</span></button>
                     <span class="jee-save-state" id="jee-save" role="status" aria-live="polite"></span>
-                    <button type="button" class="jee-nav-button jee-nav-primary" id="jee-next"><span>Save &amp; next</span> →</button>
+                    <button type="button" class="jee-nav-button jee-nav-primary" id="jee-next" title="Shortcut: {{ !empty($demo) && !empty($proofread) ? 'Ctrl+Right — next question' : 'Ctrl+Enter — save and next question' }}"><span>Save &amp; next</span> →</button>
                 </div>
+                <p class="jee-shortcuts-help">Keyboard: {{ !empty($demo) && !empty($proofread) ? 'Ctrl+Enter proof read done & next' : 'Ctrl+Enter save & next' }} · Ctrl+←/→ prev/next · Ctrl+A–D options · Ctrl+M review</p>
                 @if(!empty($demo) && !empty($proofread))
                 <section id="proofread-bar" aria-label="Faculty proofread">
                     <strong>Faculty proofread</strong>
                     <span id="pr-progress"></span>
                     <div id="pr-status" role="status"></div>
                     <div class="pr-actions">
-                        <button type="button" id="pr-done" title="Shortcut: Ctrl+Enter — proof read done and next question" data-shortcut="Ctrl+Enter">✓ Proof read done <kbd>Ctrl+Enter</kbd></button>
-                        <button type="button" id="pr-error-open" title="Shortcut: Ctrl+E — mention error" data-shortcut="Ctrl+E">⚠ Mention error <kbd>Ctrl+E</kbd></button>
-                        <button type="button" id="pr-change-open" title="Shortcut: Ctrl+K — change / edit question" data-shortcut="Ctrl+K">✎ Change <kbd>Ctrl+K</kbd></button>
+                        <button type="button" id="pr-done" title="Shortcut: Ctrl+Enter — proof read done and next question" data-shortcut="Ctrl+Enter">✓ Proof read done</button>
+                        <button type="button" id="pr-error-open" title="Shortcut: Ctrl+E — mention error" data-shortcut="Ctrl+E">⚠ Mention error</button>
+                        <button type="button" id="pr-change-open" title="Shortcut: Ctrl+K — change / edit question" data-shortcut="Ctrl+K">✎ Change</button>
                     </div>
                     <p id="pr-message" role="status" aria-live="polite"></p>
                     <form id="pr-error-panel" class="proofread-panel" hidden>
@@ -159,7 +162,7 @@
                         <label>Answer key (A/B/C/D or numerical) <input id="pr-answer" required></label>
                         <label>Solution <textarea id="pr-solution" rows="5" required></textarea></label>
                         <label id="pr-confirm-wrap" hidden><input type="checkbox" id="pr-confirm-attempts" style="width:auto"> I confirm changing this question even though real student attempts exist (their answers/scores stay unchanged).</label>
-                        <button type="submit" id="pr-save" title="Shortcut: Ctrl+S — save rectified and next question" data-shortcut="Ctrl+S">Save rectified <kbd>Ctrl+S</kbd></button>
+                        <button type="submit" id="pr-save" title="Shortcut: Ctrl+S — save rectified and next question" data-shortcut="Ctrl+S">Save rectified</button>
                     </form>
                 </section>
                 @endif
@@ -425,6 +428,79 @@
         }
     }, 5000);
 
+    // ---- Exam panel shortcuts (students + faculty, this console only) ----
+    // Ctrl+Enter = Save & next question (faculty proofread mode: the
+    // proofread handler below owns Ctrl+Enter = proof read done + next),
+    // Ctrl+Right = next question, Ctrl+Left = previous question,
+    // Ctrl+A/B/C/D = select display option A/B/C/D,
+    // Ctrl+M = mark for review toggle.
+    // Letter shortcuts never fire while typing (text input/textarea/
+    // select/contentEditable, incl. the numerical answer box, so
+    // Ctrl+A/C keep their text meaning there); Enter/arrows still work
+    // from the numerical box. Nothing fires inside the proofread panels
+    // (faculty Ctrl+E/K/S handler owns those) or the submit dialog.
+    function isTextEntry(target) {
+        if (!(target instanceof Element)) return false;
+        if (target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) return true;
+        return target.tagName === 'INPUT'
+            && ['text', 'number', 'search', 'password', 'email', 'tel', 'url', ''].includes((target.type || '').toLowerCase());
+    }
+    function saveAndNext() {
+        if (active) save({question:current, answer:selected[current] ?? null,
+            review:!!flagged[current], focus:Math.min(current + 1, panes.length - 1)});
+        if (current < panes.length - 1) go(current + 1);
+    }
+
+    // Plain ArrowUp/ArrowDown = normal page scroll up/down (students +
+    // faculty): never navigates questions (only Ctrl+Left/Right do) and
+    // generally no preventDefault, so the browser scrolls smoothly
+    // (scroll-behavior above). Only when an option radio/checkbox or the
+    // numerical box is focused do we step in, because there the native
+    // arrow would move the answer selection / do nothing instead of
+    // scrolling; then we smooth-scroll the page ourselves. Textareas,
+    // selects and text inputs keep their native caret behaviour.
+    document.addEventListener('keydown', event => {
+        if ((event.key !== 'ArrowUp' && event.key !== 'ArrowDown')
+            || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || dialog.open) return;
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        if (target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable) return;
+        if (target.matches('input[type=radio], input[type=checkbox], [data-number]')) {
+            event.preventDefault();
+            window.scrollBy({top: event.key === 'ArrowDown' ? 240 : -240, behavior:'smooth'});
+        }
+    });
+    document.addEventListener('keydown', event => {
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || finished || dialog.open) return;
+        const target = event.target;
+        if (target instanceof Element && target.closest('[aria-label="Faculty proofread"]')) return;
+        const numericBox = target instanceof Element && target.matches('[data-number]');
+        const typing = isTextEntry(target);
+        const key = event.key.toLowerCase();
+        if (event.key === 'Enter') {
+            if ((typing && !numericBox) || (demo && proofread)) return; // proofread Ctrl+Enter wins
+            event.preventDefault();
+            if (!event.repeat) saveAndNext();
+        } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+            if (typing && !numericBox) return;
+            event.preventDefault();
+            go(current + (event.key === 'ArrowRight' ? 1 : -1));
+        } else if (['a', 'b', 'c', 'd'].includes(key)) {
+            if (typing) return;
+            const input = panes[current].querySelector('input[type=radio][value="' + key.toUpperCase() + '"]');
+            if (!input) return;
+            event.preventDefault();
+            if (!active || event.repeat || input.checked) return;
+            input.checked = true;
+            input.dispatchEvent(new Event('change', {bubbles:true}));
+            input.focus();
+        } else if (key === 'm') {
+            if (typing) return;
+            event.preventDefault();
+            if (active && !event.repeat) panes[current].querySelector('[data-review]').click();
+        }
+    });
+
     // ---- Faculty proofread (demo/reviewer only; absent for students) ----
     @if(!empty($demo) && !empty($proofread))
     function prRow() { return proofread.rows[current]; }
@@ -440,7 +516,7 @@
             + ' · Answer key: ' + row.answer;
         const doneBtn = document.getElementById('pr-done');
         doneBtn.classList.toggle('is-done', prDone.has(row.source_number));
-        doneBtn.innerHTML = (prDone.has(row.source_number) ? '✓ Proof read done — next' : '✓ Proof read done') + ' <kbd>Ctrl+Enter</kbd>';
+        doneBtn.textContent = prDone.has(row.source_number) ? '✓ Proof read done — next' : '✓ Proof read done';
         document.getElementById('pr-error-panel').hidden = true;
         document.getElementById('pr-change-panel').hidden = true;
     }
@@ -534,12 +610,13 @@
         // Ctrl+Enter = proof read done + next question,
         // Ctrl+S = save rectified + next (Change panel open; browser
         // save dialog always prevented), Ctrl+E = mention error,
-        // Ctrl+K = change/edit. Never fire while typing in
+        // Ctrl+K = change/edit. Never fire while typing in a text
         // input/textarea/select/contentEditable, except Ctrl+S save.
+        // Shortcut shown only in the hover tooltip, not on the button.
         document.addEventListener('keydown', event => {
             const target = event.target;
-            const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA'
-                || target.tagName === 'SELECT' || target.isContentEditable);
+            const typing = isTextEntry(target)
+                && !(target instanceof Element && target.matches('[data-number]'));
             if (!event.ctrlKey && !event.metaKey) return;
             const key = event.key.toLowerCase();
             const changePanel = document.getElementById('pr-change-panel');
