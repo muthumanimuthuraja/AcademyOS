@@ -51,6 +51,47 @@ class MockFormattingAuditTest extends TestCase
             MockRichContent::cleanDisplayArtifacts('\\[P = e^{1/3} # (1)\\]'));
         $this->assertSame('Question #5: \\(a \\# b\\)',
             MockRichContent::cleanDisplayArtifacts('Question #5: $a \\# b$'));
+        // Nested delimiters collapse to the outer pair (KaTeX closes
+        // at the first closer); sequential segments stay separate.
+        $this->assertSame('\\(\\begin{matrix} p = 24 \\end{matrix}\\)',
+            MockRichContent::cleanDisplayArtifacts('\\(\\(\\begin{matrix} \\(p\\) = 24 \\end{matrix}\\)\\)'));
+        $this->assertSame('\\[x + y\\]',
+            MockRichContent::cleanDisplayArtifacts('\\[\\[x + \\(y\\)\\]\\]'));
+        $this->assertSame('\\(a\\) and \\[b\\] and \\(c\\)',
+            MockRichContent::cleanDisplayArtifacts('\\(a\\) and \\[b\\] and \\(c\\)'));
+        // $...$ converted inside existing \(...\) must not nest either.
+        $this->assertSame('\\(value of p is 24\\)',
+            MockRichContent::cleanDisplayArtifacts('\\(value of $p$ is 24\\)'));
+        $this->assertTrue(MockRichContent::hasKatexFragments('\\(\\(p\\)\\)'));
+        $this->assertFalse(MockRichContent::hasKatexFragments('\\(p\\) and \\[q\\]'));
+    }
+
+    /** Live JEE practice Q73 solution still red: nested delimiters
+     *  \(\(\begin{matrix}... Least natural value of \(p\) is 24\)\).
+     *  Validator must flag nested \( inside math (plain + stale html);
+     *  normalize/repair must collapse to one outer pair, answer kept. */
+    public function test_nested_math_delimiters_are_flagged_and_collapsed(): void
+    {
+        $normalizer = app(MockQuestionNormalizer::class);
+        $validator = app(MockQuestionValidator::class);
+        $row = ['subject' => 'Mathematics', 'grade' => 12, 'chapter' => 'Calculus',
+            'portion' => 'Practice', 'difficulty' => 'medium', 'kind' => 'numerical',
+            'question' => 'Find the least natural value of p.', 'answer' => '24',
+            'solution' => "(24)\n\n\\(\\(\\begin{matrix}\n & p^{2} - 25p + 24 \\geq 0 \\\\\n"
+                ." & \\text{Least natural value of } \\(p\\) \\text{ is } 24\n\\end{matrix}\\)\\)"];
+        $row['solution_html'] = htmlspecialchars($row['solution'], ENT_QUOTES, 'UTF-8');
+        $this->assertStringContainsString('nested',
+            implode(' ', $validator->errors($row, 'jee')), 'nested flagged before');
+        $fixed = $normalizer->normalizeRow($row);
+        $this->assertSame([], $validator->errors($fixed, 'jee'), 'clean after collapse');
+        $this->assertSame(1, substr_count($fixed['solution'], '\\('));
+        $this->assertSame(1, substr_count($fixed['solution'], '\\)'));
+        $this->assertStringContainsString('Least natural value of', $fixed['solution']);
+        $this->assertStringNotContainsString('\\(p\\)', $fixed['solution']);
+        $this->assertFalse(MockRichContent::hasKatexFragments($fixed['solution_html'] ?? ''));
+        $this->assertSame('24', (string) $fixed['answer'], 'answer unchanged');
+        $this->assertSame($fixed['solution'],
+            $normalizer->normalizeRow($fixed)['solution'], 'idempotent');
     }
 
     /** Live leftovers: JEE practice Q61 solution red \mspace fragments,

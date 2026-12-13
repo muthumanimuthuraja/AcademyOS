@@ -90,6 +90,12 @@ class MockRichContent
         // bundled papers): spacing only, drop them everywhere.
         $value = preg_replace('/\\\\(?:mspace|mskip|hskip|vskip|vspace)\s*(?:\{[^{}]*\})?/',
             ' ', $value) ?? $value;
+        // Literal "[Given : ... ]" brackets pandoc escaped as \[ ... \],
+        // which KaTeX would read as display-math delimiters.
+        $value = str_replace('\\[Given', '[Given', $value);
+        // Collapse nested \( \( ... \) \) / \[ \[ ... \] \] first, so
+        // the math-segment scans below see one outer segment.
+        $value = self::balanceMathDelimiters($value);
         // Stray unescaped # inside math is a KaTeX parse error
         // ("Expected EOF, got #", practice Q73): escape it so it
         // renders as a literal #. Plain-text # and \# are untouched.
@@ -97,9 +103,6 @@ class MockRichContent
             '/\$\$.+?\$\$|\$[^$]+?\$|\\\\\(.+?\\\\\)|\\\\\[.+?\\\\\]/s',
             fn ($m) => preg_replace('/(?<![\\\\&])(?<!color\{)#/', '\\\\#', $m[0]) ?? $m[0],
             $value) ?? $value;
-        // Literal "[Given : ... ]" brackets pandoc escaped as \[ ... \],
-        // which KaTeX would read as display-math delimiters.
-        $value = str_replace('\\[Given', '[Given', $value);
         $value = preg_replace('/(?:\\\\_){2,}/', '______', $value) ?? $value;
         $value = preg_replace('/\${4,}/', '$$', $value) ?? $value;
         // Empty display math ("$$ $$", a lone "$$" option fragment from a
@@ -116,6 +119,10 @@ class MockRichContent
                 fn ($m) => '\\('.$m[1].'\\)', $value) ?? $value;
         }
 
+        // Collapse nested delimiters before splitting math/text, so an
+        // inner \(p\) inside an outer \(...\) (practice Q73 solution)
+        // is not split/mangled as separate math + stray text.
+        $value = self::balanceMathDelimiters($value);
         $parts = preg_split('/(\\\\\(.*?\\\\\)|\\\\\[.*?\\\\\])/s', $value, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
         foreach ($parts as $i => $part) {
             if (preg_match('/\A\\\\[\(\[](.*)\\\\[\)\]]\z/s', $part, $m)) {
@@ -156,47 +163,78 @@ class MockRichContent
     }
 
     /**
-     * Balance KaTeX delimiters \(...\) / \[...\] left unbalanced by
-     * DOCX conversion (e.g. practice solution "\(x + \(y\)" or a lone
-     * "\(" inside display math): drop unmatched closers, append the
-     * missing closers at the end. Content is never changed.
+     * Balance KaTeX delimiters \(...\) / \[...\] left unbalanced or
+     * nested by DOCX conversion. KaTeX auto-render closes math at the
+     * first closer, so a nested opener (practice Q73 solution
+     * "\(\(\begin{matrix}... value of \(p\) is 24\)\)") breaks the
+     * rest into red error text: collapse nesting by dropping inner
+     * openers and their matching closers, keeping the outer pair
+     * (mixed \(...\[...\]...\) flattens the same way). Unmatched
+     * closers are dropped, a missing outer closer is appended.
+     * Content is never changed; sequential math segments are kept.
      */
     public static function balanceMathDelimiters(string $value): string
     {
         if (!preg_match_all('/\\\\[()\[\]]/', $value, $matches, PREG_OFFSET_CAPTURE)) {
             return $value;
         }
-        $stack = [];
+        $outer = null;
+        $nested = 0;
         $remove = [];
         foreach ($matches[0] as [$delim, $offset]) {
             if ($delim === '\\(' || $delim === '\\[') {
-                $stack[] = $delim;
-            } elseif ($stack !== [] && end($stack) === ($delim === '\\)' ? '\\(' : '\\[')) {
-                array_pop($stack);
+                if ($outer === null) {
+                    $outer = $delim;
+                } else {
+                    $nested++;
+                    $remove[] = $offset;
+                }
+            } elseif ($nested > 0) {
+                // Closer for a dropped inner opener (either type: the
+                // inner pair is gone, so this delimiter has no pair).
+                $nested--;
+                $remove[] = $offset;
+            } elseif ($outer === ($delim === '\\)' ? '\\(' : '\\[')) {
+                $outer = null;
             } else {
                 $remove[] = $offset;
             }
         }
-        if ($remove === [] && $stack === []) {
+        if ($remove === [] && $outer === null) {
             return $value;
         }
         foreach (array_reverse($remove) as $offset) {
             $value = substr($value, 0, $offset).substr($value, $offset + 2);
         }
-        foreach (array_reverse($stack) as $open) {
-            $value .= $open === '\\(' ? '\\)' : '\\]';
+        if ($outer !== null) {
+            $value .= $outer === '\\(' ? '\\)' : '\\]';
         }
 
         return $value;
     }
 
     /** KaTeX-breaking fragments: pandoc spacing commands (\mspace etc.
-     *  render as red error text) or a stray unescaped # inside math
-     *  (KaTeX parse error). Plain-text # and escaped \# are fine. */
+     *  render as red error text), a stray unescaped # inside math
+     *  (KaTeX parse error), or a nested \( / \[ opener inside math
+     *  (auto-render closes at the first closer, rest shows red).
+     *  Plain-text # and escaped \# are fine. */
     public static function hasKatexFragments(string $value): bool
     {
         if (preg_match('/\\\\(?:mspace|mskip|hskip|vskip|vspace)\b/', $value)) {
             return true;
+        }
+        if (preg_match_all('/\\\\[()\[\]]/', $value, $matches)) {
+            $outer = null;
+            foreach ($matches[0] as $delim) {
+                if ($delim === '\\(' || $delim === '\\[') {
+                    if ($outer !== null) {
+                        return true;
+                    }
+                    $outer = $delim;
+                } elseif ($outer === ($delim === '\\)' ? '\\(' : '\\[')) {
+                    $outer = null;
+                }
+            }
         }
         if (preg_match_all('/\$\$.+?\$\$|\$[^$]+?\$|\\\\\(.+?\\\\\)|\\\\\[.+?\\\\\]/s',
             $value, $segments)) {
