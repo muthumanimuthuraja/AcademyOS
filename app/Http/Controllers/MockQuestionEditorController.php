@@ -174,7 +174,11 @@ class MockQuestionEditorController
 
     private function authorizeAdmin(Request $request): void
     {
-        abort_unless(in_array($request->attributes->get('tenantMembership')->role,
-            ['owner', 'org_admin'], true), 403);
+        $role = $request->attributes->get('tenantMembership')->role;
+        // Faculty demo may rectify questions here and nowhere else
+        // (ResolveTenant already blocks all other tenant routes for demo).
+        abort_unless(in_array($role, ['owner', 'org_admin'], true)
+            || ($role === \App\Services\MockFacultyDemo::ROLE
+                && \App\Services\MockFacultyDemo::isDemoUser($request->user())), 403);
     }
 }

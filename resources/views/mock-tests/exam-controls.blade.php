@@ -20,7 +20,7 @@
   <form method="post" class="exam-toggle-form" action="{{ route("tenant.$track.exam.settings", [$tenant, $mock->id]) }}">
     @csrf
     <fieldset><legend>Question order for new attempts</legend>
-      @foreach(['original'=>'Original order','set_a'=>'Set A','set_b'=>'Set B','set_c'=>'Set C','set_d'=>'Set D','shuffle'=>'Shuffle sets','abc_roll'=>'Sets A/B/C by roll'] as $val=>$label)
+      @foreach(['original'=>'Original order','set_a'=>'Set A','set_b'=>'Set B','set_c'=>'Set C','set_d'=>'Set D','set_e'=>'Set E','shuffle'=>'Shuffle sets','abc_roll'=>'Sets A/B/C by roll','abcde_roll'=>'Sets A/B/C/D/E by roll'] as $val=>$label)
         <button type="submit" name="order" value="{{ $val }}" data-group="order" data-value="{{ $val }}" data-label="{{ $label }}"
           class="exam-ctl-btn{{ $activeOrder===$val ? ' is-active' : '' }}"
           aria-pressed="{{ $activeOrder===$val ? 'true' : 'false' }}">@if($activeOrder===$val)✓ @endif{{ $label }}</button>
@@ -53,7 +53,7 @@
   <p><a class="button" href="{{ route("tenant.$track.exam.results", [$tenant, $mock->id]) }}">📊 Total Results</a>
      · <a href="{{ route("tenant.$track.exam.live", [$tenant, $mock->id]) }}">🔴 Live monitor</a>
      · <a href="{{ route("tenant.$track.exam.solutions", [$tenant, $mock->id]) }}">Download Solution PDF</a>
-     @if($track==='jee') · Set answer key: <a href="{{ route("tenant.$track.exam.set-key", [$tenant, $mock->id, 'A']) }}">Set A PDF</a> · <a href="{{ route("tenant.$track.exam.set-key", [$tenant, $mock->id, 'B']) }}">Set B PDF</a> · <a href="{{ route("tenant.$track.exam.set-key", [$tenant, $mock->id, 'C']) }}">Set C PDF</a> · <a href="{{ route("tenant.$track.exam.set-key", [$tenant, $mock->id]) }}">All sets PDF</a>@endif
+     @if($track==='jee') · Set answer key: <a href="{{ route("tenant.$track.exam.set-key", [$tenant, $mock->id, 'A']) }}">Set A PDF</a> · <a href="{{ route("tenant.$track.exam.set-key", [$tenant, $mock->id, 'B']) }}">Set B PDF</a> · <a href="{{ route("tenant.$track.exam.set-key", [$tenant, $mock->id, 'C']) }}">Set C PDF</a> · <a href="{{ route("tenant.$track.exam.set-key", [$tenant, $mock->id, 'D']) }}">Set D PDF</a> · <a href="{{ route("tenant.$track.exam.set-key", [$tenant, $mock->id, 'E']) }}">Set E PDF</a> · <a href="{{ route("tenant.$track.exam.set-key", [$tenant, $mock->id]) }}">All sets PDF</a>@endif
      · <a href="{{ route("tenant.$track.questions.index", [$tenant,'source'=>'mock','mock_id'=>$mock->id]) }}">Questions</a></p>
   @if(!empty($candidateSearch))
     <h4>Add candidate</h4>

@@ -45,7 +45,7 @@ class MockGtPaperPublisher
      */
     public function publish(int $tenantId, array $tracks = ['jee', 'neet'], string $gt = 'gt09',
         ?array $batchIds = null, ?array $papers = null, bool $dryRun = false,
-        ?array $settings = null): array
+        ?array $settings = null, ?array $candidateOverride = null): array
     {
         $label = 'GT '.substr($gt, 2); // gt09 -> GT 09
         $papers ??= collect($tracks)->mapWithKeys(fn ($track) => [$track => $this->rows($track, $gt)])->all();
@@ -62,10 +62,19 @@ class MockGtPaperPublisher
                 'Faculty-verify GT-11 corrections: JEE Q22/Q25, NEET Q42/Q58/Q90/Q97/Q108/Q147/Q171/Q178 (see gt11 README).',
             ] : [])];
 
-        $work = function () use ($tenantId, $tracks, $papers, $label, $batchIds, $dryRun, $settings, &$result) {
+        $work = function () use ($tenantId, $tracks, $papers, $label, $batchIds, $dryRun, $settings, $candidateOverride, &$result) {
             foreach ($tracks as $track) {
                 $rows = $papers[$track];
-                $candidates = $this->candidates($tenantId, $track, $batchIds);
+                // Faculty demo previews every paper; demo-only publish
+                // (GT-11 hidden) has ONLY the demo as candidate so real
+                // students see nothing. Normal publish unions demo in.
+                $demoId = MockFacultyDemo::recordIdForTenant($tenantId);
+                $candidates = $candidateOverride !== null
+                    ? array_values(array_map('intval', $candidateOverride))
+                    : $this->candidates($tenantId, $track, $batchIds);
+                if ($candidateOverride === null && $demoId && !in_array($demoId, $candidates, true)) {
+                    $candidates[] = $demoId;
+                }
                 $result['candidates'][$track] = count($candidates);
                 $result['inserted'][$track] = 0;
                 $result['updated'][$track] = 0;

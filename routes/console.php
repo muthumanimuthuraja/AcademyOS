@@ -104,7 +104,7 @@ Artisan::command('academyos:about', function () {
 )->purpose('Publish/update GT-09 exact papers for restricted classes only (idempotent, deletes nothing)');
 
 \Illuminate\Support\Facades\Artisan::command(
-    'mock:publish-gt11 {tenant : Tenant slug or id} {--track=both : jee, neet or both} {--batches= : Comma-separated batch ids; default auto-selects A-JEE/A-NEET restricted classes} {--dry-run}',
+    'mock:publish-gt11 {tenant : Tenant slug or id} {--track=both : jee, neet or both} {--batches= : Comma-separated batch ids; default auto-selects A-JEE/A-NEET restricted classes} {--demo-only : Publish hidden: ONLY the faculty demo is a candidate; real students see nothing} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()
             ->where('slug', $this->argument('tenant'))
@@ -126,12 +126,22 @@ Artisan::command('academyos:about', function () {
         // GT-11 publishes with entry CLOSED (Muthu blocked entry for all
         // exams on 2026-12-13) and immediate results; open entry later
         // with mock:close-all-exams --reopen or the exam controls.
-        $settings = ['order' => 'original', 'result_mode' => 'immediate',
+        // Sets A/B/C/D/E by roll from GT-11 onwards (Muthu 2026-12-13).
+        $settings = ['order' => 'abcde_roll', 'result_mode' => 'immediate',
             'result_posted' => true, 'entry_closed' => true];
+        $candidateOverride = null;
+        if ($this->option('demo-only')) {
+            $demoId = \App\Services\MockFacultyDemo::recordIdForTenant($tenant->id);
+            if (!$demoId) {
+                $this->error('Faculty demo not created for this tenant. Run mock:create-faculty-demo first.');
+                return 1;
+            }
+            $candidateOverride = [$demoId];
+        }
         try {
             $result = app(\App\Services\MockGtPaperPublisher::class)
                 ->publish($tenant->id, $tracks, 'gt11', $batches, null,
-                    (bool) $this->option('dry-run'), $settings);
+                    (bool) $this->option('dry-run'), $settings, $candidateOverride);
         } catch (\Throwable $exception) {
             $this->error($exception->getMessage());
 
@@ -141,7 +151,7 @@ Artisan::command('academyos:about', function () {
             $this->info(strtoupper($track).' GT 11: '
                 .($this->option('dry-run') ? 'dry run, ' : '')
                 ."bank inserted {$result['inserted'][$track]}, updated {$result['updated'][$track]}, "
-                ."candidates {$result['candidates'][$track]} (A-".strtoupper($track).' restricted only), '
+                ."candidates {$result['candidates'][$track]} ".($this->option('demo-only') ? '(faculty demo only, hidden from students)' : '(A-'.strtoupper($track).' restricted + faculty demo)').', '
                 .($result['published'][$track] ? 'mock #'.$result['published'][$track] : 'mock not published')
                 .', entry CLOSED, result immediate');
         }
@@ -372,3 +382,95 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Close entry on all JEE/NEET exams (reversible entry_closed flag; --reopen restores open entry)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:create-faculty-demo {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
+        try { $r = app(\App\Services\MockFacultyDemo::class)->run($tenant->id, $dry); }
+        catch (\Throwable $e) { $this->error($e->getMessage()); return 1; }
+        $this->info(($dry ? '[dry-run] ' : '').'Faculty demo user '.($r['user_created'] ? 'created' : 'exists')
+            .' (#'.($r['user_id'] ?? 'new').'), password '.($r['password_reset'] ? 'reset to username' : 'already correct')
+            .'; record '.($r['record_created'] ? 'created' : 'exists').' (#'.($r['record_id'] ?? 'new')
+            .', roll '.\App\Services\MockFacultyDemo::ROLL.'); membership role '.$r['membership'].' (question editor only).');
+        foreach (['jee', 'neet'] as $track) {
+            $this->info(($dry ? '[dry-run] ' : '').strtoupper($track).": {$r['mocks'][$track]} mocks, "
+                ."candidacy added {$r['candidacy_added'][$track]}, already present {$r['candidacy_present'][$track]}.");
+        }
+        $this->line('Login: Faculty/Admin tab, username and password both "studentadminsimplify". '
+            .'Demo bypasses entry gates, no time limit, results/solutions always visible, excluded from results/rankings. '
+            .'Shared faculty credential: it can see answers and edit questions - faculty only.');
+        return 0;
+    }
+)->purpose('Create/update faculty demo account (student view, editor-only admin, candidate in every mock; idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:create-faculty-reviewer {tenant : Tenant slug or id} {--username= : Login username} {--password= : Login password} {--name= : Faculty name} {--subject= : Physics, Chemistry, Mathematics or Biology} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        foreach (['username', 'password', 'name'] as $required) {
+            if (!$this->option($required)) { $this->error("--$required is required."); return 1; }
+        }
+        $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
+        try {
+            $identity = \App\Services\MockFacultyDemo::reviewerIdentity(
+                $this->option('username'), $this->option('password'),
+                $this->option('name'), $this->option('subject'));
+            $r = app(\App\Services\MockFacultyDemo::class)->run($tenant->id, $dry, $identity);
+        } catch (\Throwable $e) { $this->error($e->getMessage()); return 1; }
+        $this->info(($dry ? '[dry-run] ' : '')."Faculty reviewer {$identity['name']} ({$identity['username']}"
+            .($identity['subject'] ? ', '.$identity['subject'] : '').') '
+            .($r['user_created'] ? 'created' : 'updated').'; candidate in JEE '
+            ."{$r['mocks']['jee']} mocks, NEET {$r['mocks']['neet']} mocks "
+            ."(added {$r['candidacy_added']['jee']}/{$r['candidacy_added']['neet']}).");
+        $this->line('Same powers as faculty demo: student view everywhere incl. hidden GT-11, no time limit, '
+            .'question editor + error reports, excluded from results/rankings. Password not shown.');
+        return 0;
+    }
+)->purpose('Create/update one faculty reviewer account (student view + editor; idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:list-faculty-reviewers {tenant : Tenant slug or id}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $rows = \App\Services\MockFacultyDemo::reviewers($tenant->id);
+        if (!$rows) { $this->line('No faculty reviewer accounts yet.'); return 0; }
+        foreach ($rows as $r) {
+            $this->line("{$r['name']} · username {$r['username']} · subject ".($r['faculty_subject'] ?? '-')
+                ." · role {$r['role']} · active ".($r['active'] ? 'yes' : 'no'));
+        }
+        $this->line('Passwords are never listed.');
+        return 0;
+    }
+)->purpose('List faculty reviewer/demo accounts (no passwords)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:seed-faculty-accounts {tenant : Tenant slug or id} {--count=50} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $count = max(1, min(200, (int) $this->option('count')));
+        $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
+        $r = app(\App\Services\MockFacultyDemo::class)->seedFaculty($tenant->id, $count, $dry);
+        $this->info(($dry ? '[dry-run] ' : '')."Faculty accounts faculty1..faculty$count: "
+            .count($r['created'])." created, {$r['existing']} existing (passwords and edited data preserved).");
+        if ($r['created']) {
+            $this->line('Initial credentials (shown once, save for handover; pattern faculty{N}@123):');
+            foreach ($r['created'] as $c) $this->line("  {$c['username']},{$c['password']}");
+        }
+        $this->line('Edit name/emp id/school/subject/status on the admin Faculty page or via Excel upload. '
+            .'Predictable initial passwords: ask faculties to keep them private; admin can reset anytime.');
+        return 0;
+    }
+)->purpose('Seed faculty1..faculty50 reviewer accounts (idempotent, never resets existing)');

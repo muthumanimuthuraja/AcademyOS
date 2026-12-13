@@ -5,7 +5,10 @@ use Illuminate\Support\Facades\DB;
 /** Aggregates every candidate/attempt of one mock for the Total Results dashboard. */
 class MockTotalResults {
     public function build(string $track, object $exam, bool $includeEarlier = false): array {
-        $candidateIds = array_map('intval', json_decode($exam->candidates ?? '[]', true) ?: []);
+        // Faculty demo never pollutes counts, rankings, subject-wise or CSV.
+        $candidateIds = array_values(array_diff(
+            array_map('intval', json_decode($exam->candidates ?? '[]', true) ?: []),
+            MockFacultyDemo::demoRecordIds()));
         $students = DB::table('student_records as s')
             ->leftJoin('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
             ->whereIn('s.id', $candidateIds ?: [0])

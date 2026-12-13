@@ -47,7 +47,8 @@ class MockTestPortalController
         $tenantIds = $mocks->pluck('tenant_id')->unique();
         foreach ($tenantIds as $tenantId) {
             $assignedIds = $mocks->where('tenant_id', $tenantId)
-                ->flatMap(fn ($m) => json_decode($m->candidates, true) ?: [])->unique();
+                ->flatMap(fn ($m) => json_decode($m->candidates, true) ?: [])->unique()
+                ->diff(\App\Services\MockFacultyDemo::demoRecordIds($tenantId));
             if ($assignedIds->isEmpty()) continue;
             $batches = DB::table('academic_batches as batches')
                 ->join('branches as campuses', 'campuses.id', '=', 'batches.branch_id')

@@ -39,6 +39,22 @@
     @if($found['paper_errors'])
         <p><small>Paper-level issues: {{ implode(' ', $found['paper_errors']) }}</small></p>
     @endif
+    <section aria-label="Report question error" class="panel">
+        <h2>🚩 Report an error in this question</h2>
+        <form method="post" action="{{ route('tenant.question-errors.store', $tenant) }}">
+            @csrf
+            <input type="hidden" name="track" value="{{ $track }}">
+            <input type="hidden" name="source" value="{{ $source }}">
+            <input type="hidden" name="source_id" value="{{ $sourceId }}">
+            <input type="hidden" name="question_number" value="{{ $number ?? ($row['source_number'] ?? '') }}">
+            <input type="hidden" name="subject" value="{{ $row['subject'] ?? '' }}">
+            <input type="hidden" name="exam_title" value="{{ $found['label'] }}">
+            <label>What is wrong? (question / options / answer / solution)
+                <textarea name="note" required maxlength="2000" rows="2" placeholder="e.g. Option C value wrong; correct answer should be B"></textarea></label>
+            <button type="submit">Report error</button>
+            <a href="{{ route('tenant.question-errors.index', $tenant) }}">My error reports</a>
+        </form>
+    </section>
 
     <section aria-label="Rich preview">
         <h2>Preview (as students see it)</h2>

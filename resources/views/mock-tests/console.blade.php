@@ -29,6 +29,11 @@
             <span id="jee-phase" class="jee-phase">Connecting to timer</span>
             <span id="jee-clock" class="jee-clock" role="timer" aria-live="off">--:--</span>
         </div>
+        @if(!empty($demo))
+        <form method="post" action="{{ route($module.'.reset', [$exam->id, $student->id]) }}" onsubmit="return confirm('Reset this demo attempt and start fresh?')">
+            @csrf <button type="submit">Reset demo attempt</button>
+        </form>
+        @endif
     </header>
     <div id="cbt-lock-overlay" hidden role="alertdialog" aria-labelledby="cbt-lock-title" aria-describedby="cbt-lock-text">
         <div class="cbt-lock-card">
@@ -142,6 +147,7 @@
     const serverTime = {{ (int) $now }};
     const unlock = {{ (int) $unlock }};
     const deadline = {{ (int) $deadline }};
+    const demo = {{ !empty($demo) ? 'true' : 'false' }}; // faculty demo: no timer, no CBT lock
     const saveUrl = {{ \Illuminate\Support\Js::from(route($module.'.save', [$exam->id, $student->id])) }};
     const token = {{ \Illuminate\Support\Js::from(csrf_token()) }};
     const message = document.getElementById('jee-save');
@@ -283,8 +289,8 @@
             if (active) save({focus:current}, true);
         }
         const left = Math.max(0, Math.ceil((time < unlock ? unlock : deadline) - time));
-        document.getElementById('jee-clock').textContent = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map(value => String(value).padStart(2, '0')).join(':');
-        document.getElementById('jee-phase').textContent = time < unlock ? 'Reading time · answers locked' : (time < deadline ? 'Active exam' : 'Time ended · submitting');
+        document.getElementById('jee-clock').textContent = demo ? 'No time limit' : [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map(value => String(value).padStart(2, '0')).join(':');
+        document.getElementById('jee-phase').textContent = demo ? 'Faculty demo · student view' : (time < unlock ? 'Reading time · answers locked' : (time < deadline ? 'Active exam' : 'Time ended · submitting'));
         if (time >= deadline && !ending && !finished) {
             ending = true;
             save({finish:true});
@@ -346,7 +352,7 @@
     // A web page cannot stop another device/app; this records and penalises
     // leaving this exam window. True lockdown needs a kiosk/SEB client.
     function showLock() {
-        if (!fullscreenSupported || finished) return;
+        if (demo || !fullscreenSupported || finished) return;
         root.classList.add('cbt-locked');
         lockOverlay.hidden = false;
         if (violationCount > 0) lockCount.textContent = violationCount + ' of 3 violations recorded. At 3, your exam is auto-submitted.';
@@ -361,7 +367,7 @@
         document.documentElement.requestFullscreen().then(hideLock).catch(showLock);
     }
     function reportViolation(type) {
-        if (finished) return;
+        if (demo || finished) return;
         const stamp = Date.now();
         if (stamp - lastViolationAt < 3000) return; // blur+hidden+fullscreen fire together
         lastViolationAt = stamp;
@@ -392,17 +398,17 @@
     window.addEventListener('focus', () => {
         if (!document.fullscreenElement) showLock();
     });
-    ['contextmenu', 'copy', 'cut', 'paste'].forEach(eventName =>
+    if (!demo) ['contextmenu', 'copy', 'cut', 'paste'].forEach(eventName =>
         document.addEventListener(eventName, event => event.preventDefault()));
     document.addEventListener('keydown', event => {
         const key = event.key.toLowerCase();
-        const blocked = event.key === 'F12'
+        const blocked = !demo && (event.key === 'F12'
             || ((event.ctrlKey || event.metaKey) && ['p', 's', 'u'].includes(key))
-            || ((event.ctrlKey || event.metaKey) && event.shiftKey && ['i', 'j', 'c'].includes(key));
+            || ((event.ctrlKey || event.metaKey) && event.shiftKey && ['i', 'j', 'c'].includes(key)));
         if (blocked) event.preventDefault();
     });
     window.addEventListener('beforeunload', event => {
-        if (!finished) {
+        if (!demo && !finished) {
             event.preventDefault();
             event.returnValue = '';
         }

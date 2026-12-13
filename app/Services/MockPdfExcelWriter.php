@@ -8,7 +8,19 @@ use ZipArchive;
 /** Minimal XLSX writer (inline strings) for the exact question-template columns. */
 class MockPdfExcelWriter
 {
+    /** Generic sheet: header row + rows of scalar cells. */
+    public function bytesFromRows(array $headers, array $rows, string $sheetName = 'Sheet1'): string
+    {
+        $questions = array_map(fn ($row) => array_combine($headers, array_pad(array_values($row), count($headers), '')), $rows);
+        return $this->bytesInternal($headers, $questions, $sheetName);
+    }
+
     public function bytes(array $questions): string
+    {
+        return $this->bytesInternal(MockPdfImportParser::COLUMNS, $questions, 'Questions');
+    }
+
+    private function bytesInternal(array $columns, array $questions, string $sheetName): string
     {
         if (!class_exists(ZipArchive::class)) {
             throw new RuntimeException('Excel download requires the PHP ZIP extension.');
@@ -34,11 +46,11 @@ class MockPdfExcelWriter
             $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
                 .'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
                 .'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-                .'<sheets><sheet name="Questions" sheetId="1" r:id="rId1"/></sheets></workbook>');
+                .'<sheets><sheet name="'.htmlspecialchars($sheetName, ENT_XML1 | ENT_QUOTES, 'UTF-8').'" sheetId="1" r:id="rId1"/></sheets></workbook>');
             $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
                 .'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
                 .'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
-            $zip->addFromString('xl/worksheets/sheet1.xml', $this->sheet($questions));
+            $zip->addFromString('xl/worksheets/sheet1.xml', $this->sheet($columns, $questions));
             $zip->close();
 
             return (string) file_get_contents($path);
@@ -47,11 +59,11 @@ class MockPdfExcelWriter
         }
     }
 
-    private function sheet(array $questions): string
+    private function sheet(array $columns, array $questions): string
     {
-        $rows = [MockPdfImportParser::COLUMNS];
+        $rows = [$columns];
         foreach ($questions as $question) {
-            $rows[] = array_map(fn ($column) => $question[$column] ?? '', MockPdfImportParser::COLUMNS);
+            $rows[] = array_map(fn ($column) => $question[$column] ?? '', $columns);
         }
         $xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'

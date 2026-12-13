@@ -22,7 +22,29 @@
         <div class="actions">
             <a class="button secondary" href="{{ !empty($adminPreview) ? route('tenant.jee.exam.results.preview', [$tenant, $exam->id, $record, 'format' => 'scorecard']) : route('jee.attempt', [$exam->id, $record, 'format' => 'scorecard']) }}">Download scorecard PDF</a>
             <a class="button secondary" href="{{ !empty($adminPreview) ? route('tenant.jee.exam.solutions', [$tenant, $exam->id]) : route('jee.solutions', [$exam->id, $record]) }}">Download solutions PDF</a>
+            @if(!empty($demo))
+            <form method="post" action="{{ route('jee.reset', [$exam->id, $record]) }}" onsubmit="return confirm('Reset this demo attempt and start fresh?')" style="display:inline">
+                @csrf <button type="submit" class="button secondary">Reset demo attempt</button>
+            </form>
+            @endif
         </div>
+        @if(!empty($demo))
+        @php $demoTenantSlug = \Illuminate\Support\Facades\DB::table('tenants')->where('id', $exam->tenant_id)->value('slug'); @endphp
+        <section aria-label="Report question error" class="panel">
+            <h2>🚩 Report a question error</h2>
+            <form method="post" action="{{ route('tenant.question-errors.store', $demoTenantSlug) }}">
+                @csrf
+                <input type="hidden" name="track" value="{{ 'jee' }}">
+                <input type="hidden" name="source" value="mock">
+                <input type="hidden" name="source_id" value="{{ $exam->id }}">
+                <input type="hidden" name="exam_title" value="{{ $exam->title }}">
+                <label>Question number <input type="number" name="question_number" min="1" required></label>
+                <label>What is wrong? <textarea name="note" required maxlength="2000" rows="2"></textarea></label>
+                <button type="submit">Report error</button>
+                <a href="{{ route('tenant.question-errors.index', $demoTenantSlug) }}">My error reports</a>
+            </form>
+        </section>
+        @endif
         <ul class="visual-chart jee-stats" role="list">
             @foreach([
                 'Marks' => $total['marks'].' / 300',

@@ -19,6 +19,16 @@
 </style>
 <div class="jee-surface mock-lobby">
     <div class="jee-hero"><span class="mock-kicker">SIMPLIFY CONNECT · MOCK TESTS</span><h1>{{ strtoupper($track) }} mock tests</h1><p>Continue your assigned practice. Your answers save as you go.</p></div>
+    @if(!empty($demo))
+    <p role="status" style="background:#14532d;color:#fff;padding:.7rem 1rem;border-radius:.7rem;font-weight:700">
+        Faculty demo — student view. Entry is open for you on every exam, with no time limit.
+        @if(!empty($tenantSlug))
+        Rectify questions: <a style="color:#bbf7d0" href="{{ route('tenant.jee.questions.index', $tenantSlug) }}">JEE question editor</a> ·
+        <a style="color:#bbf7d0" href="{{ route('tenant.neet.questions.index', $tenantSlug) }}">NEET question editor</a> ·
+        <a style="color:#bbf7d0" href="{{ route('tenant.question-errors.index', $tenantSlug) }}">My error reports</a>
+        @endif
+    </p>
+    @endif
     <nav class="mock-track" aria-label="Choose exam track">
         <a href="{{ route('jee.index') }}" @if($track === 'jee') aria-current="page" @endif>JEE</a>
         <a href="{{ route('neet.index') }}" @if($track === 'neet') aria-current="page" @endif>NEET</a>

@@ -8,7 +8,8 @@ class MockStudentResult {
         $attempts = app($track === 'jee' ? JeeMockAttempts::class : NeetMockAttempts::class);
         $state = json_decode($attempt->state ?: '{}', true) ?: [];
         $paper = $attempts->paper($exam, $attempt);
-        $submitted = DB::table($track.'_attempts')->where($track.'_mock_id', $exam->id)->whereNotNull('submitted_at');
+        $submitted = DB::table($track.'_attempts')->where($track.'_mock_id', $exam->id)->whereNotNull('submitted_at')
+            ->whereNotIn('student_record_id', MockFacultyDemo::demoRecordIds() ?: [0]);
         // Exam-day cohort only: earlier test attempts must not pollute rank.
         // An earlier attempt itself still previews against the full cohort.
         $dayStart = app(MockExamSettings::class)->examDayStart($exam);

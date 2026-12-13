@@ -71,8 +71,8 @@
                     </label>
                 </fieldset>
                 <div class="field" id="email-field">
-                    <label class="field-label" for="email">Email address</label>
-                    <input class="text-input" id="email" type="email" name="email" value="{{ old('email') }}" autocomplete="username">
+                    <label class="field-label" for="email">Email address or faculty username</label>
+                    <input class="text-input" id="email" type="text" name="email" value="{{ old('email') }}" autocomplete="username">
                 </div>
                 <div class="field" id="student-class-field" @if(old('account_type') !== 'student') hidden @endif>
                     <label class="field-label" for="class-id">Class</label>

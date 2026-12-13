@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ExamRun;
 use App\Models\Tenant;
 use App\Services\MockExamSettings;
+use App\Services\MockFacultyDemo;
 use App\Services\StudentExamProgress;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -70,7 +71,7 @@ class StudentResultsController
                     'a.submitted_at', 'a.score', 'm.title', 'm.questions', 'm.settings', 'b.name as batch']);
             foreach ($rows as $row) {
                 $mock = (object) ['title' => $row->title, 'settings' => $row->settings, 'questions' => $row->questions];
-                if (!$settings->resultVisibleFor($mock, (int) $row->submitted_at)) continue;
+                if (!MockFacultyDemo::isDemoUser($request->user()) && !$settings->resultVisibleFor($mock, (int) $row->submitted_at)) continue;
                 $results[] = [
                     'track' => $label,
                     'title' => $row->title,

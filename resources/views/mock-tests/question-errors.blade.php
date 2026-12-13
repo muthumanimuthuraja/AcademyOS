@@ -1,0 +1,58 @@
+@extends('layouts.workspace')
+@section('title', 'Question error reports')
+@section('content')
+@include('jee.style')
+<div class="jee-surface">
+    <div class="jee-hero">
+        <h1>Question error reports</h1>
+        <p>{{ $admin ? 'Faculty error inbox — open a report in the editor, rectify, mark fixed.' : 'Your reported question errors and their status.' }}
+           {{ $openCount }} open.</p>
+    </div>
+    @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
+    @if($errors->any())<section class="error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>@endif
+    <form method="get" action="{{ route('tenant.question-errors.index', $tenant) }}">
+        <label>Exam track
+            <select name="track"><option value="">JEE + NEET</option>
+                <option value="jee" @selected(($filters['track'] ?? '') === 'jee')>JEE</option>
+                <option value="neet" @selected(($filters['track'] ?? '') === 'neet')>NEET</option></select></label>
+        <label>Subject
+            <select name="subject"><option value="">All subjects</option>
+                @foreach($subjects as $subject)<option value="{{ $subject }}" @selected(($filters['subject'] ?? '') === $subject)>{{ $subject }}</option>@endforeach</select></label>
+        <label>Status
+            <select name="status"><option value="">Open + fixed</option>
+                <option value="open" @selected(($filters['status'] ?? '') === 'open')>Open</option>
+                <option value="fixed" @selected(($filters['status'] ?? '') === 'fixed')>Fixed</option></select></label>
+        <label>Search <input name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Exam, note or faculty"></label>
+        <button>Filter</button>
+    </form>
+    <table>
+        <thead><tr><th>Status</th><th>Exam</th><th>Q</th><th>Subject</th><th>Error note</th><th>Reported by</th><th>When (IST)</th><th>Action</th></tr></thead>
+        <tbody>
+        @forelse($reports as $report)
+            <tr>
+                <td>{{ $report->status === 'open' ? '🔴 Open' : '✅ Fixed' }}</td>
+                <td>{{ strtoupper($report->track) }} · {{ $report->exam_title ?? '—' }}</td>
+                <td>{{ $report->question_number ? 'Q'.$report->question_number : '—' }}</td>
+                <td>{{ $report->subject ?? '—' }}</td>
+                <td>{{ $report->note }}</td>
+                <td>{{ $report->reporter_name }}</td>
+                <td>{{ \Illuminate\Support\Carbon::parse($report->created_at)->setTimezone('Asia/Kolkata')->format('d M Y, h:i A') }}</td>
+                <td>
+                    @if($report->source_id)
+                    <a href="{{ route('tenant.'.$report->track.'.questions.edit', [$tenant, $report->source, $report->source_id, $report->question_number]) }}">Open in editor</a>
+                    @endif
+                    @if($admin && $report->status === 'open')
+                    <form method="post" action="{{ route('tenant.question-errors.fixed', [$tenant, $report->id]) }}" style="display:inline">@csrf<button>Mark fixed</button></form>
+                    @elseif($admin)
+                    <form method="post" action="{{ route('tenant.question-errors.reopen', [$tenant, $report->id]) }}" style="display:inline">@csrf<button>Reopen</button></form>
+                    @endif
+                </td>
+            </tr>
+        @empty
+            <tr><td colspan="8">No error reports in this view.</td></tr>
+        @endforelse
+        </tbody>
+    </table>
+    {{ $reports->links('components.pagination') }}
+</div>
+@endsection

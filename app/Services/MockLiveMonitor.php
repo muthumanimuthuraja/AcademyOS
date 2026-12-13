@@ -9,7 +9,9 @@ class MockLiveMonitor
 {
     public function rows(string $track, object $exam): array
     {
-        $candidateIds = array_map('intval', json_decode($exam->candidates ?? '[]', true) ?: []);
+        $candidateIds = array_values(array_diff(
+            array_map('intval', json_decode($exam->candidates ?? '[]', true) ?: []),
+            MockFacultyDemo::demoRecordIds()));
         $students = DB::table('student_records as s')->leftJoin('academic_batches as b','b.id','=','s.academic_batch_id')
             ->whereIn('s.id', $candidateIds ?: [0])->get(['s.id','s.name','s.roll','b.name as batch'])->keyBy('id');
         $attempts = DB::table($track.'_attempts')->where($track.'_mock_id',$exam->id)->get()->keyBy('student_record_id');

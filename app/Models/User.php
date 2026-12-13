@@ -10,7 +10,7 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'email', 'password', 'must_change_password'];
+    protected $fillable = ['name', 'email', 'password', 'must_change_password', 'is_demo', 'username', 'faculty_subject', 'emp_id', 'school'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -20,6 +20,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_platform_admin' => 'boolean',
+            'is_demo' => 'boolean',
             'must_change_password' => 'boolean',
         ];
     }

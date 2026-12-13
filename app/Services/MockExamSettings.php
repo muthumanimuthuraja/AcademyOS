@@ -6,7 +6,7 @@ use Illuminate\Support\Carbon;
 /** Per-exam settings stored in jee_mocks/neet_mocks.settings JSON.
  * Defaults: original question/option order, immediate result. */
 class MockExamSettings {
-    public const ORDERS=['original','set_a','set_b','set_c','set_d','shuffle','abc_roll'];
+    public const ORDERS=['original','set_a','set_b','set_c','set_d','set_e','shuffle','abc_roll','abcde_roll'];
     /** Sat 2026-12-12 only: ONLY the Simplify JEE mock is available to
      *  students (GT-09/GT-10/other mocks hidden that day, not deleted;
      *  normal visibility returns after the date). */
@@ -27,21 +27,21 @@ class MockExamSettings {
     }
     public function paperSet(object $mock,string $roll,?int $recordId=null): string {
         $order=$this->get($mock)['order'];
-        if($order==='abc_roll'){
-            $map=$this->abcAssignments($mock);
+        if($order==='abc_roll' || $order==='abcde_roll'){
+            $map=$this->abcAssignments($mock, $order==='abcde_roll' ? 'ABCDE' : 'ABC');
             if($recordId!==null && isset($map[$recordId])) return $map[$recordId]['set'];
             foreach($map as $a) if((string)$a['roll']===trim($roll)) return $a['set'];
             return 'A';
         }
         return match($order) {
-            'set_a'=>'A','set_b'=>'B','set_c'=>'C','set_d'=>'D',
+            'set_a'=>'A','set_b'=>'B','set_c'=>'C','set_d'=>'D','set_e'=>'E',
             'shuffle'=>'ABCD'[hexdec(substr(hash('sha256',trim($roll)),0,2))%4],
             default=>'O',
         };
     }
     /** Sets A/B/C by consecutive roll numbers: candidates sorted by numeric
      *  roll (name, then id, tiebreak for duplicate rolls), 1st=A,2nd=B,3rd=C,4th=A… */
-    public function abcAssignments(object $mock): array {
+    public function abcAssignments(object $mock, string $letters = 'ABC'): array {
         $ids=array_map('intval',json_decode($mock->candidates??'[]',true)?:[]);
         $students=DB::table('student_records')->whereIn('id',$ids?:[0])
             ->get(['id','name','roll'])->keyBy('id');
@@ -53,7 +53,7 @@ class MockExamSettings {
             return [$rx,$x->roll,$x->name,$x->id]<=>[$ry,$y->roll,$y->name,$y->id];
         });
         $out=[];
-        foreach($list as $i=>$stu) $out[(int)$stu->id]=['set'=>'ABC'[$i%3],'roll'=>$stu->roll,'name'=>$stu->name,'position'=>$i+1];
+        foreach($list as $i=>$stu) $out[(int)$stu->id]=['set'=>$letters[$i%strlen($letters)],'roll'=>$stu->roll,'name'=>$stu->name,'position'=>$i+1];
         return $out;
     }
     /** Which Result button is active: a future scheduled publish means

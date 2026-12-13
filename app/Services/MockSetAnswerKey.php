@@ -15,7 +15,7 @@ class MockSetAnswerKey
     }
     public function html(object $mock, ?string $set = null): string
     {
-        $sets = $set ? [$set] : ['A','B','C'];
+        $sets = $set ? [$set] : ['A','B','C','D','E'];
         $html = '';
         foreach ($sets as $s) {
             $html .= '<h1>'.e($mock->title).' — Set '.$s.' answer key &amp; solutions</h1>';
@@ -38,7 +38,7 @@ class MockSetAnswerKey
         $pdf = new Dompdf(new Options(['isRemoteEnabled'=>false,'isPhpEnabled'=>false,'defaultFont'=>'DejaVu Sans']));
         $pdf->loadHtml('<html><head><meta charset="utf-8"><style>body{font-family:"DejaVu Sans",sans-serif;font-size:12px}img{max-width:100%}table{border-collapse:collapse}td,th{border:1px solid #999;padding:4px}</style></head><body>'.$this->html($mock,$set).'</body></html>','UTF-8');
         $pdf->setPaper('A4'); $pdf->render();
-        $name = 'jee-mock-'.$mock->id.'-set-'.($set ?? 'ABC').'-answer-key.pdf';
+        $name = 'jee-mock-'.$mock->id.'-set-'.($set ?? 'ABCDE').'-answer-key.pdf';
         return response($pdf->output(),200,['Content-Type'=>'application/pdf',
             'Content-Disposition'=>'attachment; filename="'.$name.'"','Cache-Control'=>'private, no-store','X-Content-Type-Options'=>'nosniff']);
     }

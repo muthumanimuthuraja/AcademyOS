@@ -160,13 +160,15 @@ class MockExamAdminController {
             $dayStart=$settings->examDayStart($m);
             $standingsQ=DB::table($track.'_attempts as a')
                 ->join('student_records as s','s.id','=','a.student_record_id')
-                ->where('a.'.$track.'_mock_id',$m->id)->whereNotNull('a.submitted_at');
+                ->where('a.'.$track.'_mock_id',$m->id)->whereNotNull('a.submitted_at')
+                ->whereNotIn('a.student_record_id',\App\Services\MockFacultyDemo::demoRecordIds() ?: [0]);
             if($dayStart!==null) $standingsQ->where('a.started_at','>=',$dayStart);
             $standings=$standingsQ->orderByDesc('a.score')->orderBy('a.submitted_at')
                 ->get(['s.id as student_record_id','s.roll','s.name','a.score','a.submitted_at','a.started_at']);
             $earlierStandings=$dayStart===null ? collect() : DB::table($track.'_attempts as a')
                 ->join('student_records as s','s.id','=','a.student_record_id')
                 ->where('a.'.$track.'_mock_id',$m->id)->where('a.started_at','<',$dayStart)
+                ->whereNotIn('a.student_record_id',\App\Services\MockFacultyDemo::demoRecordIds() ?: [0])
                 ->orderBy('a.started_at')
                 ->get(['s.id as student_record_id','s.roll','s.name','a.score','a.submitted_at','a.started_at']);
             $out[$m->id]=['settings'=>$settings->get($m),'standings'=>$standings,

@@ -39,13 +39,15 @@ class NeetMockAttempts
                 return $attempt;
             }
             $now = now()->timestamp;
-            $unlock = $attempt->started_at + NeetMockPaper::READING;
-            $end = $unlock + NeetMockPaper::WRITING;
+            // Faculty demo: no reading lock, no deadline, no auto-submit.
+            $demo = MockFacultyDemo::isDemoRecord($record);
+            $unlock = $demo ? (int) $attempt->started_at : $attempt->started_at + NeetMockPaper::READING;
+            $end = $demo ? $now + 10 * 365 * 86400 : $unlock + NeetMockPaper::WRITING;
             $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
             if ($now < $unlock) {
                 abort_if(array_diff(array_keys($command), ['violation']) !== [], 409, 'Answers unlock when reading time ends.');
                 if (isset($command['violation'])) {
-                    $autoSubmit = $this->recordViolation($state, $command['violation'], $now);
+                    $autoSubmit = !$demo && $this->recordViolation($state, $command['violation'], $now);
                     $update = ['state' => json_encode($state, JSON_THROW_ON_ERROR)];
                     if ($autoSubmit) {
                         $result = $this->papers->results($this->paper($mock, $attempt), $state);
@@ -88,7 +90,7 @@ class NeetMockAttempts
                     $state['review'][$index] = (bool) $command['review'];
                 }
             }
-            $autoSubmit = isset($command['violation'])
+            $autoSubmit = !$demo && isset($command['violation'])
                 && $this->recordViolation($state, $command['violation'], $now);
             $update = ['state' => json_encode($state, JSON_THROW_ON_ERROR)];
             if (!$active || $autoSubmit || ($command['finish'] ?? false)) {
@@ -126,6 +128,7 @@ class NeetMockAttempts
     public function finalizeExpired(): void
     {
         DB::table('neet_attempts')->whereNull('submitted_at')
+            ->whereNotIn('student_record_id', MockFacultyDemo::demoRecordIds() ?: [0])
             ->where('started_at', '<=', now()->timestamp - NeetMockPaper::READING - NeetMockPaper::WRITING)
             ->chunkById(50, function ($attempts) {
                 $mocks = DB::table('neet_mocks')->whereIn('id', $attempts->pluck('neet_mock_id'))->get()->keyBy('id');

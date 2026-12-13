@@ -49,7 +49,7 @@ class MockAssetController
 
         return response()->file($path, [
             'Content-Type' => $type,
-            'Cache-Control' => 'private, max-age=86400',
+            'Cache-Control' => 'private, max-age=604800, immutable',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }

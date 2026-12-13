@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\MockExamSettings;
+use App\Services\MockFacultyDemo;
 use App\Support\MockClassEligibility;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -81,6 +82,23 @@ class AuthController extends Controller
             }
 
             Auth::loginUsingId($matches->first()->id, false);
+        } elseif (!str_contains(trim((string) $request->input('email')), '@')) {
+            // Faculty reviewer/demo login by username (shared demo:
+            // username + password both "studentadminsimplify"). Only
+            // is_demo reviewer accounts match; every other staff login
+            // still requires a real email.
+            $data = $request->validate([
+                'email' => ['required', 'string'],
+                'password' => ['required', 'string'],
+            ]);
+            $demo = User::where('username', strtolower(trim($data['email'])))
+                ->where('is_demo', true)->first();
+            $activeMembership = $demo && DB::table('tenant_memberships')
+                ->where('user_id', $demo->id)->where('active', true)->exists();
+            if (!$demo || !$activeMembership || !Hash::check($data['password'], $demo->password)) {
+                throw ValidationException::withMessages(['email' => 'Invalid credentials.']);
+            }
+            Auth::loginUsingId($demo->id, false);
         } else {
             $data = $request->validate([
                 'email' => ['required', 'email'],
@@ -106,6 +124,11 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
+        // Faculty demo lands in the student JEE lobby (the student view
+        // they are confirming); an intended editor URL still wins.
+        if (MockFacultyDemo::isDemoUser(Auth::user())) {
+            return redirect()->intended(route('jee.index'));
+        }
         return redirect()->intended(route('dashboard'));
     }
 

@@ -8,6 +8,7 @@
     <section>
         @php $sched = app(\App\Services\MockExamSettings::class)->scheduleLabel($exam); @endphp
         @if($sched)<p><strong>{{ $sched }}</strong></p>@endif
+        @if(!empty($demo))<p><strong>Faculty demo:</strong> entry is open for you even when closed for students. No reading lock, no time limit, no fullscreen lock. Submit anytime to see answers and solutions, then reset to re-enter fresh.</p>@endif
         <h2>Before you begin</h2>
         <ul>
             <li>Read and navigate for 15 minutes before answers unlock.</li>
@@ -16,7 +17,7 @@
             <li>The exam runs in fullscreen for the 15-minute reading time and the 3-hour answering time. Do not switch tabs, windows or browsers: each time is recorded as a violation, the questions blur, the timer keeps running, and 3 violations auto-submit your exam.</li>
         </ul>
         @error('roll')<p class="error" role="alert">{{ $message }}</p>@enderror
-        @if(app(\App\Services\MockExamSettings::class)->entryClosed($exam))
+        @if(empty($demo) && app(\App\Services\MockExamSettings::class)->entryClosed($exam))
         <p class="error" role="alert"><strong>Entry closed.</strong> This exam is not open for new entry. If you already submitted, open <a href="{{ route('student.results.index') }}">My exam results</a> to see your result.</p>
         @else
         <form method="post" id="cbt-start-form" action="{{ route('neet.start', [$exam->id, $student->id]) }}">
@@ -24,7 +25,7 @@
             @if(!session()->has('mock_test_access'))
             <label for="roll">Your roll number</label><input id="roll" name="roll" maxlength="40" required autocomplete="off" value="{{ old('roll', $student->roll) }}">
             @endif
-            <div class="actions"><button>Start 15-minute reading time</button></div>
+            <div class="actions"><button>{{ !empty($demo) ? 'Start demo (no time limit)' : 'Start 15-minute reading time' }}</button></div>
         </form>
         @endif
     </section>
