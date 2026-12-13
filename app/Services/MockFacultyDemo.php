@@ -34,7 +34,10 @@ class MockFacultyDemo
         return $user && !empty($user->is_demo);
     }
 
-    /** @return int[] demo student_record ids (optionally one tenant) */
+    /** @return int[] ALL faculty reviewer/demo student_record ids for a
+     *  tenant (shared demo + faculty1..50 + per-faculty reviewers),
+     *  optionally one tenant. GT-11 demo-only publish uses this so every
+     *  faculty can preview/confirm while real students see nothing. */
     public static function demoRecordIds(?int $tenantId = null): array
     {
         if (!Schema::hasColumn('users', 'is_demo')) return [];
@@ -42,6 +45,7 @@ class MockFacultyDemo
             ->join('users', 'users.id', '=', 'links.user_id')
             ->where('users.is_demo', true)
             ->when($tenantId, fn ($q) => $q->where('links.tenant_id', $tenantId))
+            ->orderBy('links.student_record_id')
             ->pluck('links.student_record_id')->map(fn ($id) => (int) $id)->all();
     }
 

@@ -25,9 +25,11 @@ class MockOpenAllExams {
                         $candidates = $batchIds;
                         $restored = count($batchIds);
                     }
-                    // Faculty demo stays a candidate in every mock.
-                    $demoId = MockFacultyDemo::recordIdForTenant($tenantId);
-                    if ($demoId && !in_array($demoId, $candidates, true)) $candidates[] = $demoId;
+                    // Every faculty reviewer (demo + faculty1-50) stays a
+                    // candidate in every mock.
+                    foreach (MockFacultyDemo::demoRecordIds($tenantId) as $facultyId) {
+                        if (!in_array($facultyId, $candidates, true)) $candidates[] = $facultyId;
+                    }
                     $patch = ['exam_date' => null, 'start_time' => null, 'end_time' => null,
                         'entry_closed' => false,
                         'result_mode' => 'immediate', 'result_posted' => true,

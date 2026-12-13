@@ -196,10 +196,16 @@ class MockFacultyDemoTest extends TestCase
     public function test_gt11_demo_only_hidden_then_full_publish_upgrade(): void
     {
         [$tenant, $student, $jeeMock, $jeeRecord, $neetMock, $neetRecord] = $this->setupAll();
-        // Demo-only without demo account fails clearly.
+        $recordOf = fn (string $username) => (int) DB::table('student_account_links as links')
+            ->join('users', 'users.id', '=', 'links.user_id')
+            ->where('users.username', $username)->value('links.student_record_id');
+        // Demo-only without any faculty account fails clearly.
         $this->assertSame(1, Artisan::call('mock:publish-gt11', ['tenant' => 'school-demo', '--demo-only' => true]));
         Artisan::call('mock:create-faculty-demo', ['tenant' => 'school-demo']);
+        Artisan::call('mock:seed-faculty-accounts', ['tenant' => 'school-demo', '--count' => 3]);
         $demoRecord = MockFacultyDemo::recordIdForTenant($tenant->id);
+        $facultyRecords = [$demoRecord, $recordOf('faculty1'), $recordOf('faculty2'), $recordOf('faculty3')];
+        sort($facultyRecords);
 
         $this->assertSame(0, Artisan::call('mock:publish-gt11',
             ['tenant' => 'school-demo', '--demo-only' => true, '--dry-run' => true]));
@@ -210,30 +216,68 @@ class MockFacultyDemoTest extends TestCase
             $mock = DB::table($track.'_mocks')->where('title', strtoupper($track).' GT 11')->first();
             $this->assertNotNull($mock, "$track GT 11 published");
             $this->assertCount($count, json_decode($mock->questions, true));
-            $this->assertSame([$demoRecord], json_decode($mock->candidates, true), "$track demo only");
+            // ALL faculty reviewers are candidates, zero real students.
+            $candidates = json_decode($mock->candidates, true);
+            sort($candidates);
+            $this->assertSame($facultyRecords, $candidates, "$track all faculty only");
+            $this->assertSame(4, count($candidates), "$track candidate count = faculty count");
             $this->assertTrue(app(\App\Services\MockExamSettings::class)->entryClosed($mock));
+            $this->assertSame('abcde_roll',
+                app(\App\Services\MockExamSettings::class)->get($mock)['order'], "$track sets A-E");
         }
         // Real A-JEE student sees no GT-11 anywhere.
         $this->actingAs($student);
         $this->get('/jee')->assertOk()->assertDontSee('JEE GT 11');
         $gt11 = DB::table('jee_mocks')->where('title', 'JEE GT 11')->first();
         $this->get("/jee/$gt11->id/$jeeRecord")->assertNotFound();
+        // faculty1 sees GT-11 in the lobby and can open it.
+        $this->actingAs(User::where('username', 'faculty1')->firstOrFail());
+        $this->get('/jee')->assertOk()->assertSee('JEE GT 11');
+        $this->get("/jee/$gt11->id/".$recordOf('faculty1'))->assertOk();
         // Demo sees and can start GT-11 (entry closed bypass).
         $this->actingAs($this->demoUser());
         $this->get('/jee')->assertOk()->assertSee('JEE GT 11');
         $this->post("/jee/$gt11->id/$demoRecord/start", ['roll' => MockFacultyDemo::ROLL])
             ->assertRedirect(route('jee.attempt', [$gt11->id, $demoRecord]));
 
-        // Full publish upgrade: same mock id, A candidates + demo, attempts kept.
+        // Faculty created AFTER GT-11 exists join it: per-faculty create
+        // and seed both add candidacy to every existing mock incl. GT-11.
+        Artisan::call('mock:create-faculty-reviewer', ['tenant' => 'school-demo',
+            '--username' => 'late.faculty', '--password' => 'late-secret',
+            '--name' => 'Late Faculty', '--subject' => 'Biology']);
+        Artisan::call('mock:seed-faculty-accounts', ['tenant' => 'school-demo', '--count' => 5]);
+        foreach (['jee', 'neet'] as $track) {
+            $candidates = json_decode(DB::table($track.'_mocks')
+                ->where('title', strtoupper($track).' GT 11')->value('candidates'), true);
+            foreach (['late.faculty', 'faculty4', 'faculty5'] as $username) {
+                $this->assertContains($recordOf($username), $candidates,
+                    "$track GT 11 includes $username");
+            }
+            $this->assertSame(7, count($candidates), "$track 7 faculty candidates");
+        }
+        // Idempotent demo-only re-run: same mock, candidates refreshed to
+        // exactly the faculty set, questions/attempts untouched.
+        $this->assertSame(0, Artisan::call('mock:publish-gt11', ['tenant' => 'school-demo', '--demo-only' => true]));
+        $rerun = DB::table('jee_mocks')->where('title', 'JEE GT 11')->first();
+        $this->assertSame($gt11->id, $rerun->id);
+        $this->assertSame(7, count(json_decode($rerun->candidates, true)));
+        $this->assertCount(75, json_decode($rerun->questions, true));
+        $this->assertSame(1, DB::table('jee_attempts')->where('jee_mock_id', $gt11->id)
+            ->where('student_record_id', $demoRecord)->count(), 'attempt kept on re-run');
+
+        // Full publish upgrade: same mock id, A candidates + ALL faculty,
+        // attempts kept.
         $this->assertSame(0, Artisan::call('mock:publish-gt11', ['tenant' => 'school-demo']));
         $upgraded = DB::table('jee_mocks')->where('title', 'JEE GT 11')->first();
         $this->assertSame($gt11->id, $upgraded->id);
         $candidates = json_decode($upgraded->candidates, true);
         $this->assertContains($jeeRecord, $candidates);
-        $this->assertContains($demoRecord, $candidates);
+        foreach (['studentadminsimplify', 'faculty1', 'faculty5', 'late.faculty'] as $username) {
+            $this->assertContains($recordOf($username), $candidates, "full publish keeps $username");
+        }
         $neet = DB::table('neet_mocks')->where('title', 'NEET GT 11')->first();
         $this->assertContains($neetRecord, json_decode($neet->candidates, true));
-        $this->assertContains($demoRecord, json_decode($neet->candidates, true));
+        $this->assertContains($recordOf('faculty1'), json_decode($neet->candidates, true));
         $this->assertSame(1, DB::table('jee_attempts')->where('jee_mock_id', $gt11->id)
             ->where('student_record_id', $demoRecord)->count(), 'demo attempt kept');
     }

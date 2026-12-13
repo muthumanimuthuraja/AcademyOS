@@ -65,15 +65,21 @@ class MockGtPaperPublisher
         $work = function () use ($tenantId, $tracks, $papers, $label, $batchIds, $dryRun, $settings, $candidateOverride, &$result) {
             foreach ($tracks as $track) {
                 $rows = $papers[$track];
-                // Faculty demo previews every paper; demo-only publish
-                // (GT-11 hidden) has ONLY the demo as candidate so real
-                // students see nothing. Normal publish unions demo in.
-                $demoId = MockFacultyDemo::recordIdForTenant($tenantId);
+                // All faculty reviewers (shared demo + faculty1-50 +
+                // per-faculty accounts) preview every paper; demo-only
+                // publish (GT-11 hidden) passes them as the override so
+                // real students see nothing. Normal publish unions every
+                // faculty reviewer in alongside the student candidates,
+                // so a later full publish never drops faculty access.
                 $candidates = $candidateOverride !== null
-                    ? array_values(array_map('intval', $candidateOverride))
+                    ? array_values(array_unique(array_map('intval', $candidateOverride)))
                     : $this->candidates($tenantId, $track, $batchIds);
-                if ($candidateOverride === null && $demoId && !in_array($demoId, $candidates, true)) {
-                    $candidates[] = $demoId;
+                if ($candidateOverride === null) {
+                    foreach (MockFacultyDemo::demoRecordIds($tenantId) as $facultyId) {
+                        if (!in_array($facultyId, $candidates, true)) {
+                            $candidates[] = $facultyId;
+                        }
+                    }
                 }
                 $result['candidates'][$track] = count($candidates);
                 $result['inserted'][$track] = 0;

@@ -104,7 +104,7 @@ Artisan::command('academyos:about', function () {
 )->purpose('Publish/update GT-09 exact papers for restricted classes only (idempotent, deletes nothing)');
 
 \Illuminate\Support\Facades\Artisan::command(
-    'mock:publish-gt11 {tenant : Tenant slug or id} {--track=both : jee, neet or both} {--batches= : Comma-separated batch ids; default auto-selects A-JEE/A-NEET restricted classes} {--demo-only : Publish hidden: ONLY the faculty demo is a candidate; real students see nothing} {--dry-run}',
+    'mock:publish-gt11 {tenant : Tenant slug or id} {--track=both : jee, neet or both} {--batches= : Comma-separated batch ids; default auto-selects A-JEE/A-NEET restricted classes} {--demo-only : Publish hidden: ONLY faculty reviewers (demo + faculty1-50) are candidates; real students see nothing} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()
             ->where('slug', $this->argument('tenant'))
@@ -131,12 +131,13 @@ Artisan::command('academyos:about', function () {
             'result_posted' => true, 'entry_closed' => true];
         $candidateOverride = null;
         if ($this->option('demo-only')) {
-            $demoId = \App\Services\MockFacultyDemo::recordIdForTenant($tenant->id);
-            if (!$demoId) {
-                $this->error('Faculty demo not created for this tenant. Run mock:create-faculty-demo first.');
+            // ALL faculty reviewers (shared demo + faculty1-50 + any
+            // per-faculty accounts) preview GT-11; zero real students.
+            $candidateOverride = \App\Services\MockFacultyDemo::demoRecordIds($tenant->id);
+            if (!$candidateOverride) {
+                $this->error('No faculty demo/reviewer accounts for this tenant. Run mock:create-faculty-demo and mock:seed-faculty-accounts first.');
                 return 1;
             }
-            $candidateOverride = [$demoId];
         }
         try {
             $result = app(\App\Services\MockGtPaperPublisher::class)
@@ -151,7 +152,7 @@ Artisan::command('academyos:about', function () {
             $this->info(strtoupper($track).' GT 11: '
                 .($this->option('dry-run') ? 'dry run, ' : '')
                 ."bank inserted {$result['inserted'][$track]}, updated {$result['updated'][$track]}, "
-                ."candidates {$result['candidates'][$track]} ".($this->option('demo-only') ? '(faculty demo only, hidden from students)' : '(A-'.strtoupper($track).' restricted + faculty demo)').', '
+                ."candidates {$result['candidates'][$track]} ".($this->option('demo-only') ? '(all faculty reviewers only, hidden from students)' : '(A-'.strtoupper($track).' restricted + faculty reviewers)').', '
                 .($result['published'][$track] ? 'mock #'.$result['published'][$track] : 'mock not published')
                 .', entry CLOSED, result immediate');
         }
