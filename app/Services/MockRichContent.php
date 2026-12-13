@@ -36,12 +36,79 @@ class MockRichContent
         return $row;
     }
 
+    /**
+     * Clean pandoc/DOCX display artifacts so stored text renders as clean
+     * text + KaTeX (the manual "copy wrong question, paste clean text"
+     * fix, automated): stray line-break backslashes outside math
+     * ("\ ", "\\", "\'", "\-"), blank-fill "\$" / "\_\_\_\_", quadruple
+     * dollars, \text{~...~} tildes, \mathcal{l}n for ln, empty \mathbf{},
+     * plain sin/cos/log inside math, HTML entities leaking as text.
+     * Math content, answers and option meaning are never changed;
+     * [[image:]]/[[table:]] tokens are protected.
+     */
+    public static function cleanDisplayArtifacts(string $value, bool $convertDollars = true, bool $stripDashRules = true): string
+    {
+        $tokens = [];
+        $value = preg_replace_callback('/\[\[(?:IMAGE|image|table):[^\]]+\]\]/',
+            function ($m) use (&$tokens) {
+                $tokens[] = $m[0];
+
+                return "\x00".(count($tokens) - 1)."\x00";
+            }, $value) ?? $value;
+        // Blank-fill markers from DOCX: "$\$ g", "$\$ BM", "\_\_\_\_".
+        $value = str_replace(['$\\$$', '$\\$'], '______', $value);
+        // Literal "[Given : ... ]" brackets pandoc escaped as \[ ... \],
+        // which KaTeX would read as display-math delimiters.
+        $value = str_replace('\\[Given', '[Given', $value);
+        $value = preg_replace('/(?:\\\\_){2,}/', '______', $value) ?? $value;
+        $value = preg_replace('/\${4,}/', '$$', $value) ?? $value;
+        if ($convertDollars) {
+            // $...$ / $$...$$ (possibly multiline) -> KaTeX \(...\) / \[...\].
+            $value = preg_replace_callback('/\$\$(.+?)\$\$/s',
+                fn ($m) => '\\['.$m[1].'\\]', $value) ?? $value;
+            $value = preg_replace_callback('/\$((?:(?!\$\$)[^$])+?)\$/s',
+                fn ($m) => '\\('.$m[1].'\\)', $value) ?? $value;
+        }
+
+        $parts = preg_split('/(\\\\\(.*?\\\\\)|\\\\\[.*?\\\\\])/s', $value, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+        foreach ($parts as $i => $part) {
+            if (preg_match('/\A\\\\[\(\[](.*)\\\\[\)\]]\z/s', $part, $m)) {
+                $inner = $m[1];
+                $inner = str_replace(['\\text{~', '~}'], ['\\text{', '}'], $inner);
+                $inner = str_replace('~', ' ', $inner);
+                $inner = preg_replace('/\\\\mathcal\{l\}n(?![a-zA-Z])/', '\\ln', $inner) ?? $inner;
+                $inner = str_replace(['\\mathbf{\\ }', '\\mathbf{}'], ['\\ ', ''], $inner);
+                $inner = preg_replace('/\\\\\$(?=[\s,.;:])/', '', $inner) ?? $inner;
+                // Plain trig/log inside math renders as italic run-together
+                // letters (usin, MBsin60, cos[): make them operators.
+                $inner = preg_replace('/(?<![a-zA-Z\\\\])(sin|cos|tan|sec|csc|cot|log|ln|exp)(?=\s*[\(\[0-9\\\\])/',
+                    '\\\\$1', $inner) ?? $inner;
+                $inner = preg_replace('/(?<=[a-zA-Z0-9}])(sin|cos|tan)(?=[0-9\\\\\(\[])/',
+                    '\\\\$1', $inner) ?? $inner;
+                $parts[$i] = substr($part, 0, 2).$inner.substr($part, -2);
+            } else {
+                $text = $part;
+                $text = preg_replace('/\\\\{2,}(?=\s|$)/', ' ', $text) ?? $text; // line-break \\
+                $text = preg_replace('/\\\\(?=[\s\'"<>+\-_%&#])/', '', $text) ?? $text;
+                $text = preg_replace('/\\\\(?=[\[\](){}.,;:!?])/', '', $text) ?? $text;
+                $text = str_replace(['&amp;', '&lt;', '&gt;', '&quot;', '&#39;', '&nbsp;'],
+                    ['&', '<', '>', '"', "'", ' '], $text);
+                if ($stripDashRules) {
+                    $text = preg_replace('/\s-{10,}\s/', ' ', $text) ?? $text; // dashed-table rules
+                }
+                $parts[$i] = $text;
+            }
+        }
+        $value = implode('', $parts);
+        foreach ($tokens as $i => $token) {
+            $value = str_replace("\x00".$i."\x00", $token, $value);
+        }
+
+        return $value;
+    }
+
     public static function normalizeMath(string $value): string
     {
-        $value = preg_replace_callback('/\$\$(.+?)\$\$/s',
-            fn ($match) => '\\['.$match[1].'\\]', $value) ?? $value;
-        $value = preg_replace_callback('/\$([^$\n]+?)\$/',
-            fn ($match) => '\\('.$match[1].'\\)', $value) ?? $value;
         // GT conversion placeholders, both naming schemes:
         // GT-10: [[IMAGE:pandoc/Question_Paper_-_JEE_GT_10-media/<file>]]
         // GT-09: [[IMAGE:pandoc/Question_Paper_-_GT_09_JEE_media/<file>]]
@@ -63,7 +130,7 @@ class MockRichContent
             return '[[image:/mock-assets/'.$gt.'/'.$track.'/'.basename($path).']]';
         }, $value) ?? $value;
 
-        return $value;
+        return self::cleanDisplayArtifacts($value);
     }
 
     public static function tokensToHtml(string $value): string
@@ -86,8 +153,60 @@ class MockRichContent
     }
 
     /** Pandoc grid tables and markdown pipe tables become [[table:...]] tokens. */
+    /**
+     * Expand a pandoc grid table whose newlines were collapsed to spaces
+     * (import finalizeRow / live rows): "+---+---+ | a | b | +---+---+
+     * | 1 | 2 |" back to one row per line so it renders as a table
+     * instead of raw ASCII. Multiline grids pass through unchanged.
+     */
+    private static function expandCollapsedGrid(string $value): string
+    {
+        if (!str_contains($value, '|')
+            || !preg_match('/\+(?::?[-=]+:?\+)+/', $value, $border)
+            || preg_match_all('/^\s*[|+]/m', $value) >= 3) {
+            return $value;
+        }
+        $columns = substr_count($border[0], '+') - 1;
+        if ($columns < 2 || $columns > 8) {
+            return $value;
+        }
+        $blocks = preg_split('/\+(?::?[-=]+:?\+)+/', $value) ?: [];
+        $lines = [];
+        foreach ($blocks as $index => $block) {
+            if (!str_contains($block, '|')) {
+                if (trim($block) !== '') {
+                    $lines[] = trim($block);
+                }
+                if ($index > 0 && $index < count($blocks) - 1) {
+                    $lines[] = '+'.str_repeat('---+', $columns);
+                }
+                continue;
+            }
+            $fragments = explode('|', $block);
+            $lead = trim((string) array_shift($fragments));
+            if ($lead !== '') {
+                $lines[] = $lead;
+            }
+            $trailing = '';
+            foreach (array_chunk($fragments, $columns + 1) as $chunk) {
+                $cells = array_pad(array_map('trim', array_slice($chunk, 0, $columns)), $columns, '');
+                $lines[] = '| '.implode(' | ', $cells).' |';
+                if (isset($chunk[$columns]) && trim($chunk[$columns]) !== '') {
+                    $trailing = trim($chunk[$columns]);
+                }
+            }
+            $lines[] = '+'.str_repeat('---+', $columns);
+            if ($trailing !== '') {
+                $lines[] = $trailing;
+            }
+        }
+
+        return implode("\n", $lines);
+    }
+
     private static function markdownTablesToTokens(string $value): string
     {
+        $value = self::expandCollapsedGrid($value);
         $lines = explode("\n", $value);
         $out = [];
         $table = [];

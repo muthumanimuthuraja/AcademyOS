@@ -236,4 +236,8 @@ html[data-theme=light] .jee-exam-shell .jee-dialog{background:#fff;color:var(--e
 .match-table th{font-weight:800;text-align:center;background:rgba(118,97,204,.16)}
 .match-table td:first-child,.match-table td:last-child{width:50%}
 .match-table img{max-width:100%;height:auto}
+.jee-math{overflow-wrap:anywhere}
+.jee-math .katex-display{overflow-x:auto;overflow-y:hidden;padding:.35rem 0;max-width:100%}
+.jee-math img{max-width:100%;height:auto}
+.jee-math table{max-width:100%}
 </style>

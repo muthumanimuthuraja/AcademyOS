@@ -56,7 +56,12 @@ class MockQuestionValidator
                 }
             }
             $present = array_filter($options, fn ($value) => $value !== '');
-            $normalized = array_map(fn ($value) => mb_strtolower(preg_replace('/\s+/', ' ', trim($value, " \t\n\r\0\x0B."))), $present);
+            // Case matters for short letter-only options (genotypes aa vs AA).
+            $normalized = array_map(function ($value) {
+                $clean = preg_replace('/\s+/', ' ', trim($value, " \t\n\r\0\x0B."));
+
+                return preg_match('/\A[A-Za-z]{1,6}\z/', $clean) ? $clean : mb_strtolower($clean);
+            }, $present);
             if (count($normalized) !== count(array_unique($normalized))) {
                 $errors[] = 'Two or more options are identical (duplicate options).';
             }
@@ -86,6 +91,20 @@ class MockQuestionValidator
             if ((str_contains($value, '[Image]') || str_contains($value, '[Table]'))
                 && !str_contains($html, '<img') && !str_contains($html, '<table')) {
                 $errors[] = $label.' references an image/table that is missing from the rendered content.';
+            }
+            // Display-breaking pandoc artifacts (raw backslash shown to
+            // students): stray "\ " line-breaks, \' quotes, \- dashes,
+            // blank-fill \$, \text{~...~} tildes, raw ASCII grid tables.
+            $outsideMath = preg_replace('/\\\\\(.*?\\\\\)|\\\\\[.*?\\\\\]|\$\$.*?\$\$|\$[^$]+?\$/s', ' ', $value) ?? $value;
+            $outsideMath = preg_replace('/\[\[(?:IMAGE|image|table):[^\]]+\]\]/', ' ', $outsideMath) ?? $outsideMath;
+            if (preg_match('/\\\\(?=[\s\'"<>+\-_%&#\[\](){}.,;:!?])/', $outsideMath)) {
+                $errors[] = $label.' contains a stray backslash artifact outside math (shown raw to students); clean the text.';
+            }
+            if (str_contains($value, '\\text{~') || str_contains($value, '~}')) {
+                $errors[] = $label.' contains \\text{~...~} tilde artifacts inside math.';
+            }
+            if (preg_match('/\+[-=]{3,}\+/', $value) && !str_contains($html, '<table')) {
+                $errors[] = $label.' contains a raw ASCII grid table that does not render as a table.';
             }
             if (preg_match('/\b(?:TODO|TBD|XXX|Lorem ipsum|placeholder|Solution not provided|Answer not provided)\b/i', $value)) {
                 $errors[] = $label.' contains suspicious placeholder text.';
@@ -132,7 +151,7 @@ class MockQuestionValidator
                 && str_contains($html, '<img');
             $twoColumn = (bool) preg_match('/^\|\s*(list|column)\s*-?\s*i\s*\|\s*(list|column)\s*-?\s*ii\s*\|\s*$/im', $stem)
                 && (bool) preg_match('/^\|---\|---\|\s*$/m', $stem)
-                && preg_match_all('/^\|\s*\(?[A-D]\)?[.)]?\s+[^|]+\|[^|]+\|\s*$/m', $stem) >= 2
+                && preg_match_all('/^\|\s*\(?(?:[A-D]|iv|iii|ii|i|v)\)?[.)]?\s+[^|]+\|[^|]+\|\s*$/im', $stem) >= 2
                 && str_contains($html, 'class="match-table"');
             if (!$imageOnly && !$twoColumn) {
                 $errors[] = 'Match-the-following question is not in List-I/List-II two-column table form '

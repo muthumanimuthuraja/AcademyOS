@@ -67,7 +67,28 @@ class MockQuestionNormalizer
     {
         $original = $row;
         [$row] = $this->cleanTrailingBackslashesRow($row);
+        // Clean pandoc display artifacts in stored text (stray "\ "
+        // line-breaks, blank-fill \$, \text{~...~}, plain trig, entities)
+        // so editor/console/results/PDF all show clean text + KaTeX.
+        $isMatchRow = ($row['kind'] ?? 'mcq') === 'mcq' && $this->isMatch($row);
+        foreach (MockRichContent::FIELDS as $field) {
+            if (isset($row[$field]) && is_string($row[$field])) {
+                // Match options stay exactly as given (no $ conversion);
+                // dashed match tables keep their rules for the parser.
+                $row[$field] = trim(MockRichContent::cleanDisplayArtifacts(
+                    $row[$field],
+                    convertDollars: !($isMatchRow && str_starts_with($field, 'option_')),
+                    stripDashRules: !($isMatchRow && $field === 'question'),
+                ));
+            }
+        }
         if (($row['kind'] ?? 'mcq') !== 'mcq' && !empty($row['kind'])) {
+            foreach (MockRichContent::FIELDS as $field) {
+                if ((string) ($row[$field] ?? '') !== (string) ($original[$field] ?? '')) {
+                    $row = $this->refreshHtml($row, $original, $field);
+                }
+            }
+
             return $row;
         }
         if ($this->isAssertionReason($row)) {
@@ -285,7 +306,11 @@ class MockQuestionNormalizer
             return $row;
         }
 
-        $parsed = str_contains($stem, '[Table]') ? null : $this->parseMatchPairs($stem);
+        // Image-only match stem (figure holds List-I/List-II): never let
+        // the pair parser consume the image token/path as match text.
+        $imageOnlyStem = (bool) preg_match('/\[\[(?:IMAGE|image):[^\]]+\]\]/', $stem)
+            && !preg_match('/\+[-=]{3,}\+|^\s*\|.*\|\s*$/m', $stem);
+        $parsed = (str_contains($stem, '[Table]') || $imageOnlyStem) ? null : $this->parseMatchPairs($stem);
         if ($parsed === null && $oldHtml !== '') {
             // Live rows: plain stem may only carry a [Table] placeholder
             // while question_html holds the rendered/ASCII table.
@@ -325,7 +350,12 @@ class MockQuestionNormalizer
 
         // Image-only match stem: keep the image, present under the heading.
         if (preg_match('/\[\[(?:IMAGE|image):[^\]]+\]\]|\[Image\]/', $stem)) {
-            $body = trim(preg_replace('/\A\s*match\b[^\n]{0,80}\n?/i', '', $stem) ?? $stem);
+            // Strip only the heading itself; a collapsed single-line stem
+            // must not lose the image token that follows it.
+            $body = trim(preg_replace('/\A\s*match\s+(?:list|column)\s*-?\s*i{1,2}\s+with\s+(?:list|column)\s*-?\s*ii\.?\s*/i', '', $stem) ?? $stem);
+            if ($body === trim($stem) && str_contains($stem, "\n")) {
+                $body = trim(preg_replace('/\A\s*match\b[^\n]{0,80}\n/i', '', $stem) ?? $stem);
+            }
             $row['question'] = trim($heading."\n"
                 .(preg_replace('/\[\[(?:IMAGE|image):[^\]]+\]\]/', '[Image]', $body) ?? $body));
             $built = MockRichContent::buildHtml(['question' => $heading."\n".$body]);
@@ -418,7 +448,7 @@ class MockQuestionNormalizer
         }
         $stem = preg_replace('/\|\s*(?=\|\s*:?-{3,})/', "|\n", $stem) ?? $stem;
         $stem = preg_replace('/(\|\s*:?-{3,}:?\s*\|\s*:?-{3,}:?\s*\|)\s*(?=\|)/', "$1\n", $stem) ?? $stem;
-        $stem = preg_replace('/\|\s+(?=\|\s*\(?[A-D]\)?[.)]?\s)/', "|\n", $stem) ?? $stem;
+        $stem = preg_replace('/\|\s+(?=\|\s*\(?(?:[A-D]|iv|iii|ii|i|v)\)?[.)]?\s)/i', "|\n", $stem) ?? $stem;
 
         return $stem;
     }
@@ -539,8 +569,8 @@ class MockQuestionNormalizer
                 && !preg_match('/\(\s*[A-D]\s*\)/', $joined)) {
                 continue;
             }
-            // Markdown 2-column row: |(A) x|(I) y|
-            if (count($cells) === 2 && preg_match('/\A\(?\s*[A-D]\s*\)?[.)]?\s+\S/', $cells[0])) {
+            // Markdown 2-column row: |(A) x|(I) y| or |(i) x|(a) y|
+            if (count($cells) === 2 && preg_match('/\A\(?\s*(?:[A-D]|iv|iii|ii|i|v)\s*\)?[.)]?\s+\S/i', $cells[0])) {
                 $pairs[] = [$this->tidyCell($cells[0]), $this->tidyCell($cells[1])];
                 continue;
             }
