@@ -112,6 +112,12 @@ class MockQuestionValidator
             if (str_contains($html, '$$')) {
                 $errors[] = $label.' rendered content contains literal $$ (stale html); rebuild it from the text.';
             }
+            if (MockRichContent::hasKatexFragments($value)) {
+                $errors[] = $label.' contains KaTeX-breaking fragments (\\mspace spacing command or stray # inside math, shown as red error text); clean the formula.';
+            }
+            if (MockRichContent::hasKatexFragments($html)) {
+                $errors[] = $label.' rendered content contains KaTeX-breaking fragments (\\mspace or stray # in math, stale html); rebuild it from the text.';
+            }
             if (str_contains($html, '[Image]') || str_contains($html, '[Table]')) {
                 $errors[] = $label.' rendered content contains a literal [Image]/[Table] placeholder (figure dropped on rebuild); restore the figure.';
             }

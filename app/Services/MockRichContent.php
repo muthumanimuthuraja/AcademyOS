@@ -68,6 +68,18 @@ class MockRichContent
             }, $value) ?? $value;
         // Blank-fill markers from DOCX: "$\$ g", "$\$ BM", "\_\_\_\_".
         $value = str_replace(['$\\$$', '$\\$'], '______', $value);
+        // Pandoc spacing commands KaTeX chokes on (red \mspace{2mu}
+        // fragments in practice Q61/Q73 solutions, 102 occurrences in
+        // bundled papers): spacing only, drop them everywhere.
+        $value = preg_replace('/\\\\(?:mspace|mskip|hskip|vskip|vspace)\s*(?:\{[^{}]*\})?/',
+            ' ', $value) ?? $value;
+        // Stray unescaped # inside math is a KaTeX parse error
+        // ("Expected EOF, got #", practice Q73): escape it so it
+        // renders as a literal #. Plain-text # and \# are untouched.
+        $value = preg_replace_callback(
+            '/\$\$.+?\$\$|\$[^$]+?\$|\\\\\(.+?\\\\\)|\\\\\[.+?\\\\\]/s',
+            fn ($m) => preg_replace('/(?<![\\\\&])(?<!color\{)#/', '\\\\#', $m[0]) ?? $m[0],
+            $value) ?? $value;
         // Literal "[Given : ... ]" brackets pandoc escaped as \[ ... \],
         // which KaTeX would read as display-math delimiters.
         $value = str_replace('\\[Given', '[Given', $value);
@@ -95,6 +107,8 @@ class MockRichContent
                 $inner = str_replace('~', ' ', $inner);
                 $inner = preg_replace('/\\\\mathcal\{l\}n(?![a-zA-Z])/', '\\ln', $inner) ?? $inner;
                 $inner = str_replace(['\\mathbf{\\ }', '\\mathbf{}'], ['\\ ', ''], $inner);
+                // \mathbf{\mspace{2mu}} left an empty \mathbf{ } behind.
+                $inner = preg_replace('/\\\\mathbf\{\s+\}/', '', $inner) ?? $inner;
                 $inner = preg_replace('/\\\\\$(?=[\s,.;:])/', '', $inner) ?? $inner;
                 // Plain trig/log inside math renders as italic run-together
                 // letters (usin, MBsin60, cos[): make them operators.
@@ -159,6 +173,26 @@ class MockRichContent
         return $value;
     }
 
+    /** KaTeX-breaking fragments: pandoc spacing commands (\mspace etc.
+     *  render as red error text) or a stray unescaped # inside math
+     *  (KaTeX parse error). Plain-text # and escaped \# are fine. */
+    public static function hasKatexFragments(string $value): bool
+    {
+        if (preg_match('/\\\\(?:mspace|mskip|hskip|vskip|vspace)\b/', $value)) {
+            return true;
+        }
+        if (preg_match_all('/\$\$.+?\$\$|\$[^$]+?\$|\\\\\(.+?\\\\\)|\\\\\[.+?\\\\\]/s',
+            $value, $segments)) {
+            foreach ($segments[0] as $segment) {
+                if (preg_match('/(?<![\\\\&])(?<!color\{)#/', $segment)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /** Existing *_html no longer matches the plain field and would show
      *  raw ASCII grid / literal $$ / placeholder tokens to students. */
     public static function htmlIsStale(string $plain, string $html): bool
@@ -169,6 +203,7 @@ class MockRichContent
             return (bool) preg_match('/\[\[(?:IMAGE|image|table):|\[Image\]|\[Table\]|\+[-=]{3,}\+/', $plain);
         }
         if (preg_match('/\+[-=]{3,}\+/', $html) || str_contains($html, '$$')
+            || self::hasKatexFragments($html)
             || preg_match('/\[\[(?:IMAGE|image|table):/', $html)
             // Literal placeholder text rendered to students (a previous
             // rebuild dropped the figure): rebuild restoring figures.

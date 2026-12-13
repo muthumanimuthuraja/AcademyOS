@@ -41,6 +41,54 @@ class MockFormattingAuditTest extends TestCase
         // Image tokens and math content survive untouched.
         $this->assertSame('[[image:/mock-assets/gt10/jee/x.png]] \\(\\frac{1}{2}\\)',
             MockRichContent::cleanDisplayArtifacts('[[image:/mock-assets/gt10/jee/x.png]] $\\frac{1}{2}$'));
+        // KaTeX fragments: \mspace spacing dropped (incl. inside
+        // \mathbf{}), stray # inside math escaped, plain # untouched.
+        $this->assertSame('\\[\\sum_{x=0}^{\\infty}   k(x+1)3^{-x}=1\\]',
+            MockRichContent::cleanDisplayArtifacts('$$\\sum_{x=0}^{\\infty}\\mspace{2mu}\\mspace{2mu} k(x+1)3^{-x}=1$$'));
+        $this->assertSame('\\(\\mathbf{\\int}_{\\mathbf{0}}^{\\mathbf{\\pi}}\\frac{8xdx}{4}\\)',
+            MockRichContent::cleanDisplayArtifacts('$\\mathbf{\\int}_{\\mathbf{0}}^{\\mathbf{\\pi}}\\mathbf{\\mspace{2mu}}\\frac{8xdx}{4}$'));
+        $this->assertSame('\\[P = e^{1/3} \\# (1)\\]',
+            MockRichContent::cleanDisplayArtifacts('\\[P = e^{1/3} # (1)\\]'));
+        $this->assertSame('Question #5: \\(a \\# b\\)',
+            MockRichContent::cleanDisplayArtifacts('Question #5: $a \\# b$'));
+    }
+
+    /** Live leftovers: JEE practice Q61 solution red \mspace fragments,
+     *  Q73 solution KaTeX parse error (stray #) + \mspace. Validator
+     *  must flag both shapes; normalize/repair must clear them,
+     *  including stale *_html still carrying the fragments. */
+    public function test_katex_mspace_and_hash_fragments_are_flagged_and_repaired(): void
+    {
+        $normalizer = app(MockQuestionNormalizer::class);
+        $validator = app(MockQuestionValidator::class);
+        $base = ['subject' => 'Mathematics', 'grade' => 12, 'chapter' => 'Calculus',
+            'portion' => 'Practice', 'difficulty' => 'medium', 'kind' => 'numerical',
+            'question' => 'Find the value.', 'answer' => '32'];
+
+        // Q61 shape: \mspace inside display matrix solution + stale html.
+        $q61 = $base + ['solution' => "(d)\n\n$$\\begin{matrix}\n & \\sum_{x = 0}^{\\infty}\\mspace{2mu}\\mspace{2mu} k(x + 1)3^{- x} = 1 \\\\\n & \\Rightarrow k = \\frac{4}{9}\n\\end{matrix}$$"];
+        $q61['solution_html'] = htmlspecialchars($q61['solution'], ENT_QUOTES, 'UTF-8');
+        $this->assertStringContainsString('KaTeX-breaking fragments',
+            implode(' ', $validator->errors($q61, 'jee')), 'Q61 flagged before');
+        $fixed = $normalizer->normalizeRow($q61);
+        $this->assertSame([], $validator->errors($fixed, 'jee'), 'Q61 clean after');
+        $this->assertStringNotContainsString('\\mspace', $fixed['solution']);
+        $this->assertStringNotContainsString('\\mspace', $fixed['solution_html'] ?? '');
+        $this->assertStringContainsString('\\sum', $fixed['solution']);
+        $this->assertSame('32', (string) $fixed['answer'], 'answer unchanged');
+
+        // Q73 shape: \mspace + stray # inside display math.
+        $q73 = $base + ['solution' => "(32)\n\n$$\\begin{matrix}\n & P = \\lim_{x \\rightarrow 0}\\mspace{2mu}\\left( \\frac{tanx}{x} \\right)^{\\frac{1}{x^{2}}} # (1) \\\\\n & \\Rightarrow P = e^{1/3}\n\\end{matrix}$$"];
+        $this->assertStringContainsString('KaTeX-breaking fragments',
+            implode(' ', $validator->errors($q73, 'jee')), 'Q73 flagged before');
+        $fixed = $normalizer->normalizeRow($q73);
+        $this->assertSame([], $validator->errors($fixed, 'jee'), 'Q73 clean after');
+        $this->assertStringNotContainsString('\\mspace', $fixed['solution']);
+        $this->assertStringContainsString('\\# (1)', $fixed['solution']);
+        $this->assertFalse(MockRichContent::hasKatexFragments($fixed['solution']));
+        // Idempotent.
+        $this->assertSame($fixed['solution'],
+            $normalizer->normalizeRow($fixed)['solution']);
     }
 
     public function test_collapsed_grid_table_renders_as_table(): void
@@ -79,6 +127,8 @@ class MockFormattingAuditTest extends TestCase
                     $html = (string) ($row[$field.'_html'] ?? '');
                     $rendered = $html !== '' ? html_entity_decode(strip_tags($html), ENT_QUOTES, 'UTF-8') : $plain;
                     $this->assertStringNotContainsString('$', $rendered, "$label $field dollar leftover");
+                    $this->assertFalse(MockRichContent::hasKatexFragments($plain), "$label $field KaTeX fragments in text");
+                    $this->assertFalse(MockRichContent::hasKatexFragments($html), "$label $field KaTeX fragments in html");
                     $this->assertDoesNotMatchRegularExpression('/\[\[(?:IMAGE|image|table):/', $rendered, "$label $field placeholder leak");
                     if (preg_match('/\+[-=]{3,}\+/', $plain)) {
                         $this->assertStringContainsString('<table', $html, "$label $field raw grid table");
