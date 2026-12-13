@@ -118,6 +118,22 @@ class MockQuestionValidator
             if (MockRichContent::hasKatexFragments($html)) {
                 $errors[] = $label.' rendered content contains KaTeX-breaking fragments (\\mspace, stray # in math, or nested delimiters, stale html); rebuild it from the text.';
             }
+            if (MockRichContent::hasPipeArtifacts($value)) {
+                $errors[] = $label.' contains stray pipe artifacts (| | | / trailing | outside math and tables, shown raw to students); clean the text.';
+            }
+            if (MockRichContent::hasPipeArtifacts($html)) {
+                $errors[] = $label.' rendered content contains stray pipe artifacts (| | | before the table, stale html); rebuild it from the text.';
+            }
+            if (MockRichContent::hasInlineStatementLabels($value)) {
+                $errors[] = $label.' has Assertion/Reason/statement labels inline; each must start on a new line.';
+            }
+            if (MockRichContent::hasInlineStatementLabels($html)) {
+                $errors[] = $label.' rendered content has Assertion/Reason/statement labels inline (stale html); rebuild it from the text.';
+            }
+            if (str_starts_with($field, 'option_')
+                && (preg_match('/\+[-=]{3,}\+/', $value) || preg_match('/^\s*\|/m', $value))) {
+                $errors[] = $label.' contains raw ASCII grid-table fragments instead of clean option text; restore the option from the source.';
+            }
             if (str_contains($html, '[Image]') || str_contains($html, '[Table]')) {
                 $errors[] = $label.' rendered content contains a literal [Image]/[Table] placeholder (figure dropped on rebuild); restore the figure.';
             }
@@ -189,6 +205,30 @@ class MockQuestionValidator
             if ($degradedTable || (!$imageOnly && !$figureTable && !$twoColumn)) {
                 $errors[] = 'Match-the-following question is not in List-I/List-II two-column table form '
                     .'(LIST-I one column, LIST-II another column, table boxes).';
+            }
+            // Table completeness: no blank cells, and as many rows as
+            // the mapping options have pairs (a dropped D row or a
+            // scrambled 2-row table must not pass silently).
+            if (!$imageOnly && !$figureTable && str_contains($html, 'class="match-table"')
+                && preg_match_all('/<t[dh][^>]*>(.*?)<\/t[dh]>/is', $html, $cells)) {
+                foreach ($cells[1] as $cell) {
+                    if (trim(strip_tags($cell)) === '' && !str_contains($cell, '<img')) {
+                        $errors[] = 'Match-the-following table has a blank cell; a List-I/List-II entry is missing.';
+                        break;
+                    }
+                }
+                $expected = 0;
+                foreach (['a', 'b', 'c', 'd'] as $letter) {
+                    $mapping = $normalizer->normalizeMappingOption((string) ($row['option_'.$letter] ?? ''));
+                    if ($mapping !== null) {
+                        $expected = max($expected, substr_count($mapping, ',') + 1);
+                    }
+                }
+                $bodyRows = preg_match_all('/<tr\b/i', $html) - (str_contains($html, '<th') ? 1 : 0);
+                if ($expected >= 2 && $bodyRows < $expected) {
+                    $errors[] = 'Match-the-following table has '.$bodyRows.' rows but the options map '
+                        .$expected.' pairs; table entries are missing.';
+                }
             }
         }
 

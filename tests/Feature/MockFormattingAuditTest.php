@@ -507,4 +507,49 @@ class MockFormattingAuditTest extends TestCase
         $this->get('/mock-assets/gt11/jee/no-such-figure.png')
             ->assertNotFound()->assertHeaderContains('Cache-Control', 'no-store');
     }
+
+    /** Stray pipes (NEET GT-11 Q101 "| | |" before match table),
+     *  Assertion/Reason + statement lists each on a new line. */
+    public function test_pipe_artifacts_and_statement_line_breaks(): void
+    {
+        $clean = fn ($v) => MockRichContent::cleanDisplayArtifacts($v);
+        // Pipe groups stripped; math/parallel/absolute/set-builder kept.
+        $this->assertSame('codes given below:', $clean('codes given below: | | |'));
+        $this->assertSame('AB || CD and |x| and |a| |b|cos and {x | x > 0}',
+            $clean('AB || CD and |x| and |a| |b|cos and {x | x > 0}'));
+        $this->assertSame('end', $clean('end |'));
+        $this->assertTrue(MockRichContent::hasPipeArtifacts('below: | | |'));
+        $this->assertFalse(MockRichContent::hasPipeArtifacts('| Column-I | Column-II |'));
+        // Assertion/Reason new lines; intro + fixed options untouched.
+        $ar = $clean('Given below are two statements: one is labelled as Assertion (A) and the other is labelled as Reason (R). Assertion (A) : Choke coil is a coil. Reason (R): Time period decreases.');
+        $this->assertStringContainsString("labelled as Assertion (A) and the other is labelled as Reason (R).\nAssertion (A) : Choke coil", $ar);
+        $this->assertStringContainsString("\nReason (R): Time period", $ar);
+        $fixed = 'Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).';
+        $this->assertSame($fixed, $clean($fixed));
+        // Statement series I-V, 1-5, (A)-(D); mentions/mappings inline.
+        $this->assertSame("Read statements\n(I) One here\n(II) Two here\n(III) Three here",
+            $clean('Read statements (I) One here (II) Two here (III) Three here'));
+        $this->assertSame("Statements:\n1. First here\n2. Second here\n3. Third here",
+            $clean('Statements: 1. First here 2. Second here 3. Third here'));
+        $this->assertStringContainsString("\n(B) Mass is force.", $clean('Choose. (A) Weight is matter. (B) Mass is force.'));
+        $this->assertSame('Options (A) and (B) are correct', $clean('Options (A) and (B) are correct'));
+        $this->assertSame('(A) - (II), (B) - (I), (C) - (IV), (D) - (III)',
+            $clean('(A) - (II), (B) - (I), (C) - (IV), (D) - (III)'));
+        $this->assertTrue(MockRichContent::hasInlineStatementLabels('x. Assertion (A) : y. Reason (R): z.'));
+        // Collapsed NEET GT-11 Q101: no pipes, complete 4-row table.
+        $rows = json_decode(file_get_contents(resource_path('question-banks/gt11/neet-gt11.json')), true);
+        $q101 = collect($rows)->firstWhere('source_number', 101);
+        $out = app(MockQuestionNormalizer::class)->normalizeRow(
+            array_merge($q101, ['question' => preg_replace('/\s+/', ' ', $q101['question'])]));
+        $this->assertStringNotContainsString('| |', $out['question']);
+        $this->assertStringNotContainsString('| |', $out['question_html']);
+        $this->assertSame(4, substr_count($out['question_html'], '<tr><td>'));
+        $this->assertSame([], app(MockQuestionValidator::class)->errors($out, 'neet'));
+        // Collapsed markdown match with outro keeps the D row.
+        $q4 = collect($rows)->firstWhere('source_number', 4);
+        $out4 = app(MockQuestionNormalizer::class)->normalizeRow(
+            array_merge($q4, ['question' => preg_replace('/\s+/', ' ', $q4['question'])]));
+        $this->assertStringContainsString('Metal detector', $out4['question_html']);
+        $this->assertSame([], app(MockQuestionValidator::class)->errors($out4, 'neet'));
+    }
 }

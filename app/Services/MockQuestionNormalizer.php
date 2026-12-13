@@ -308,6 +308,8 @@ class MockQuestionNormalizer
             && (bool) preg_match('/<t[dh][^>]*>(?:\s|&nbsp;|<br\s*\/?>|<\/?p>)*<\/t[dh]>/i', $oldHtml)
             && !preg_match('/colspan\s*=\s*"?2"?/', $oldHtml);
         if (!$broken && !$degradedTable && str_contains($oldHtml, 'class="match-table"')
+            && !MockRichContent::hasPipeArtifacts($stem)
+            && !MockRichContent::hasPipeArtifacts($oldHtml)
             && (str_contains($stem, '[Image]')
                 || preg_match('/^\|\s*(list|column)\s*-?\s*i\s*\|/im', $stem))) {
             if ($embedded !== null) {
@@ -456,6 +458,9 @@ class MockQuestionNormalizer
         $head = preg_replace('/\A\s*match\s+the following\s*/i', '', $head) ?? $head;
         $head = preg_replace('/\s*(?:and\s+)?choose\b.*\z/is', '', $head) ?? $head;
         $head = trim(preg_replace('/\b(list|column)\s*-?\s*i{1,2}\b/i', '', $head) ?? '');
+        // Collapsed stems carry the table header/separator on the intro
+        // line; removing List-I/List-II left "| | |" behind (GT-11 Q101).
+        $head = MockRichContent::stripPipeArtifacts($head);
         if (mb_strlen($head) >= 15) {
             $intro = trim(preg_replace('/\s+/', ' ', $head) ?? '');
         }
@@ -474,9 +479,17 @@ class MockQuestionNormalizer
             || preg_match_all('/^\s*\|/m', $stem) >= 3) {
             return $stem;
         }
+        // Header row on the intro line ("...below: | Column-I | ..."):
+        // break before it so the intro does not swallow the header and
+        // leave "| | |" behind (NEET GT-11 Q101).
+        $stem = preg_replace('/\s+(?=\|\s*(?:list|column)\s*-?\s*i\b)/i', "\n", $stem) ?? $stem;
         $stem = preg_replace('/\|\s*(?=\|\s*:?-{3,})/', "|\n", $stem) ?? $stem;
         $stem = preg_replace('/(\|\s*:?-{3,}:?\s*\|\s*:?-{3,}:?\s*\|)\s*(?=\|)/', "$1\n", $stem) ?? $stem;
         $stem = preg_replace('/\|\s+(?=\|\s*\(?(?:[A-D]|iv|iii|ii|i|v)\)?[.)]?\s)/i', "|\n", $stem) ?? $stem;
+        // Outro glued to the last row ("| (D) x | (IV) y | Choose..."):
+        // without the break the D row fails the table-line test and is
+        // dropped from the rendered table.
+        $stem = preg_replace('/\|\s+(?=(?:choose|select)\b)/i', "|\n", $stem) ?? $stem;
 
         return $stem;
     }

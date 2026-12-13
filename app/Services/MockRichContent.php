@@ -155,11 +155,169 @@ class MockRichContent
             }
         }
         $value = self::balanceMathDelimiters(implode('', $parts));
+        // Whole-value, line-aware: on math-split fragments the table
+        // closing pipe looks like a trailing-pipe artifact.
+        $value = self::stripPipeArtifacts($value);
+        $value = self::breakStatementLines($value);
         foreach ($tokens as $i => $token) {
             $value = str_replace("\x00".$i."\x00", $token, $value);
         }
 
         return $value;
+    }
+
+    /**
+     * Strip standalone pipe-group artifacts left by collapsed match
+     * tables ("...codes given below: | | |" before the Column-I/II
+     * table, NEET GT-11 Q101): spaced pipe groups, "||" or a single
+     * "|" stranded at a line/sentence end or line start. Legitimate
+     * pipes are preserved: math segments never reach here (split out
+     * by the caller), markdown/grid table lines and collapsed-table
+     * lines (carrying a |---| separator or +---+ border) are skipped,
+     * absolute values |x| / |a| |b| (pipes touching content) and
+     * mid-sentence parallel "AB || CD" / set-builder "{x | x > 0}"
+     * are untouched.
+     */
+    public static function stripPipeArtifacts(string $text): string
+    {
+        if (!str_contains($text, '|')) {
+            return $text;
+        }
+        $lines = explode("\n", $text);
+        foreach ($lines as $i => $line) {
+            if (preg_match('/\A\s*(\+[=+-]+\+|\|.*\|)\s*\z/', $line)
+                || preg_match('/\|\s*:?-{3,}:?\s*\|/', $line)
+                || preg_match('/\+[-=]{3,}\+/', $line)) {
+                continue; // table / grid / collapsed-table structure
+            }
+            // Spaced pipe group "| | |" not touching content either side.
+            $line = preg_replace('/(?<![A-Za-z0-9)\]}])(?:\|\s+)+\|(?![A-Za-z0-9(\[{])/', '', $line) ?? $line;
+            // "||" / "|" stranded at line start or line/sentence end.
+            $line = preg_replace('/\A\s*\|{2,}\s*/', '', $line) ?? $line;
+            $line = preg_replace('/\s*\|{2,}\s*\z/', '', $line) ?? $line;
+            $line = preg_replace('/(?<=[.:;])\s*\|\s*\z/', '', $line) ?? $line;
+            $line = preg_replace('/\s\|\s*\z/', '', $line) ?? $line;
+            $lines[$i] = rtrim($line);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /** Stray pipe-group artifact in plain text or rendered html
+     *  (outside math and outside real tables): validator flag. */
+    public static function hasPipeArtifacts(string $value): bool
+    {
+        if (!str_contains($value, '|')) {
+            return false;
+        }
+        $text = preg_replace('/<table.*?<\/table>/is', ' ', $value) ?? $value;
+        $text = preg_replace('/\\\\\(.*?\\\\\)|\\\\\[.*?\\\\\]|\$\$.+?\$\$|\$[^$]+?\$/s', ' ', $text) ?? $text;
+        $text = strip_tags($text);
+
+        $normalize = fn ($s) => implode("\n", array_map('rtrim', explode("\n", $s)));
+
+        return $normalize(self::stripPipeArtifacts($text)) !== $normalize($text);
+    }
+
+    /**
+     * Muthu's formatting rule: Assertion: and Reason: each start on a
+     * new line, and every statement in a statement list (I, II, III,
+     * IV, V / 1-5 / (i)-(v) / (A)-(D) / (a)-(d) / A. B. C. D. /
+     * Statement I, Statement A, (S1) (S2)) starts on a new line.
+     * Live rows collapse newlines to spaces, so re-break at label
+     * boundaries. Only statement-list patterns: a series label breaks
+     * only when its series actually appears (previous label seen, or
+     * first label after a statements intro), never inside math,
+     * match-table lines, mapping options "(A)-(III)", or the intro
+     * phrase "labelled as Assertion (A) and ... Reason (R)".
+     */
+    public static function breakStatementLines(string $value): string
+    {
+        if (!preg_match('/assertion|reason|statement|\(\s*(?:i{1,3}|iv|v|[A-Da-d1-5])\s*\)|\b[A-D]\.\s|\b[1-5]\.\s/i', $value)) {
+            return $value;
+        }
+        $series = [
+            'roman' => '/\(\s*(I{1,3}|IV|V)\s*\)(?!\s*-)/',
+            'romanLower' => '/\(\s*(i{1,3}|iv|v)\s*\)(?!\s*-)/',
+            'letter' => '/\(\s*([A-E])\s*\)(?!\s*-)/',
+            'letterLower' => '/\(\s*([a-d])\s*\)(?!\s*-)/',
+            'digit' => '/\(\s*([1-5])\s*\)(?!\s*-)/',
+            'letterDot' => '/(?<![A-Za-z0-9.])([A-E])\.\s+(?=[A-Z0-9\[]|\\\\\(|\$)/',
+            'digitDot' => '/(?<![A-Za-z0-9.])([1-5])\.\s+(?=[A-Z0-9\[]|\\\\\(|\$)/',
+        ];
+        $isTableLine = fn ($line) => (bool) preg_match('/\A\s*(\+[=+-]+\+|\|.*\|)\s*\z/', $line)
+            || preg_match('/\|\s*:?-{3,}:?\s*\|/', $line)
+            || preg_match('/\+[-=]{3,}\+/', $line);
+        $lines = explode("\n", $value);
+        // Series present outside math and outside table lines (match
+        // tables carry (A)/(I) labels that must never be re-broken).
+        $plain = '';
+        foreach ($lines as $line) {
+            if (!$isTableLine($line)) {
+                $plain .= preg_replace('/\\\\\(.*?\\\\\)|\\\\\[.*?\\\\\]/s', ' ', $line)."\n";
+            }
+        }
+        $counts = [];
+        foreach ($series as $name => $pattern) {
+            $counts[$name] = preg_match_all($pattern, $plain, $m) ? count(array_unique($m[1])) : 0;
+        }
+        foreach ($lines as $j => $line) {
+            if ($isTableLine($line)) {
+                continue;
+            }
+            $parts = preg_split('/(\\\\\(.*?\\\\\)|\\\\\[.*?\\\\\])/s', $line, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+            foreach ($parts as $i => $part) {
+                if (preg_match('/\A\\\\[\(\[]/', $part)) {
+                    continue;
+                }
+                $part = preg_replace(
+                    '/(?<!^)\s+(?=(?:Assertion\s*(?:\(A\)|A)(?=\s*[:.]\s|\s+[A-Z])|Reason\s*(?:\(R\)|R)(?=\s*[:.]\s|\s+[A-Z])|Statement\s*(?:\(?(?:I{1,3}|IV|V|[1-5]|[A-DPQ])\)?)\s*[:.)]|\(\s*S[1-5]\s*\)\s*[:.]))/',
+                    "\n", $part) ?? $part;
+                $part = preg_replace('/(labelled as|labeled as)\s*\n\s*(Assertion|Reason)/i', '$1 $2', $part) ?? $part;
+                $part = preg_replace('/(Assertion\s*(?:\(A\)|A))\s*\n\s*(and the other)/i', '$1 $2', $part) ?? $part;
+                foreach ($series as $name => $pattern) {
+                    if ($counts[$name] < 2) {
+                        continue;
+                    }
+                    // Break before each series label not already at a
+                    // line start (collapsed statement list). The label
+                    // must open statement text (capital/digit follows),
+                    // so "(A) and (B) are..." mentions stay inline.
+                    $part = preg_replace(
+                        '/([^\n\-])\s+('.self::seriesLabelPattern($name).')/',
+                        "$1\n$2", $part) ?? $part;
+                }
+                $parts[$i] = $part;
+            }
+            $lines[$j] = implode('', $parts);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    private static function seriesLabelPattern(string $name): string
+    {
+        return match ($name) {
+            'roman' => '\(\s*(?:I{1,3}|IV|V)\s*\)(?!\s*-)(?=\s+(?:[A-Z0-9]|\[Image\]|\[\[|\\\\\(|\$)|\s*\z)',
+            'romanLower' => '\(\s*(?:i{1,3}|iv|v)\s*\)(?!\s*-)(?=\s+(?:[A-Z0-9]|\[Image\]|\[\[|\\\\\(|\$)|\s*\z)',
+            'letter' => '\(\s*[A-E]\s*\)(?!\s*-)(?=\s+(?:[A-Z0-9]|\[Image\]|\[\[|\\\\\(|\$)|\s*\z)',
+            'letterLower' => '\(\s*[a-d]\s*\)(?!\s*-)(?=\s+(?:[A-Z0-9]|\[Image\]|\[\[|\\\\\(|\$)|\s*\z)',
+            'digit' => '\(\s*[1-5]\s*\)(?!\s*-)(?=\s+(?:[A-Z0-9]|\[Image\]|\[\[|\\\\\(|\$)|\s*\z)',
+            'letterDot' => '(?<![A-Za-z0-9.])[A-E]\.\s+(?=[A-Z0-9\[]|\\\\\(|\$)',
+            'digitDot' => '(?<![A-Za-z0-9.])[1-5]\.\s+(?=[A-Z0-9\[]|\\\\\(|\$)',
+            default => '(?!)',
+        };
+    }
+
+    /** Inline Assertion/Reason/statement label not at a line start
+     *  (validator flag; <br> in html counts as a line start). */
+    public static function hasInlineStatementLabels(string $value): bool
+    {
+        $text = preg_replace('/<br\s*\/?>|<\/(?:p|div|li|tr)>/i', "\n", $value) ?? $value;
+        $text = preg_replace('/<table.*?<\/table>/is', ' ', $text) ?? $text;
+        $text = strip_tags($text);
+
+        return self::breakStatementLines($text) !== $text;
     }
 
     /**
@@ -261,7 +419,8 @@ class MockRichContent
             // Unversioned GT figure URL: a browser may hold a cached
             // 404 from before the figure file was restored.
             || preg_match('/\+[-=]{3,}\+/', $html) || str_contains($html, '$$')
-            || self::hasKatexFragments($html)
+            || self::hasKatexFragments($html) || self::hasPipeArtifacts($html)
+            || self::hasInlineStatementLabels($html)
             || preg_match('/\[\[(?:IMAGE|image|table):/', $html)
             // Literal placeholder text rendered to students (a previous
             // rebuild dropped the figure): rebuild restoring figures.

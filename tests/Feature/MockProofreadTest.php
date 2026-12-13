@@ -59,7 +59,16 @@ class MockProofreadTest extends TestCase
         $this->get("/jee/$mock/$demoRecord")->assertOk()
             ->assertSee('✓ Proof read done', false)->assertSee('⚠ Mention error', false)
             ->assertSee('✎ Change', false)->assertSee('Faculty proofread', false)
-            ->assertSee('Proofread not done', false);
+            ->assertSee('Proofread not done', false)
+            ->assertSee('<kbd>Ctrl+Enter</kbd>', false)->assertSee('<kbd>Ctrl+E</kbd>', false)
+            ->assertSee('<kbd>Ctrl+K</kbd>', false)->assertSee('<kbd>Ctrl+S</kbd>', false)
+            ->assertSee('data-shortcut="Ctrl+Enter"', false)
+            ->assertSee('title="Shortcut: Ctrl+S', false)
+            ->assertSee('button[data-shortcut]:hover::after', false)
+            ->assertDontSee('<kbd>P</kbd>', false)
+            ->assertSee('Keyboard shortcuts (faculty proofread only, 2-key)', false)
+            ->assertSee("target.tagName === 'TEXTAREA'", false)
+            ->assertSee('__prSaveNext', false);
         $this->postJson("/jee/$mock/$demoRecord/proofread/done", ['question_number' => 1])
             ->assertOk()->assertJson(['ok' => true, 'my_done' => 1, 'overall_done' => 1, 'total' => 4]);
         // Idempotent tick.
@@ -107,7 +116,9 @@ class MockProofreadTest extends TestCase
         DB::table('jee_mocks')->where('id', $mock)->update(['settings' => json_encode(['order' => 'original'])]);
         $this->post("/jee/$mock/$record/start", ['roll' => '12101']);
         $this->get("/jee/$mock/$record")->assertOk()->assertDontSee('Proof read done')
-            ->assertDontSee('proofread-bar', false);
+            ->assertDontSee('proofread-bar', false)
+            ->assertDontSee('<kbd>Ctrl+Enter</kbd>', false)
+            ->assertDontSee('Keyboard shortcuts (faculty proofread only, 2-key)', false);
         $this->postJson("/jee/$mock/$record/proofread/done", ['question_number' => 1])->assertForbidden();
         $this->postJson("/jee/$mock/$record/proofread/error", ['question_number' => 1,
             'error_type' => 'Other', 'note' => 'x'])->assertForbidden();

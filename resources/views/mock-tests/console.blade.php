@@ -19,9 +19,11 @@
 #proofread-bar { margin-top:1rem; padding:1rem; border:2px solid #2e7d32; border-radius:.8rem; background:#f1f8f2; color:#17301b; }
 #proofread-bar[hidden], .proofread-panel[hidden] { display:none; }
 #proofread-bar .pr-actions { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.6rem; }
-#proofread-bar button { padding:.75rem 1.1rem; border-radius:.6rem; border:1px solid #2e7d32; font:inherit; font-weight:700; cursor:pointer; background:#fff; color:#17301b; }
+#proofread-bar button { position:relative; padding:.75rem 1.1rem; border-radius:.6rem; border:1px solid #2e7d32; font:inherit; font-weight:700; cursor:pointer; background:#fff; color:#17301b; }
 #pr-done { background:#2e7d32 !important; color:#fff !important; font-size:1.05rem; }
 #pr-done.is-done { background:#81c784 !important; }
+#proofread-bar button[data-shortcut]::after { content:attr(data-shortcut); position:absolute; left:50%; bottom:calc(100% + 6px); transform:translateX(-50%); background:#17301b; color:#fff; padding:.3rem .55rem; border-radius:.4rem; font-size:.8rem; font-weight:600; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .15s; z-index:5; }
+#proofread-bar button[data-shortcut]:hover::after, #proofread-bar button[data-shortcut]:focus-visible::after { opacity:1; }
 .proofread-panel { margin-top:.8rem; padding:.8rem; border:1px solid #b9d3bb; border-radius:.6rem; background:#fff; }
 .proofread-panel label { display:block; margin:.5rem 0; font-weight:600; }
 .proofread-panel input, .proofread-panel select, .proofread-panel textarea { width:100%; padding:.55rem; font:inherit; border:1px solid #8b82ac; border-radius:.45rem; box-sizing:border-box; }
@@ -120,9 +122,9 @@
                     <span id="pr-progress"></span>
                     <div id="pr-status" role="status"></div>
                     <div class="pr-actions">
-                        <button type="button" id="pr-done">✓ Proof read done</button>
-                        <button type="button" id="pr-error-open">⚠ Mention error</button>
-                        <button type="button" id="pr-change-open">✎ Change</button>
+                        <button type="button" id="pr-done" title="Shortcut: Ctrl+Enter — proof read done and next question" data-shortcut="Ctrl+Enter">✓ Proof read done <kbd>Ctrl+Enter</kbd></button>
+                        <button type="button" id="pr-error-open" title="Shortcut: Ctrl+E — mention error" data-shortcut="Ctrl+E">⚠ Mention error <kbd>Ctrl+E</kbd></button>
+                        <button type="button" id="pr-change-open" title="Shortcut: Ctrl+K — change / edit question" data-shortcut="Ctrl+K">✎ Change <kbd>Ctrl+K</kbd></button>
                     </div>
                     <p id="pr-message" role="status" aria-live="polite"></p>
                     <form id="pr-error-panel" class="proofread-panel" hidden>
@@ -143,7 +145,7 @@
                         <label>Answer key (A/B/C/D or numerical) <input id="pr-answer" required></label>
                         <label>Solution <textarea id="pr-solution" rows="5" required></textarea></label>
                         <label id="pr-confirm-wrap" hidden><input type="checkbox" id="pr-confirm-attempts" style="width:auto"> I confirm changing this question even though real student attempts exist (their answers/scores stay unchanged).</label>
-                        <button type="submit">Save rectified</button>
+                        <button type="submit" id="pr-save" title="Shortcut: Ctrl+S — save rectified and next question" data-shortcut="Ctrl+S">Save rectified <kbd>Ctrl+S</kbd></button>
                     </form>
                 </section>
                 @endif
@@ -424,7 +426,7 @@
             + ' · Answer key: ' + row.answer;
         const doneBtn = document.getElementById('pr-done');
         doneBtn.classList.toggle('is-done', prDone.has(row.source_number));
-        doneBtn.textContent = prDone.has(row.source_number) ? '✓ Proof read done — next' : '✓ Proof read done';
+        doneBtn.innerHTML = (prDone.has(row.source_number) ? '✓ Proof read done — next' : '✓ Proof read done') + ' <kbd>Ctrl+Enter</kbd>';
         document.getElementById('pr-error-panel').hidden = true;
         document.getElementById('pr-change-panel').hidden = true;
     }
@@ -511,8 +513,34 @@
             }
             Object.assign(row, payload);
             msg.textContent = '✎ Saved rectified and synchronized. Reloading to show corrected question…';
-            sessionStorage.setItem('proofread-focus', String(current));
+            sessionStorage.setItem('proofread-focus', String(window.__prSaveNext ? Math.min(current + 1, panes.length - 1) : current));
             setTimeout(() => window.location.reload(), 600);
+        });
+        // Keyboard shortcuts (faculty proofread only, 2-key):
+        // Ctrl+Enter = proof read done + next question,
+        // Ctrl+S = save rectified + next (Change panel open; browser
+        // save dialog always prevented), Ctrl+E = mention error,
+        // Ctrl+K = change/edit. Never fire while typing in
+        // input/textarea/select/contentEditable, except Ctrl+S save.
+        document.addEventListener('keydown', event => {
+            const target = event.target;
+            const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA'
+                || target.tagName === 'SELECT' || target.isContentEditable);
+            if (!event.ctrlKey && !event.metaKey) return;
+            const key = event.key.toLowerCase();
+            const changePanel = document.getElementById('pr-change-panel');
+            if (key === 's') {
+                event.preventDefault();
+                if (!changePanel.hidden) {
+                    window.__prSaveNext = true;
+                    changePanel.requestSubmit();
+                }
+                return;
+            }
+            if (typing || event.altKey) return;
+            if (event.key === 'Enter') { event.preventDefault(); document.getElementById('pr-done').click(); }
+            else if (key === 'e') { event.preventDefault(); document.getElementById('pr-error-open').click(); }
+            else if (key === 'k') { event.preventDefault(); document.getElementById('pr-change-open').click(); }
         });
     }
 
