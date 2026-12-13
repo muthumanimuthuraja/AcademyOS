@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Http\Controllers;
+
+/**
+ * Serves PWA/KaTeX static files through Laravel.
+ *
+ * Production public_html only routes to academyos-current/public/index.php,
+ * so files under public/ are NOT served directly by the web server and
+ * /manifest.webmanifest, /sw.js, /icons/*, /vendor/katex/* all 404 live.
+ * These routes stream them from public_path() instead.
+ */
+class PwaAssetController
+{
+    public function manifest()
+    {
+        return $this->serve('manifest.webmanifest', 'application/manifest+json; charset=UTF-8',
+            'public, max-age=3600');
+    }
+
+    public function serviceWorker()
+    {
+        return $this->serve('sw.js', 'text/javascript; charset=UTF-8', 'no-cache', [
+            'Service-Worker-Allowed' => '/',
+        ]);
+    }
+
+    public function pwaScript()
+    {
+        return $this->serve('pwa.js', 'text/javascript; charset=UTF-8', 'no-cache');
+    }
+
+    public function offline()
+    {
+        return $this->serve('offline.html', 'text/html; charset=UTF-8', 'public, max-age=3600');
+    }
+
+    public function icon(string $file)
+    {
+        return $this->serve('icons/'.$file, null, 'public, max-age=604800, immutable', [], 'icons');
+    }
+
+    public function katex(string $path)
+    {
+        return $this->serve('vendor/katex/'.$path, null,
+            'public, max-age=604800, immutable', [], 'vendor/katex');
+    }
+
+    private function serve(string $relative, ?string $type, string $cache,
+        array $extraHeaders = [], ?string $base = null)
+    {
+        $basePath = realpath(public_path($base ?? '.'));
+        $path = realpath(public_path($relative));
+
+        // Path traversal guard: resolved file must stay inside its base
+        // directory (public/ for top-level files, icons/ or vendor/katex/
+        // for the wildcard routes) and be a regular file.
+        if ($basePath === false || $path === false || !is_file($path)
+            || !str_starts_with($path, $basePath.DIRECTORY_SEPARATOR)) {
+            abort(404, '', ['Cache-Control' => 'no-store']);
+        }
+
+        $type ??= match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+            'png' => 'image/png',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'gif' => 'image/gif',
+            'webp' => 'image/webp',
+            'svg' => 'image/svg+xml',
+            'ico' => 'image/x-icon',
+            'css' => 'text/css; charset=UTF-8',
+            'js' => 'text/javascript; charset=UTF-8',
+            'html' => 'text/html; charset=UTF-8',
+            'json', 'webmanifest' => 'application/manifest+json; charset=UTF-8',
+            'woff2' => 'font/woff2',
+            'woff' => 'font/woff',
+            'ttf' => 'font/ttf',
+            'txt', '' => 'text/plain; charset=UTF-8',
+            default => null,
+        };
+        if ($type === null) {
+            abort(404, '', ['Cache-Control' => 'no-store']);
+        }
+
+        return response()->file($path, array_merge([
+            'Content-Type' => $type,
+            'Cache-Control' => $cache,
+            'X-Content-Type-Options' => 'nosniff',
+        ], $extraHeaders));
+    }
+}

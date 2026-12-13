@@ -7,6 +7,7 @@ use App\Http\Controllers\JeeMockAdminController;
 use App\Http\Controllers\MockPdfImportController;
 use App\Http\Controllers\MockExamAdminController;
 use App\Http\Controllers\MockAssetController;
+use App\Http\Controllers\PwaAssetController;
 use App\Http\Controllers\MockQuestionEditorController;
 use App\Http\Controllers\MockQuestionErrorReportController;
 use App\Http\Controllers\MockProofreadController;
@@ -54,6 +55,17 @@ Route::withoutMiddleware([
             'Content-Type' => $type,
         ]);
     })->whereIn('file', ['stylesheet', 'horizontal', 'square', 'touch', 'session-script'])->name('brand.asset');
+
+    // PWA/KaTeX statics: public_html only routes to public/index.php, so
+    // public/* files 404 live unless Laravel serves them.
+    Route::get('/manifest.webmanifest', [PwaAssetController::class, 'manifest'])->name('pwa.manifest');
+    Route::get('/sw.js', [PwaAssetController::class, 'serviceWorker'])->name('pwa.service-worker');
+    Route::get('/pwa.js', [PwaAssetController::class, 'pwaScript'])->name('pwa.script');
+    Route::get('/offline.html', [PwaAssetController::class, 'offline'])->name('pwa.offline');
+    Route::get('/icons/{file}', [PwaAssetController::class, 'icon'])
+        ->where('file', '[A-Za-z0-9_.-]+')->name('pwa.icon');
+    Route::get('/vendor/katex/{path}', [PwaAssetController::class, 'katex'])
+        ->where('path', '[A-Za-z0-9_./-]+')->name('pwa.katex');
 
     Route::view('/', 'home')->name('home');
 });

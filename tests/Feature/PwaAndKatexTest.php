@@ -68,4 +68,42 @@ class PwaAndKatexTest extends TestCase
         $fonts = glob(public_path('vendor/katex/fonts/*.woff2'));
         $this->assertGreaterThanOrEqual(15, count($fonts));
     }
+
+    public function test_pwa_statics_are_served_through_laravel(): void
+    {
+        // Production public_html only routes to public/index.php, so these
+        // must be served by routes, not the web server.
+        $this->get('/manifest.webmanifest')->assertOk()
+            ->assertHeader('Content-Type', 'application/manifest+json; charset=UTF-8');
+        $this->get('/sw.js')->assertOk()
+            ->assertHeader('Content-Type', 'text/javascript; charset=UTF-8')
+            ->assertHeader('Service-Worker-Allowed', '/')
+            ->assertHeader('Cache-Control', 'no-cache, public');
+        $this->get('/pwa.js')->assertOk()
+            ->assertHeader('Content-Type', 'text/javascript; charset=UTF-8');
+        $this->get('/offline.html')->assertOk()
+            ->assertHeader('Content-Type', 'text/html; charset=UTF-8');
+        $this->get('/icons/icon-192.png')->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+        $this->get('/icons/icon-maskable-512.png')->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+        $this->get('/vendor/katex/katex-swap.min.css')->assertOk()
+            ->assertHeader('Content-Type', 'text/css; charset=UTF-8');
+        $this->get('/vendor/katex/katex.min.js')->assertOk()
+            ->assertHeader('Content-Type', 'text/javascript; charset=UTF-8');
+        $this->get('/vendor/katex/contrib/auto-render.min.js')->assertOk()
+            ->assertHeader('Content-Type', 'text/javascript; charset=UTF-8');
+        $font = basename(glob(public_path('vendor/katex/fonts/*.woff2'))[0]);
+        $this->get('/vendor/katex/fonts/'.$font)->assertOk()
+            ->assertHeader('Content-Type', 'font/woff2');
+    }
+
+    public function test_pwa_static_routes_block_traversal_and_missing(): void
+    {
+        $this->get('/icons/../manifest.webmanifest')->assertNotFound();
+        $this->get('/vendor/katex/../../manifest.webmanifest')->assertNotFound();
+        $this->get('/vendor/katex/%2e%2e/%2e%2e/.env')->assertNotFound();
+        $this->get('/icons/nope.png')->assertNotFound();
+        $this->get('/vendor/katex/nope.js')->assertNotFound();
+    }
 }
