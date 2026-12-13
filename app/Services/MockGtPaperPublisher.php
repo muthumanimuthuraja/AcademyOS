@@ -44,7 +44,8 @@ class MockGtPaperPublisher
      * @return array{inserted:array,updated:array,published:array,candidates:array,warnings:string[]}
      */
     public function publish(int $tenantId, array $tracks = ['jee', 'neet'], string $gt = 'gt09',
-        ?array $batchIds = null, ?array $papers = null, bool $dryRun = false): array
+        ?array $batchIds = null, ?array $papers = null, bool $dryRun = false,
+        ?array $settings = null): array
     {
         $label = 'GT '.substr($gt, 2); // gt09 -> GT 09
         $papers ??= collect($tracks)->mapWithKeys(fn ($track) => [$track => $this->rows($track, $gt)])->all();
@@ -56,9 +57,12 @@ class MockGtPaperPublisher
             'warnings' => $gt === 'gt09' ? [
                 'JEE GT-09 answer key DOCX was blank; answers came from solutions.',
                 'Faculty-verify GT-09 corrections: JEE Q30, NEET Q122/Q136/Q165 (see gt09 README).',
-            ] : []];
+            ] : ($gt === 'gt11' ? [
+                'JEE GT-11 answer key DOCX was blank; answers came from solutions (NEET answers match the NEET key).',
+                'Faculty-verify GT-11 corrections: JEE Q22/Q25, NEET Q42/Q58/Q90/Q97/Q108/Q147/Q171/Q178 (see gt11 README).',
+            ] : [])];
 
-        $work = function () use ($tenantId, $tracks, $papers, $label, $batchIds, $dryRun, &$result) {
+        $work = function () use ($tenantId, $tracks, $papers, $label, $batchIds, $dryRun, $settings, &$result) {
             foreach ($tracks as $track) {
                 $rows = $papers[$track];
                 $candidates = $this->candidates($tenantId, $track, $batchIds);
@@ -106,15 +110,21 @@ class MockGtPaperPublisher
                 if ($existing) {
                     // Idempotent re-run: refresh questions/candidates in place,
                     // preserve seed, mock id and all attempts.
-                    DB::table($track.'_mocks')->where('id', $existing->id)->update([
+                    $patch = [
                         'questions' => json_encode($rows, JSON_THROW_ON_ERROR),
                         'candidates' => json_encode($candidates, JSON_THROW_ON_ERROR),
                         'updated_at' => now(),
-                    ]);
+                    ];
+                    if ($settings !== null) {
+                        $patch['settings'] = json_encode($settings, JSON_THROW_ON_ERROR);
+                    }
+                    DB::table($track.'_mocks')->where('id', $existing->id)->update($patch);
                     $result['published'][$track] = (int) $existing->id;
                 } else {
                     $result['published'][$track] = DB::table($track.'_mocks')->insertGetId([
                         'tenant_id' => $tenantId, 'title' => $title, 'grade' => 12,
+                        'settings' => $settings === null ? null
+                            : json_encode($settings, JSON_THROW_ON_ERROR),
                         'seed' => Str::random(32),
                         'questions' => json_encode($rows, JSON_THROW_ON_ERROR),
                         'candidates' => json_encode($candidates, JSON_THROW_ON_ERROR),

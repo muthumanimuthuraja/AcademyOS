@@ -47,8 +47,8 @@ class MockRichContent
         // GT-09: [[IMAGE:pandoc/Question_Paper_-_GT_09_JEE_media/<file>]]
         $value = preg_replace_callback('/\[\[IMAGE:([^\]]+)\]\]/', function ($match) {
             $path = trim($match[1]);
-            if (preg_match('#(?:^|/)(Question_Paper|Solutions|Teacher_s_Copy|Answer_Key)_-_(JEE|NEET)_GT_(09|10)-media/([A-Za-z0-9_.-]+)\z#', $path, $found)
-                || preg_match('#(?:^|/)(Question_Paper|Solutions|Teacher_s_Copy|Answer_Key)_-_GT_(09|10)_(JEE|NEET)_media/([A-Za-z0-9_.-]+)\z#', $path, $alt)) {
+            if (preg_match('#(?:^|/)(Question_Paper|Solutions|Teacher_s_Copy|Answer_Key)_-_(JEE|NEET)_GT_(09|10|11)-media/([A-Za-z0-9_.-]+)\z#', $path, $found)
+                || preg_match('#(?:^|/)(Question_Paper|Solutions|Teacher_s_Copy|Answer_Key)_-_GT_(09|10|11)_(JEE|NEET)_media/([A-Za-z0-9_.-]+)\z#', $path, $alt)) {
                 if (!empty($alt)) {
                     $found = [$alt[0], $alt[1], $alt[3], $alt[2], $alt[4]];
                 }
@@ -57,7 +57,7 @@ class MockRichContent
 
                 return '[[image:/mock-assets/gt'.$found[3].'/'.strtolower($found[2]).'/'.$prefix.'-'.$found[4].']]';
             }
-            $gt = str_contains($path, 'GT_09') ? 'gt09' : 'gt10';
+            $gt = str_contains($path, 'GT_11') ? 'gt11' : (str_contains($path, 'GT_09') ? 'gt09' : 'gt10');
             $track = str_contains(strtoupper($path), 'NEET') ? 'neet' : 'jee';
 
             return '[[image:/mock-assets/'.$gt.'/'.$track.'/'.basename($path).']]';

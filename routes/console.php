@@ -104,6 +104,57 @@ Artisan::command('academyos:about', function () {
 )->purpose('Publish/update GT-09 exact papers for restricted classes only (idempotent, deletes nothing)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:publish-gt11 {tenant : Tenant slug or id} {--track=both : jee, neet or both} {--batches= : Comma-separated batch ids; default auto-selects A-JEE/A-NEET restricted classes} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) {
+            $this->error('Tenant not found.');
+
+            return 1;
+        }
+        $tracks = $this->option('track') === 'both' ? ['jee', 'neet'] : [$this->option('track')];
+        if (array_diff($tracks, ['jee', 'neet'])) {
+            $this->error('Track must be jee, neet or both.');
+
+            return 1;
+        }
+        $batches = $this->option('batches')
+            ? array_map('intval', explode(',', $this->option('batches'))) : null;
+        // GT-11 publishes with entry CLOSED (Muthu blocked entry for all
+        // exams on 2026-12-13) and immediate results; open entry later
+        // with mock:close-all-exams --reopen or the exam controls.
+        $settings = ['order' => 'original', 'result_mode' => 'immediate',
+            'result_posted' => true, 'entry_closed' => true];
+        try {
+            $result = app(\App\Services\MockGtPaperPublisher::class)
+                ->publish($tenant->id, $tracks, 'gt11', $batches, null,
+                    (bool) $this->option('dry-run'), $settings);
+        } catch (\Throwable $exception) {
+            $this->error($exception->getMessage());
+
+            return 1;
+        }
+        foreach ($tracks as $track) {
+            $this->info(strtoupper($track).' GT 11: '
+                .($this->option('dry-run') ? 'dry run, ' : '')
+                ."bank inserted {$result['inserted'][$track]}, updated {$result['updated'][$track]}, "
+                ."candidates {$result['candidates'][$track]} (A-".strtoupper($track).' restricted only), '
+                .($result['published'][$track] ? 'mock #'.$result['published'][$track] : 'mock not published')
+                .', entry CLOSED, result immediate');
+        }
+        foreach ($result['warnings'] as $warning) {
+            $this->warn($warning);
+        }
+        $this->line('Other mocks and all attempts were left untouched.');
+
+        return 0;
+    }
+)->purpose('Publish/update GT-11 exact papers for A-JEE/A-NEET only, entry closed (idempotent, deletes nothing)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:normalize-questions {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()

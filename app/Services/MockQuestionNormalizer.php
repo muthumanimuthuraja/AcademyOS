@@ -378,6 +378,7 @@ class MockQuestionNormalizer
         // into one line: "+---+---+ | (A) | text | (I) | text | ...".
         // Expand that back to a multiline grid before parsing.
         $stem = $this->expandCollapsedGrid($stem);
+        $stem = $this->expandCollapsedMarkdownTable($stem);
         $outro = '';
         if (preg_match('/\n\s*(choose[^\n]*)\s*\z/i', trim($stem), $m)) {
             $outro = trim($m[1]);
@@ -402,6 +403,24 @@ class MockQuestionNormalizer
         }
 
         return [$pairs, $intro, $outro];
+    }
+
+    /**
+     * Expand a markdown match table whose newlines were collapsed to
+     * spaces (import finalizeRow): "| List-I | List-II | |---|---| |
+     * (A) x | (I) y | | (B) ..." back to one row per line.
+     */
+    private function expandCollapsedMarkdownTable(string $stem): string
+    {
+        if (!preg_match('/\|\s*:?-{3,}:?\s*\|\s*:?-{3,}:?\s*\|/', $stem)
+            || preg_match_all('/^\s*\|/m', $stem) >= 3) {
+            return $stem;
+        }
+        $stem = preg_replace('/\|\s*(?=\|\s*:?-{3,})/', "|\n", $stem) ?? $stem;
+        $stem = preg_replace('/(\|\s*:?-{3,}:?\s*\|\s*:?-{3,}:?\s*\|)\s*(?=\|)/', "$1\n", $stem) ?? $stem;
+        $stem = preg_replace('/\|\s+(?=\|\s*\(?[A-D]\)?[.)]?\s)/', "|\n", $stem) ?? $stem;
+
+        return $stem;
     }
 
     /**
@@ -787,6 +806,12 @@ class MockQuestionNormalizer
     {
         $plain = (string) ($row[$field] ?? '');
         $oldHtml = (string) ($original[$field.'_html'] ?? '');
+        if ($oldHtml === '') {
+            // Html built earlier in this same normalization pass (e.g.
+            // trailing-backslash cleanup converted [[IMAGE:...]] to
+            // [Image] + <img>); never drop that figure on a second refresh.
+            $oldHtml = (string) ($row[$field.'_html'] ?? '');
+        }
         unset($row[$field.'_html']);
         if (str_contains($plain, '[[') || str_contains($plain, '|')) {
             $built = MockRichContent::buildHtml([$field => $plain]);

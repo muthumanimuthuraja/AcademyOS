@@ -19,9 +19,14 @@ class MockAssetController
         return $this->gt('gt09', $track, $file);
     }
 
+    public function gt11(string $track, string $file)
+    {
+        return $this->gt('gt11', $track, $file);
+    }
+
     public function gt(string $gt, string $track, string $file)
     {
-        abort_unless(in_array($gt, ['gt09', 'gt10'], true)
+        abort_unless(in_array($gt, ['gt09', 'gt10', 'gt11'], true)
             && in_array($track, ['jee', 'neet'], true), 404);
 
         return $this->serve(resource_path('question-banks/'.$gt.'/media/'.$track.'/'.$file));
