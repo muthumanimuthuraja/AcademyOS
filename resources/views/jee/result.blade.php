@@ -118,7 +118,7 @@
             <header><h2 id="jee-review-title-{{ $index }}">Question {{ $index + 1 }} · {{ $row['subject'] }}</h2>
                 <form method="dialog"><button class="secondary" aria-label="Close question review">Close</button></form>
             </header>
-            <p class="jee-math">@if(!empty($row['question_html'])){!! $row['question_html'] !!}@else{{ $row['question'] }}@endif</p>
+            <div class="jee-math">@if(!empty($row['question_html'])){!! $row['question_html'] !!}@else{{ $row['question'] }}@endif</div>
             @isset($row['options'])
                 <ol type="A">@foreach($row['options'] as $letter => $option)
                     <li class="jee-math">@if(!empty($row['options_html'][$letter])){!! $row['options_html'][$letter] !!}@else{{ $option }}@endif @if($letter === $row['answer'])<strong> · Correct option</strong>@endif</li>
@@ -126,7 +126,7 @@
             @endisset
             <p>Class {{ $row['grade'] }} · {{ $row['chapter'] }} · {{ $row['portion'] }}</p>
             <p><strong>Your answer</strong> {{ $row['selected'] ?? 'Omitted' }} · <strong>Correct answer</strong> {{ $row['answer'] }} · {{ $row['marks'] }} marks</p>
-            <h3>Worked solution</h3><p class="jee-math">@if(!empty($row['solution_html'])){!! $row['solution_html'] !!}@else{{ $row['solution'] }}@endif</p>
+            <h3>Worked solution</h3><div class="jee-math">@if(!empty($row['solution_html'])){!! $row['solution_html'] !!}@else{{ $row['solution'] }}@endif</div>
         </dialog>
     @endforeach
 </div>
@@ -144,7 +144,7 @@ setInterval(async () => {
 }, 30000);
 
 document.querySelectorAll('.jee-result-play [data-open]').forEach(button => {
-    button.addEventListener('click', () => document.getElementById('jee-review-' + button.dataset.open).showModal());
+    button.addEventListener('click', () => { const dialog = document.getElementById('jee-review-' + button.dataset.open); dialog.showModal(); if (window.typesetMath) window.typesetMath(dialog); });
 });
 </script>
 @include('mock-tests.inline-confirm')

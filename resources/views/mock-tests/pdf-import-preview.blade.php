@@ -2,6 +2,7 @@
 @section('title', strtoupper($track).' PDF import preview')
 @section('content')
 @include($track.'.style')
+@include('jee.math')
 <div class="jee-surface">
     <div class="jee-hero">
         <h1>{{ $import->title }}</h1>

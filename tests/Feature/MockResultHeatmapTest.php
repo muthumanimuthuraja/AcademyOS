@@ -67,6 +67,48 @@ class MockResultHeatmapTest extends TestCase
         $this->assertStringContainsString('No missed questions on this mock.', $priority);
     }
 
+    public function test_qbox_modal_typesets_math_for_both_tracks(): void
+    {
+        // Regression: NEET Q-box dialog showed raw \( \mathbf{F} \) LaTeX
+        // because the KaTeX loader only selected .jee-math while NEET
+        // dialogs use .neet-math.
+        $math = view('jee.math')->render();
+        $this->assertStringContainsString("'.jee-math, .neet-math'", $math);
+        $this->assertStringContainsString('window.typesetMath', $math);
+        $this->assertStringContainsString("dialog[open]", $math);
+        $this->assertStringContainsString("{left: '\\\\(', right: '\\\\)', display: false}", $math);
+
+        foreach (['jee', 'neet'] as $track) {
+            $blade = file_get_contents(resource_path("views/$track/result.blade.php"));
+            $this->assertStringContainsString('window.typesetMath(dialog)', $blade, $track);
+            $this->assertStringContainsString('jee-math', $blade, $track);
+            $this->assertStringContainsString("row['question_html']", $blade, $track);
+            $this->assertStringContainsString("row['options_html']", $blade, $track);
+            $this->assertStringContainsString("row['solution_html']", $blade, $track);
+        }
+        // Import preview renders jee-math markup, so it must load KaTeX too.
+        $this->assertStringContainsString(
+            "@include('jee.math')",
+            file_get_contents(resource_path('views/mock-tests/pdf-import-preview.blade.php'))
+        );
+
+        // Review payload carries rendered HTML (figure/table/math markup)
+        // through results() for the modal, for both tracks.
+        foreach ([JeeMockPaper::class, NeetMockPaper::class] as $serviceClass) {
+            $row = $this->row('Biology', 'Plant') + [
+                'question' => 'Flowers \\(\\mathbf{F}_{1}\\)',
+                'question_html' => 'Flowers \\(\\mathbf{F}_{1}\\) <img src="/mock-assets/gt11/neet/x.png?v=2">',
+                'options' => ['A' => 'a', 'B' => 'b', 'C' => 'c', 'D' => 'd'],
+                'options_html' => ['A' => '\\(F_{1}\\)', 'B' => 'b', 'C' => 'c', 'D' => 'd'],
+                'solution' => 'sol', 'solution_html' => '\\(F_{1}\\) chasmogamous',
+            ];
+            $review = app($serviceClass)->results([$row], ['answers' => [0 => 'C'], 'seconds' => []])['review'][0];
+            $this->assertStringContainsString('<img', $review['question_html'], $serviceClass);
+            $this->assertSame('\\(F_{1}\\)', $review['options_html']['A'], $serviceClass);
+            $this->assertStringContainsString('chasmogamous', $review['solution_html'], $serviceClass);
+        }
+    }
+
     private function row(string $chapter, string $portion): array
     {
         return ['subject' => 'Physics', 'grade' => 12, 'chapter' => $chapter, 'portion' => $portion, 'answer' => 'A'];
