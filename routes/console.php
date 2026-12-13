@@ -296,3 +296,28 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Remove stray trailing backslash artifacts from question/option/solution text in bank, mocks, imports (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:close-all-exams {tenant : Tenant slug or id} {--dry-run} {--reopen}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        $reopen = (bool) $this->option('reopen');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
+        $r = app(\App\Services\MockCloseAllExams::class)->run($tenant->id, $dry, $reopen);
+        foreach ($r['mocks'] as $m) {
+            $this->info(($dry ? '[dry-run] ' : '').strtoupper($m['track'])." #{$m['id']} {$m['title']}"
+                .": candidates {$m['candidates']} (kept); attempts {$m['attempts']} (untouched); entry "
+                .($m['entry_closed_before'] ? 'closed' : 'open').' -> '
+                .($m['entry_closed_after'] ? 'CLOSED' : 'OPEN')
+                .($m['changed'] ? '' : ' (no change)'));
+        }
+        $this->line(($dry ? 'Dry run only; nothing written. ' : '')
+            .($reopen
+                ? 'Entry reopened on all exams; date/time bands and result settings unchanged.'
+                : 'Entry closed on all exams: no new attempt can start. In-progress attempts continue; submitted results stay visible. Reopen with --reopen.'));
+        return 0;
+    }
+)->purpose('Close entry on all JEE/NEET exams (reversible entry_closed flag; --reopen restores open entry)');

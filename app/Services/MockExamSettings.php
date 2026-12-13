@@ -22,7 +22,8 @@ class MockExamSettings {
         if (isset($mock->settings) && $mock->settings) $s=json_decode($mock->settings,true)?:[];
         return array_merge(['order'=>'original','result_mode'=>'immediate','result_posted'=>true,
             'solutions_path'=>null,'solutions_name'=>null,'result_publish_mode'=>null,
-            'exam_date'=>null,'start_time'=>null,'end_time'=>null,'result_publish_at'=>null],$s);
+            'exam_date'=>null,'start_time'=>null,'end_time'=>null,'result_publish_at'=>null,
+            'entry_closed'=>false],$s);
     }
     public function paperSet(object $mock,string $roll,?int $recordId=null): string {
         $order=$this->get($mock)['order'];
@@ -82,10 +83,19 @@ class MockExamSettings {
         }
         return $s['result_mode']==='immediate' || !empty($s['result_posted']);
     }
+    /** Muthu 2026-12-13: reversible entry-closed flag. When true, no NEW
+     *  attempt can start regardless of date/time; existing in-progress
+     *  attempts continue and submitted results stay visible (result
+     *  settings are never touched by this flag). */
+    public function entryClosed(object $mock): bool {
+        return !empty($this->get($mock)['entry_closed']);
+    }
     /** Entry band: no date = always open; date only = open that day;
-     *  date+start+end = open only inside the time band (tenant timezone). */
+     *  date+start+end = open only inside the time band (tenant timezone).
+     *  entry_closed overrides every band. */
     public function entryOpen(object $mock,string $timezone='Asia/Kolkata'): bool {
         $s=$this->get($mock);
+        if(!empty($s['entry_closed'])) return false;
         if(empty($s['exam_date']) && empty($s['start_time'])) return true;
         $now=now($timezone);
         $date=$s['exam_date'] ?: $now->toDateString();
@@ -107,8 +117,9 @@ class MockExamSettings {
     }
     public function scheduleLabel(object $mock): ?string {
         $s=$this->get($mock);
-        if(empty($s['exam_date']) && empty($s['start_time']) && empty($s['result_publish_at'])) return null;
+        if(empty($s['entry_closed']) && empty($s['exam_date']) && empty($s['start_time']) && empty($s['result_publish_at'])) return null;
         $parts=[];
+        if(!empty($s['entry_closed'])) $parts[]='Entry closed';
         if(!empty($s['exam_date'])) $parts[]='Exam date: '.Carbon::parse($s['exam_date'])->format('D d M Y');
         if(!empty($s['start_time']) && !empty($s['end_time']))
             $parts[]='Entry time: '.substr($s['start_time'],0,5).' – '.substr($s['end_time'],0,5);

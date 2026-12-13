@@ -26,6 +26,7 @@ class MockOpenAllExams {
                         $restored = count($batchIds);
                     }
                     $patch = ['exam_date' => null, 'start_time' => null, 'end_time' => null,
+                        'entry_closed' => false,
                         'result_mode' => 'immediate', 'result_posted' => true,
                         'result_publish_at' => null, 'result_publish_mode' => null];
                     $gatesCleared = [];

@@ -16,6 +16,9 @@
             <li>The exam runs in fullscreen for the 15-minute reading time and the 3-hour answering time. Do not switch tabs, windows or browsers: each time is recorded as a violation, the questions blur, the timer keeps running, and 3 violations auto-submit your exam.</li>
         </ul>
         @error('roll')<p class="error" role="alert">{{ $message }}</p>@enderror
+        @if(app(\App\Services\MockExamSettings::class)->entryClosed($exam))
+        <p class="error" role="alert"><strong>Entry closed.</strong> This exam is not open for new entry. If you already submitted, open <a href="{{ route('student.results.index') }}">My exam results</a> to see your result.</p>
+        @else
         <form method="post" id="cbt-start-form" action="{{ route('neet.start', [$exam->id, $student->id]) }}">
             @csrf
             @if(!session()->has('mock_test_access'))
@@ -23,6 +26,7 @@
             @endif
             <div class="actions"><button>Start 15-minute reading time</button></div>
         </form>
+        @endif
     </section>
 </div>
 <script>
