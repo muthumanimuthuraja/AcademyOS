@@ -68,7 +68,12 @@ class MockProofreadTest extends TestCase
             ->assertDontSee('<kbd>P</kbd>', false)
             ->assertSee('Keyboard shortcuts (faculty proofread only, 2-key)', false)
             ->assertSee("target.tagName === 'TEXTAREA'", false)
-            ->assertSee('__prSaveNext', false);
+            ->assertSee('__prSaveNext', false)
+            // Dark theme matching question box above (no whitish box).
+            ->assertSee('background:linear-gradient(160deg,#131e34,#101828)', false)
+            ->assertDontSee('#f1f8f2', false)->assertDontSee('.proofread-panel { margin-top:.8rem; padding:.8rem; border:1px solid #b9d3bb', false)
+            // Correct answer highlighted for faculty (answer B in fixture).
+            ->assertSee('is-answer-key', false)->assertSee('✓ Answer key', false);
         $this->postJson("/jee/$mock/$demoRecord/proofread/done", ['question_number' => 1])
             ->assertOk()->assertJson(['ok' => true, 'my_done' => 1, 'overall_done' => 1, 'total' => 4]);
         // Idempotent tick.
@@ -102,6 +107,15 @@ class MockProofreadTest extends TestCase
         $this->assertSame('C', $bank['answer'], 'bank synced');
         $this->assertDatabaseHas('audit_logs', ['action' => 'mock.question.proofread_change',
             'actor_user_id' => $demo->id]);
+        $meta = json_decode(DB::table('audit_logs')
+            ->where('action', 'mock.question.proofread_change')->value('metadata'), true);
+        $this->assertSame('jee', $meta['track']);
+        $this->assertSame($mock, $meta['mock_id']);
+        $labels = array_column($meta['changes'], 'label');
+        $this->assertContains('Answer key', $labels);
+        $this->assertContains('Option C', $labels);
+        $answerChange = collect($meta['changes'])->firstWhere('field', 'answer');
+        $this->assertSame(['B', 'C'], [$answerChange['old'], $answerChange['new']]);
 
         // Real attempt exists: change needs explicit confirm.
         DB::table('jee_attempts')->insert(['jee_mock_id' => $mock, 'student_record_id' => $record,
@@ -117,6 +131,8 @@ class MockProofreadTest extends TestCase
         $this->post("/jee/$mock/$record/start", ['roll' => '12101']);
         $this->get("/jee/$mock/$record")->assertOk()->assertDontSee('Proof read done')
             ->assertDontSee('proofread-bar', false)
+            ->assertDontSee('is-answer-key', false)->assertDontSee('✓ Answer key', false)
+            ->assertDontSee('pr-numeric-answer', false)
             ->assertDontSee('<kbd>Ctrl+Enter</kbd>', false)
             ->assertDontSee('Keyboard shortcuts (faculty proofread only, 2-key)', false);
         $this->postJson("/jee/$mock/$record/proofread/done", ['question_number' => 1])->assertForbidden();
@@ -138,5 +154,55 @@ class MockProofreadTest extends TestCase
         $this->actingAs($admin)->get("/t/{$tenant->slug}/question-errors")->assertOk()
             ->assertSee('Faculty proofread progress')->assertSee('JEE GT 11')
             ->assertSee('2/4', false)->assertSee($demo->name);
+    }
+
+    public function test_admin_faculty_activity_timeline_and_numerical_highlight(): void
+    {
+        [$tenant, $student, $record, $mock, $demo, $demoRecord] = $this->setupAll();
+        // Numerical question for faculty answer highlight.
+        $rows = json_decode(DB::table('jee_mocks')->where('id', $mock)->value('questions'), true);
+        $rows[] = ['subject' => 'Physics', 'grade' => 12, 'chapter' => 'GT 11',
+            'portion' => 'Question 5', 'difficulty' => 'easy', 'kind' => 'numerical',
+            'question' => 'Q5?', 'option_a' => '', 'option_b' => '', 'option_c' => '',
+            'option_d' => '', 'answer' => '42', 'solution' => 'Sol 5', 'source_number' => 5];
+        DB::table('jee_mocks')->where('id', $mock)->update(['questions' => json_encode($rows)]);
+
+        $this->actingAs($demo)->post("/jee/$mock/$demoRecord/start", ['roll' => MockFacultyDemo::ROLL]);
+        $this->get("/jee/$mock/$demoRecord")->assertOk()
+            ->assertSee('pr-numeric-answer', false)->assertSee('✓ Answer key: 42', false);
+        $this->postJson("/jee/$mock/$demoRecord/proofread/done", ['question_number' => 1])->assertOk();
+        $this->postJson("/jee/$mock/$demoRecord/proofread/error", ['question_number' => 2,
+            'error_type' => 'Figure error', 'note' => 'Figure missing'])->assertOk();
+        $this->postJson("/jee/$mock/$demoRecord/proofread/change", ['question_number' => 3,
+            'question' => 'Q3?', 'option_a' => 'a3', 'option_b' => 'b3', 'option_c' => 'c3',
+            'option_d' => 'd3', 'answer' => 'D', 'solution' => 'Sol 3'])->assertOk();
+        // Editor save by faculty also audited with field diffs.
+        $this->post(route('tenant.jee.questions.update', [$tenant, 'mock', $mock, 4]), [
+            'subject' => 'Physics', 'grade' => 12, 'chapter' => 'GT 11', 'portion' => 'Question 4',
+            'difficulty' => 'easy', 'kind' => 'mcq', 'question' => 'Q4 edited?',
+            'option_a' => 'a4', 'option_b' => 'b4', 'option_c' => 'c4', 'option_d' => 'd4',
+            'answer' => 'B', 'solution' => 'Sol 4'])->assertRedirect();
+        $this->assertDatabaseHas('audit_logs', ['action' => 'mock.question.editor_change',
+            'actor_user_id' => $demo->id]);
+
+        $admin = User::factory()->create();
+        DB::table('tenant_memberships')->insert(['tenant_id' => $tenant->id, 'user_id' => $admin->id,
+            'role' => 'owner', 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($admin)->get("/t/{$tenant->slug}/question-errors")->assertOk()
+            ->assertSee('Faculty activity')->assertSee('✓ Proofread done', false)
+            ->assertSee('⚠ Error mentioned', false)->assertSee('Figure error: Figure missing')
+            ->assertSee('✎ Changed (proofread)', false)->assertSee('✎ Changed (editor)', false)
+            ->assertSee('Answer key:</strong> B → D', false)
+            ->assertSee('Question:</strong> Q4? → Q4 edited?', false)
+            ->assertSee($demo->name)->assertSee('JEE GT 11');
+        // Filters: action + faculty + exam + date (IST today).
+        $today = now()->setTimezone('Asia/Kolkata')->format('Y-m-d');
+        $this->get("/t/{$tenant->slug}/question-errors?act_action=change&act_faculty={$demo->id}&act_exam=jee:$mock&act_date=$today")
+            ->assertOk()->assertSee('Changed (proofread)')->assertDontSee('⚠ Error mentioned', false);
+        $this->get("/t/{$tenant->slug}/question-errors?act_action=done")
+            ->assertOk()->assertSee('✓ Proofread done', false)->assertDontSee('Changed (proofread)');
+        // Faculty (non-admin) never sees activity timeline.
+        $this->actingAs($demo)->get("/t/{$tenant->slug}/question-errors")->assertOk()
+            ->assertDontSee('Faculty activity');
     }
 }

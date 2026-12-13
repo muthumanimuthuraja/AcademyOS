@@ -21,6 +21,10 @@ class MockQuestionErrorReportController
             'subject' => 'nullable|string|max:40',
             'status' => 'nullable|in:open,fixed',
             'q' => 'nullable|string|max:200',
+            'act_faculty' => 'nullable|integer',
+            'act_exam' => 'nullable|string|max:30',
+            'act_action' => 'nullable|in:done,error,change',
+            'act_date' => 'nullable|date_format:Y-m-d',
         ]);
         $query = DB::table('mock_question_error_reports')
             ->where('tenant_id', $tenant->id)
@@ -42,6 +46,12 @@ class MockQuestionErrorReportController
             'admin' => $admin, 'openCount' => $openCount,
             'subjects' => MockFacultyDemo::SUBJECTS,
             'proofreadProgress' => $admin ? app(\App\Services\MockProofread::class)->adminProgress($tenant->id) : [],
+            'facultyActivity' => $admin ? app(\App\Services\MockProofread::class)->adminActivity($tenant->id, [
+                'faculty' => $filters['act_faculty'] ?? null, 'exam' => $filters['act_exam'] ?? null,
+                'action' => $filters['act_action'] ?? null, 'date' => $filters['act_date'] ?? null,
+                'track' => $filters['track'] ?? null, 'status' => $filters['status'] ?? null]) : [],
+            'activityFaculty' => $admin ? app(\App\Services\MockProofread::class)->facultyAccounts($tenant->id) : [],
+            'activityExams' => $admin ? app(\App\Services\MockProofread::class)->examOptions($tenant->id) : [],
         ])->header('Cache-Control', 'private, no-store');
     }
 

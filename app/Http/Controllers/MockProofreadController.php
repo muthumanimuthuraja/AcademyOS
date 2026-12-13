@@ -107,8 +107,10 @@ class MockProofreadController
             'tenant_id' => $tenantId, 'actor_user_id' => $request->user()->id,
             'action' => 'mock.question.proofread_change', 'entity_type' => $track.'_mock',
             'entity_id' => (string) $mock,
-            'metadata' => json_encode(['question_number' => $number, 'exam_title' => $exam->title,
+            'metadata' => json_encode(['track' => $track, 'mock_id' => $mock,
+                'question_number' => $number, 'exam_title' => $exam->title,
                 'faculty' => $request->user()->name, 'real_attempts' => $realAttempts,
+                'changes' => MockProofread::fieldChanges($old, $edit),
                 'synced' => $summary]),
             'ip_address' => $request->ip(), 'created_at' => now(), 'updated_at' => now()]);
         return response()->json(['ok' => true, 'question_number' => $number,

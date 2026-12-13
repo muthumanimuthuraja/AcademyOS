@@ -16,19 +16,30 @@
 #cbt-warning { margin:.6rem 0; padding:.6rem .9rem; border:1px solid #f0b35b; border-radius:.6rem; background:#fff8e8; color:#6b4a00; }
 #cbt-warning[hidden] { display:none; }
 @if(!empty($demo) && !empty($proofread))
-#proofread-bar { margin-top:1rem; padding:1rem; border:2px solid #2e7d32; border-radius:.8rem; background:#f1f8f2; color:#17301b; }
+#proofread-bar { margin-top:1rem; padding:1rem; border:1px solid #367c6b; border-radius:.8rem; background:linear-gradient(160deg,#131e34,#101828); color:#edf3ff; box-shadow:0 12px 40px #03071455; }
 #proofread-bar[hidden], .proofread-panel[hidden] { display:none; }
 #proofread-bar .pr-actions { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.6rem; }
-#proofread-bar button { position:relative; padding:.75rem 1.1rem; border-radius:.6rem; border:1px solid #2e7d32; font:inherit; font-weight:700; cursor:pointer; background:#fff; color:#17301b; }
-#pr-done { background:#2e7d32 !important; color:#fff !important; font-size:1.05rem; }
-#pr-done.is-done { background:#81c784 !important; }
-#proofread-bar button[data-shortcut]::after { content:attr(data-shortcut); position:absolute; left:50%; bottom:calc(100% + 6px); transform:translateX(-50%); background:#17301b; color:#fff; padding:.3rem .55rem; border-radius:.4rem; font-size:.8rem; font-weight:600; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .15s; z-index:5; }
+#proofread-bar button { position:relative; padding:.75rem 1.1rem; border-radius:.6rem; border:1px solid #367c6b; font:inherit; font-weight:700; cursor:pointer; background:#18243d; color:#e7eeff; }
+#proofread-bar button:hover { background:#1e2d4a; border-color:#4dc6a1; }
+#proofread-bar kbd { margin-left:.35rem; padding:.1rem .4rem; border:1px solid #455574; border-bottom-width:2px; border-radius:.35rem; background:#101a2d; color:#9edfc8; font:600 .78rem ui-monospace,monospace; }
+#pr-done { background:#1e7a4f !important; border-color:#2e9e6b !important; color:#fff !important; font-size:1.05rem; }
+#pr-done.is-done { background:#14532d !important; color:#b1f0da !important; }
+#proofread-bar button[data-shortcut]::after { content:attr(data-shortcut); position:absolute; left:50%; bottom:calc(100% + 6px); transform:translateX(-50%); background:#0b1020; border:1px solid #367c6b; color:#b1f0da; padding:.3rem .55rem; border-radius:.4rem; font-size:.8rem; font-weight:600; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .15s; z-index:5; }
 #proofread-bar button[data-shortcut]:hover::after, #proofread-bar button[data-shortcut]:focus-visible::after { opacity:1; }
-.proofread-panel { margin-top:.8rem; padding:.8rem; border:1px solid #b9d3bb; border-radius:.6rem; background:#fff; }
-.proofread-panel label { display:block; margin:.5rem 0; font-weight:600; }
-.proofread-panel input, .proofread-panel select, .proofread-panel textarea { width:100%; padding:.55rem; font:inherit; border:1px solid #8b82ac; border-radius:.45rem; box-sizing:border-box; }
-.jee-palette button .pr-tick { color:#2e7d32; font-weight:900; }
-.jee-palette button .pr-flag { color:#c62828; font-weight:900; }
+#pr-status, #pr-progress { color:#b9c6dd; }
+#pr-message { color:#9edfc8; }
+#pr-attempts-warning { padding:.6rem .8rem; border:1px solid #8a6d2f; border-radius:.6rem; background:#2b2410; color:#ffd98a; }
+.proofread-panel { margin-top:.8rem; padding:.8rem; border:1px solid #2b3955; border-radius:.6rem; background:#101a2d; color:#edf3ff; }
+.proofread-panel label { display:block; margin:.5rem 0; font-weight:600; color:#dbe6f7; }
+.proofread-panel input, .proofread-panel select, .proofread-panel textarea { width:100%; padding:.55rem; font:inherit; border:1px solid #435473; border-radius:.45rem; box-sizing:border-box; background:#0f1729; color:#f2f5ff; color-scheme:dark; }
+.proofread-panel input::placeholder, .proofread-panel textarea::placeholder { color:#70809d; }
+.jee-palette button .pr-tick { color:#4dc6a1; font-weight:900; }
+.jee-palette button .pr-flag { color:#ff82ac; font-weight:900; }
+/* Faculty only: correct answer highlighted (never rendered for students) */
+.jee-exam-shell .jee-option.is-answer-key { border-color:#2e9e6b; background:linear-gradient(145deg,#17352c,#12291f); box-shadow:inset 0 0 0 1px #2e9e6b88,0 0 0 1px #2e9e6b44; color:#eafff4; }
+.jee-exam-shell .jee-option.is-answer-key .jee-option-letter { border-color:#2e9e6b; background:#1e7a4f; color:#fff; }
+.pr-answer-badge { margin-left:auto; flex:0 0 auto; padding:.22rem .6rem; border:1px solid #2e9e6b; border-radius:99px; background:#14532d; color:#b1f0da; font-size:.75rem; font-weight:800; white-space:nowrap; }
+.pr-numeric-answer { display:inline-flex; align-items:center; gap:.45rem; margin-top:.7rem; padding:.5rem .85rem; border:1px solid #2e9e6b; border-radius:.65rem; background:linear-gradient(145deg,#17352c,#12291f); color:#b1f0da; font-weight:800; }
 @endif
 </style>
 <div class="jee-surface jee-exam-shell" id="jee-console">
@@ -90,10 +101,12 @@
                             @if($question['kind'] === 'mcq')
                                 <div class="jee-options">
                                     @foreach($question['options'] as $letter => $option)
-                                        <label class="jee-option">
+                                        @php $isAnswerKey = !empty($demo) && !empty($proofread) && strtoupper((string) $letter) === strtoupper((string) ($proofread['rows'][$index]['display_answer'] ?? '')); @endphp
+                                        <label class="jee-option @if($isAnswerKey) is-answer-key @endif">
                                             <input type="radio" name="q{{ $index }}" value="{{ $letter }}" @checked(($state['answers'][$index] ?? null) === $letter)>
                                             <span class="jee-option-letter">{{ $letter }}</span>
                                             <span class="jee-math jee-option-copy">@if(!empty($question['options_html'][$letter])){!! $question['options_html'][$letter] !!}@else{{ $option }}@endif</span>
+                                            @if($isAnswerKey)<span class="pr-answer-badge">✓ Answer key</span>@endif
                                         </label>
                                     @endforeach
                                 </div>
@@ -101,6 +114,7 @@
                                 <label class="jee-numeric-label" for="jee-answer-{{ $index }}">Your answer</label>
                                 <input id="jee-answer-{{ $index }}" class="jee-numeric-input" type="text" inputmode="text" data-number maxlength="10" autocomplete="off" aria-label="Integer answer"
                                     value="{{ $state['answers'][$index] ?? '' }}" placeholder="Enter an integer">
+                                @if(!empty($demo) && !empty($proofread))<div><span class="pr-numeric-answer">✓ Answer key: {{ $proofread['rows'][$index]['display_answer'] ?? '' }}</span></div>@endif
                             @endif
                             <div class="jee-question-tools">
                                 <button type="button" class="jee-tool-button" data-clear>Clear response</button>

@@ -69,6 +69,47 @@
         @endforelse
         </tbody>
     </table>
+
+    <h2>Faculty activity</h2>
+    <p>Every proofread tick, error mention and question change by faculty — who, which exam, which question, what changed, when (IST).</p>
+    <form method="get" action="{{ route('tenant.question-errors.index', $tenant) }}">
+        <label>Faculty
+            <select name="act_faculty"><option value="">All faculty</option>
+                @foreach($activityFaculty ?? [] as $f)<option value="{{ $f['id'] }}" @selected((string) ($filters['act_faculty'] ?? '') === (string) $f['id'])>{{ $f['name'] }}@if($f['username']) ({{ $f['username'] }})@endif</option>@endforeach</select></label>
+        <label>Exam
+            <select name="act_exam"><option value="">All exams</option>
+                @foreach($activityExams ?? [] as $e)<option value="{{ $e['value'] }}" @selected(($filters['act_exam'] ?? '') === $e['value'])>{{ $e['label'] }}</option>@endforeach</select></label>
+        <label>Action
+            <select name="act_action"><option value="">All actions</option>
+                <option value="done" @selected(($filters['act_action'] ?? '') === 'done')>Proofread done</option>
+                <option value="error" @selected(($filters['act_action'] ?? '') === 'error')>Error mentioned</option>
+                <option value="change" @selected(($filters['act_action'] ?? '') === 'change')>Changed</option></select></label>
+        <label>Date <input type="date" name="act_date" value="{{ $filters['act_date'] ?? '' }}"></label>
+        <button>Filter activity</button>
+    </form>
+    <table>
+        <thead><tr><th>When (IST)</th><th>Faculty</th><th>Action</th><th>Exam</th><th>Q</th><th>Details</th></tr></thead>
+        <tbody>
+        @forelse($facultyActivity ?? [] as $item)
+            <tr>
+                <td>{{ \Illuminate\Support\Carbon::parse($item['at'])->setTimezone('Asia/Kolkata')->format('d M Y, h:i A') }}</td>
+                <td>{{ $item['faculty'] }}</td>
+                <td>{{ $item['icon'] }} {{ $item['label'] }}</td>
+                <td>{{ strtoupper($item['track']) }} · {{ $item['exam_title'] }}</td>
+                <td>{{ $item['question_number'] ? 'Q'.$item['question_number'] : '—' }}</td>
+                <td>{{ $item['detail'] }}
+                    @if(!empty($item['changes']))
+                    <ul>@foreach($item['changes'] as $change)
+                        <li><strong>{{ $change['label'] }}:</strong> {{ $change['old'] === '' ? '(blank)' : $change['old'] }} → {{ $change['new'] === '' ? '(blank)' : $change['new'] }}</li>
+                    @endforeach</ul>
+                    @endif
+                </td>
+            </tr>
+        @empty
+            <tr><td colspan="6">No faculty activity in this view.</td></tr>
+        @endforelse
+        </tbody>
+    </table>
     @endif
 </div>
 @endsection

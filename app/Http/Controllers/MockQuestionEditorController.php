@@ -7,6 +7,7 @@ use App\Services\MockQuestionEditor;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -154,8 +155,24 @@ class MockQuestionEditorController
         }
         $note = $data['editor_note'] ?? null;
         unset($data['editor_note']);
+        $before = app(MockQuestionEditor::class)->find($tenant->id, $track, $source, $id, $number);
         $summary = app(MockQuestionEditor::class)->save(
             $tenant->id, $track, $source, $id, $number, $data, $request->user()?->id, $note);
+
+        // Admin Faculty Activity: who changed which question, field-level.
+        $changes = \App\Services\MockProofread::fieldChanges($before['row'], $data);
+        if ($changes !== []) {
+            DB::table('audit_logs')->insert([
+                'tenant_id' => $tenant->id, 'actor_user_id' => $request->user()?->id,
+                'action' => 'mock.question.editor_change',
+                'entity_type' => $track.'_'.$source, 'entity_id' => (string) $id,
+                'metadata' => json_encode(['track' => $track, 'source' => $source,
+                    'mock_id' => $source === 'mock' ? $id : null,
+                    'question_number' => $number, 'exam_title' => $before['label'],
+                    'faculty' => $request->user()?->name, 'changes' => $changes,
+                    'note' => $note, 'synced' => $summary]),
+                'ip_address' => $request->ip(), 'created_at' => now(), 'updated_at' => now()]);
+        }
 
         $message = 'Question saved and synchronized (mock: '.$summary['mock']
             .', bank: '.$summary['bank'].', import: '.$summary['import'].'). Attempts/scores unchanged.';
