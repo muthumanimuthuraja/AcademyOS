@@ -3,7 +3,7 @@
      Never included on the live exam console. --}}
 <div id="sc-loading" role="status" aria-label="Simplify Connect is loading">
     <div class="sc-loading-orb" aria-hidden="true"></div>
-    <img class="sc-loading-logo" src="/icons/icon-192.png" alt="" width="84" height="84">
+    <img class="sc-loading-logo" src="/icons/logo-splash.png" alt="" width="168" height="168">
     <div class="sc-loading-name">Simplify Connect</div>
     <div class="sc-loading-tag">Breathe in slowly… breathe out slowly. You are ready.</div>
     <div class="sc-loading-bar" aria-hidden="true"><span></span></div>
@@ -14,7 +14,7 @@
 #sc-loading.sc-loading-done{opacity:0;pointer-events:none}
 #sc-loading.sc-loading-skip{display:none}
 .sc-loading-orb{position:absolute;width:min(62vw,340px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 32%,#9fc7ffcc,#5946d866 55%,transparent 72%);filter:blur(6px);animation:sc-breathe 4s ease-in-out infinite}
-.sc-loading-logo{position:relative;border-radius:22px;box-shadow:0 18px 48px #0009;animation:sc-breathe 4s ease-in-out infinite}
+.sc-loading-logo{position:relative;width:min(42vw,168px);height:auto;filter:drop-shadow(0 0 26px #2f62dc99) drop-shadow(0 18px 34px #000a);animation:sc-breathe 4s ease-in-out infinite}
 .sc-loading-name{position:relative;font-size:1.55rem;font-weight:800;letter-spacing:-.02em}
 .sc-loading-tag{position:relative;color:#b9c6e4;font-size:.95rem}
 .sc-loading-bar{position:relative;width:min(220px,60vw);height:5px;border-radius:99px;background:#26365c;overflow:hidden}

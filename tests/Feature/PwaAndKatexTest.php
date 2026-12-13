@@ -120,8 +120,14 @@ class PwaAndKatexTest extends TestCase
 
     public function test_first_load_splash_markup_on_portal_not_console(): void
     {
+        // Clean S-symbol splash logo (supplied stacked logo, text excluded).
+        [$w, $h] = getimagesize(public_path('icons/logo-splash.png'));
+        $this->assertSame([640, 640], [$w, $h]);
+        $this->get('/icons/logo-splash.png')->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
         $this->get('/')->assertOk()
             ->assertSee('id="sc-loading"', false)
+            ->assertSee('/icons/logo-splash.png', false)
             ->assertSee('Simplify Connect')
             ->assertSee('sc-breathe', false)
             ->assertSee('prefers-reduced-motion', false)
