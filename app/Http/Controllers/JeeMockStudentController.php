@@ -104,7 +104,10 @@ class JeeMockStudentController
         }
         $questions = array_map(fn ($row) => array_intersect_key($row, array_flip(['subject', 'question', 'question_html', 'kind', 'options', 'options_html'])), $paper);
 
-        return response()->view('jee.console', compact('exam', 'student', 'attempt', 'questions', 'state', 'now', 'unlock', 'deadline', 'demo'))
+        $proofread = $demo && $request->user()
+            ? app(\App\Services\MockProofread::class)->payload((int) $exam->tenant_id, 'jee', $exam, (int) $request->user()->id, $paper)
+            : null;
+        return response()->view('jee.console', compact('exam', 'student', 'attempt', 'questions', 'state', 'now', 'unlock', 'deadline', 'demo', 'proofread'))
             ->header('Cache-Control', 'private, no-store');
     }
 

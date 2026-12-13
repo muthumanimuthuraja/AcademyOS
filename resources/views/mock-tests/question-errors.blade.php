@@ -34,7 +34,7 @@
                 <td>{{ strtoupper($report->track) }} · {{ $report->exam_title ?? '—' }}</td>
                 <td>{{ $report->question_number ? 'Q'.$report->question_number : '—' }}</td>
                 <td>{{ $report->subject ?? '—' }}</td>
-                <td>{{ $report->note }}</td>
+                <td>@if(!empty($report->error_type))<strong>{{ $report->error_type }}:</strong> @endif{{ $report->note }}</td>
                 <td>{{ $report->reporter_name }}</td>
                 <td>{{ \Illuminate\Support\Carbon::parse($report->created_at)->setTimezone('Asia/Kolkata')->format('d M Y, h:i A') }}</td>
                 <td>
@@ -54,5 +54,21 @@
         </tbody>
     </table>
     {{ $reports->links('components.pagination') }}
+    @if($admin)
+    <h2>Faculty proofread progress</h2>
+    <table>
+        <thead><tr><th>Exam</th><th>Faculty</th><th>Proofread done</th><th>Last tick (IST)</th></tr></thead>
+        <tbody>
+        @forelse($proofreadProgress ?? [] as $row)
+            <tr><td>{{ strtoupper($row['track']) }} · {{ $row['exam_title'] }}</td>
+                <td>{{ $row['faculty'] }} ({{ $row['username'] }})</td>
+                <td>{{ $row['done'] }}/{{ $row['total'] }}</td>
+                <td>{{ $row['last_done_at'] ? \Illuminate\Support\Carbon::parse($row['last_done_at'])->setTimezone('Asia/Kolkata')->format('d M Y, h:i A') : '—' }}</td></tr>
+        @empty
+            <tr><td colspan="4">No faculty proofread ticks yet.</td></tr>
+        @endforelse
+        </tbody>
+    </table>
+    @endif
 </div>
 @endsection

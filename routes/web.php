@@ -9,6 +9,7 @@ use App\Http\Controllers\MockExamAdminController;
 use App\Http\Controllers\MockAssetController;
 use App\Http\Controllers\MockQuestionEditorController;
 use App\Http\Controllers\MockQuestionErrorReportController;
+use App\Http\Controllers\MockProofreadController;
 use App\Http\Controllers\FacultyReviewerAdminController;
 use App\Http\Controllers\PasswordManagerController;
 use App\Http\Controllers\NeetMockAdminController;
@@ -252,6 +253,9 @@ Route::middleware('mock.portal')->group(function () {
         Route::post('/{mock}/{record}/reset', 'reset')->whereNumber(['mock', 'record'])->middleware('throttle:30,1')->name('reset');
         Route::get('/{mock}/{record}/solutions.pdf', 'solutions')->whereNumber(['mock', 'record'])->name('solutions');
         Route::post('/{mock}/{record}', 'save')->whereNumber(['mock', 'record'])->middleware('throttle:exam-save')->name('save');
+        Route::post('/{mock}/{record}/proofread/done', [MockProofreadController::class, 'doneJee'])->whereNumber(['mock', 'record'])->middleware('throttle:120,1')->name('proofread.done');
+        Route::post('/{mock}/{record}/proofread/error', [MockProofreadController::class, 'errorJee'])->whereNumber(['mock', 'record'])->middleware('throttle:60,1')->name('proofread.error');
+        Route::post('/{mock}/{record}/proofread/change', [MockProofreadController::class, 'changeJee'])->whereNumber(['mock', 'record'])->middleware('throttle:60,1')->name('proofread.change');
     });
     Route::prefix('/neet')->name('neet.')->controller(NeetMockStudentController::class)->group(function () {
         Route::get('/', 'index')->name('index');
@@ -260,5 +264,8 @@ Route::middleware('mock.portal')->group(function () {
         Route::post('/{mock}/{record}/reset', 'reset')->whereNumber(['mock', 'record'])->middleware('throttle:30,1')->name('reset');
         Route::get('/{mock}/{record}/solutions.pdf', 'solutions')->whereNumber(['mock', 'record'])->name('solutions');
         Route::post('/{mock}/{record}', 'save')->whereNumber(['mock', 'record'])->middleware('throttle:exam-save')->name('save');
+        Route::post('/{mock}/{record}/proofread/done', [MockProofreadController::class, 'doneNeet'])->whereNumber(['mock', 'record'])->middleware('throttle:120,1')->name('proofread.done');
+        Route::post('/{mock}/{record}/proofread/error', [MockProofreadController::class, 'errorNeet'])->whereNumber(['mock', 'record'])->middleware('throttle:60,1')->name('proofread.error');
+        Route::post('/{mock}/{record}/proofread/change', [MockProofreadController::class, 'changeNeet'])->whereNumber(['mock', 'record'])->middleware('throttle:60,1')->name('proofread.change');
     });
 });

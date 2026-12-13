@@ -41,6 +41,7 @@ class MockQuestionErrorReportController
             'tenant' => $tenant, 'reports' => $reports, 'filters' => $filters,
             'admin' => $admin, 'openCount' => $openCount,
             'subjects' => MockFacultyDemo::SUBJECTS,
+            'proofreadProgress' => $admin ? app(\App\Services\MockProofread::class)->adminProgress($tenant->id) : [],
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -54,6 +55,7 @@ class MockQuestionErrorReportController
             'subject' => ['nullable', Rule::in(MockFacultyDemo::SUBJECTS)],
             'exam_title' => 'nullable|string|max:200',
             'note' => 'required|string|max:2000',
+            'error_type' => ['nullable', Rule::in(\App\Services\MockProofread::ERROR_TYPES)],
         ]);
         // Auto-fill subject/exam from the mock question when not supplied.
         if (($data['source'] ?? 'mock') === 'mock' && !empty($data['source_id'])) {
@@ -75,7 +77,7 @@ class MockQuestionErrorReportController
             'source' => $data['source'] ?? 'mock', 'source_id' => $data['source_id'] ?? null,
             'question_number' => $data['question_number'] ?? null,
             'subject' => $data['subject'] ?? null, 'exam_title' => $data['exam_title'] ?? null,
-            'note' => trim($data['note']), 'reporter_user_id' => $request->user()->id,
+            'note' => trim($data['note']), 'error_type' => $data['error_type'] ?? null, 'reporter_user_id' => $request->user()->id,
             'reporter_name' => $request->user()->name, 'status' => 'open',
             'created_at' => now(), 'updated_at' => now(),
         ]);

@@ -15,6 +15,19 @@
 #cbt-lock-overlay button { padding:.8rem 1.4rem; border-radius:.7rem; border:0; font:inherit; font-weight:700; cursor:pointer; }
 #cbt-warning { margin:.6rem 0; padding:.6rem .9rem; border:1px solid #f0b35b; border-radius:.6rem; background:#fff8e8; color:#6b4a00; }
 #cbt-warning[hidden] { display:none; }
+@if(!empty($demo) && !empty($proofread))
+#proofread-bar { margin-top:1rem; padding:1rem; border:2px solid #2e7d32; border-radius:.8rem; background:#f1f8f2; color:#17301b; }
+#proofread-bar[hidden], .proofread-panel[hidden] { display:none; }
+#proofread-bar .pr-actions { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.6rem; }
+#proofread-bar button { padding:.75rem 1.1rem; border-radius:.6rem; border:1px solid #2e7d32; font:inherit; font-weight:700; cursor:pointer; background:#fff; color:#17301b; }
+#pr-done { background:#2e7d32 !important; color:#fff !important; font-size:1.05rem; }
+#pr-done.is-done { background:#81c784 !important; }
+.proofread-panel { margin-top:.8rem; padding:.8rem; border:1px solid #b9d3bb; border-radius:.6rem; background:#fff; }
+.proofread-panel label { display:block; margin:.5rem 0; font-weight:600; }
+.proofread-panel input, .proofread-panel select, .proofread-panel textarea { width:100%; padding:.55rem; font:inherit; border:1px solid #8b82ac; border-radius:.45rem; box-sizing:border-box; }
+.jee-palette button .pr-tick { color:#2e7d32; font-weight:900; }
+.jee-palette button .pr-flag { color:#c62828; font-weight:900; }
+@endif
 </style>
 <div class="jee-surface jee-exam-shell" id="jee-console">
     <header class="jee-exam-header">
@@ -101,6 +114,39 @@
                     <span class="jee-save-state" id="jee-save" role="status" aria-live="polite"></span>
                     <button type="button" class="jee-nav-button jee-nav-primary" id="jee-next"><span>Save &amp; next</span> →</button>
                 </div>
+                @if(!empty($demo) && !empty($proofread))
+                <section id="proofread-bar" aria-label="Faculty proofread">
+                    <strong>Faculty proofread</strong>
+                    <span id="pr-progress"></span>
+                    <div id="pr-status" role="status"></div>
+                    <div class="pr-actions">
+                        <button type="button" id="pr-done">✓ Proof read done</button>
+                        <button type="button" id="pr-error-open">⚠ Mention error</button>
+                        <button type="button" id="pr-change-open">✎ Change</button>
+                    </div>
+                    <p id="pr-message" role="status" aria-live="polite"></p>
+                    <form id="pr-error-panel" class="proofread-panel" hidden>
+                        <label>Error type
+                            <select id="pr-error-type">@foreach($proofread['error_types'] as $type)<option>{{ $type }}</option>@endforeach</select></label>
+                        <label>Comment / error mention
+                            <textarea id="pr-error-note" rows="3" required placeholder="Mention the error clearly for admin / next exam"></textarea></label>
+                        <button type="submit">Save error mention</button>
+                    </form>
+                    <form id="pr-change-panel" class="proofread-panel" hidden>
+                        <p>Change this question like the question editor. Options and answer key below are the <strong>original A–D</strong> (exam screen may shuffle display order).</p>
+                        <p id="pr-attempts-warning" hidden></p>
+                        <label>Question <textarea id="pr-question" rows="5" required></textarea></label>
+                        <label>Option A <textarea id="pr-option-a" rows="2"></textarea></label>
+                        <label>Option B <textarea id="pr-option-b" rows="2"></textarea></label>
+                        <label>Option C <textarea id="pr-option-c" rows="2"></textarea></label>
+                        <label>Option D <textarea id="pr-option-d" rows="2"></textarea></label>
+                        <label>Answer key (A/B/C/D or numerical) <input id="pr-answer" required></label>
+                        <label>Solution <textarea id="pr-solution" rows="5" required></textarea></label>
+                        <label id="pr-confirm-wrap" hidden><input type="checkbox" id="pr-confirm-attempts" style="width:auto"> I confirm changing this question even though real student attempts exist (their answers/scores stay unchanged).</label>
+                        <button type="submit">Save rectified</button>
+                    </form>
+                </section>
+                @endif
                 <noscript><p>Enable JavaScript to use the timer and save answers.</p></noscript>
             </section>
             <aside class="jee-navigator">
@@ -112,6 +158,7 @@
                     <span><i class="jee-status-dot is-answered"></i> Answered</span>
                     <span><i class="jee-status-dot is-review"></i> Review</span>
                     <span><i class="jee-status-dot is-unanswered"></i> Unanswered</span>
+                    @if(!empty($demo) && !empty($proofread))<span><span class="pr-tick">✓</span> Proofread done</span><span><span class="pr-flag">⚠</span> Error mentioned</span>@endif
                 </div>
                 <label for="mock-map-filter">Show questions</label>
                 <select id="mock-map-filter">
@@ -119,6 +166,7 @@
                     <option value="unanswered">Unanswered</option>
                     <option value="review">Marked for review</option>
                     <option value="subject">Current subject</option>
+                    @if(!empty($demo) && !empty($proofread))<option value="proofread-not-done">Proofread not done</option><option value="proofread-errors">Errors mentioned</option>@endif
                 </select>
                 <p id="mock-map-empty" hidden>No questions match this filter.</p>
                 <div class="jee-palette" aria-label="Choose a question">
@@ -157,6 +205,10 @@
     const selected = {{ \Illuminate\Support\Js::from((object) ($state['answers'] ?? [])) }};
     const flagged = {{ \Illuminate\Support\Js::from((object) ($state['review'] ?? [])) }};
     const filter = document.getElementById('mock-map-filter');
+    const proofread = {{ \Illuminate\Support\Js::from($proofread ?? null) }};
+    const prDone = new Set(proofread ? proofread.done : []);
+    const prErrors = new Set(proofread ? proofread.errors : []);
+    const prBase = {{ \Illuminate\Support\Js::from(url('/'.$module.'/'.$exam->id.'/'.$student->id.'/proofread')) }};
     let current = 0, active = false, ending = false, finished = false;
     let violationCount = {{ (int) ($state['violation_count'] ?? count($state['violations'] ?? [])) }};
     let enteredFullscreen = false, lastViolationAt = 0;
@@ -185,10 +237,18 @@
             const state = flagged[index] ? 'review' : (index in selected ? 'answered' : 'unanswered');
             if (index in selected) answered++;
             button.dataset.state = state;
+            const srcNo = proofread ? proofread.rows[index].source_number : null;
+            if (proofread) {
+                button.innerHTML = (index + 1)
+                    + (prDone.has(srcNo) ? ' <span class="pr-tick" aria-hidden="true">✓</span>' : '')
+                    + (prErrors.has(srcNo) ? ' <span class="pr-flag" aria-hidden="true">⚠</span>' : '');
+            }
             const matches = filter.value === 'all'
                 || (filter.value === 'unanswered' && !(index in selected))
                 || (filter.value === 'review' && !!flagged[index])
-                || (filter.value === 'subject' && panes[index].dataset.subject === panes[current].dataset.subject);
+                || (filter.value === 'subject' && panes[index].dataset.subject === panes[current].dataset.subject)
+                || (filter.value === 'proofread-not-done' && proofread && !prDone.has(srcNo))
+                || (filter.value === 'proofread-errors' && proofread && prErrors.has(srcNo));
             button.hidden = !matches;
             if (matches) visible++;
             button.setAttribute('aria-label', 'Question ' + (index + 1) + ', ' + (state === 'review' ? 'marked for review' : state));
@@ -270,6 +330,7 @@
         document.getElementById('jee-prev').disabled = current === 0;
         document.getElementById('jee-next').disabled = current === panes.length - 1;
         refreshPalette();
+        if (proofread) updateProofreadBar();
         if (focusHeading) panes[current].querySelector('h2').focus();
         if (active && focusHeading) save({focus:current}, true);
     }
@@ -348,6 +409,115 @@
         }
     }, 5000);
 
+    // ---- Faculty proofread (demo/reviewer only; absent for students) ----
+    @if(!empty($demo) && !empty($proofread))
+    function prRow() { return proofread.rows[current]; }
+    function updateProofreadBar() {
+        const row = prRow();
+        document.getElementById('pr-progress').textContent =
+            ' — ' + prDone.size + '/' + proofread.total + ' proofread by me · '
+            + proofread.overall_done + '/' + proofread.total + ' by faculty overall';
+        document.getElementById('pr-status').textContent =
+            'Question ' + (current + 1) + ' (original Q' + row.source_number + ', ' + row.subject + '): '
+            + (prDone.has(row.source_number) ? '✓ proofread done by you' : 'not proofread yet')
+            + (prErrors.has(row.source_number) ? ' · ⚠ error mentioned' : '')
+            + ' · Answer key: ' + row.answer;
+        const doneBtn = document.getElementById('pr-done');
+        doneBtn.classList.toggle('is-done', prDone.has(row.source_number));
+        doneBtn.textContent = prDone.has(row.source_number) ? '✓ Proof read done — next' : '✓ Proof read done';
+        document.getElementById('pr-error-panel').hidden = true;
+        document.getElementById('pr-change-panel').hidden = true;
+    }
+    async function prPost(path, payload) {
+        const response = await fetch(prBase + path, {method:'POST',
+            headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token},
+            body:JSON.stringify(payload)});
+        const data = await response.json().catch(() => ({}));
+        return {ok: response.ok, status: response.status, data};
+    }
+    if (proofread) {
+        document.getElementById('pr-done').addEventListener('click', async () => {
+            const row = prRow();
+            const {ok, data} = await prPost('/done', {question_number: row.source_number});
+            const msg = document.getElementById('pr-message');
+            if (!ok) { msg.textContent = 'Could not save proofread tick. Try again.'; return; }
+            prDone.add(row.source_number);
+            proofread.overall_done = data.overall_done;
+            refreshPalette(); updateProofreadBar();
+            // Auto-advance to next un-proofread question (wrap around).
+            let next = -1;
+            for (let step = 1; step <= panes.length; step++) {
+                const i = (current + step) % panes.length;
+                if (!prDone.has(proofread.rows[i].source_number)) { next = i; break; }
+            }
+            if (next === -1) msg.textContent = '🎉 All ' + proofread.total + ' questions proofread by you.';
+            else { go(next); msg.textContent = '✓ Saved. Next question.'; }
+        });
+        document.getElementById('pr-error-open').addEventListener('click', () => {
+            const panel = document.getElementById('pr-error-panel');
+            panel.hidden = !panel.hidden;
+            document.getElementById('pr-change-panel').hidden = true;
+            if (!panel.hidden) document.getElementById('pr-error-note').focus();
+        });
+        document.getElementById('pr-error-panel').addEventListener('submit', async event => {
+            event.preventDefault();
+            const row = prRow();
+            const {ok} = await prPost('/error', {question_number: row.source_number,
+                error_type: document.getElementById('pr-error-type').value,
+                note: document.getElementById('pr-error-note').value});
+            const msg = document.getElementById('pr-message');
+            if (!ok) { msg.textContent = 'Could not save error mention. Write a comment and try again.'; return; }
+            prErrors.add(row.source_number);
+            document.getElementById('pr-error-note').value = '';
+            refreshPalette(); updateProofreadBar();
+            msg.textContent = '⚠ Error mentioned and saved. Admin will see it in the error inbox.';
+        });
+        document.getElementById('pr-change-open').addEventListener('click', () => {
+            const panel = document.getElementById('pr-change-panel');
+            const row = prRow();
+            document.getElementById('pr-question').value = row.question;
+            document.getElementById('pr-option-a').value = row.option_a;
+            document.getElementById('pr-option-b').value = row.option_b;
+            document.getElementById('pr-option-c').value = row.option_c;
+            document.getElementById('pr-option-d').value = row.option_d;
+            document.getElementById('pr-answer').value = row.answer;
+            document.getElementById('pr-solution').value = row.solution;
+            const warn = document.getElementById('pr-attempts-warning');
+            warn.hidden = !(proofread.real_attempts > 0);
+            warn.textContent = proofread.real_attempts > 0
+                ? '⚠ ' + proofread.real_attempts + ' real student attempt(s) exist. Saved answers/scores will not change.' : '';
+            document.getElementById('pr-confirm-wrap').hidden = !(proofread.real_attempts > 0);
+            panel.hidden = !panel.hidden;
+            document.getElementById('pr-error-panel').hidden = true;
+        });
+        document.getElementById('pr-change-panel').addEventListener('submit', async event => {
+            event.preventDefault();
+            const row = prRow();
+            const payload = {question_number: row.source_number,
+                question: document.getElementById('pr-question').value,
+                option_a: document.getElementById('pr-option-a').value,
+                option_b: document.getElementById('pr-option-b').value,
+                option_c: document.getElementById('pr-option-c').value,
+                option_d: document.getElementById('pr-option-d').value,
+                answer: document.getElementById('pr-answer').value,
+                solution: document.getElementById('pr-solution').value,
+                confirm_attempts: document.getElementById('pr-confirm-attempts').checked};
+            const {ok, data} = await prPost('/change', payload);
+            const msg = document.getElementById('pr-message');
+            if (!ok) {
+                msg.textContent = data.message || Object.values(data.errors || {}).flat().join(' ')
+                    || 'Could not save change. Check all fields.';
+                return;
+            }
+            Object.assign(row, payload);
+            msg.textContent = '✎ Saved rectified and synchronized. Reloading to show corrected question…';
+            sessionStorage.setItem('proofread-focus', String(current));
+            setTimeout(() => window.location.reload(), 600);
+        });
+    }
+
+    @endif
+
     // ---- CBT lock: fullscreen, tab/window violation detection, deterrents ----
     // A web page cannot stop another device/app; this records and penalises
     // leaving this exam window. True lockdown needs a kiosk/SEB client.
@@ -415,7 +585,13 @@
     });
     if (fullscreenSupported && !document.fullscreenElement) showLock();
     filter.addEventListener('change', refreshPalette);
+    @if(!empty($demo) && !empty($proofread))
+    go(sessionStorage.getItem('proofread-focus') !== null
+        ? Number(sessionStorage.getItem('proofread-focus')) : {{ (int) ($state['focus'] ?? 0) }}, false);
+    sessionStorage.removeItem('proofread-focus');
+    @else
     go({{ (int) ($state['focus'] ?? 0) }}, false);
+    @endif
     clock();
     setInterval(clock, 1000);
 })();
