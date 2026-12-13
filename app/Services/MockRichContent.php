@@ -12,6 +12,23 @@ namespace App\Services;
  */
 class MockRichContent
 {
+    /** Bump when bundled figure files are restored/replaced: browsers
+     *  that cached the earlier 404 for a missing GT figure (GT-11 Q4
+     *  showed broken in the exam console after the file was restored,
+     *  while a fresh browser/editor displayed it) must fetch the new
+     *  URL instead of reusing the cached broken response. */
+    public const ASSET_VERSION = 2;
+
+    public static function versionAssetUrl(string $url): string
+    {
+        if (preg_match('#\A/mock-assets/(?:gt09|gt10|gt11)/#', $url)
+            && !str_contains($url, '?')) {
+            return $url.'?v='.self::ASSET_VERSION;
+        }
+
+        return $url;
+    }
+
     public const FIELDS = ['question', 'option_a', 'option_b', 'option_c', 'option_d', 'solution'];
 
     /** Build *_html from plain fields containing [[image:url]] / [[table:base64]] tokens. */
@@ -202,7 +219,10 @@ class MockRichContent
         if ($html === '') {
             return (bool) preg_match('/\[\[(?:IMAGE|image|table):|\[Image\]|\[Table\]|\+[-=]{3,}\+/', $plain);
         }
-        if (preg_match('/\+[-=]{3,}\+/', $html) || str_contains($html, '$$')
+        if (preg_match('#<img[^>]+src="/mock-assets/(?:gt09|gt10|gt11)/[^"?]+"#', $html)
+            // Unversioned GT figure URL: a browser may hold a cached
+            // 404 from before the figure file was restored.
+            || preg_match('/\+[-=]{3,}\+/', $html) || str_contains($html, '$$')
             || self::hasKatexFragments($html)
             || preg_match('/\[\[(?:IMAGE|image|table):/', $html)
             // Literal placeholder text rendered to students (a previous
@@ -297,7 +317,7 @@ class MockRichContent
         $html = '';
         foreach ($parts as $part) {
             if (preg_match('/\A\[\[image:([^\]]+)\]\]\z/', $part, $match)) {
-                $html .= '<img src="'.htmlspecialchars($match[1], ENT_QUOTES, 'UTF-8')
+                $html .= '<img src="'.htmlspecialchars(self::versionAssetUrl($match[1]), ENT_QUOTES, 'UTF-8')
                     .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto">';
             } elseif (preg_match('/\A\[\[table:([A-Za-z0-9+\/=]+)\]\]\z/', $part, $match)) {
                 $html .= self::sanitize((string) base64_decode($match[1], true));
@@ -435,7 +455,7 @@ class MockRichContent
         $html = '';
         foreach ($parts as $part) {
             if (preg_match('/\A\[\[image:([^\]]+)\]\]\z/', $part, $match)) {
-                $html .= '<img src="'.htmlspecialchars($match[1], ENT_QUOTES, 'UTF-8')
+                $html .= '<img src="'.htmlspecialchars(self::versionAssetUrl($match[1]), ENT_QUOTES, 'UTF-8')
                     .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto">';
             } else {
                 $html .= nl2br(htmlspecialchars($part, ENT_QUOTES, 'UTF-8'));
@@ -460,8 +480,8 @@ class MockRichContent
                 $src = '';
                 if (preg_match('/src\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $attrs, $found)) {
                     $candidate = html_entity_decode($found[1] ?: $found[2], ENT_QUOTES, 'UTF-8');
-                    if (preg_match('#\A(?:/mock-assets/[A-Za-z0-9/_.-]+|asset:[A-Za-z0-9_.-]+)\z#', $candidate)) {
-                        $src = $candidate;
+                    if (preg_match('#\A(?:/mock-assets/[A-Za-z0-9/_.-]+(?:\?v=\d+)?|asset:[A-Za-z0-9_.-]+)\z#', $candidate)) {
+                        $src = self::versionAssetUrl($candidate);
                     }
                 }
                 if ($src === '') {

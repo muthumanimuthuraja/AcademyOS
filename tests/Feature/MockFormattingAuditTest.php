@@ -156,7 +156,7 @@ class MockFormattingAuditTest extends TestCase
                     $row = $normalizer->normalizeRow($row);
                     foreach (MockRichContent::FIELDS as $field) {
                         $html = (string) ($row[$field.'_html'] ?? '');
-                        if (preg_match_all('#<img[^>]+src="/mock-assets/'.$gt.'/'.$track.'/([A-Za-z0-9_.-]+)"#', $html, $m)) {
+                        if (preg_match_all('#<img[^>]+src="/mock-assets/'.$gt.'/'.$track.'/([A-Za-z0-9_.-]+)(?:\?v=\d+)?"#', $html, $m)) {
                             foreach ($m[1] as $file) {
                                 $referenced[$file] = true;
                                 $full = resource_path("question-banks/$gt/media/$track/$file");
@@ -413,5 +413,57 @@ class MockFormattingAuditTest extends TestCase
         $this->assertSame($snapshot, DB::table('neet_mocks')->value('questions')
             .DB::table('jee_mocks')->orderBy('id')->pluck('questions')->implode('')
             .DB::table('neet_questions')->value('content'));
+    }
+
+    /** GT-11 console broken figure (Muthu screenshot, JEE Q4 as Q05 in
+     *  set order): file restored + editor displayed it, but his browser
+     *  held the cached 404. Every GT-11 console figure URL must be
+     *  versioned (fresh fetch) and resolve through the asset route;
+     *  stale unversioned stored html must rebuild to versioned URLs;
+     *  missing-figure 404s must be no-store. */
+    public function test_gt11_console_figure_urls_are_versioned_and_resolve(): void
+    {
+        $normalizer = app(MockQuestionNormalizer::class);
+        foreach (['jee' => \App\Services\JeeMockPaper::class,
+                  'neet' => \App\Services\NeetMockPaper::class] as $track => $paperClass) {
+            $rows = json_decode(file_get_contents(
+                resource_path('question-banks/gt11/'.$track.'-gt11.json')), true);
+            $rows = array_map(fn ($row) => $normalizer->normalizeRow($row), $rows);
+            $console = app($paperClass)->forSet($rows, 'B', 'seed');
+            $srcs = [];
+            foreach ($console as $row) {
+                foreach (MockRichContent::FIELDS as $field) {
+                    if (preg_match_all('/<img[^>]+src="([^"]+)"/',
+                        (string) ($row[$field.'_html'] ?? ''), $m)) {
+                        array_push($srcs, ...$m[1]);
+                    }
+                }
+                foreach ($row['options_html'] ?? [] as $html) {
+                    if (preg_match_all('/<img[^>]+src="([^"]+)"/', (string) $html, $m)) {
+                        array_push($srcs, ...$m[1]);
+                    }
+                }
+            }
+            $this->assertNotEmpty($srcs, $track.' GT-11 console figures present');
+            foreach (array_unique($srcs) as $src) {
+                $this->assertStringEndsWith('?v='.MockRichContent::ASSET_VERSION, $src,
+                    $track.' console figure URL versioned: '.$src);
+                $this->get($src)->assertOk();
+            }
+        }
+        // Stale live html with unversioned URL rebuilds versioned.
+        $stale = ['subject' => 'Physics', 'grade' => 12, 'chapter' => 'GT 11',
+            'portion' => 'Question 4', 'difficulty' => 'medium', 'kind' => 'mcq',
+            'question' => 'Fields as shown. [Image]',
+            'question_html' => 'Fields as shown. <img src="/mock-assets/gt11/jee/question-paper-46d6130310b8a04ef4eabc2d8f7c7bed127f4ed7.png" alt="Question figure">',
+            'option_a' => '1', 'option_b' => '2', 'option_c' => '3', 'option_d' => '4',
+            'answer' => 'A', 'solution' => 'Done.'];
+        $fixed = $normalizer->normalizeRow($stale);
+        $this->assertStringContainsString(
+            '/mock-assets/gt11/jee/question-paper-46d6130310b8a04ef4eabc2d8f7c7bed127f4ed7.png?v='.MockRichContent::ASSET_VERSION,
+            $fixed['question_html']);
+        // Missing figure: 404 must not be cacheable.
+        $this->get('/mock-assets/gt11/jee/no-such-figure.png')
+            ->assertNotFound()->assertHeaderContains('Cache-Control', 'no-store');
     }
 }

@@ -41,7 +41,12 @@ class MockAssetController
 
     private function serve(string $path)
     {
-        abort_unless((bool) preg_match('/\.(png|jpe?g|gif|webp|svg)\z/i', $path) && is_file($path), 404);
+        if (!preg_match('/\.(png|jpe?g|gif|webp|svg)\z/i', $path) || !is_file($path)) {
+            // Never let a browser/CDN cache a missing-figure 404: after
+            // the file is restored the same URL must load (GT-11 Q4
+            // stayed broken in the console from a cached 404).
+            abort(404, '', ['Cache-Control' => 'no-store']);
+        }
         $type = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
             'png' => 'image/png', 'jpg', 'jpeg' => 'image/jpeg',
             'gif' => 'image/gif', 'webp' => 'image/webp',
