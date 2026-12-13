@@ -173,8 +173,13 @@ class MockQuestionEditor
             }
             $oldHtml = (string) ($old[$field.'_html'] ?? '');
             if (str_contains($newPlain, '[[') || str_contains($newPlain, '$')
-                || str_contains($newPlain, '\\(') || str_contains($newPlain, '\\[')) {
-                $built = MockRichContent::buildHtml([$field => $newPlain]);
+                || str_contains($newPlain, '\\(') || str_contains($newPlain, '\\[')
+                || str_contains($newPlain, '[Image]') || str_contains($newPlain, '[Table]')
+                || str_contains($newPlain, '|')) {
+                // Faculty edited text around an existing figure: restore
+                // it from the old html instead of dropping it on rebuild.
+                $built = MockRichContent::buildHtml(
+                    [$field => MockRichContent::restorePlaceholderTokens($newPlain, $oldHtml)]);
                 $row[$field] = $built[$field];
                 if (!empty($built[$field.'_html'])) {
                     $row[$field.'_html'] = $built[$field.'_html'];

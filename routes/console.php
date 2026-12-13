@@ -382,6 +382,9 @@ Artisan::command('academyos:about', function () {
                     .($c['synced_from_bundled'] ? ', bundled sync' : '').')')->implode(', ');
                 $this->line("  mock #{$m['id']} {$m['title']}: $qs; {$m['attempts']} attempts (untouched)");
             }
+            foreach ($s['synced_options_only'] ?? [] as $note) {
+                $this->line('  OPTIONS RESTORED: '.$note);
+            }
             foreach ($s['skipped_answer_mismatch'] as $skip) {
                 $this->warn('  SKIPPED (answer mismatch, faculty verify): '.$skip);
             }

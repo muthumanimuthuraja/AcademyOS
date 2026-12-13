@@ -153,7 +153,11 @@ class MockFormattingAuditTest extends TestCase
         $this->assertStringContainsString('<table>', $fixed['solution_html']);
         $this->assertStringContainsString('<td>425</td>', $fixed['solution_html']);
         $this->assertStringNotContainsString('+---', $fixed['solution_html']);
-        $this->assertSame([], $validator->errors($fixed, 'jee'), 'JEE Q49 clean after');
+        // The figure exists nowhere in this live row (plain placeholder,
+        // escaped-placeholder html), so normalize alone honestly flags
+        // the literal placeholder; the repair sync below restores it.
+        $this->assertStringContainsString('literal [Image]/[Table] placeholder',
+            implode(' ', $validator->errors($fixed, 'jee')), 'JEE Q49 figure flagged for sync');
 
         // NEET GT-10 Q49: degraded match table, figure left, LIST-II blank.
         $neet49 = collect(app(\App\Services\MockGtPaperPublisher::class)->rows('neet', 'gt10'))
@@ -223,6 +227,8 @@ class MockFormattingAuditTest extends TestCase
             $row = json_decode($mock->questions, true)[0];
             $this->assertSame([], $validator->errors($row, 'jee'), $mock->title.' Q49 clean');
             $this->assertStringContainsString('<table>', $row['solution_html']);
+            $this->assertStringContainsString('<img', $row['solution_html'], 'Q49 figure restored by sync');
+            $this->assertStringNotContainsString('[Image]', $row['solution_html']);
             $this->assertSame('4', (string) $row['answer'], 'answer unchanged');
         }
         $neetRows = json_decode(DB::table('neet_mocks')->value('questions'), true);
@@ -241,5 +247,121 @@ class MockFormattingAuditTest extends TestCase
         $this->assertSame(0, $second['tracks']['jee']['synced'] + $second['tracks']['neet']['synced']);
         $this->assertSame($snapshot, DB::table('neet_mocks')->value('questions')
             .DB::table('jee_mocks')->orderBy('id')->pluck('questions')->implode(''));
+    }
+
+    /** Last live leftovers after the first repair run: NEET Q49 figure
+     *  in LIST-I with an empty-<br> LIST-II cell, JEE practice Q51/Q61
+     *  solution figure missing from rendered content + Q73 unbalanced
+     *  \\( \\), NEET Q69 truncated mapping options (bank + mock), and
+     *  JEE Q49 literal "[Image]" after the solution table. Re-running
+     *  the repair command must clear every one, answers unchanged. */
+    public function test_repair_clears_last_live_leftovers(): void
+    {
+        $normalizer = app(MockQuestionNormalizer::class);
+        $validator = app(MockQuestionValidator::class);
+        $publisher = app(\App\Services\MockGtPaperPublisher::class);
+        $bundled = fn (string $track, int $n) => $normalizer->normalizeRow(
+            collect($publisher->rows($track, 'gt10'))->firstWhere('source_number', $n));
+
+        // NEET Q49: markdown stem + figure in LIST-I, LIST-II = <br>.
+        $neet49 = $bundled('neet', 49);
+        $img = '/mock-assets/gt10/neet/question-paper-887afb1532054f6b5d23630d96b6a3055843dbfa.png';
+        $neet49['question'] = "Match List-I with List-II.\n| List-I | List-II |\n|---|---|\n| [Image] |  |\n"
+            .'Choose the correct answer from the options given below:';
+        $neet49['question_html'] = 'Match List-I with List-II.<table class="match-table"><thead><tr>'
+            .'<th>List-I</th><th>List-II</th></tr></thead><tbody><tr><td><img src="'.$img.'"></td>'
+            .'<td><br></td></tr></tbody></table>Choose the correct answer from the options given below:';
+        $this->assertNotSame([], $validator->errors($neet49, 'neet'), 'NEET Q49 flagged before');
+
+        // NEET Q69: truncated mapping options + normalization error.
+        $neet69 = $bundled('neet', 69);
+        foreach (['a', 'b', 'c', 'd'] as $l) {
+            $neet69['option_'.$l] = preg_replace('/\A[A-D]-/', '-', $neet69['option_'.$l]);
+        }
+        $neet69['_normalization_error'] = 'Match-the-following options are broken/incomplete mappings; faculty must restore the full mapping options from the source.';
+        $this->assertNotSame([], $validator->errors($neet69, 'neet'), 'NEET Q69 flagged before');
+        $neet69Bank = $neet69;
+        unset($neet69Bank['source_number']); // portion "Question 69" identifies it
+        $neet69Bank['answer'] = 'B'; // differs from bundled A: options-only restore, answer kept
+
+        // JEE practice (no GT in title/chapter): Q51 figure html missing,
+        // Q61 stale html without figure, Q73 unbalanced \\( inside \\[ \\] .
+        $practice = [];
+        foreach ([51, 61, 73] as $n) {
+            $row = $bundled('jee', $n);
+            $row['chapter'] = 'Calculus';
+            $practice[$n] = $row;
+        }
+        unset($practice[51]['solution_html']);
+        $practice[61]['solution_html'] = '$$ stale $$ '.strip_tags($practice[61]['solution']);
+        $practice[73]['solution'] = '\\[\\(P = e^{1/3}\\]';
+        unset($practice[73]['solution_html']);
+        foreach ([51, 61] as $n) {
+            $this->assertNotSame([], $validator->errors($practice[$n], 'jee'), "practice Q$n flagged before");
+        }
+
+        // JEE Q49: literal "[Image]" placeholder after the solution table.
+        $jee49 = $bundled('jee', 49);
+        $jee49['solution_html'] .= ' [Image]';
+        $this->assertNotSame([], $validator->errors($jee49, 'jee'), 'JEE Q49 flagged before');
+
+        $tenant = Tenant::create(['name' => 'School', 'slug' => 'school-leftovers', 'type' => 'academy']);
+        foreach ([['neet_mocks', 'NEET GT 10', [$neet49, $neet69]],
+                  ['jee_mocks', 'Class 12 JEE practice', array_values($practice)],
+                  ['jee_mocks', 'JEE GT 10', [$jee49]]] as [$table, $title, $questions]) {
+            DB::table($table)->insert(['tenant_id' => $tenant->id, 'title' => $title, 'grade' => 12,
+                'questions' => json_encode($questions), 'candidates' => '[]', 'seed' => 'seed-'.$title,
+                'created_at' => now(), 'updated_at' => now()]);
+        }
+        DB::table('neet_questions')->insert(['tenant_id' => $tenant->id, 'grade' => 12,
+            'subject' => $neet69Bank['subject'], 'kind' => 'mcq', 'chapter' => 'GT 10',
+            'portion' => 'Question 69', 'difficulty' => 'medium', 'fingerprint' => str_repeat('b', 64),
+            'content' => json_encode($neet69Bank), 'created_at' => now(), 'updated_at' => now()]);
+
+        $repair = app(MockQuestionFormattingRepair::class);
+        $this->assertSame(0, Artisan::call('mock:repair-question-formatting', ['tenant' => 'school-leftovers']));
+
+        $neetRows = json_decode(DB::table('neet_mocks')->value('questions'), true);
+        $this->assertSame([], $validator->errors($neetRows[0], 'neet'), 'NEET Q49 clean');
+        $this->assertStringContainsString('colspan="2"', $neetRows[0]['question_html']);
+        $this->assertSame([], $validator->errors($neetRows[1], 'neet'), 'NEET Q69 clean');
+        $this->assertSame('A-(iii), B-(iv), C-(ii), D-(i)', $neetRows[1]['option_a']);
+        $this->assertSame('A', $neetRows[1]['answer'], 'NEET Q69 answer unchanged');
+        $this->assertArrayNotHasKey('_normalization_error', $neetRows[1]);
+
+        $bank = json_decode(DB::table('neet_questions')->value('content'), true);
+        $this->assertSame([], $validator->errors($bank, 'neet'), 'bank Q69 clean');
+        $this->assertSame('A-(iii), B-(iv), C-(ii), D-(i)', $bank['option_a']);
+        $this->assertSame('B', $bank['answer'], 'bank Q69 live answer kept');
+
+        $jeeMocks = DB::table('jee_mocks')->orderBy('id')->get();
+        $practiceRows = json_decode($jeeMocks[0]->questions, true);
+        foreach ($practiceRows as $i => $row) {
+            $this->assertSame([], $validator->errors($row, 'jee'), 'practice row '.($i + 1).' clean');
+            $this->assertStringNotContainsString('[Image]', $row['solution_html'] ?? '');
+        }
+        $this->assertStringContainsString('<img', $practiceRows[0]['solution_html'], 'Q51 figure restored');
+        $this->assertStringContainsString('<img', $practiceRows[1]['solution_html'], 'Q61 figure restored');
+        $this->assertSame(substr_count($practiceRows[2]['solution'], '\\('),
+            substr_count($practiceRows[2]['solution'], '\\)'), 'Q73 delimiters balanced');
+
+        $jee49Row = json_decode($jeeMocks[1]->questions, true)[0];
+        $this->assertSame([], $validator->errors($jee49Row, 'jee'), 'JEE Q49 clean');
+        $this->assertStringNotContainsString('[Image]', $jee49Row['solution_html']);
+        $this->assertStringContainsString('<table>', $jee49Row['solution_html']);
+        $this->assertStringContainsString('<img', $jee49Row['solution_html']);
+        $this->assertSame('4', (string) $jee49Row['answer'], 'JEE Q49 answer unchanged');
+
+        // Idempotent: second run syncs nothing and changes nothing.
+        $snapshot = DB::table('neet_mocks')->value('questions')
+            .DB::table('jee_mocks')->orderBy('id')->pluck('questions')->implode('')
+            .DB::table('neet_questions')->value('content');
+        $second = $repair->run($tenant->id);
+        $this->assertSame(0, $second['tracks']['jee']['synced'] + $second['tracks']['neet']['synced']);
+        $this->assertSame([], $second['tracks']['jee']['still_flagged']);
+        $this->assertSame([], $second['tracks']['neet']['still_flagged']);
+        $this->assertSame($snapshot, DB::table('neet_mocks')->value('questions')
+            .DB::table('jee_mocks')->orderBy('id')->pluck('questions')->implode('')
+            .DB::table('neet_questions')->value('content'));
     }
 }

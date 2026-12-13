@@ -278,7 +278,11 @@ class MockQuestionNormalizer
         $embedded = $this->extractEmbeddedMappingOptions($stem);
         $broken = false;
         foreach (['a', 'b', 'c', 'd'] as $letter) {
-            if ($this->normalizeMappingOption((string) ($row['option_'.$letter] ?? '')) === null) {
+            $option = trim((string) ($row['option_'.$letter] ?? ''));
+            // Truncated mapping ("-(iii), B-(iv), ...") still parses its
+            // remaining pairs, so check the truncation explicitly.
+            if (preg_match('/\A-\s*\(/', $option)
+                || $this->normalizeMappingOption($option) === null) {
                 $broken = true;
             }
         }
@@ -301,7 +305,7 @@ class MockQuestionNormalizer
         // the collapsed grid with [Image] cells): never degrade the
         // rendered table by re-parsing placeholder cells.
         $degradedTable = str_contains($oldHtml, '<img')
-            && (bool) preg_match('/<t[dh][^>]*>\s*<\/t[dh]>/i', $oldHtml)
+            && (bool) preg_match('/<t[dh][^>]*>(?:\s|&nbsp;|<br\s*\/?>|<\/?p>)*<\/t[dh]>/i', $oldHtml)
             && !preg_match('/colspan\s*=\s*"?2"?/', $oldHtml);
         if (!$broken && !$degradedTable && str_contains($oldHtml, 'class="match-table"')
             && (str_contains($stem, '[Image]')
@@ -798,6 +802,9 @@ class MockQuestionNormalizer
     /** Full mapping option like (A)-(III), (B)-(II), (C)-(I), (D)-(IV); null if broken. */
     public function normalizeMappingOption(string $text): ?string
     {
+        if (preg_match('/\A-\s*\(/', trim($text))) {
+            return null; // truncated: first mapping pair was cut off
+        }
         if (!preg_match_all('/\(?\s*(iv|iii|ii|i|v|[A-Da-d])\s*\)?\s*(?:-|–|—|→|->|:)\s*\(?\s*([IVXivx]+|[A-Da-dP-Sp-s]|\d+)\s*\)?/i', $text, $matches, PREG_SET_ORDER)) {
             return null;
         }
@@ -867,7 +874,12 @@ class MockQuestionNormalizer
             $oldHtml = (string) ($row[$field.'_html'] ?? '');
         }
         unset($row[$field.'_html']);
-        if (str_contains($plain, '[[') || str_contains($plain, '|')) {
+        if (str_contains($plain, '[[') || str_contains($plain, '|')
+            || str_contains($plain, '[Image]') || str_contains($plain, '[Table]')) {
+            // Restore figures from the old html into placeholder tokens
+            // first: rebuilding from plain alone would drop the figure
+            // and leave literal "[Image]" text for students.
+            $plain = MockRichContent::restorePlaceholderTokens($plain, $oldHtml);
             $built = MockRichContent::buildHtml([$field => $plain]);
             $row[$field] = $built[$field];
             if (!empty($built[$field.'_html'])) {

@@ -112,6 +112,9 @@ class MockQuestionValidator
             if (str_contains($html, '$$')) {
                 $errors[] = $label.' rendered content contains literal $$ (stale html); rebuild it from the text.';
             }
+            if (str_contains($html, '[Image]') || str_contains($html, '[Table]')) {
+                $errors[] = $label.' rendered content contains a literal [Image]/[Table] placeholder (figure dropped on rebuild); restore the figure.';
+            }
             if (preg_match('/\b(?:TODO|TBD|XXX|Lorem ipsum|placeholder|Solution not provided|Answer not provided)\b/i', $value)) {
                 $errors[] = $label.' contains suspicious placeholder text.';
             }
@@ -175,7 +178,7 @@ class MockQuestionValidator
                 && str_contains($html, 'class="match-table"');
             $degradedTable = str_contains($html, 'class="match-table"')
                 && str_contains($html, '<img')
-                && preg_match('/<t[dh][^>]*>\s*<\/t[dh]>/i', $html)
+                && preg_match('/<t[dh][^>]*>(?:\s|&nbsp;|<br\s*\/?>|<\/?p>)*<\/t[dh]>/i', $html)
                 && !preg_match('/colspan\s*=\s*"?2"?/', $html);
             if ($degradedTable || (!$imageOnly && !$figureTable && !$twoColumn)) {
                 $errors[] = 'Match-the-following question is not in List-I/List-II two-column table form '

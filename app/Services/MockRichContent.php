@@ -19,16 +19,20 @@ class MockRichContent
     {
         foreach (self::FIELDS as $field) {
             $value = self::normalizeMath((string) ($row[$field] ?? ''));
-            if (str_contains($value, '[[') || str_contains($value, '|') || !empty($row[$field.'_html'])) {
+            if (str_contains($value, '[[') || str_contains($value, '|')
+                || str_contains($value, '[Image]') || str_contains($value, '[Table]')
+                || !empty($row[$field.'_html'])) {
                 $existing = (string) ($row[$field.'_html'] ?? '');
                 if ($existing === '' || self::htmlIsStale($value, $existing)) {
                     // Stale live html (raw ASCII grid / literal $$ left by
                     // an older import) must never shadow the plain field:
                     // rebuild from plain so collapsed grids render as
-                    // real tables. Figures survive via [[image:]] tokens
-                    // in plain; a [Image]/[Table] placeholder with a good
-                    // existing figure is not stale (see htmlIsStale).
-                    $row[$field.'_html'] = self::tokensToHtml($value);
+                    // real tables. Plain fields that already went through
+                    // one build carry [Image]/[Table] placeholders instead
+                    // of tokens: restore the figures from the existing
+                    // html so a rebuild never drops them or leaves the
+                    // literal placeholder text students would see.
+                    $row[$field.'_html'] = self::tokensToHtml($value, $existing);
                 } else {
                     $row[$field.'_html'] = self::sanitize($existing);
                 }
@@ -112,9 +116,44 @@ class MockRichContent
                 $parts[$i] = $text;
             }
         }
-        $value = implode('', $parts);
+        $value = self::balanceMathDelimiters(implode('', $parts));
         foreach ($tokens as $i => $token) {
             $value = str_replace("\x00".$i."\x00", $token, $value);
+        }
+
+        return $value;
+    }
+
+    /**
+     * Balance KaTeX delimiters \(...\) / \[...\] left unbalanced by
+     * DOCX conversion (e.g. practice solution "\(x + \(y\)" or a lone
+     * "\(" inside display math): drop unmatched closers, append the
+     * missing closers at the end. Content is never changed.
+     */
+    public static function balanceMathDelimiters(string $value): string
+    {
+        if (!preg_match_all('/\\\\[()\[\]]/', $value, $matches, PREG_OFFSET_CAPTURE)) {
+            return $value;
+        }
+        $stack = [];
+        $remove = [];
+        foreach ($matches[0] as [$delim, $offset]) {
+            if ($delim === '\\(' || $delim === '\\[') {
+                $stack[] = $delim;
+            } elseif ($stack !== [] && end($stack) === ($delim === '\\)' ? '\\(' : '\\[')) {
+                array_pop($stack);
+            } else {
+                $remove[] = $offset;
+            }
+        }
+        if ($remove === [] && $stack === []) {
+            return $value;
+        }
+        foreach (array_reverse($remove) as $offset) {
+            $value = substr($value, 0, $offset).substr($value, $offset + 2);
+        }
+        foreach (array_reverse($stack) as $open) {
+            $value .= $open === '\\(' ? '\\)' : '\\]';
         }
 
         return $value;
@@ -124,23 +163,69 @@ class MockRichContent
      *  raw ASCII grid / literal $$ / placeholder tokens to students. */
     public static function htmlIsStale(string $plain, string $html): bool
     {
+        // No rendered content at all for a plain field that references
+        // a figure/table/grid: it must be (re)built, not left missing.
         if ($html === '') {
-            return false;
+            return (bool) preg_match('/\[\[(?:IMAGE|image|table):|\[Image\]|\[Table\]|\+[-=]{3,}\+/', $plain);
         }
         if (preg_match('/\+[-=]{3,}\+/', $html) || str_contains($html, '$$')
-            || preg_match('/\[\[(?:IMAGE|image|table):/', $html)) {
+            || preg_match('/\[\[(?:IMAGE|image|table):/', $html)
+            // Literal placeholder text rendered to students (a previous
+            // rebuild dropped the figure): rebuild restoring figures.
+            || str_contains($html, '[Image]') || str_contains($html, '[Table]')) {
             return true;
         }
         // Plain carries a grid table but html has no rendered table.
         if (preg_match('/\+[-=]{3,}\+/', $plain) && !str_contains($html, '<table')) {
             return true;
         }
-        // Plain carries image/table tokens html never rendered.
-        if (preg_match('/\[\[(?:IMAGE|image):/', $plain) && !str_contains($html, '<img')) {
+        // Plain carries image/table tokens or placeholders that the
+        // html never rendered as a figure/table.
+        if ((preg_match('/\[\[(?:IMAGE|image):/', $plain) || str_contains($plain, '[Image]'))
+            && !str_contains($html, '<img')) {
+            return true;
+        }
+        if (str_contains($plain, '[Table]') && !str_contains($html, '<table')) {
             return true;
         }
 
         return false;
+    }
+
+    /**
+     * Turn [Image]/[Table] placeholders in a plain field back into
+     * [[image:]]/[[table:]] tokens using figures from existing html,
+     * so rebuilding html from plain never loses the figure.
+     */
+    public static function restorePlaceholderTokens(string $plain, string $html): string
+    {
+        if ((!str_contains($plain, '[Image]') && !str_contains($plain, '[Table]')) || $html === '') {
+            return $plain;
+        }
+        preg_match_all('/<img[^>]+src="([^"]+)"/i', $html, $imgs);
+        preg_match_all('/<table.*?<\/table>/is', $html, $tables);
+        $images = $imgs[1];
+        if ($images === []
+            && preg_match_all('/\[\[(?:IMAGE|image):([^\]]+)\]\]/', html_entity_decode($html, ENT_QUOTES, 'UTF-8'), $tokens)) {
+            // Stale html may hold the figure only as escaped token text.
+            foreach ($tokens[0] as $token) {
+                if (preg_match('/\[\[image:([^\]]+)\]\]/', self::normalizeMath($token), $m)) {
+                    $images[] = $m[1];
+                }
+            }
+        }
+        $tableHtml = $tables[0];
+
+        return preg_replace_callback('/\[Image\]|\[Table\]/', function ($m) use (&$images, &$tableHtml) {
+            if ($m[0] === '[Image]' && $images !== []) {
+                return '[[image:'.array_shift($images).']]';
+            }
+            if ($m[0] === '[Table]' && $tableHtml !== []) {
+                return '[[table:'.base64_encode(array_shift($tableHtml)).']]';
+            }
+
+            return $m[0];
+        }, $plain) ?? $plain;
     }
 
     public static function normalizeMath(string $value): string
@@ -169,8 +254,9 @@ class MockRichContent
         return self::cleanDisplayArtifacts($value);
     }
 
-    public static function tokensToHtml(string $value): string
+    public static function tokensToHtml(string $value, string $existingHtml = ''): string
     {
+        $value = self::restorePlaceholderTokens($value, $existingHtml);
         $value = self::markdownTablesToTokens($value);
         $parts = preg_split('/(\[\[image:[^\]]+\]\]|\[\[table:[A-Za-z0-9+\/=]+\]\])/', $value, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
         $html = '';
