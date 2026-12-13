@@ -84,7 +84,9 @@ class MockQuestionNormalizer
         }
         if (($row['kind'] ?? 'mcq') !== 'mcq' && !empty($row['kind'])) {
             foreach (MockRichContent::FIELDS as $field) {
-                if ((string) ($row[$field] ?? '') !== (string) ($original[$field] ?? '')) {
+                if ((string) ($row[$field] ?? '') !== (string) ($original[$field] ?? '')
+                    || MockRichContent::htmlIsStale((string) ($row[$field] ?? ''),
+                        (string) ($original[$field.'_html'] ?? $row[$field.'_html'] ?? ''))) {
                     $row = $this->refreshHtml($row, $original, $field);
                 }
             }
@@ -103,7 +105,9 @@ class MockQuestionNormalizer
             if ($field === 'question' && $this->isMatch($row)) {
                 continue; // match table html is built by normalizeMatch()
             }
-            if ((string) ($row[$field] ?? '') !== (string) ($original[$field] ?? '')) {
+            if ((string) ($row[$field] ?? '') !== (string) ($original[$field] ?? '')
+                || MockRichContent::htmlIsStale((string) ($row[$field] ?? ''),
+                    (string) ($original[$field.'_html'] ?? $row[$field.'_html'] ?? ''))) {
                 $row = $this->refreshHtml($row, $original, $field);
             }
         }
@@ -296,7 +300,10 @@ class MockQuestionNormalizer
         // Already boxed (e.g. image-only Q30 whose plain stem still holds
         // the collapsed grid with [Image] cells): never degrade the
         // rendered table by re-parsing placeholder cells.
-        if (!$broken && str_contains($oldHtml, 'class="match-table"')
+        $degradedTable = str_contains($oldHtml, '<img')
+            && (bool) preg_match('/<t[dh][^>]*>\s*<\/t[dh]>/i', $oldHtml)
+            && !preg_match('/colspan\s*=\s*"?2"?/', $oldHtml);
+        if (!$broken && !$degradedTable && str_contains($oldHtml, 'class="match-table"')
             && (str_contains($stem, '[Image]')
                 || preg_match('/^\|\s*(list|column)\s*-?\s*i\s*\|/im', $stem))) {
             if ($embedded !== null) {
@@ -311,6 +318,14 @@ class MockQuestionNormalizer
         $imageOnlyStem = (bool) preg_match('/\[\[(?:IMAGE|image):[^\]]+\]\]/', $stem)
             && !preg_match('/\+[-=]{3,}\+|^\s*\|.*\|\s*$/m', $stem);
         $parsed = (str_contains($stem, '[Table]') || $imageOnlyStem) ? null : $this->parseMatchPairs($stem);
+        $hasFigure = str_contains($stem, '[Image]')
+            || (bool) preg_match('/\[\[(?:IMAGE|image):/', $stem)
+            || str_contains($oldHtml, '<img');
+        if ($parsed !== null && $hasFigure && collect($parsed[0])->contains(
+            fn ($pair) => trim(preg_replace('/^\([^)]*\)\s*/', '', $pair[1]) ?? '') === ''
+                || str_contains($pair[1], '[Image]'))) {
+            $parsed = null; // blank LIST-II: figure holds the lists
+        }
         if ($parsed === null && $oldHtml !== '') {
             // Live rows: plain stem may only carry a [Table] placeholder
             // while question_html holds the rendered/ASCII table.
@@ -349,15 +364,24 @@ class MockQuestionNormalizer
         }
 
         // Image-only match stem: keep the image, present under the heading.
-        if (preg_match('/\[\[(?:IMAGE|image):[^\]]+\]\]|\[Image\]/', $stem)) {
+        // Also rebuild a degraded live table (figure in one cell, LIST-II
+        // blank) into the spanning-figure presentation.
+        if (preg_match('/\[\[(?:IMAGE|image):[^\]]+\]\]|\[Image\]/', $stem)
+            || ($degradedTable && str_contains($oldHtml, '<img'))) {
             // Strip only the heading itself; a collapsed single-line stem
             // must not lose the image token that follows it.
             $body = trim(preg_replace('/\A\s*match\s+(?:list|column)\s*-?\s*i{1,2}\s+with\s+(?:list|column)\s*-?\s*ii\.?\s*/i', '', $stem) ?? $stem);
             if ($body === trim($stem) && str_contains($stem, "\n")) {
                 $body = trim(preg_replace('/\A\s*match\b[^\n]{0,80}\n/i', '', $stem) ?? $stem);
             }
-            $row['question'] = trim($heading."\n"
-                .(preg_replace('/\[\[(?:IMAGE|image):[^\]]+\]\]/', '[Image]', $body) ?? $body));
+            $plainBody = preg_replace('/\[\[(?:IMAGE|image):[^\]]+\]\]/', '[Image]', $body) ?? $body;
+            if (str_contains($plainBody, '|')) {
+                // Degraded table text around the figure (blank LIST-II):
+                // plain stem is just heading + figure + outro.
+                $choose = preg_match('/choose[^\n]*/i', $body, $cm) ? trim($cm[0]) : '';
+                $plainBody = '[Image]'.($choose !== '' ? ' '.$choose : '');
+            }
+            $row['question'] = trim($heading."\n".$plainBody);
             $built = MockRichContent::buildHtml(['question' => $heading."\n".$body]);
             $img = '';
             if (preg_match('/<img[^>]*>/', (string) ($built['question_html'] ?? ''), $m)) {

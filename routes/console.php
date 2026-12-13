@@ -360,6 +360,45 @@ Artisan::command('academyos:about', function () {
 )->purpose('Remove stray trailing backslash artifacts from question/option/solution text in bank, mocks, imports (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:repair-question-formatting {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
+        $r = app(\App\Services\MockQuestionFormattingRepair::class)->run($tenant->id, $dry);
+        foreach ($r['tracks'] as $track => $s) {
+            $this->info(($dry ? '[dry-run] ' : '').strtoupper($track)
+                .": synced from bundled {$s['synced']}, normalized {$s['normalized']}"
+                .', bank rows changed '.count($s['bank']).', imports changed '.count($s['imports']));
+            foreach ($s['bank'] as $b) {
+                $this->line("  bank #{$b['id']} Q{$b['question']}: errors {$b['errors_before']} -> {$b['errors_after']}"
+                    .($b['synced_from_bundled'] ? ' (synced from bundled paper)' : ''));
+            }
+            foreach ($s['mocks'] as $m) {
+                $qs = collect($m['changed'])->map(fn ($c) => 'Q'.$c['question']
+                    ." ({$c['errors_before']}->{$c['errors_after']}"
+                    .($c['synced_from_bundled'] ? ', bundled sync' : '').')')->implode(', ');
+                $this->line("  mock #{$m['id']} {$m['title']}: $qs; {$m['attempts']} attempts (untouched)");
+            }
+            foreach ($s['skipped_answer_mismatch'] as $skip) {
+                $this->warn('  SKIPPED (answer mismatch, faculty verify): '.$skip);
+            }
+            foreach ($s['still_flagged'] as $flag) {
+                $this->warn('  STILL FLAGGED: '.$flag);
+            }
+        }
+        foreach ($r['normalization_errors'] as $error) {
+            $this->warn('Normalization error: '.$error);
+        }
+        $this->line($dry ? 'Dry run only; nothing written.'
+            : 'Formatting repair complete; answers and attempts untouched.');
+        return 0;
+    }
+)->purpose('Repair live question formatting: rebuild stale html, sync flagged GT questions from bundled papers (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:close-all-exams {tenant : Tenant slug or id} {--dry-run} {--reopen}',
     function () {
         $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))

@@ -20,10 +20,17 @@ class MockRichContent
         foreach (self::FIELDS as $field) {
             $value = self::normalizeMath((string) ($row[$field] ?? ''));
             if (str_contains($value, '[[') || str_contains($value, '|') || !empty($row[$field.'_html'])) {
-                if (empty($row[$field.'_html'])) {
+                $existing = (string) ($row[$field.'_html'] ?? '');
+                if ($existing === '' || self::htmlIsStale($value, $existing)) {
+                    // Stale live html (raw ASCII grid / literal $$ left by
+                    // an older import) must never shadow the plain field:
+                    // rebuild from plain so collapsed grids render as
+                    // real tables. Figures survive via [[image:]] tokens
+                    // in plain; a [Image]/[Table] placeholder with a good
+                    // existing figure is not stale (see htmlIsStale).
                     $row[$field.'_html'] = self::tokensToHtml($value);
                 } else {
-                    $row[$field.'_html'] = self::sanitize((string) $row[$field.'_html']);
+                    $row[$field.'_html'] = self::sanitize($existing);
                 }
             }
             $row[$field] = trim(preg_replace(
@@ -62,6 +69,12 @@ class MockRichContent
         $value = str_replace('\\[Given', '[Given', $value);
         $value = preg_replace('/(?:\\\\_){2,}/', '______', $value) ?? $value;
         $value = preg_replace('/\${4,}/', '$$', $value) ?? $value;
+        // Empty display math ("$$ $$", a lone "$$" option fragment from a
+        // split grid table) renders as literal $$ to students: drop it.
+        $value = preg_replace('/\$\$\s*\$\$/', '', $value) ?? $value;
+        if (trim($value) === '$$') {
+            $value = '';
+        }
         if ($convertDollars) {
             // $...$ / $$...$$ (possibly multiline) -> KaTeX \(...\) / \[...\].
             $value = preg_replace_callback('/\$\$(.+?)\$\$/s',
@@ -105,6 +118,29 @@ class MockRichContent
         }
 
         return $value;
+    }
+
+    /** Existing *_html no longer matches the plain field and would show
+     *  raw ASCII grid / literal $$ / placeholder tokens to students. */
+    public static function htmlIsStale(string $plain, string $html): bool
+    {
+        if ($html === '') {
+            return false;
+        }
+        if (preg_match('/\+[-=]{3,}\+/', $html) || str_contains($html, '$$')
+            || preg_match('/\[\[(?:IMAGE|image|table):/', $html)) {
+            return true;
+        }
+        // Plain carries a grid table but html has no rendered table.
+        if (preg_match('/\+[-=]{3,}\+/', $plain) && !str_contains($html, '<table')) {
+            return true;
+        }
+        // Plain carries image/table tokens html never rendered.
+        if (preg_match('/\[\[(?:IMAGE|image):/', $plain) && !str_contains($html, '<img')) {
+            return true;
+        }
+
+        return false;
     }
 
     public static function normalizeMath(string $value): string

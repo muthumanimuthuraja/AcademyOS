@@ -106,6 +106,12 @@ class MockQuestionValidator
             if (preg_match('/\+[-=]{3,}\+/', $value) && !str_contains($html, '<table')) {
                 $errors[] = $label.' contains a raw ASCII grid table that does not render as a table.';
             }
+            if (preg_match('/\+[-=]{3,}\+/', $html)) {
+                $errors[] = $label.' rendered content contains a raw ASCII grid table (stale html); rebuild it from the text.';
+            }
+            if (str_contains($html, '$$')) {
+                $errors[] = $label.' rendered content contains literal $$ (stale html); rebuild it from the text.';
+            }
             if (preg_match('/\b(?:TODO|TBD|XXX|Lorem ipsum|placeholder|Solution not provided|Answer not provided)\b/i', $value)) {
                 $errors[] = $label.' contains suspicious placeholder text.';
             }
@@ -149,11 +155,22 @@ class MockQuestionValidator
             $html = (string) ($row['question_html'] ?? '');
             $imageOnly = (str_contains($stem, '[Image]') || preg_match('/\[\[(?:IMAGE|image):/', $stem))
                 && str_contains($html, '<img');
+            // Figure holds both lists and spans the two columns under
+            // List-I/List-II headers: display is correct even when the
+            // plain stem kept table-ish text around the figure.
+            $figureTable = str_contains($html, 'class="match-table"')
+                && str_contains($html, '<img')
+                && preg_match('/colspan\s*=\s*"?2"?/', $html)
+                && preg_match('/list\s*-?\s*ii/i', strip_tags($html));
             $twoColumn = (bool) preg_match('/^\|\s*(list|column)\s*-?\s*i\s*\|\s*(list|column)\s*-?\s*ii\s*\|\s*$/im', $stem)
                 && (bool) preg_match('/^\|---\|---\|\s*$/m', $stem)
                 && preg_match_all('/^\|\s*\(?(?:[A-D]|iv|iii|ii|i|v)\)?[.)]?\s+[^|]+\|[^|]+\|\s*$/im', $stem) >= 2
                 && str_contains($html, 'class="match-table"');
-            if (!$imageOnly && !$twoColumn) {
+            $degradedTable = str_contains($html, 'class="match-table"')
+                && str_contains($html, '<img')
+                && preg_match('/<t[dh][^>]*>\s*<\/t[dh]>/i', $html)
+                && !preg_match('/colspan\s*=\s*"?2"?/', $html);
+            if ($degradedTable || (!$imageOnly && !$figureTable && !$twoColumn)) {
                 $errors[] = 'Match-the-following question is not in List-I/List-II two-column table form '
                     .'(LIST-I one column, LIST-II another column, table boxes).';
             }
