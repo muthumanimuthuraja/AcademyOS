@@ -108,11 +108,17 @@ class MockFacultyDemoTest extends TestCase
         $this->assertNull($attempt->submitted_at, 'demo not auto-submitted');
         app(JeeMockAttempts::class)->finalizeExpired();
         $this->assertNull(DB::table('jee_attempts')->where('student_record_id', $demoRecord)->value('submitted_at'));
-        $this->get("/jee/$jeeMock/$demoRecord")->assertOk(); // still resumable
+        $this->get("/jee/$jeeMock/$demoRecord")->assertOk() // still resumable (console)
+            ->assertSee('data-inline-confirm="Reset this demo attempt and start fresh?"', false)
+            ->assertDontSee('onsubmit="return confirm(', false);
 
         // Submit: result + solutions visible despite held result gate.
         $this->postJson("/jee/$jeeMock/$demoRecord", ['finish' => true])->assertOk();
-        $this->get("/jee/$jeeMock/$demoRecord")->assertOk()->assertSee('Reset demo attempt');
+        $this->get("/jee/$jeeMock/$demoRecord")->assertOk()->assertSee('Reset demo attempt')
+            // In-page confirmation, never a native confirm() dialog.
+            ->assertSee('data-inline-confirm="Reset this demo attempt and start fresh?"', false)
+            ->assertSee('id="inline-confirm-yes">Confirm<', false)
+            ->assertDontSee('onsubmit="return confirm(', false);
         $this->get("/jee/$jeeMock/$demoRecord/solutions.pdf")->assertOk();
         $this->get('/my-results')->assertOk()->assertSee('JEE GT 10');
 

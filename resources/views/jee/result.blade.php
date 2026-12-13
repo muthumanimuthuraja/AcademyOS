@@ -23,7 +23,7 @@
             <a class="button secondary" href="{{ !empty($adminPreview) ? route('tenant.jee.exam.results.preview', [$tenant, $exam->id, $record, 'format' => 'scorecard']) : route('jee.attempt', [$exam->id, $record, 'format' => 'scorecard']) }}">Download scorecard PDF</a>
             <a class="button secondary" href="{{ !empty($adminPreview) ? route('tenant.jee.exam.solutions', [$tenant, $exam->id]) : route('jee.solutions', [$exam->id, $record]) }}">Download solutions PDF</a>
             @if(!empty($demo))
-            <form method="post" action="{{ route('jee.reset', [$exam->id, $record]) }}" onsubmit="return confirm('Reset this demo attempt and start fresh?')" style="display:inline">
+            <form method="post" action="{{ route('jee.reset', [$exam->id, $record]) }}" data-inline-confirm="Reset this demo attempt and start fresh?" style="display:inline">
                 @csrf <button type="submit" class="button secondary">Reset demo attempt</button>
             </form>
             @endif
@@ -147,4 +147,5 @@ document.querySelectorAll('.jee-result-play [data-open]').forEach(button => {
     button.addEventListener('click', () => document.getElementById('jee-review-' + button.dataset.open).showModal());
 });
 </script>
+@include('mock-tests.inline-confirm')
 @endsection

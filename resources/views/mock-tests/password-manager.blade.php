@@ -75,7 +75,7 @@
                {{ collect($preview['rows'])->map(fn ($r) => $r['login_id'].' ('.$r['name'].')')->implode(', ') }}</p>
             @if(!empty($preview['rows']))
             <form method="post" action="{{ route('tenant.password-manager.upload.confirm', $tenant) }}"
-                  onsubmit="return confirm('Set these {{ count($preview['rows']) }} password(s) now?')">
+                  data-inline-confirm="Set these {{ count($preview['rows']) }} password(s) now?">
                 @csrf <button type="submit">Confirm — set passwords</button>
             </form>
             @endif
@@ -87,9 +87,9 @@
         @csrf
         <p>
             <button type="submit" name="action" value="reset_to_roll"
-                onclick="return confirm('Reset selected students password to their roll number?')">Bulk: selected → password = roll number</button>
+                data-inline-confirm="Reset selected students password to their roll number?">Bulk: selected → password = roll number</button>
             <button type="submit" name="action" value="generate"
-                onclick="return confirm('Generate new passwords for selected accounts? Old passwords stop working.')">Bulk: generate passwords for selected</button>
+                data-inline-confirm="Generate new passwords for selected accounts? Old passwords stop working.">Bulk: generate passwords for selected</button>
             <span>{{ count($accounts) }} account(s) shown</span>
         </p>
     </form>
@@ -117,21 +117,22 @@
                     <td>
                         <form method="post" action="{{ route('tenant.password-manager.reset', [$tenant, $a['id']]) }}"
                               style="display:flex;gap:.3rem;flex-wrap:wrap"
-                              onsubmit="return confirm('Set a new password for {{ $a['login_id'] }}? Old password stops working.')">
+                              data-inline-confirm="Set a new password for {{ $a['login_id'] }}? Old password stops working.">
                             @csrf
                             <input type="text" name="password" minlength="6" maxlength="72"
                                    placeholder="New password" aria-label="New password for {{ $a['name'] }}" autocomplete="off">
                             <button type="submit">Set</button>
-                            <button type="submit" name="generate" value="1">Generate</button>
+                            <button type="submit" name="generate" value="1"
+                                    data-inline-confirm="Generate a new password for {{ $a['login_id'] }}? Old password stops working.">Generate</button>
                         </form>
                         @if($a['type'] === 'student' && $a['rolls'])
                         <form method="post" action="{{ route('tenant.password-manager.set-roll', [$tenant, $a['id']]) }}"
-                              onsubmit="return confirm('Set password = roll number {{ $a['rolls'][0] }} for {{ $a['name'] }}?')">
+                              data-inline-confirm="Set password = roll number {{ $a['rolls'][0] }} for {{ $a['name'] }}?">
                             @csrf <button type="submit">Password = roll</button>
                         </form>
                         @endif
                         <form method="post" action="{{ route('tenant.password-manager.toggle', [$tenant, $a['id']]) }}"
-                              onsubmit="return confirm('{{ $a['active'] ? 'Deactivate' : 'Activate' }} login for {{ $a['login_id'] }}?')">
+                              data-inline-confirm="{{ $a['active'] ? 'Deactivate' : 'Activate' }} login for {{ $a['login_id'] }}?">
                             @csrf
                             <input type="hidden" name="active" value="{{ $a['active'] ? 0 : 1 }}">
                             <button type="submit">{{ $a['active'] ? 'Deactivate' : 'Activate' }}</button>
@@ -165,4 +166,5 @@
         <p><small>Passwords themselves are never stored in this log.</small></p>
     </section>
 </div>
+@include('mock-tests.inline-confirm')
 @endsection

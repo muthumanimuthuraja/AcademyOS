@@ -181,4 +181,41 @@ class PasswordManagerTest extends TestCase
         $this->assertTrue(DB::table('audit_logs')
             ->where('action', 'password_manager.import')->exists());
     }
+
+    public function test_in_page_confirmation_markup_no_native_confirm(): void
+    {
+        [$tenant, $admin] = $this->setupAll();
+        $html = $this->actingAs($admin)->get($this->url($tenant))->assertOk()
+            ->getContent();
+        // In-page modal with explicit Confirm/Cancel, no native dialog.
+        $this->assertStringContainsString('id="inline-confirm"', $html);
+        $this->assertStringContainsString('role="alertdialog"', $html);
+        $this->assertStringContainsString('id="inline-confirm-yes">Confirm<', $html);
+        $this->assertStringContainsString('id="inline-confirm-cancel"', $html);
+        $this->assertStringNotContainsString('onsubmit="return confirm(', $html);
+        $this->assertStringNotContainsString('onclick="return confirm(', $html);
+        // Every destructive action opts in with its own message:
+        // bulk roll, bulk generate, per-account set, generate,
+        // password = roll, activate/deactivate.
+        foreach ([
+            'Reset selected students password to their roll number?',
+            'Generate new passwords for selected accounts?',
+            'Set a new password for',
+            'Generate a new password for',
+            'Set password = roll number 12101 for Asha Student?',
+            'Deactivate login for',
+        ] as $message) {
+            $this->assertStringContainsString('data-inline-confirm="'.$message, $html);
+        }
+        // Excel import confirm step uses the same in-page confirmation.
+        $csv = "Login ID,Password\nfaculty1,facultynew1\n";
+        $file = UploadedFile::fake()->createWithContent('passwords.csv', $csv);
+        $this->actingAs($admin)->post("/t/{$tenant->slug}/password-manager-upload",
+            ['file' => $file])->assertRedirect();
+        $html = $this->actingAs($admin)->get($this->url($tenant))->assertOk()
+            ->getContent();
+        $this->assertStringContainsString(
+            'data-inline-confirm="Set these 1 password(s) now?"', $html);
+        $this->assertStringNotContainsString('onsubmit="return confirm(', $html);
+    }
 }

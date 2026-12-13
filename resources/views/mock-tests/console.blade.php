@@ -30,7 +30,7 @@
             <span id="jee-clock" class="jee-clock" role="timer" aria-live="off">--:--</span>
         </div>
         @if(!empty($demo))
-        <form method="post" action="{{ route($module.'.reset', [$exam->id, $student->id]) }}" onsubmit="return confirm('Reset this demo attempt and start fresh?')">
+        <form method="post" action="{{ route($module.'.reset', [$exam->id, $student->id]) }}" data-inline-confirm="Reset this demo attempt and start fresh?">
             @csrf <button type="submit">Reset demo attempt</button>
         </form>
         @endif
@@ -420,3 +420,4 @@
     setInterval(clock, 1000);
 })();
 </script>
+@include('mock-tests.inline-confirm')
