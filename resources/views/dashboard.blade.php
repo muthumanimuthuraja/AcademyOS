@@ -34,14 +34,14 @@
     <a class="student-card" href="{{ route('student.profile.edit') }}"><h2>My profile</h2><p>Keep your private student details and photo up to date.</p><span>Manage profile →</span></a>
     @endif
     <a class="student-card results" href="{{ route('student.results.index') }}"><h2>My exam results</h2><p>See the results your institution has shared with you.</p><span>View results →</span></a>
-    <a class="student-card certificates" href="{{ route('student.certificates.index') }}"><h2>My certificates</h2><p>Download class completion certificates issued by your school.</p><span>View certificates →</span></a>
+    <a class="student-card certificates" href="{{ route('student.certificates.index') }}"><h2>My certificates</h2><p>Rank 1 exam certificates and class completion certificates.</p><span>View certificates →</span></a>
     </div></div>
     <div class="student-section"><h2>Notifications</h2>
         <section class="notice-panel" aria-label="Notifications">
             <ul class="notice-list">
                 <li><a href="{{ route('mock.tests.index') }}"><span><strong>Mock practice</strong><br><small>Check your assigned JEE or NEET papers and continue where you left off.</small></span><span aria-hidden="true">→</span></a></li>
                 <li><a href="{{ route('student.results.index') }}"><span><strong>Results and revision</strong><br><small>Review shared results, heatmaps, and your next revision priorities.</small></span><span aria-hidden="true">→</span></a></li>
-                <li><a href="{{ route('student.certificates.index') }}"><span><strong>Certificates</strong><br><small>Check whether your institution has issued a new completion certificate.</small></span><span aria-hidden="true">→</span></a></li>
+                <li><a href="{{ route('student.certificates.index') }}"><span><strong>Certificates</strong><br><small>Rank 1 exam certificates and completion certificates.</small></span><span aria-hidden="true">→</span></a></li>
             </ul>
         </section>
     </div>

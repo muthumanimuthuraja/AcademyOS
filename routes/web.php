@@ -6,6 +6,7 @@ use App\Http\Controllers\StudentProfileController;
 use App\Http\Controllers\JeeMockAdminController;
 use App\Http\Controllers\MockPdfImportController;
 use App\Http\Controllers\MockExamAdminController;
+use App\Http\Controllers\MockResultsCertificatesController;
 use App\Http\Controllers\MockAssetController;
 use App\Http\Controllers\PwaAssetController;
 use App\Http\Controllers\MockQuestionEditorController;
@@ -71,6 +72,7 @@ Route::withoutMiddleware([
     Route::view('/', 'home')->name('home');
 });
 Route::get('/mock-tests', [MockTestPortalController::class, 'index'])->name('mock.tests.index');
+Route::get('/certificates/verify/{id}', [MockResultsCertificatesController::class, 'verify'])->where('id', '[A-Za-z0-9-]+')->middleware('throttle:30,1')->name('certificates.verify');
 Route::get('/mock-assets/gt10/{track}/{file}', [MockAssetController::class, 'gt10'])
     ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt10');
 Route::get('/mock-assets/gt09/{track}/{file}', [MockAssetController::class, 'gt09'])
@@ -103,7 +105,8 @@ Route::middleware(['auth', 'password.change'])->group(function () {
     Route::post('/my-profile', [StudentProfileController::class, 'update'])->middleware('throttle:10,1')->name('student.profile.update');
     Route::get('/my-profile/photo', [StudentProfileController::class, 'photo'])->name('student.profile.photo');
     Route::get('/my-results', [StudentResultsController::class, 'index'])->name('student.results.index');
-    Route::get('/my-certificates', [SchoolCompletionController::class, 'mine'])->name('student.certificates.index');
+    Route::get('/my-certificates', [MockResultsCertificatesController::class, 'mine'])->name('student.certificates.index');
+    Route::get('/my-certificates/top/{track}/{mock}/{record}', [MockResultsCertificatesController::class, 'myTopper'])->whereIn('track', ['jee','neet'])->whereNumber(['mock','record'])->name('student.certificates.top');
     Route::get('/my-certificates/{certificate}', [SchoolCompletionController::class, 'myDownload'])->whereNumber('certificate')->name('student.certificates.download');
     Route::get('/my-results/progress', [StudentResultsController::class, 'progress'])->name('student.results.progress');
     Route::get('/my-results/{publication}', [StudentResultsController::class, 'show'])->whereNumber('publication')->name('student.results.show');
@@ -111,6 +114,9 @@ Route::middleware(['auth', 'password.change'])->group(function () {
     Route::prefix('/t/{tenant:slug}')->middleware(ResolveTenant::class)->name('tenant.')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'tenant'])->name('dashboard');
         Route::get('/reports', [ReportingCenterController::class, 'index'])->name('reports.index');
+        Route::get('/exam-results', [MockResultsCertificatesController::class, 'results'])->name('exam-results.index');
+        Route::get('/certificates', [MockResultsCertificatesController::class, 'certificates'])->name('certificates.index');
+        Route::get('/certificates/{track}/{mock}/{record}', [MockResultsCertificatesController::class, 'certificate'])->whereIn('track', ['jee','neet'])->whereNumber(['mock','record'])->name('certificates.show');
         Route::get('/question-errors', [MockQuestionErrorReportController::class, 'index'])->name('question-errors.index');
         Route::post('/question-errors', [MockQuestionErrorReportController::class, 'store'])->middleware('throttle:30,1')->name('question-errors.store');
         Route::post('/question-errors/{report}/fixed', [MockQuestionErrorReportController::class, 'fixed'])->whereNumber('report')->name('question-errors.fixed');

@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rank 1 Certificate · {{ $cert['name'] }} · Simplify Connect</title>
+<style>
+body{margin:0;font-family:Georgia,'Times New Roman',serif;background:#0b142b;color:#172033;padding:24px}
+.actions{max-width:1120px;margin:0 auto 16px;display:flex;gap:12px;flex-wrap:wrap}
+.actions button,.actions a{background:#4d32bd;color:#fff;border:0;border-radius:10px;padding:11px 18px;font:600 15px system-ui;cursor:pointer;text-decoration:none}
+.cert{max-width:1120px;margin:auto;background:linear-gradient(145deg,#fffdf4,#fff7df);border:10px double #c9962e;border-radius:18px;padding:48px 56px;text-align:center;box-shadow:0 24px 70px #0008;position:relative;overflow:hidden}
+.cert:before{content:"";position:absolute;inset:14px;border:1px solid #e5c878;border-radius:12px;pointer-events:none}
+.logo{width:118px;height:118px;object-fit:contain}
+.brand{font:800 28px system-ui;letter-spacing:.04em;color:#173f8a}.brand span{color:#f06400}
+h1{font-size:44px;margin:14px 0 4px;color:#8a6414;letter-spacing:.06em;text-transform:uppercase}
+.sub{font:600 16px system-ui;color:#64748b;letter-spacing:.18em;text-transform:uppercase}
+.name{font-size:52px;font-weight:700;margin:26px 0 6px;color:#172033}
+.line{width:62%;height:2px;background:linear-gradient(90deg,transparent,#c9962e,transparent);margin:14px auto}
+p{font-size:20px;line-height:1.55;margin:8px 0}.marks{font:800 30px system-ui;color:#173f8a}
+.meta{display:flex;justify-content:space-between;gap:20px;margin-top:38px;font:600 14px system-ui;color:#475569;text-align:left}
+.meta div:last-child{text-align:right}.verify{font:12px ui-monospace,monospace;overflow-wrap:anywhere}
+@media(max-width:700px){body{padding:10px}.cert{padding:30px 18px}h1{font-size:30px}.name{font-size:36px}.meta{flex-direction:column}.meta div:last-child{text-align:left}}
+@page{size:A4 landscape;margin:10mm}
+@media print{body{background:#fff;padding:0}.actions{display:none}.cert{box-shadow:none;max-width:none}}
+</style></head><body>
+<div class="actions"><button onclick="window.print()">🖨 Print / Save PDF</button>
+<a href="{{ $cert['verify_url'] }}">Verify certificate</a></div>
+<main class="cert">
+<img class="logo" src="/icons/logo-splash.png" alt="Simplify Connect logo">
+<div class="brand">SIMPLIFY <span>CONNECT</span></div>
+<div class="sub">{{ $tenant->name }}</div>
+<h1>Certificate of Achievement</h1>
+<p>This is proudly presented to</p>
+<div class="name">{{ $cert['name'] }}</div>
+<div class="line"></div>
+<p>for securing <strong>Rank 1{{ $cert['joint_first'] ? ' (Joint First)' : '' }}</strong> in</p>
+<p><strong>{{ $cert['track_label'] }} · {{ $cert['exam_title'] }}</strong></p>
+<p class="marks">{{ $cert['score'] }} / {{ $cert['max'] }} marks</p>
+@if($cert['subject_label'])<p>{{ $cert['subject_label'] }}</p>@endif
+<p>{{ $cert['batch'] }} · Roll No. {{ $cert['roll'] }}</p>
+<div class="meta"><div>Date<br><strong>{{ $cert['date'] }}</strong></div>
+<div>Certificate ID<br><span class="verify">{{ $cert['id'] }}</span><br><span class="verify">{{ $cert['verify_url'] }}</span></div></div>
+</main></body></html>
