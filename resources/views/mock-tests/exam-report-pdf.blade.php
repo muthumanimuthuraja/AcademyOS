@@ -1,7 +1,11 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><style>
 @page{margin:24px 26px 34px}body{font-family:'DejaVu Sans',sans-serif;color:#172554;font-size:10px}
 h1{margin:0;color:#fff;font-size:22px}h2{font-size:12px;margin:0 0 5px;color:#1e3a8a}h3{font-size:10px;margin:0 0 4px}
-.hero{background:#1e3a8a;color:#dbeafe;border-radius:10px;padding:13px 16px}.hero p{margin:3px 0}
+.hero{background:#1e3a8a;color:#dbeafe;border-radius:10px;padding:11px 14px}.hero p{margin:3px 0}
+.hero-table{width:100%;border-collapse:collapse}.hero-table td{vertical-align:middle}
+.logo-cell{width:332px;text-align:right}
+.logo-box{background:#ffffff;border-radius:12px;padding:7px 10px;text-align:center}
+.logo-box img{width:300px;height:auto}
 .kpis{width:100%;border-collapse:separate;border-spacing:5px;margin:6px -5px}.kpis td{background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:7px;text-align:center}
 .kpis small{display:block;color:#4338ca;text-transform:uppercase;font-size:7.5px}.kpis b{font-size:16px}
 .grid{width:100%;border-collapse:separate;border-spacing:6px;margin:0 -6px}.grid>tbody>tr>td{vertical-align:top;background:#f8fafc;border:1px solid #dbeafe;border-radius:8px;padding:8px}
@@ -11,10 +15,14 @@ table.data td{border-bottom:1px solid #dbeafe;padding:3.5px 3px;font-size:8.2px}
 .badge{font-weight:bold}.fin{color:#166534}.prog{color:#92400e}.abs{color:#991b1b}.small{font-size:8px;color:#475569}
 .footer{position:fixed;bottom:-20px;left:0;right:0;color:#64748b;font-size:8px}.page:after{content:counter(page)}
 .section{margin-top:10px}.avoid{page-break-inside:avoid}
+.rank-section{page-break-before:always;margin-top:0}
 </style></head><body>
 <div class="footer">Simplify Connect · {{ strtoupper($track) }} Exam Report · Generated {{ $generated }} · Page <span class="page"></span></div>
-<div class="hero"><small>SIMPLIFY CONNECT · {{ strtoupper($track) }} EXAM REPORT</small><h1>{{ $exam->title }}</h1>
-<p>Class {{ $exam->grade }} · Exam date {{ $exam_date ? \Illuminate\Support\Carbon::parse($exam_date)->format('d-m-Y') : '—' }} · Max {{ $kpi['max'] }} marks · Generated {{ $generated }}</p></div>
+<div class="hero"><table class="hero-table"><tr>
+<td><small>SIMPLIFY CONNECT · {{ strtoupper($track) }} EXAM REPORT</small><h1>{{ $exam->title }}</h1>
+<p>Class {{ $exam->grade }} · Exam date {{ $exam_date ? \Illuminate\Support\Carbon::parse($exam_date)->format('d-m-Y') : '—' }} · Max {{ $kpi['max'] }} marks · Generated {{ $generated }}</p></td>
+<td class="logo-cell">@include('mock-tests.partials.report-logo')</td>
+</tr></table></div>
 <table class="kpis"><tr>
 @foreach(['Candidates'=>$kpi['candidates'],'Submitted'=>$kpi['finished'],'In progress'=>$kpi['in_progress'],'Absent'=>$kpi['absent'],'Attendance'=>$kpi['attendance'].'%','Average'=>$kpi['average']??'—','Median'=>$kpi['median']??'—','Highest'=>$kpi['highest']??'—','Lowest'=>$kpi['lowest']??'—','Avg time'=>\App\Services\MockTotalResults::duration($kpi['avg_time'])] as $l=>$v)
 <td><small>{{ $l }}</small><b>{{ $v }}</b></td>@endforeach</tr></table>
@@ -35,7 +43,7 @@ table.data td{border-bottom:1px solid #dbeafe;padding:3.5px 3px;font-size:8.2px}
 @endif
 </td></tr></table>
 
-<div class="section"><h2>Rank table — participants ({{ count($participants) }})</h2>
+<div class="section rank-section"><h2>Rank table — participants ({{ count($participants) }})</h2>
 <table class="data"><thead><tr><th>Rank</th><th>Roll</th><th>Name</th><th>Batch</th><th>Status</th><th>Set</th><th>Score</th><th>%</th>
 @foreach($subject_names as $s)<th>{{ $s }}@if($options['subject_detail'])<br><span class="small">marks · C/W/O</span>@endif</th>@endforeach
 <th>Correct</th><th>Wrong</th><th>Omitted</th><th>Answered</th></tr></thead><tbody>

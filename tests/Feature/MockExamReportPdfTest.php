@@ -20,9 +20,19 @@ class MockExamReportPdfTest extends TestCase { use RefreshDatabase;
   $html=MockExamReportPdf::htmlForTest('jee',$exam);
   $this->assertStringContainsString('Asha',$html); $this->assertStringNotContainsString('AbsentOne',$html);
   $this->assertStringContainsString('Non-participants excluded',$html);
+  // Logo in white rounded box on right of blue header, embedded (no remote/file fetch)
+  $this->assertStringContainsString('class="logo-box"',$html);
+  $this->assertStringContainsString('background:#ffffff;border-radius:12px',$html);
+  $this->assertMatchesRegularExpression('/<img src="data:image\/png;base64,[A-Za-z0-9+\/=]{1000,}"/',$html);
+  $this->assertStringContainsString('alt="Simplify Educational Services',$html);
+  // Rank table starts on next page after dashboard, for every exam
+  $this->assertStringContainsString('.rank-section{page-break-before:always',$html);
+  $this->assertStringContainsString('class="section rank-section"',$html);
+  $this->assertLessThan(strpos($html,'Rank table'),strpos($html,'Subject analytics'));
   $this->assertMatchesRegularExpression('/8\s*<span class="small">· 2\/0\/0<\/span>/',$html); // Asha Physics marks C/W/O
   $html2=MockExamReportPdf::htmlForTest('jee',$exam,['include_non_participants'=>true]);
   $this->assertStringContainsString('AbsentOne',$html2); $this->assertStringContainsString('Non-participants — absent',$html2);
+  $this->assertLessThan(strpos($html2,'Non-participants — absent'),strpos($html2,'Rank table')); // non-participants after rank table
   $res=$this->actingAs($owner)->get(route('tenant.jee.exam.report.pdf',[$tenant,$mock]))->assertOk();
   $res->assertHeader('Content-Type','application/pdf');
   $this->assertStringStartsWith('%PDF',$res->getContent());
