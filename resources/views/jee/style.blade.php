@@ -22,7 +22,9 @@
 .jee-palette button[aria-current=true]{outline:2px solid var(--accent);outline-offset:1px}
 .jee-palette button[data-state=answered],.jee-result-play [data-state=correct]{background:#d0faec;color:#064e3b}
 .jee-palette button[data-state=review]{background:#e9e2ff;color:#4326a6}
+<style>
 .jee-result-play [data-state=wrong]{background:#ffe1e8;color:#81192e}
+<style>
 .jee-result-play [data-state=omitted]{background:#ffefce;color:#6e410b}
 .result-legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.result-legend span{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font-size:.82rem;font-weight:700}.result-legend i{width:9px;height:9px;border-radius:50%;background:#94a3b8}.result-legend span[data-state=correct] i{background:#58dfb4}.result-legend span[data-state=wrong] i{background:#ff82ac}.result-legend span[data-state=omitted] i{background:#ffc070}
 .jee-tabs button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -52,7 +54,9 @@ html[data-theme=dark] .sc-workspace .jee-result-play button[data-state=omitted] 
 html[data-theme=dark] .sc-workspace .jee-result-play button[data-state=correct] { background:linear-gradient(145deg,#1b594b,#123c35);border-color:#58dfb4;color:#d8fff1; }
 html[data-theme=dark] .sc-workspace .jee-result-play button[data-state=wrong] { background:linear-gradient(145deg,#6c2943,#482033);border-color:#ff82ac;color:#ffe8f0; }
 html[data-theme=dark] .sc-workspace .jee-result-play button[data-state=omitted] { background:linear-gradient(145deg,#68451f,#4a3118);border-color:#ffc070;color:#fff0d0; }
+<style>
 .jee-result-play [data-state=correct],.jee-result-play [data-state=wrong],.jee-result-play [data-state=omitted] { box-shadow:inset 0 2px 8px #fff2; transition:transform .18s ease,box-shadow .18s ease,filter .18s ease; }
+<style>
 .jee-result-play [data-state=correct]:hover,.jee-result-play [data-state=wrong]:hover,.jee-result-play [data-state=omitted]:hover { transform:translateY(-2px); filter:brightness(1.12); box-shadow:0 0 0 3px #ffffff22,0 8px 18px #05081555; }
 /* Focused, responsive JEE exam console */
 body:has(.jee-exam-shell) { background:#0b1020; }
@@ -242,5 +246,7 @@ html[data-theme=light] .jee-exam-shell .jee-dialog{background:#fff;color:var(--e
 .jee-math table{max-width:100%}
 </style>
 
+<style>
 .jee-result-play [data-state=invalid]{background:#fef3c7;color:#92400e}
 .result-legend span[data-state=invalid] i{background:#f59e0b}
+</style>
