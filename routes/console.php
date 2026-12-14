@@ -628,3 +628,19 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Reopen one Simplify JEE student submitted JEE attempt today: saved answers, remaining+extra time, +violations');
+
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:exam-blanket-reopen {tenant : Tenant slug or id} {--violations=10} {--extra-minutes=15} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry=(bool)$this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real (run-artisan workflow does this).');
+        try { $r=app(\App\Services\MockExamBlanketReopen::class)->run($tenant->id,(int)$this->option('violations'),(int)$this->option('extra-minutes'),$dry); }
+        catch (\Throwable $e) { $this->error($e->getMessage()); return 1; }
+        foreach($r['tracks'] as $track=>$t) $this->info(($dry?'[dry-run] ':'').strtoupper($track).": today {$t['today']}, submitted reopened {$t['submitted_reopened']}, in-progress extended {$t['in_progress_extended']}, already applied {$t['already_applied']}, answers preserved {$t['answers_preserved']}, mocks {$t['mocks']} (+{$r['extra_minutes']} min, violation limit {$r['violations']} total for next 3h). Faculty/demo excluded.");
+        return 0;
+    }
+)->purpose('Blanket today: reopen ALL submitted JEE+NEET attempts, +extra minutes, violation limit N total 3h (idempotent)');
