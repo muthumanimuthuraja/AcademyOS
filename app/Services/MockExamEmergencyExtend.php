@@ -6,7 +6,13 @@ use Illuminate\Support\Carbon;
  * State keys: emergency_extension_seconds, violation_limit,
  * emergency_extensions[] audit with idempotent grant key. */
 class MockExamEmergencyExtend {
-    public static function extensionSeconds(array $state): int { return max(0,(int)($state['emergency_extension_seconds']??0)); }
+    public static function extensionSeconds(array $state): int {
+        $s=max(0,(int)($state['emergency_extension_seconds']??0));
+        // Emergency pause: deadline freezes while paused (elapsed pause
+        // time counts as extension until resume converts it permanently).
+        if(!empty($state['emergency_paused_at'])) $s+=max(0,now()->timestamp-(int)$state['emergency_paused_at']);
+        return $s;
+    }
     public static function violationLimit(array $state): int { if(!empty($state['violation_limit_until']) && (int)$state['violation_limit_until'] < now()->timestamp) return 3; return max(3,(int)($state['violation_limit']??3)); }
     public function run(int $tenantId,int $minutes=5,int $violations=3,bool $dry=false): array {
         if($minutes<0||$violations<0||($minutes===0&&$violations===0)) throw new \InvalidArgumentException('Minutes/violations must be positive.');
