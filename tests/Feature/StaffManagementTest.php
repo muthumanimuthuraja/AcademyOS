@@ -116,9 +116,12 @@ class StaffManagementTest extends TestCase
             ->assertSessionHas('status', fn ($s) => str_contains($s, 'already linked'));
         $this->assertSame($hash, $user->fresh()->password);
 
-        // Removing proofreader switches faculty access off; re-adding switches it back on.
+        // Removing proofreader: login stays for My Staff self-service, but
+        // editor/exam access is gated off (see StaffSelfServiceScheduleTest).
         $this->actingAs($admin)->post("/t/{$tenant->slug}/staff/{$staff->id}/proofreader")->assertRedirect();
-        $this->assertDatabaseHas('tenant_memberships', ['user_id' => $user->id, 'active' => 0]);
+        $this->assertDatabaseHas('tenant_memberships', ['user_id' => $user->id, 'active' => 1]);
+        $this->actingAs($user)->get("/t/{$tenant->slug}/my-staff")->assertOk();
+        $this->actingAs($user)->get("/t/{$tenant->slug}/jee-mocks/questions")->assertForbidden();
         $this->actingAs($admin)->post("/t/{$tenant->slug}/staff/{$staff->id}/proofreader")->assertRedirect();
         $this->assertDatabaseHas('tenant_memberships', ['user_id' => $user->id, 'active' => 1]);
         $this->assertSame($hash, $user->fresh()->password);

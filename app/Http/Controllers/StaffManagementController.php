@@ -49,7 +49,14 @@ class StaffManagementController
             'on_leave_today' => DB::table('staff_attendance')->where('tenant_id',$tenant->id)->whereNotNull('staff_member_id')
                 ->where('attendance_date',$today)->whereIn('status',['leave','permission'])->count(),
             'pending' => DB::table('staff_leave_requests')->where('tenant_id',$tenant->id)->where('status','pending')->count(),
+            'reports_today' => \Illuminate\Support\Facades\Schema::hasTable('staff_work_reports')
+                ? DB::table('staff_work_reports')->where('tenant_id',$tenant->id)->where('report_date',$today)->count() : 0,
+            'schedule_creators' => DB::table('staff_members')->where('tenant_id',$tenant->id)
+                ->where('is_schedule_creator',true)->count(),
         ];
+        $counts['attendance_percent'] = $counts['total']
+            ? (int) round(100 * $counts['present_today'] / max(1, DB::table('staff_members')
+                ->where('tenant_id',$tenant->id)->where('status','active')->count())) : 0;
         return response()->view('staff.index', [
             'tenant' => $tenant, 'staff' => $staff, 'filters' => $filters, 'counts' => $counts,
             'departments' => DB::table('staff_members')->where('tenant_id',$tenant->id)
@@ -178,7 +185,7 @@ class StaffManagementController
             if (!empty($existing->is_demo) && ($existing->emp_id ?? null) === $row->emp_id) {
                 DB::transaction(function () use ($tenant, $staff, $existing) {
                     DB::table('staff_members')->where('id',$staff)->update([
-                        'user_id' => $existing->id, 'is_proofreader' => true, 'updated_at' => now()]);
+                        'user_id' => $existing->id, 'updated_at' => now()]);
                     $this->syncProofreaderAccess($tenant->id, DB::table('staff_members')->find($staff));
                 });
                 return back()->with('status', 'Existing login '.$username.' linked to '.$row->name
@@ -193,10 +200,12 @@ class StaffManagementController
         $identity['emp_id'] = $row->emp_id;
         $report = (new MockFacultyDemo())->run($tenant->id, false, $identity, preserveExisting: true);
         DB::table('staff_members')->where('id',$staff)->update([
-            'user_id' => $report['user_id'], 'is_proofreader' => true, 'updated_at' => now()]);
-        return back()->with('status', 'Proofreader login created for '.$row->name
+            'user_id' => $report['user_id'], 'updated_at' => now()]);
+        $this->syncProofreaderAccess($tenant->id, DB::table('staff_members')->find($staff));
+        return back()->with('status', 'Staff login created for '.$row->name
             .': username '.$username.', password '.$password
-            .' — shown once only, give it to them now. Faculty reviewer/proofread access is on.');
+            .' — shown once only, give it to them now. My Staff access is on'
+            .($row->is_proofreader ? '; proofreader access is on.' : '.'));
     }
 
     public function attendance(Request $request, Tenant $tenant)
@@ -373,6 +382,246 @@ class StaffManagementController
             .($data['decision'] === 'approved' ? ' Attendance updated for those dates.' : ''));
     }
 
+    /** Staff self-service: own profile, attendance, leave, work report, schedule. */
+    public function myStaff(Request $request, Tenant $tenant)
+    {
+        $staff = $this->ownStaff($request, $tenant);
+        $today = Carbon::now('Asia/Kolkata')->toDateString();
+        $date = $request->query('date', $today);
+        if (!preg_match('/\A\d{4}-\d{2}-\d{2}\z/', (string) $date)) $date = $today;
+        $attendance = DB::table('staff_attendance')->where('staff_member_id',$staff->id)
+            ->where('attendance_date',$today)->first();
+        $report = DB::table('staff_work_reports')->where('staff_member_id',$staff->id)
+            ->where('report_date',$date)->first();
+        $todayReport = $date === $today ? $report : DB::table('staff_work_reports')
+            ->where('staff_member_id',$staff->id)->where('report_date',$today)->first();
+        $requests = DB::table('staff_leave_requests')->where('staff_member_id',$staff->id)
+            ->orderByDesc('id')->limit(20)->get();
+        $schedule = null; $ownClasses = [];
+        if (\Illuminate\Support\Facades\Schema::hasTable('schedule_days')) {
+            $schedule = DB::table('schedule_days')->where('tenant_id',$tenant->id)
+                ->where('schedule_date',$today)->where('status','published')->first();
+            if ($schedule) $ownClasses = StaffScheduleController::ownClasses($schedule, $staff);
+        }
+        return response()->view('staff.my', [
+            'tenant' => $tenant, 'staff' => $staff, 'today' => $today, 'date' => $date,
+            'attendance' => $attendance, 'report' => $report, 'todayReport' => $todayReport,
+            'requests' => $requests, 'types' => self::LEAVE_TYPES,
+            'leaveSummary' => $this->leaveSummary($staff->id),
+            'proofreadCounts' => $this->proofreadCounts($tenant->id, $staff->user_id, $date),
+            'schedule' => $schedule, 'ownClasses' => $ownClasses,
+            'recentReports' => DB::table('staff_work_reports')->where('staff_member_id',$staff->id)
+                ->orderByDesc('report_date')->limit(7)->get(),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function saveWorkReport(Request $request, Tenant $tenant)
+    {
+        $staff = $this->ownStaff($request, $tenant);
+        $data = $request->validate([
+            'report_date' => 'required|date_format:Y-m-d',
+            'work_done' => 'required|string|max:5000',
+            'classes_count' => 'nullable|integer|min:0|max:50',
+            'class_topics' => 'nullable|string|max:2000',
+            'students_handled' => 'nullable|integer|min:0|max:5000',
+            'proofreading_exam' => 'nullable|string|max:160',
+            'proofreading_questions' => 'nullable|integer|min:0|max:10000',
+            'other_work' => 'nullable|string|max:2000',
+            'tomorrow_plan' => 'nullable|string|max:2000',
+            'issues' => 'nullable|string|max:2000',
+        ]);
+        $existing = DB::table('staff_work_reports')->where('staff_member_id',$staff->id)
+            ->where('report_date',$data['report_date'])->first();
+        DB::table('staff_work_reports')->updateOrInsert(
+            ['staff_member_id' => $staff->id, 'report_date' => $data['report_date']],
+            ['tenant_id' => $tenant->id, 'work_done' => trim($data['work_done']),
+             'classes_count' => $data['classes_count'] ?? null,
+             'class_topics' => ($data['class_topics'] ?? null) ?: null,
+             'students_handled' => $data['students_handled'] ?? null,
+             'proofreading_exam' => ($data['proofreading_exam'] ?? null) ?: null,
+             'proofreading_questions' => $data['proofreading_questions'] ?? null,
+             'other_work' => ($data['other_work'] ?? null) ?: null,
+             'tomorrow_plan' => ($data['tomorrow_plan'] ?? null) ?: null,
+             'issues' => ($data['issues'] ?? null) ?: null,
+             'submitted_at' => $existing->submitted_at ?? now(),
+             'created_at' => $existing->created_at ?? now(), 'updated_at' => now()]);
+        return back()->with('status', 'Work done report saved for '.$data['report_date'].'.');
+    }
+
+    public function myLeave(Request $request, Tenant $tenant)
+    {
+        $staff = $this->ownStaff($request, $tenant);
+        $data = $this->validateLeaveData($request);
+        $this->insertLeave($tenant->id, $staff, $data, $request->user()->id);
+        return back()->with('status', 'Your '.$this->label($data['type']).' request is pending admin approval.');
+    }
+
+    public function myAttendance(Request $request, Tenant $tenant)
+    {
+        $staff = $this->ownStaff($request, $tenant);
+        $data = $request->validate(['action' => ['required', Rule::in(['check_in','check_out'])]]);
+        $now = Carbon::now('Asia/Kolkata');
+        $today = $now->toDateString();
+        $existing = DB::table('staff_attendance')->where('staff_member_id',$staff->id)
+            ->where('attendance_date',$today)->first();
+        $values = ['tenant_id' => $tenant->id, 'status' => 'present',
+            'check_in' => $existing->check_in ?? null, 'check_out' => $existing->check_out ?? null,
+            'note' => $existing->note ?? null, 'marked_by' => $request->user()->id,
+            'created_at' => $existing->created_at ?? now(), 'updated_at' => now()];
+        $values[$data['action']] = $now->format('H:i:s');
+        DB::table('staff_attendance')->updateOrInsert(
+            ['staff_member_id' => $staff->id, 'attendance_date' => $today], $values);
+        return back()->with('status', ($data['action'] === 'check_in' ? 'Checked in' : 'Checked out')
+            .' at '.$now->format('h:i A').' IST.');
+    }
+
+    /** Admin: daily work reports, submitted/missing, export. */
+    public function workReports(Request $request, Tenant $tenant)
+    {
+        $this->authorizeAdmin($request);
+        $today = Carbon::now('Asia/Kolkata')->toDateString();
+        $date = $request->query('date', $today);
+        if (!preg_match('/\A\d{4}-\d{2}-\d{2}\z/', (string) $date)) $date = $today;
+        $department = $request->query('department');
+        $staff = DB::table('staff_members')->where('tenant_id',$tenant->id)->where('status','active')
+            ->when($department, fn ($q) => $q->where('department',$department))
+            ->orderBy('emp_id')->get();
+        $reports = DB::table('staff_work_reports')->where('tenant_id',$tenant->id)
+            ->where('report_date',$date)->get()->keyBy('staff_member_id');
+        $proofreads = [];
+        foreach ($staff as $s) {
+            if ($s->user_id) $proofreads[$s->id] = $this->proofreadCounts($tenant->id, $s->user_id, $date);
+        }
+        return response()->view('staff.work-reports', [
+            'tenant' => $tenant, 'date' => $date, 'department' => $department,
+            'staff' => $staff, 'reports' => $reports, 'proofreads' => $proofreads,
+            'submitted' => $staff->filter(fn ($s) => isset($reports[$s->id]))->count(),
+            'departments' => DB::table('staff_members')->where('tenant_id',$tenant->id)
+                ->whereNotNull('department')->where('department','!=','')->distinct()
+                ->orderBy('department')->pluck('department'),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function exportWorkReports(Request $request, Tenant $tenant, MockPdfExcelWriter $writer)
+    {
+        $this->authorizeAdmin($request);
+        $data = $request->validate([
+            'from' => 'required|date_format:Y-m-d', 'to' => 'required|date_format:Y-m-d|after_or_equal:from',
+            'department' => 'nullable|string|max:160',
+        ]);
+        $rows = DB::table('staff_work_reports as r')
+            ->join('staff_members as s','s.id','=','r.staff_member_id')
+            ->where('r.tenant_id',$tenant->id)->whereBetween('r.report_date',[$data['from'],$data['to']])
+            ->when(!empty($data['department']), fn ($q) => $q->where('s.department',$data['department']))
+            ->orderBy('r.report_date')->orderBy('s.emp_id')
+            ->get(['r.*','s.emp_id','s.name','s.department'])
+            ->map(fn ($r) => [$r->report_date,$r->emp_id,$r->name,$r->department ?? '',$r->work_done,
+                $r->classes_count ?? '',$r->class_topics ?? '',$r->students_handled ?? '',
+                $r->proofreading_exam ?? '',$r->proofreading_questions ?? '',$r->other_work ?? '',
+                $r->tomorrow_plan ?? '',$r->issues ?? '',$r->submitted_at ?? '',$r->updated_at ?? ''])->all();
+        return response($writer->bytesFromRows(
+            ['Date','Emp. ID','Name','Department','Work done','Classes','Class topics','Students handled',
+             'Proofreading exam','Proofreading questions','Other work','Tomorrow plan','Issues / support',
+             'Submitted at','Updated at'], $rows, 'Work Reports'), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="staff-work-reports.xlsx"',
+            'Cache-Control' => 'private, no-store']);
+    }
+
+    /** Admin picks 1-2 Schedule Creators. */
+    public function scheduleCreators(Request $request, Tenant $tenant)
+    {
+        $this->authorizeAdmin($request);
+        $data = $request->validate(['staff_ids' => 'nullable|array|max:2',
+            'staff_ids.*' => 'integer']);
+        $ids = array_map('intval', $data['staff_ids'] ?? []);
+        $valid = DB::table('staff_members')->where('tenant_id',$tenant->id)
+            ->whereIn('id',$ids)->pluck('id')->all();
+        if (count($valid) !== count(array_unique($ids))) abort(404);
+        DB::transaction(function () use ($tenant, $ids) {
+            DB::table('staff_members')->where('tenant_id',$tenant->id)
+                ->update(['is_schedule_creator' => false, 'updated_at' => now()]);
+            if ($ids) DB::table('staff_members')->where('tenant_id',$tenant->id)
+                ->whereIn('id',$ids)->update(['is_schedule_creator' => true, 'updated_at' => now()]);
+        });
+        $names = $ids ? DB::table('staff_members')->whereIn('id',$ids)->pluck('name')->implode(', ') : 'none';
+        return back()->with('status', 'Schedule Creators saved (max 2): '.$names
+            .'. Only they and admin can create/edit the daily schedule.');
+    }
+
+    private function ownStaff(Request $request, Tenant $tenant): object
+    {
+        $staff = DB::table('staff_members')->where('tenant_id',$tenant->id)
+            ->where('user_id',$request->user()->id)->where('status','active')->first();
+        abort_unless($staff, 403, 'This login is not linked to a staff member.');
+        return $staff;
+    }
+
+    private function validateLeaveData(Request $request): array
+    {
+        $data = $request->validate([
+            'type' => ['required', Rule::in(self::LEAVE_TYPES)],
+            'from_date' => 'nullable|date_format:Y-m-d', 'to_date' => 'nullable|date_format:Y-m-d',
+            'permission_date' => 'nullable|date_format:Y-m-d',
+            'permission_hours' => 'nullable|numeric|min:0.5|max:12',
+            'reason' => 'nullable|string|max:1000',
+        ]);
+        if ($data['type'] === 'permission') {
+            if (empty($data['permission_date']) || empty($data['permission_hours'])) {
+                throw ValidationException::withMessages(['permission_date' => 'Permission needs a date and hours.']);
+            }
+            $data['from_date'] = $data['to_date'] = $data['permission_date'];
+        } else {
+            if (empty($data['from_date']) || empty($data['to_date']) || $data['to_date'] < $data['from_date']) {
+                throw ValidationException::withMessages(['from_date' => 'Leave needs a valid from/to date range.']);
+            }
+            if (Carbon::parse($data['from_date'])->diffInDays(Carbon::parse($data['to_date'])) > 62) {
+                throw ValidationException::withMessages(['to_date' => 'Leave range is too long (max 63 days).']);
+            }
+            $data['permission_date'] = null; $data['permission_hours'] = null;
+        }
+        return $data;
+    }
+
+    private function insertLeave(int $tenantId, object $staff, array $data, int $userId): void
+    {
+        DB::table('staff_leave_requests')->insert([
+            'tenant_id' => $tenantId, 'staff_member_id' => $staff->id, 'type' => $data['type'],
+            'from_date' => $data['from_date'], 'to_date' => $data['to_date'],
+            'permission_date' => $data['permission_date'], 'permission_hours' => $data['permission_hours'],
+            'reason' => ($data['reason'] ?? null) ?: null, 'status' => 'pending',
+            'requested_by' => $userId, 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    private function leaveSummary(int $staffId): array
+    {
+        $year = Carbon::now('Asia/Kolkata')->year;
+        $summary = [];
+        foreach (self::LEAVE_TYPES as $type) $summary[$type] = 0;
+        $rows = DB::table('staff_leave_requests')->where('staff_member_id',$staffId)
+            ->where('status','approved')->whereYear('from_date',$year)->get();
+        foreach ($rows as $r) {
+            $summary[$r->type] += $r->type === 'permission'
+                ? (float) $r->permission_hours
+                : Carbon::parse($r->from_date)->diffInDays(Carbon::parse($r->to_date)) + 1;
+        }
+        return $summary;
+    }
+
+    /** System proofread count for a user on a date (IST day). */
+    private function proofreadCounts(int $tenantId, ?int $userId, string $date): array
+    {
+        if (!$userId || !\Illuminate\Support\Facades\Schema::hasTable('mock_question_proofreads')) {
+            return ['total' => 0, 'by_exam' => []];
+        }
+        $rows = DB::table('mock_question_proofreads')->where('tenant_id',$tenantId)
+            ->where('faculty_user_id',$userId)
+            ->whereBetween('done_at', [$date.' 00:00:00', $date.' 23:59:59'])
+            ->selectRaw('track, mock_id, COUNT(*) as c')->groupBy('track','mock_id')->get();
+        return ['total' => (int) $rows->sum('c'),
+            'by_exam' => $rows->map(fn ($r) => strtoupper($r->track).' mock #'.$r->mock_id.': '.$r->c)->all()];
+    }
+
     /** Keep linked login's faculty-reviewer access in step with the proofreader flag. */
     private function syncProofreaderAccess(int $tenantId, object $staff): void
     {
@@ -382,7 +631,7 @@ class StaffManagementController
         $membership = DB::table('tenant_memberships')->where('tenant_id',$tenantId)
             ->where('user_id',$user->id)->first();
         if ($membership && in_array($membership->role, ['owner','org_admin'], true)) return;
-        if ($staff->is_proofreader) {
+        if (true) { // linked staff: self-service always; proofreader gates editor in middleware
             $username = $user->username ?: strtolower(trim($staff->emp_id));
             $taken = DB::table('users')->where('username',$username)->where('id','!=',$user->id)->exists();
             if ($taken) return;
@@ -395,9 +644,6 @@ class StaffManagementController
                 in_array($staff->department, MockFacultyDemo::SUBJECTS, true) ? $staff->department : null);
             $identity['emp_id'] = $staff->emp_id;
             (new MockFacultyDemo())->run($tenantId, false, $identity, preserveExisting: true);
-        } elseif ($membership && $membership->role === MockFacultyDemo::ROLE) {
-            DB::table('tenant_memberships')->where('id',$membership->id)
-                ->update(['active' => false, 'updated_at' => now()]);
         }
     }
 

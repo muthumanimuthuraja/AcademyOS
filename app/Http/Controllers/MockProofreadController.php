@@ -120,7 +120,7 @@ class MockProofreadController
     /** Faculty-only access: demo/reviewer user + own linked record + candidate. */
     private function access(Request $request, string $track, int $mock, int $record): array
     {
-        abort_unless($request->user() && MockFacultyDemo::isDemoUser($request->user()), 403);
+        abort_unless($request->user() && MockFacultyDemo::canProofread($request->user()), 403);
         $link = DB::table('student_account_links')->where('student_record_id', $record)
             ->where('user_id', $request->user()->id)->first();
         abort_unless($link, 403);

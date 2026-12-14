@@ -17,9 +17,19 @@ class ResolveTenant {
             && !\App\Services\MockFacultyDemo::isDemoUser($request->user())) {
             abort(403,'No access to this institution.');
         }
-        if (\App\Services\MockFacultyDemo::isDemoUser($request->user())
-            && !$request->routeIs('tenant.jee.questions.*','tenant.neet.questions.*','tenant.question-errors.index','tenant.question-errors.store')) {
-            abort(403,'Faculty demo access is limited to the question editor and error reports.');
+        if (\App\Services\MockFacultyDemo::isDemoUser($request->user())) {
+            // Linked staff logins also get My Staff + schedule; editor routes
+            // stay proofreader-only. Shared/unlinked demo: editor only.
+            $staff = \Illuminate\Support\Facades\Schema::hasTable('staff_members')
+                ? \Illuminate\Support\Facades\DB::table('staff_members')
+                    ->where('tenant_id',$tenant->id)->where('user_id',$request->user()->id)
+                    ->where('status','active')->first() : null;
+            $editor = $request->routeIs('tenant.jee.questions.*','tenant.neet.questions.*',
+                'tenant.question-errors.index','tenant.question-errors.store');
+            $selfService = $request->routeIs('tenant.my-staff.*','tenant.schedule.*');
+            if (!(($editor && (!$staff || $staff->is_proofreader)) || ($selfService && $staff))) {
+                abort(403,'Faculty demo access is limited to the question editor and error reports.');
+            }
         }
         $request->attributes->set('tenantMembership',$membership);
         return $next($request);

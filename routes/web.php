@@ -16,6 +16,7 @@ use App\Http\Controllers\FacultyReviewerAdminController;
 use App\Http\Controllers\PasswordManagerController;
 use App\Http\Controllers\EmergencyPanelController;
 use App\Http\Controllers\StaffManagementController;
+use App\Http\Controllers\StaffScheduleController;
 use App\Http\Controllers\NeetMockAdminController;
 use App\Http\Controllers\NeetMockStudentController;
 use App\Http\Controllers\MockTestPortalController;
@@ -152,6 +153,16 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         Route::post('/staff/{staff}', [StaffManagementController::class, 'update'])->whereNumber('staff')->name('staff.update');
         Route::post('/staff/{staff}/proofreader', [StaffManagementController::class, 'proofreader'])->whereNumber('staff')->middleware('throttle:30,1')->name('staff.proofreader');
         Route::post('/staff/{staff}/create-login', [StaffManagementController::class, 'createLogin'])->whereNumber('staff')->middleware('throttle:10,1')->name('staff.create-login');
+        Route::get('/staff/work-reports', [StaffManagementController::class, 'workReports'])->name('staff.work-reports');
+        Route::get('/staff/work-reports.xlsx', [StaffManagementController::class, 'exportWorkReports'])->name('staff.work-reports.export');
+        Route::post('/staff/schedule-creators', [StaffManagementController::class, 'scheduleCreators'])->middleware('throttle:30,1')->name('staff.schedule-creators');
+        Route::get('/my-staff', [StaffManagementController::class, 'myStaff'])->name('my-staff.index');
+        Route::post('/my-staff/work-report', [StaffManagementController::class, 'saveWorkReport'])->middleware('throttle:30,1')->name('my-staff.work-report');
+        Route::post('/my-staff/leave', [StaffManagementController::class, 'myLeave'])->middleware('throttle:30,1')->name('my-staff.leave');
+        Route::post('/my-staff/attendance', [StaffManagementController::class, 'myAttendance'])->middleware('throttle:30,1')->name('my-staff.attendance');
+        Route::get('/schedule', [StaffScheduleController::class, 'index'])->name('schedule.index');
+        Route::post('/schedule/save', [StaffScheduleController::class, 'save'])->middleware('throttle:30,1')->name('schedule.save');
+        Route::post('/schedule/copy-previous', [StaffScheduleController::class, 'copyPrevious'])->middleware('throttle:30,1')->name('schedule.copy-previous');
         Route::get('/system-health', [SystemHealthController::class, 'index'])->name('system-health.index');
         Route::prefix('/jee-mocks')->name('jee.')->controller(JeeMockAdminController::class)->group(function () {
             Route::get('/', 'index')->name('index');

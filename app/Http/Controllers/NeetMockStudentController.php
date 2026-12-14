@@ -177,6 +177,7 @@ class NeetMockStudentController
                 ->where('s.id', (int) $scoped['student_record_id'])->where('campus.active', true)->whereIn('t.status', ['active', 'trial']);
         }
         abort_unless($request->user(), 401);
+        if (MockFacultyDemo::isDemoUser($request->user())) abort_unless(MockFacultyDemo::canProofread($request->user()), 403);
         return DB::table('student_account_links as links')->join('student_records as s', 's.id', '=', 'links.student_record_id')
             ->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
             ->join('branches as campus', 'campus.id', '=', 'b.branch_id')

@@ -34,6 +34,16 @@ class MockFacultyDemo
         return $user && !empty($user->is_demo);
     }
 
+    /** Linked staff logins keep exam/editor access only while proofreaders;
+     *  unlinked faculty/demo accounts keep their existing access. */
+    public static function canProofread($user): bool
+    {
+        if (!self::isDemoUser($user) || !Schema::hasTable('staff_members')) return self::isDemoUser($user);
+        $linked = DB::table('staff_members')->where('user_id', $user->id)->where('status','active');
+        if (!(clone $linked)->exists()) return true;
+        return (clone $linked)->where('is_proofreader', true)->exists();
+    }
+
     /** @return int[] ALL faculty reviewer/demo student_record ids for a
      *  tenant (shared demo + faculty1..50 + per-faculty reviewers),
      *  optionally one tenant. GT-11 demo-only publish uses this so every

@@ -19,6 +19,10 @@
         <div class="panel"><strong>{{ $counts['present_today'] }}</strong><br>Present today</div>
         <div class="panel"><strong>{{ $counts['on_leave_today'] }}</strong><br>On leave / permission today</div>
         <div class="panel"><strong>{{ $counts['pending'] }}</strong><br>Pending leave requests</div>
+        <div class="panel"><strong>{{ $counts['attendance_percent'] ?? 0 }}%</strong><br>Attendance today</div>
+        <div class="panel"><strong>{{ $counts['reports_today'] ?? 0 }} / {{ $counts['total'] }}</strong><br>Work reports today</div>
+        <div class="panel"><strong>{{ $counts['schedule_creators'] ?? 0 }} / 2</strong><br>Schedule Creators<br>
+            <a href="{{ route('tenant.schedule.index', $tenant) }}">Open Daily Schedule builder</a></div>
     </section>
 
     <section aria-label="Import staff">
@@ -84,6 +88,7 @@
                 <td>{{ $s->emergency_contact ?: '—' }}<br><small>{{ collect([$s->address, $s->city, $s->pincode])->filter()->implode(', ') ?: '—' }}</small></td>
                 <td>
                     @if($s->is_proofreader)<strong>✅ Proofreader</strong>@else Not proofreader @endif
+                    @if(!empty($s->is_schedule_creator))<br><strong>🗓 Schedule Creator</strong>@endif
                     <br><small>@if($s->username)Login: {{ $s->username }}@elseif($s->user_id) Login linked @else Login not linked @endif</small>
                 </td>
                 <td>

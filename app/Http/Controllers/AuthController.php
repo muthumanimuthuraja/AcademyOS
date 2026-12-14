@@ -134,6 +134,10 @@ class AuthController extends Controller
         // Faculty demo lands in the student JEE lobby (the student view
         // they are confirming); an intended editor URL still wins.
         if (MockFacultyDemo::isDemoUser(Auth::user())) {
+            $staffTenant = \Illuminate\Support\Facades\Schema::hasTable('staff_members')
+                ? DB::table('staff_members as s')->join('tenants as t','t.id','=','s.tenant_id')
+                    ->where('s.user_id', Auth::id())->where('s.status','active')->value('t.slug') : null;
+            if ($staffTenant) return redirect()->intended(route('tenant.my-staff.index', $staffTenant));
             return redirect()->intended(route('jee.index'));
         }
         return redirect()->intended(route('dashboard'));
