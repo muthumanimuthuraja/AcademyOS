@@ -28,6 +28,7 @@
         <button type="button" onclick="window.print()">🖨 Print / Download A4</button>
         @if($whatsapp)<a class="button" target="_blank" rel="noopener" href="{{ $whatsapp }}">💬 Share on WhatsApp</a>@endif
         @if($isAdmin)<a class="button" href="{{ route('tenant.staff.index', $tenant) }}">👥 Staff / Schedule Creators</a>@endif
+        <a class="button" href="{{ route('tenant.schedule.yearly', $tenant) }}">📅 Yearly Teacher Timetable</a>
     </form>
 
     @if($ownClasses)
@@ -48,7 +49,11 @@
                 @foreach($row['cells'] as $cell)
                     @php $mine = $staff && (in_array((int)$staff->id, array_map('intval',$cell['teachers'] ?? []), true)
                         || (($cell['teacher_text'] ?? '') !== '' && stripos($cell['teacher_text'], $staff->name) !== false)); @endphp
-                    <td colspan="{{ $cell['colspan'] ?? 1 }}" style="background:{{ $cell['color'] ?? '#fff' }}" @if($mine) class="mine" @endif>
+                    @php $pkey = \App\Services\TeacherTimetable::periodKeyForColumn($section['columns'][$loop->index] ?? '', $loop->index);
+                         $hl = ($finderTeacher && stripos($section['title'],'prime')!==false)
+                            ? (in_array($pkey,$freePeriods,true) ? 'outline:3px solid #16a34a;outline-offset:-3px;'
+                               : (isset($busyPeriods[$pkey]) ? 'outline:3px solid #dc2626;outline-offset:-3px;' : '')) : ''; @endphp
+                    <td colspan="{{ $cell['colspan'] ?? 1 }}" style="background:{{ $cell['color'] ?? '#fff' }};{{ $hl }}" @if($mine) class="mine" @endif>
                         {{ $cell['text'] ?? '' }}
                         @php $tnames = collect($cell['teachers'] ?? [])->map(fn ($id) => $names[$id] ?? null)->filter()->implode(', '); @endphp
                         @if($tnames)<br><small>{{ $tnames }}</small>@endif
@@ -78,6 +83,47 @@
             <br><button type="submit">Save Schedule Creators</button>
             <small id="creator-warn" role="alert"></small>
         </form>
+    </section>
+    @endif
+
+
+    @if($canEdit)
+    <section aria-label="Free period finder" class="panel"><h2>🔎 Free Period Finder — Prime 6–10</h2>
+        <p><small>Teachers timetable is fixed by school for one year. Prime classes can take only
+        periods where the teacher is <strong>FREE</strong> in the yearly timetable.
+        Green outline = free, red outline = busy in Prime grid below.</small></p>
+        <form method="get" action="{{ route('tenant.schedule.index', $tenant) }}"
+              style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:end">
+            <input type="hidden" name="date" value="{{ $date }}">
+            <label>Prime class <select name="finder_class">
+                @foreach($primeClasses as $cls)<option @selected($finderClass===$cls)>{{ $cls }}</option>@endforeach
+            </select></label>
+            <label>Teacher <select name="finder_teacher" required>
+                <option value="">— choose teacher —</option>
+                @foreach($allStaff as $s)<option value="{{ $s->id }}" @selected($finderTeacher===$s->id)>{{ $s->emp_id }} — {{ $s->name }}</option>@endforeach
+            </select></label>
+            <label>Subject <input name="finder_subject" value="{{ $finderSubject }}" placeholder="e.g. MATH"></label>
+            <button type="submit">✨ Auto-suggest free slots</button>
+        </form>
+        @if($finderTeacher)
+        <h3>Suggested free slots — {{ $finderClass }} · {{ \Illuminate\Support\Carbon::parse($date)->format('l') }}</h3>
+        @if($freePeriods)
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+            @foreach($freePeriods as $key)
+            <form method="post" action="{{ route('tenant.schedule.assign-prime', $tenant) }}">
+                @csrf <input type="hidden" name="schedule_date" value="{{ $date }}">
+                <input type="hidden" name="prime_class" value="{{ $finderClass }}">
+                <input type="hidden" name="teacher_id" value="{{ $finderTeacher }}">
+                <input type="hidden" name="subject" value="{{ $finderSubject ?: 'Prime class' }}">
+                <input type="hidden" name="period_key" value="{{ $key }}">
+                <button type="submit">✅ Period {{ $periods[$key][0] }} ({{ $periods[$key][1] }}) — assign</button>
+            </form>
+            @endforeach
+        </div>
+        @else <p>No free periods for this teacher on this weekday.</p> @endif
+        @if($busyPeriods)<p><small>Busy (blocked):
+            @foreach($busyPeriods as $key=>$label) Period {{ $periods[$key][0] }} {{ $label }}; @endforeach</small></p>@endif
+        @endif
     </section>
     @endif
 

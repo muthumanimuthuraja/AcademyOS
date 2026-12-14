@@ -6,6 +6,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Services\TeacherTimetable;
 
 /**
  * Daily Schedule / Timetable builder. Owner/Administrator/site admin +
@@ -32,6 +33,19 @@ class StaffScheduleController
             ->where('status','active')->orderBy('emp_id')
             ->get(['id','emp_id','name','department','is_schedule_creator','user_id']);
         $names = $allStaff->pluck('name','id')->all();
+        $data = $this->withYearlyTeachers($tenant->id, $date, $data, $allStaff);
+        // Free Period Finder / auto-suggest for Prime 6-10.
+        $finderTeacher = (int) $request->query('finder_teacher', 0);
+        $finderClass = $request->query('finder_class', '6 PRIME');
+        if (!in_array($finderClass, TeacherTimetable::PRIME_CLASSES, true)) $finderClass = '6 PRIME';
+        $finderSubject = mb_substr((string) $request->query('finder_subject', ''), 0, 80);
+        $weekday = TeacherTimetable::weekdayForDate($date);
+        $freePeriods = $finderTeacher ? TeacherTimetable::freePeriods($tenant->id, $finderTeacher, $weekday) : [];
+        $busyPeriods = [];
+        if ($finderTeacher) foreach (TeacherTimetable::assignableKeys() as $k) {
+            $b = TeacherTimetable::busyRow($tenant->id, $finderTeacher, $weekday, $k);
+            if ($b) $busyPeriods[$k] = trim(strtoupper($b->status).($b->label ? ' '.$b->label : ''));
+        }
         $ownClasses = ($day && $staff) ? self::ownClasses($day, $staff) : [];
         $whatsapp = $day && $day->status === 'published'
             ? 'https://wa.me/?text='.rawurlencode($this->shareText($tenant, $day, $data, $names)) : null;
@@ -41,6 +55,10 @@ class StaffScheduleController
             'allStaff' => $allStaff, 'names' => $names, 'colors' => self::COLORS,
             'ownClasses' => $ownClasses, 'whatsapp' => $whatsapp,
             'creators' => $allStaff->where('is_schedule_creator', true)->values(),
+            'finderTeacher' => $finderTeacher, 'finderClass' => $finderClass,
+            'finderSubject' => $finderSubject, 'freePeriods' => $freePeriods,
+            'busyPeriods' => $busyPeriods, 'periods' => TeacherTimetable::PERIODS,
+            'primeClasses' => TeacherTimetable::PRIME_CLASSES,
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -58,6 +76,11 @@ class StaffScheduleController
         $decoded = json_decode($input['data_json'], true);
         if (!is_array($decoded)) throw ValidationException::withMessages(['data_json' => 'Schedule data is invalid.']);
         $data = $this->sanitize($decoded, $tenant->id);
+        $allStaff = DB::table('staff_members')->where('tenant_id',$tenant->id)->get(['id','emp_id','name','department','is_schedule_creator','user_id']);
+        $data = $this->withYearlyTeachers($tenant->id, $input['schedule_date'], $data, $allStaff);
+        $conflicts = TeacherTimetable::primeConflicts($tenant->id, $input['schedule_date'], $data,
+            $allStaff->pluck('name','id')->all());
+        if ($conflicts) throw ValidationException::withMessages(['data_json' => $conflicts]);
         $this->store($tenant->id, $input['schedule_date'], $input['title'] ?: 'Daily Schedule',
             $input['quote'] ?: null, $input['status'], $data, $request->user()->id);
         return redirect()->route('tenant.schedule.index', [$tenant, 'date' => $input['schedule_date']])
@@ -86,6 +109,94 @@ class StaffScheduleController
         return redirect()->route('tenant.schedule.index', [$tenant, 'date' => $input['schedule_date']])
             ->with('status', 'Copied '.$previous->schedule_date.' schedule to '.$input['schedule_date']
                 .' as draft — edit and publish.');
+    }
+
+    /** Click-assign a Prime class only into a teacher-free period. */
+    public function assignPrime(Request $request, Tenant $tenant)
+    {
+        [, , $canEdit] = $this->actor($request, $tenant);
+        abort_unless($canEdit, 403, 'Only Schedule Creators/Owner/Administrator/site admin can assign Prime classes.');
+        $input = $request->validate([
+            'schedule_date' => 'required|date_format:Y-m-d',
+            'prime_class' => ['required', Rule::in(TeacherTimetable::PRIME_CLASSES)],
+            'teacher_id' => 'required|integer',
+            'subject' => 'required|string|max:80',
+            'period_key' => ['required', Rule::in(TeacherTimetable::assignableKeys())],
+        ]);
+        $allStaff = DB::table('staff_members')->where('tenant_id',$tenant->id)
+            ->where('status','active')->orderBy('emp_id')
+            ->get(['id','emp_id','name','department','is_schedule_creator','user_id']);
+        $teacher = $allStaff->firstWhere('id', $input['teacher_id']);
+        abort_unless($teacher, 422, 'Unknown teacher.');
+        $day = DB::table('schedule_days')->where('tenant_id',$tenant->id)
+            ->where('schedule_date',$input['schedule_date'])->first();
+        $data = $day ? (json_decode($day->data,true) ?: self::template()) : self::template();
+        $data = $this->ensurePrimeSection($data);
+        // Set the prime cell for that period.
+        foreach ($data['sections'] as $si => $section) {
+            if (stripos($section['title'],'prime') === false) continue;
+            foreach ($section['rows'] as $ri => $row) {
+                if (strtoupper(trim($row['label'])) !== $input['prime_class']) continue;
+                $keys = TeacherTimetable::periodKeys();
+                $ci = array_search($input['period_key'], $keys, true);
+                while (count($data['sections'][$si]['rows'][$ri]['cells']) < count($keys))
+                    $data['sections'][$si]['rows'][$ri]['cells'][] = ['text'=>'','teachers'=>[],'teacher_text'=>'','color'=>'#ffffff','colspan'=>1];
+                $existing = $data['sections'][$si]['rows'][$ri]['cells'][$ci];
+                if (!empty($existing['teachers']) && !in_array((int)$teacher->id, array_map('intval',$existing['teachers']), true)) {
+                    throw ValidationException::withMessages(['period_key' =>
+                        $input['prime_class'].' period '.TeacherTimetable::PERIODS[$input['period_key']][0]
+                        .' already has a teacher assigned.']);
+                }
+                $data['sections'][$si]['rows'][$ri]['cells'][$ci] = [
+                    'text'=>$input['subject'],'teachers'=>[(int)$teacher->id],'teacher_text'=>'',
+                    'color'=>'#dcfce7','colspan'=>1];
+            }
+        }
+        $data = $this->withYearlyTeachers($tenant->id, $input['schedule_date'], $data, $allStaff);
+        $conflicts = TeacherTimetable::primeConflicts($tenant->id, $input['schedule_date'], $data,
+            $allStaff->pluck('name','id')->all());
+        if ($conflicts) throw ValidationException::withMessages(['period_key' => $conflicts]);
+        $this->store($tenant->id, $input['schedule_date'], $day->title ?? 'Daily Schedule',
+            $day->quote ?? null, $day->status ?? 'draft', $data, $request->user()->id);
+        return redirect()->route('tenant.schedule.index', [$tenant,'date'=>$input['schedule_date'],
+            'finder_teacher'=>$teacher->id,'finder_class'=>$input['prime_class'],
+            'finder_subject'=>$input['subject']])
+            ->with('status', $input['prime_class'].' '.$input['subject'].' assigned to '.$teacher->name
+                .' in free period '.TeacherTimetable::PERIODS[$input['period_key']][0].'.');
+    }
+
+    private function ensurePrimeSection(array $data): array
+    {
+        foreach ($data['sections'] ?? [] as $si => $section) {
+            if (stripos($section['title'] ?? '', 'prime') === false) continue;
+            $data['sections'][$si]['columns'] = TeacherTimetable::columnLabels();
+            $labels = array_map(fn ($r) => strtoupper(trim($r['label'] ?? '')), $section['rows'] ?? []);
+            foreach (TeacherTimetable::PRIME_CLASSES as $cls) {
+                if (!in_array($cls, $labels, true)) {
+                    $data['sections'][$si]['rows'][] = ['label'=>$cls,'cells'=>array_map(
+                        fn () => ['text'=>'','teachers'=>[],'teacher_text'=>'','color'=>'#ffffff','colspan'=>1],
+                        TeacherTimetable::periodKeys())];
+                }
+            }
+            return $data;
+        }
+        $data['sections'][] = ['title'=>'Prime Classes Timetable','type'=>'grid',
+            'columns'=>TeacherTimetable::columnLabels(),
+            'rows'=>array_map(fn ($cls) => ['label'=>$cls,'cells'=>array_map(
+                fn () => ['text'=>'','teachers'=>[],'teacher_text'=>'','color'=>'#ffffff','colspan'=>1],
+                TeacherTimetable::periodKeys())], TeacherTimetable::PRIME_CLASSES)];
+        return $data;
+    }
+
+    /** Teachers section always auto-filled from yearly master, read-only. */
+    private function withYearlyTeachers(int $tenantId, string $date, array $data, $allStaff): array
+    {
+        $data = $this->ensurePrimeSection($data);
+        $sections = array_values(array_filter($data['sections'] ?? [],
+            fn ($s) => stripos($s['title'] ?? '', 'teachers timetable') === false));
+        $sections[] = TeacherTimetable::dailyTeachersSection($tenantId, $date, $allStaff);
+        $data['sections'] = $sections;
+        return $data;
     }
 
     private function store(int $tenantId, string $date, string $title, ?string $quote,
@@ -159,6 +270,7 @@ class StaffScheduleController
             $sections[] = [
                 'title' => mb_substr(trim((string) ($section['title'] ?? 'Section '.($si + 1))), 0, 120),
                 'type' => in_array($section['type'] ?? '', ['blocks','grid'], true) ? $section['type'] : 'grid',
+                'readonly' => !empty($section['readonly']),
                 'columns' => $columns, 'rows' => $rows,
             ];
         }
@@ -226,12 +338,11 @@ class StaffScheduleController
             ['title' => 'Grade 10', 'type' => 'grid', 'columns' => $periods, 'rows' => [
                 $gridRow('10-A'), $gridRow('10-B'),
             ]],
-            ['title' => 'Prime Classes', 'type' => 'grid', 'columns' => $periods, 'rows' => [
-                $gridRow('Prime-A'), $gridRow('Prime-B'),
-            ]],
-            ['title' => 'Teachers Timetable', 'type' => 'grid', 'columns' => $periods, 'rows' => [
-                $gridRow('Teacher 1'), $gridRow('Teacher 2'), $gridRow('Teacher 3'),
-            ]],
+            ['title' => 'Prime Classes Timetable', 'type' => 'grid',
+                'columns' => TeacherTimetable::columnLabels(),
+                'rows' => array_map(fn ($cls) => ['label' => $cls, 'cells' => array_map(
+                    fn () => $cell(), TeacherTimetable::periodKeys())],
+                    TeacherTimetable::PRIME_CLASSES)],
         ]];
     }
 }

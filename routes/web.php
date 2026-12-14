@@ -17,6 +17,7 @@ use App\Http\Controllers\PasswordManagerController;
 use App\Http\Controllers\EmergencyPanelController;
 use App\Http\Controllers\StaffManagementController;
 use App\Http\Controllers\StaffScheduleController;
+use App\Http\Controllers\TeacherTimetableController;
 use App\Http\Controllers\NeetMockAdminController;
 use App\Http\Controllers\NeetMockStudentController;
 use App\Http\Controllers\MockTestPortalController;
@@ -170,6 +171,12 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         Route::get('/schedule', [StaffScheduleController::class, 'index'])->name('schedule.index');
         Route::post('/schedule/save', [StaffScheduleController::class, 'save'])->middleware('throttle:30,1')->name('schedule.save');
         Route::post('/schedule/copy-previous', [StaffScheduleController::class, 'copyPrevious'])->middleware('throttle:30,1')->name('schedule.copy-previous');
+        Route::post('/schedule/assign-prime', [StaffScheduleController::class, 'assignPrime'])->middleware('throttle:30,1')->name('schedule.assign-prime');
+        Route::get('/schedule/yearly-teachers', [TeacherTimetableController::class, 'index'])->name('schedule.yearly');
+        Route::post('/schedule/yearly-teachers/cell', [TeacherTimetableController::class, 'saveCell'])->middleware('throttle:60,1')->name('schedule.yearly.cell');
+        Route::post('/schedule/yearly-teachers/copy-day', [TeacherTimetableController::class, 'copyDay'])->middleware('throttle:30,1')->name('schedule.yearly.copy-day');
+        Route::get('/schedule/yearly-teachers.xlsx', [TeacherTimetableController::class, 'download'])->name('schedule.yearly.download');
+        Route::post('/schedule/yearly-teachers-upload', [TeacherTimetableController::class, 'upload'])->middleware('throttle:10,1')->name('schedule.yearly.upload');
         Route::get('/system-health', [SystemHealthController::class, 'index'])->name('system-health.index');
         Route::prefix('/jee-mocks')->name('jee.')->controller(JeeMockAdminController::class)->group(function () {
             Route::get('/', 'index')->name('index');
