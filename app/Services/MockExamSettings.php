@@ -23,7 +23,7 @@ class MockExamSettings {
         return array_merge(['order'=>'original','result_mode'=>'immediate','result_posted'=>true,
             'solutions_path'=>null,'solutions_name'=>null,'result_publish_mode'=>null,
             'exam_date'=>null,'start_time'=>null,'end_time'=>null,'result_publish_at'=>null,
-            'entry_closed'=>false],$s);
+            'entry_closed'=>false,'entry_batch_rules'=>null],$s);
     }
     public function paperSet(object $mock,string $roll,?int $recordId=null): string {
         $order=$this->get($mock)['order'];
@@ -126,6 +126,36 @@ class MockExamSettings {
             'opens_label'=>$opens->format('D d M Y, h:i A')]);
         return array_merge($base,['state'=>$this->entryOpen($mock,$timezone)?'open':'closed',
             'opens_label'=>$opens->format('D d M Y, h:i A')]);
+    }
+
+    /** Per-batch entry rules (Muthu 2026-12-14): settings.entry_batch_rules
+     *  = {"Batch name": {"opens_at": ISO|null}} — batch listed with null
+     *  opens immediately, future opens_at = upcoming until then, batch
+     *  NOT listed = entry closed indefinitely until admin reopens.
+     *  Faculty/demo bypass in controllers. In-progress unaffected
+     *  (controllers only gate NEW starts). */
+    public function batchNameForRecord(int $recordId): ?string {
+        return DB::table('student_records as s')
+            ->join('academic_batches as b','b.id','=','s.academic_batch_id')
+            ->where('s.id',$recordId)->value('b.name');
+    }
+    public function entryStateForRecord(object $mock, ?int $recordId, string $timezone='Asia/Kolkata'): array {
+        $s=$this->get($mock); $rules=$s['entry_batch_rules'] ?? null;
+        if (!is_array($rules) || $recordId===null) return $this->entryState($mock,$timezone);
+        $now=now($timezone); $base=['server_now'=>$now->timestamp,'target'=>null,'opens_label'=>null];
+        if (!empty($s['entry_closed'])) return array_merge($base,['state'=>'closed']);
+        $batch=$this->batchNameForRecord($recordId);
+        if ($batch===null || !array_key_exists($batch,$rules)) return array_merge($base,['state'=>'closed']);
+        $opensAt=$rules[$batch]['opens_at'] ?? null;
+        if ($opensAt) {
+            $opens=Carbon::parse($opensAt)->setTimezone($timezone);
+            if ($now->lessThan($opens)) return array_merge($base,['state'=>'upcoming','target'=>$opens->timestamp,
+                'opens_label'=>$opens->format('D d M Y, h:i A')]);
+        }
+        return array_merge($base,['state'=>$this->entryOpen($mock,$timezone)?'open':'closed']);
+    }
+    public function entryOpenForRecord(object $mock, ?int $recordId, string $timezone='Asia/Kolkata'): bool {
+        return $this->entryStateForRecord($mock,$recordId,$timezone)['state']==='open';
     }
     /** Start-of-exam-day timestamp (Asia/Kolkata), or null if no exam_date.
      *  Attempts started before this are earlier test attempts. */

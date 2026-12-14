@@ -53,7 +53,7 @@ class JeeMockStudentController
         }
         // Faculty demo bypasses entry_closed and entry date/time gates.
         if (!$demo && !$existing && !app(\App\Services\MockExamSettings::class)
-                ->entryOpen($exam, $student->timezone ?? 'Asia/Kolkata')) {
+                ->entryOpenForRecord($exam, $record, $student->timezone ?? 'Asia/Kolkata')) {
             throw ValidationException::withMessages(['roll' =>
                 'This exam is not open for entry now. '
                 .(app(\App\Services\MockExamSettings::class)->scheduleLabel($exam) ?? '')]);

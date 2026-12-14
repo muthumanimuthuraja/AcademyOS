@@ -20,16 +20,16 @@
 <div class="jee-surface mock-lobby">
     <div class="jee-hero"><span class="mock-kicker">SIMPLIFY CONNECT · MOCK TESTS</span><h1>{{ strtoupper($track) }} mock tests</h1><p>Continue your assigned practice. Your answers save as you go.</p></div>
     @php
-        $nextUpcoming = null; $nextTarget = null;
-        foreach ($available as [$m]) {
-            $st = app(\App\Services\MockExamSettings::class)->entryState($m);
+        $nextUpcoming = null; $nextTarget = null; $nextRecordId = null;
+        foreach ($available as [$m, $rec]) {
+            $st = app(\App\Services\MockExamSettings::class)->entryStateForRecord($m, $rec->id); $nextRecordId = $rec->id;
             if ($st['state'] === 'upcoming' && ($nextTarget === null || $st['target'] < $nextTarget)) {
                 $nextUpcoming = $m; $nextTarget = $st['target'];
             }
         }
     @endphp
     @if($nextUpcoming)
-        @include('mock-tests.entry-countdown', ['mock' => $nextUpcoming, 'variant' => 'banner'])
+        @include('mock-tests.entry-countdown', ['mock' => $nextUpcoming, 'variant' => 'banner', 'recordId' => $nextRecordId])
     @endif
     @if(!empty($demo))
     <p role="status" style="background:#14532d;color:#fff;padding:.7rem 1rem;border-radius:.7rem;font-weight:700">
@@ -51,7 +51,7 @@
                 <strong>{{ $mock->title }}</strong>
                 @php $sched = app(\App\Services\MockExamSettings::class)->scheduleLabel($mock); @endphp
                 @if($sched)<small>{{ $sched }}</small>@endif
-                @include('mock-tests.entry-countdown', ['mock' => $mock, 'variant' => 'card'])
+                @include('mock-tests.entry-countdown', ['mock' => $mock, 'variant' => 'card', 'recordId' => $student->id])
                 <small>Class {{ $studentClass }} · {{ $student->institution }} · {{ $student->name }}</small>
                 <span>{{ $track === 'jee' ? '75 questions · 300 marks' : '180 questions · 720 marks' }} &nbsp; Open mock →</span>
             </a></li>
