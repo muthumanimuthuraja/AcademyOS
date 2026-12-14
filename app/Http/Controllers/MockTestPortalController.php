@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\MockExamSettings;
+use App\Services\MockFacultyDemo;
 use App\Services\SingleSession;
 use App\Support\MockClassEligibility;
 use Illuminate\Http\Request;
@@ -15,22 +16,22 @@ class MockTestPortalController
 {
     public function index(Request $request, MockClassEligibility $eligibility)
     {
-        $requestedTrack = $request->query('track');
-        if ($requestedTrack === null && Auth::check()) {
-            $candidateRows = DB::table('student_records as students')
-                ->join('student_account_links as links', 'links.student_record_id', '=', 'students.id')
-                ->join('academic_batches as batches', 'batches.id', '=', 'students.academic_batch_id')
-                ->where('links.user_id', Auth::id())->get(['students.id', 'students.roll', 'batches.name']);
-            foreach (['neet', 'jee'] as $candidateTrack) {
-                $table = $candidateTrack === 'jee' ? 'jee_mocks' : 'neet_mocks';
-                $hasAssignment = $candidateRows->contains(function ($candidate) use ($candidateTrack, $table, $eligibility) {
-                    $grade = $eligibility->grade($candidate->name, $candidate->roll);
-                    if ($grade === null || !$eligibility->eligible($candidate->name, $candidate->roll, $candidateTrack, $grade)) return false;
-                    return DB::table($table)->where('grade', $grade)->get(['candidates'])->contains(fn ($mock) => in_array((int) $candidate->id, json_decode($mock->candidates, true, flags: JSON_THROW_ON_ERROR), true));
-                });
-                if ($hasAssignment) { $requestedTrack = $candidateTrack; break; }
+        // One student login: the class was already chosen in the first
+        // login window (or in the portal entry), so a known student goes
+        // straight to their own exam lobby — never ask JEE/NEET/class
+        // again. The chooser is only for guests / no class selected, or
+        // when the student explicitly taps "Change class" (?change=1).
+        if (!$request->boolean('change')) {
+            $knownTrack = $this->knownStudentTrack($request, $eligibility);
+            if ($knownTrack === 'single_session_kicked') {
+                return redirect()->route('login')
+                    ->withErrors(['roll' => SingleSession::MESSAGE]);
+            }
+            if ($knownTrack) {
+                return redirect()->route($knownTrack.'.index');
             }
         }
+        $requestedTrack = $request->query('track');
         $track = $requestedTrack ?? 'jee';
         abort_unless(is_string($track) && in_array(strtolower($track), ['jee', 'neet'], true), 404);
         $track = strtolower($track);
@@ -132,6 +133,10 @@ class MockTestPortalController
             return redirect()->route('password.edit');
         }
 
+        $request->session()->put('student_login_class', [
+            'user_id' => (int) $student->user_id, 'track' => $data['track'],
+            'class_id' => (int) $batch->id, 'class_name' => $batch->name,
+        ]);
         $request->session()->put('mock_test_access', [
             'user_id' => (int) $student->user_id,
             'track' => $data['track'], 'student_record_id' => (int) $student->id,
@@ -139,6 +144,77 @@ class MockTestPortalController
         ]);
 
         return redirect()->route($data['track'].'.index');
+    }
+
+    /**
+     * Track of a student we already know: valid portal-entry session,
+     * the class selected at student login, or the authenticated
+     * student's linked record(s). Null for guests, staff/faculty demo,
+     * or an account linked to both tracks with no class selected.
+     */
+    private function knownStudentTrack(Request $request, MockClassEligibility $eligibility): ?string
+    {
+        $access = $request->session()->get('mock_test_access');
+        if (is_array($access) && in_array($access['track'] ?? null, ['jee', 'neet'], true)
+            && (int) ($access['expires_at'] ?? 0) > now()->timestamp
+            && (int) ($access['user_id'] ?? 0) > 0
+            && (int) ($access['student_record_id'] ?? 0) > 0
+            && (!Auth::check() || (int) Auth::id() === (int) $access['user_id'])) {
+            if (!SingleSession::validateById((int) $access['user_id'], $request)) {
+                $request->session()->forget('mock_test_access');
+                return 'single_session_kicked';
+            }
+            return $access['track'];
+        }
+        if (!Auth::check() || MockFacultyDemo::isDemoUser(Auth::user())) return null;
+
+        $selected = $request->session()->get('student_login_class');
+        if (is_array($selected) && (int) ($selected['user_id'] ?? 0) === (int) Auth::id()
+            && in_array($selected['track'] ?? null, ['jee', 'neet'], true)) {
+            return $selected['track'];
+        }
+
+        $rows = DB::table('student_records as students')
+            ->join('student_account_links as links', 'links.student_record_id', '=', 'students.id')
+            ->join('academic_batches as batches', 'batches.id', '=', 'students.academic_batch_id')
+            ->join('branches as campuses', 'campuses.id', '=', 'batches.branch_id')
+            ->join('tenants', 'tenants.id', '=', 'campuses.tenant_id')
+            ->where('links.user_id', Auth::id())
+            ->whereColumn('links.tenant_id', 'tenants.id')
+            ->where('campuses.active', true)
+            ->whereIn('tenants.status', ['trial', 'active'])
+            ->get(['students.id', 'students.roll', 'batches.name', 'tenants.id as tenant_id']);
+        $tracks = [];
+        foreach ($rows as $row) {
+            $track = $eligibility->trackForABatch($row->name);
+            if ($track === null) {
+                foreach (['JEE', 'NEET'] as $candidate) {
+                    if ($eligibility->eligibleRestricted($row->name, $row->roll, $candidate)
+                        || $eligibility->eligible($row->name, $row->roll, $candidate, $eligibility->grade($row->name, $row->roll))) {
+                        $track = $candidate;
+                        break;
+                    }
+                }
+            }
+            if ($track) $tracks[strtolower($track)][] = $row;
+        }
+        if (count($tracks) === 1) return array_key_first($tracks);
+        if (count($tracks) > 1) {
+            // Both tracks linked and no class selected at login: only
+            // skip the chooser when assignments exist on one track.
+            $assigned = [];
+            foreach ($tracks as $track => $trackRows) {
+                $table = $track === 'jee' ? 'jee_mocks' : 'neet_mocks';
+                foreach ($trackRows as $row) {
+                    $hit = DB::table($table)->where('tenant_id', $row->tenant_id)
+                        ->get(['candidates'])->contains(fn ($mock) => in_array((int) $row->id,
+                            json_decode($mock->candidates, true) ?: [], true));
+                    if ($hit) { $assigned[] = $track; break; }
+                }
+            }
+            if (count($assigned) === 1) return $assigned[0];
+        }
+        return null;
     }
 
     public function exit(Request $request)

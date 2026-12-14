@@ -41,10 +41,14 @@
         @endif
     </p>
     @endif
+    @if(!empty($demo))
     <nav class="mock-track" aria-label="Choose exam track">
         <a href="{{ route('jee.index') }}" @if($track === 'jee') aria-current="page" @endif>JEE</a>
         <a href="{{ route('neet.index') }}" @if($track === 'neet') aria-current="page" @endif>NEET</a>
     </nav>
+    @else
+    <p><small><a href="{{ route('mock.tests.index', ['change' => 1]) }}">Change class</a></small></p>
+    @endif
     <ul class="visual-chart" role="list">
         @forelse($available as [$mock, $student, $studentClass])
             <li><a href="{{ route($track.'.attempt', [$mock->id, $student->id]) }}">

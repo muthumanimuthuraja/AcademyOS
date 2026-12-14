@@ -38,6 +38,7 @@ class AuthController extends Controller
         $request->validate(['account_type' => ['sometimes', 'in:staff,student']]);
         $accountType = $request->input('account_type', 'staff');
 
+        $studentSelection = null;
         if ($accountType === 'student') {
             $data = $request->validate([
                 'class_id' => ['required', 'integer'],
@@ -87,6 +88,11 @@ class AuthController extends Controller
             }
 
             Auth::loginUsingId($matches->first()->id, false);
+            // Remember the class chosen in this first login window so
+            // /mock-tests never asks JEE/NEET/class again.
+            $studentSelection = ['user_id' => (int) $matches->first()->id,
+                'track' => strtolower($track), 'class_id' => (int) $data['class_id'],
+                'class_name' => $selected->name];
         } elseif (!str_contains(trim((string) $request->input('email')), '@')) {
             // Faculty reviewer/demo login by username (shared demo:
             // username + password both "studentadminsimplify"). Only
@@ -133,6 +139,8 @@ class AuthController extends Controller
         $request->session()->regenerate();
         // One active session per account: this login kicks any other device.
         SingleSession::claim(Auth::user(), $request);
+        if ($studentSelection) $request->session()->put('student_login_class', $studentSelection);
+        else $request->session()->forget('student_login_class');
 
         // Faculty demo lands in the student JEE lobby (the student view
         // they are confirming); an intended editor URL still wins.
