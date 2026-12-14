@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
-/** GT-12 (2026-12-15): JEE Simplify JEE only 17.12.2026 08:00 entry,
+/** GT-12 (2026-12-15): JEE Simplify JEE only 16.12.2026 08:00 entry,
  *  results 16:00; NEET entry closed; all other gates closed. */
 class MockPublishGt12Test extends TestCase
 {
@@ -52,6 +52,14 @@ class MockPublishGt12Test extends TestCase
         $this->assertSame('closed', $settings->entryStateForRecord($jee, $aJee)['state']);
         $this->assertTrue($settings->entryClosed($neet));
         $this->assertFalse($settings->resultVisible($jee));
+        // Exam Wed 16.12.2026: Simplify entry 08:00 IST, results 16:00 IST.
+        $jeeSettings = $settings->get($jee); $neetSettings = $settings->get($neet);
+        $this->assertSame('2026-12-16', $jeeSettings['exam_date']);
+        $this->assertSame('2026-12-16', $neetSettings['exam_date']);
+        $this->assertSame('2026-12-16T02:30:00+00:00',
+            $jeeSettings['entry_batch_rules']['Simplify JEE']['opens_at']);
+        $this->assertSame('2026-12-16T10:30:00+00:00', $jeeSettings['result_publish_at']);
+        $this->assertSame('2026-12-16T10:30:00+00:00', $neetSettings['result_publish_at']);
         // GT11 entry open home self-test, candidates A+Simplify.
         $other = DB::table('jee_mocks')->find($otherId);
         $this->assertFalse($settings->entryClosed($other));
