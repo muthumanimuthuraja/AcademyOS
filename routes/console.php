@@ -166,6 +166,89 @@ Artisan::command('academyos:about', function () {
 )->purpose('Publish/update GT-11 exact papers for A-JEE/A-NEET only, entry closed (idempotent, deletes nothing)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:publish-gt12 {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        // GT-12 JEE only (Muthu 2026-12-15): exam Wed 17.12.2026,
+        // Simplify JEE only entry from 08:00 IST (countdown in lobby),
+        // A-JEE/other batches closed, faculty proofread preview anytime,
+        // student results 16:00 IST that day, admin immediate.
+        // ALL other exam gates closed; exams still shown, submitted
+        // students keep results, others see Entry closed.
+        $batchIds = function (string $name) use ($tenant) {
+            return \Illuminate\Support\Facades\DB::table('student_records as s')
+                ->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
+                ->join('branches as br', 'br.id', '=', 'b.branch_id')
+                ->where('br.tenant_id', $tenant->id)->where('b.name', $name)
+                ->orderBy('s.id')->pluck('s.id')->map(fn ($i) => (int) $i)->all();
+        };
+        $aJee = $batchIds('A - JEE(2026-27)');
+        $simplify = $batchIds(\App\Support\MockClassEligibility::SIMPLIFY_JEE_BATCH);
+        $faculty = \App\Services\MockFacultyDemo::demoRecordIds($tenant->id);
+        $candidates = array_values(array_unique(array_merge($aJee, $simplify, $faculty)));
+        $settings = ['order' => 'abcde_roll', 'entry_closed' => false,
+            'exam_date' => '2026-12-17', 'start_time' => '08:00', 'end_time' => null,
+            'entry_batch_rules' => [\App\Support\MockClassEligibility::SIMPLIFY_JEE_BATCH =>
+                ['opens_at' => \Illuminate\Support\Carbon::parse('2026-12-17 08:00', 'Asia/Kolkata')->utc()->toIso8601String()]],
+            'result_mode' => 'later', 'result_posted' => false, 'result_publish_mode' => null,
+            'result_publish_at' => \Illuminate\Support\Carbon::parse('2026-12-17 16:00', 'Asia/Kolkata')->utc()->toIso8601String()];
+        $aNeet = $batchIds('A - NEET(2026-27)');
+        $neetCandidates = array_values(array_unique(array_merge($aNeet, $faculty)));
+        $neetSettings = ['order' => 'abcde_roll', 'entry_closed' => true,
+            'exam_date' => '2026-12-17', 'start_time' => null, 'end_time' => null,
+            'entry_batch_rules' => [],
+            'result_mode' => 'later', 'result_posted' => false, 'result_publish_mode' => null,
+            'result_publish_at' => \Illuminate\Support\Carbon::parse('2026-12-17 16:00', 'Asia/Kolkata')->utc()->toIso8601String()];
+        try {
+            $result = app(\App\Services\MockGtPaperPublisher::class)
+                ->publish($tenant->id, ['jee'], 'gt12', null, null, $dry, $settings, $candidates);
+            $neetResult = app(\App\Services\MockGtPaperPublisher::class)
+                ->publish($tenant->id, ['neet'], 'gt12', null, null, $dry, $neetSettings, $neetCandidates);
+        } catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        // Muthu clarification 2026-12-15: already-done exams as-is;
+        // GT01-GT11 entry OPEN home self-test (submitted result,
+        // not-submitted enter/resume), immediate results/solutions.
+        $opened = 0;
+        if (!$dry) {
+            $examSettings = app(\App\Services\MockExamSettings::class);
+            foreach (['jee', 'neet'] as $track) {
+                $paperCandidates = $track === 'jee' ? $candidates
+                    : array_values(array_unique(array_merge($aNeet, $faculty)));
+                foreach (\Illuminate\Support\Facades\DB::table($track.'_mocks')->where('tenant_id', $tenant->id)->get() as $mock) {
+                    if (!preg_match('/^'.strtoupper($track).' GT (0[1-9]|1[01])$/', $mock->title)) continue;
+                    $st = $examSettings->get($mock);
+                    $opened++;
+                    \Illuminate\Support\Facades\DB::table($track.'_mocks')->where('id', $mock->id)
+                        ->update(['candidates' => json_encode($paperCandidates),
+                            'settings' => json_encode(array_merge($st, [
+                                'order' => 'abcde_roll', 'entry_closed' => false,
+                                'entry_batch_rules' => null, 'exam_date' => null,
+                                'start_time' => null, 'end_time' => null,
+                                'result_mode' => 'immediate', 'result_posted' => true,
+                                'result_publish_at' => null, 'result_publish_mode' => null])),
+                            'updated_at' => now()]);
+                }
+            }
+        }
+        $this->info('JEE GT 12: '.($dry ? 'dry run, ' : '')
+            ."bank inserted {$result['inserted']['jee']}, updated {$result['updated']['jee']}, "
+            .'candidates '.count($candidates).' (A-JEE '.count($aJee).' closed + Simplify JEE '
+            .count($simplify).' entry 17.12.2026 08:00 IST + faculty '.count($faculty).'), '
+            .($result['published']['jee'] ? 'mock #'.$result['published']['jee'] : 'mock not published')
+            .", results 17.12.2026 16:00 IST, GT01-11 entry opened: $opened");
+        $this->info('NEET GT 12: candidates '.count($neetCandidates).' (A-NEET '.count($aNeet).' + faculty '.count($faculty).'), entry CLOSED until Muthu opens, faculty proofread preview');
+        foreach (array_merge($result['warnings'], $neetResult['warnings']) as $warning) $this->warn($warning);
+        $this->line('Attempts/questions of other exams untouched; submitted results stay visible.');
+        return 0;
+    }
+)->purpose('Publish GT-12 JEE, Simplify JEE 17.12.2026 08:00 entry, open GT01-11 entry (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:normalize-questions {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()

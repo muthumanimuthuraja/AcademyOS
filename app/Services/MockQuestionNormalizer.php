@@ -485,7 +485,7 @@ class MockQuestionNormalizer
         $stem = preg_replace('/\s+(?=\|\s*(?:list|column)\s*-?\s*i\b)/i', "\n", $stem) ?? $stem;
         $stem = preg_replace('/\|\s*(?=\|\s*:?-{3,})/', "|\n", $stem) ?? $stem;
         $stem = preg_replace('/(\|\s*:?-{3,}:?\s*\|\s*:?-{3,}:?\s*\|)\s*(?=\|)/', "$1\n", $stem) ?? $stem;
-        $stem = preg_replace('/\|\s+(?=\|\s*\(?(?:[A-D]|iv|iii|ii|i|v)\)?[.)]?\s)/i', "|\n", $stem) ?? $stem;
+        $stem = preg_replace('/\|\s+(?=\|\s*\(?(?:[A-E]|iv|iii|ii|i|v)\)?[.)]?\s)/i', "|\n", $stem) ?? $stem;
         // Outro glued to the last row ("| (D) x | (IV) y | Choose..."):
         // without the break the D row fails the table-line test and is
         // dropped from the rendered table.
@@ -607,11 +607,11 @@ class MockQuestionNormalizer
             // Skip header rows.
             $joined = implode(' ', $cells);
             if (preg_match('/\b(list|column)\s*-?\s*i{1,2}\b/i', $joined)
-                && !preg_match('/\(\s*[A-D]\s*\)/', $joined)) {
+                && !preg_match('/\(\s*[A-E]\s*\)/', $joined)) {
                 continue;
             }
             // Markdown 2-column row: |(A) x|(I) y| or |(i) x|(a) y|
-            if (count($cells) === 2 && preg_match('/\A\(?\s*(?:[A-D]|iv|iii|ii|i|v)\s*\)?[.)]?\s+\S/i', $cells[0])) {
+            if (count($cells) === 2 && preg_match('/\A\(?\s*(?:[A-E]|iv|iii|ii|i|v)\s*\)?[.)]?\s+\S/i', $cells[0])) {
                 $pairs[] = [$this->tidyCell($cells[0]), $this->tidyCell($cells[1])];
                 continue;
             }
@@ -818,7 +818,7 @@ class MockQuestionNormalizer
         if (preg_match('/\A-\s*\(/', trim($text))) {
             return null; // truncated: first mapping pair was cut off
         }
-        if (!preg_match_all('/\(?\s*(iv|iii|ii|i|v|[A-Da-d])\s*\)?\s*(?:-|–|—|→|->|:)\s*\(?\s*([IVXivx]+|[A-Da-dP-Sp-s]|\d+)\s*\)?/i', $text, $matches, PREG_SET_ORDER)) {
+        if (!preg_match_all('/\(?\s*(iv|iii|ii|i|v|[A-Ea-e])\s*\)?\s*(?:-|–|—|→|->|:)\s*\(?\s*([IVXivx]+|[A-Ea-eP-Sp-s]|\d+)\s*\)?/i', $text, $matches, PREG_SET_ORDER)) {
             return null;
         }
         $pairs = [];
@@ -834,7 +834,7 @@ class MockQuestionNormalizer
         if (count($pairs) < 2) {
             return null;
         }
-        $order = ['a'=>1,'b'=>2,'c'=>3,'d'=>4,'i'=>1,'ii'=>2,'iii'=>3,'iv'=>4,'v'=>5];
+        $order = ['a'=>1,'b'=>2,'c'=>3,'d'=>4,'e'=>5,'i'=>1,'ii'=>2,'iii'=>3,'iv'=>4,'v'=>5];
         uksort($pairs, fn ($x, $y) => ($order[strtolower($x)] ?? 99) <=> ($order[strtolower($y)] ?? 99));
 
         return implode(', ', $pairs);

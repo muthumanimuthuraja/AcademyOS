@@ -40,7 +40,7 @@ class MockQuestionFormattingRepair
         $bundled = [];
         $bundledByStem = [];
         foreach (['jee', 'neet'] as $track) {
-            foreach (['gt09', 'gt10', 'gt11'] as $gt) {
+            foreach (['gt09', 'gt10', 'gt11', 'gt12'] as $gt) {
                 foreach ($this->publisher->rows($track, $gt) as $row) {
                     $row = $this->normalizer->normalizeRow($row);
                     $bundled[$track][$gt][(int) $row['source_number']] = $row;

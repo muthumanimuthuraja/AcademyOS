@@ -83,6 +83,8 @@ Route::get('/mock-assets/gt09/{track}/{file}', [MockAssetController::class, 'gt0
     ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt09');
 Route::get('/mock-assets/gt11/{track}/{file}', [MockAssetController::class, 'gt11'])
     ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt11');
+Route::get('/mock-assets/gt12/{track}/{file}', [MockAssetController::class, 'gt12'])
+    ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt12');
 Route::get('/mock-assets/{tenant}/{uuid}/{file}', [MockAssetController::class, 'imported'])
     ->whereNumber('tenant')->where('uuid', '[0-9a-fA-F-]{36}')->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.imported');
 Route::get('/session/token', fn () => response()->json(['token' => csrf_token()])

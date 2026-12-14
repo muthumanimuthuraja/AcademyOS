@@ -13,6 +13,7 @@
 .mock-lobby .visual-chart>li>a{height:100%;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:20px;border:1px solid var(--line);border-top:3px solid #e77e25;border-radius:17px;background:var(--panel);color:var(--ink);text-decoration:none;box-shadow:0 10px 32px #0001;transition:.2s ease}
 .mock-lobby .visual-chart>li>a:hover,.mock-lobby .visual-chart>li>a:focus-visible{border-color:var(--lobby-orange);box-shadow:0 0 0 4px #f47b361c,0 16px 38px #271a5215;transform:translateY(-2px)}
 .mock-lobby .visual-chart strong{font-size:1.15rem}.mock-lobby .visual-chart small{color:var(--muted);font-size:.9rem}.mock-lobby .visual-chart span{color:var(--accent);font-weight:750}
+.mock-lobby .visual-chart>li.featured{grid-column:1/-1}.mock-lobby .visual-chart>li.featured>a{border:2px solid var(--lobby-orange);background:linear-gradient(115deg,#182544,#3b1d5e);color:#fff;min-height:190px}.mock-lobby .featured small{color:#d6d9ef}.mock-lobby .featured-badge{align-self:flex-start;background:#f47b36;color:#fff;border-radius:999px;padding:4px 12px;font-weight:800}
 .mock-lobby .jee-empty-state{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:24px;box-shadow:0 10px 32px #0001}
 .mock-lobby .jee-empty-state button{background:linear-gradient(110deg,#5032bd,#332270);border-radius:12px}
 @media(prefers-reduced-motion:reduce){.mock-lobby *{transition:none!important}}
@@ -49,9 +50,17 @@
     @else
     <p><small><a href="{{ route('mock.tests.index', ['change' => 1]) }}">Change class</a></small></p>
     @endif
+    @php
+        // GT-12 featured at TOP with countdown; then GT11 down to GT01,
+        // practice/other last (Muthu 2026-12-15).
+        $available = collect($available)->sortByDesc(function ($a) {
+            return preg_match('/GT\s*(\d+)/i', $a[0]->title, $m) ? (int) $m[1] : -1;
+        })->values()->all();
+    @endphp
     <ul class="visual-chart" role="list">
         @forelse($available as [$mock, $student, $studentClass])
-            <li><a href="{{ route($track.'.attempt', [$mock->id, $student->id]) }}">
+            <li @if(preg_match('/GT\s*12\b/i', $mock->title)) class="featured" @endif><a href="{{ route($track.'.attempt', [$mock->id, $student->id]) }}">
+                @if(preg_match('/GT\s*12\b/i', $mock->title))<span class="featured-badge">⭐ NEXT EXAM · GT-12</span>@endif
                 <strong>{{ $mock->title }}</strong>
                 @php $sched = app(\App\Services\MockExamSettings::class)->scheduleLabel($mock); @endphp
                 @if($sched)<small>{{ $sched }}</small>@endif
