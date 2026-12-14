@@ -611,3 +611,20 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Power-cut emergency: extend today in-progress JEE+NEET attempts deadline + violation limit (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:reopen-student {tenant : Tenant slug or id} {--roll=} {--violations=3} {--extra-minutes=10} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        if (!$this->option('roll')) { $this->error('--roll is required.'); return 1; }
+        $dry=(bool)$this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real (run-artisan workflow does this).');
+        try { $r=app(\App\Services\MockReopenStudent::class)->run($tenant->id,(string)$this->option('roll'),(int)$this->option('violations'),(int)$this->option('extra-minutes'),$dry); }
+        catch (\Throwable $e) { $this->error($e->getMessage()); return 1; }
+        if ($r['already_reopened']) { $this->info("Roll {$r['roll']} {$r['name']} already reopened (attempt #{$r['attempt_id']}, {$r['answers']} saved answers, violation limit {$r['violation_limit']}). No change."); return 0; }
+        $this->info(($dry?'[dry-run] ':'')."Reopened roll {$r['roll']} {$r['name']} JEE mock #{$r['mock_id']} attempt #{$r['attempt_id']}: {$r['answers']} saved answers kept, remaining at submit ".round($r['remaining_at_submit_seconds']/60,1)." min + extra => ".round($r['granted_seconds']/60,1)." min from now, violations {$r['violations_before']} -> limit {$r['violation_limit']}. Others untouched.");
+        return 0;
+    }
+)->purpose('Reopen one Simplify JEE student submitted JEE attempt today: saved answers, remaining+extra time, +violations');
