@@ -42,7 +42,8 @@ class NeetMockAttempts
             // Faculty demo: no reading lock, no deadline, no auto-submit.
             $demo = MockFacultyDemo::isDemoRecord($record);
             $unlock = $demo ? (int) $attempt->started_at : $attempt->started_at + NeetMockPaper::READING;
-            $end = $demo ? $now + 10 * 365 * 86400 : $unlock + NeetMockPaper::WRITING;
+            $state0 = json_decode($attempt->state, true) ?: [];
+            $end = $demo ? $now + 10 * 365 * 86400 : $unlock + NeetMockPaper::WRITING + MockExamEmergencyExtend::extensionSeconds($state0);
             $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
             if ($now < $unlock) {
                 abort_if(array_diff(array_keys($command), ['violation']) !== [], 409, 'Answers unlock when reading time ends.');
@@ -125,7 +126,7 @@ class NeetMockAttempts
         }
         $state['violations'][] = ['type' => $type, 'at' => $now];
         $state['violation_count'] = count($state['violations']);
-        if ($state['violation_count'] >= 3) {
+        if ($state['violation_count'] >= MockExamEmergencyExtend::violationLimit($state)) {
             $state['auto_submitted_reason'] = 'cbt_lock_violations';
 
             return true;

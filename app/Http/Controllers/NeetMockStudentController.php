@@ -76,7 +76,8 @@ class NeetMockStudentController
         $now = now()->timestamp;
         // Faculty demo: answers unlocked immediately, no deadline.
         $unlock = $demo ? (int) $attempt->started_at : $attempt->started_at + NeetMockPaper::READING;
-        $deadline = $demo ? $now + 10 * 365 * 86400 : $unlock + NeetMockPaper::WRITING;
+        $state0 = json_decode($attempt->state, true) ?: [];
+        $deadline = $demo ? $now + 10 * 365 * 86400 : $unlock + NeetMockPaper::WRITING + \App\Services\MockExamEmergencyExtend::extensionSeconds($state0);
         if ($attempt->submitted_at === null && $now >= $deadline) {
             $attempt = $attempts->update($exam, $record);
         }
@@ -136,6 +137,7 @@ class NeetMockStudentController
         return response()->json([
             'submitted' => $attempt->submitted_at !== null,
             'violation_count' => (int) ($state['violation_count'] ?? count($state['violations'] ?? [])),
+            'violation_limit' => \App\Services\MockExamEmergencyExtend::violationLimit($state),
         ])->header('Cache-Control', 'private, no-store');
     }
 

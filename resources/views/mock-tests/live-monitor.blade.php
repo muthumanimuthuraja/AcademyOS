@@ -55,7 +55,7 @@ function render(data){
         <td>${esc(r.set ?? '—')}</td><td>${r.answered} / ${r.total}</td>
         ${showMarks ? `<td>${r.correct ?? '—'}</td><td>${r.wrong ?? '—'}</td><td>${r.unanswered ?? '—'}</td><td><strong>${r.marks ?? '—'}</strong> / ${r.max_marks}</td>` : ''}
         <td>${r.current_question ? 'Q'+r.current_question : '—'}</td>
-        <td>${fmtElapsed(r.time_left)}</td><td>${r.violations}</td>
+        <td>${fmtElapsed(r.time_left)}</td><td>${r.violations} / ${r.violation_limit ?? 3}${r.extension_minutes ? ' (+'+r.extension_minutes+'m)' : ''}</td>
         <td>${r.changes}</td><td>${fmtTime(r.last_change_at)}</td>
         <td>${(r.flags||[]).map(flagLabel).join(' ')}</td>
         <td>${fmtTime(r.last_activity)}</td></tr>`).join('');

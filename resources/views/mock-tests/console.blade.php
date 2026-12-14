@@ -66,7 +66,7 @@ html { scroll-behavior:smooth; }
     <div id="cbt-lock-overlay" hidden role="alertdialog" aria-labelledby="cbt-lock-title" aria-describedby="cbt-lock-text">
         <div class="cbt-lock-card">
             <h2 id="cbt-lock-title">Exam locked</h2>
-            <p id="cbt-lock-text">This CBT exam runs in fullscreen. The timer keeps running. Leaving fullscreen, switching tabs or windows is recorded as a violation; 3 violations auto-submit your exam.</p>
+            <p id="cbt-lock-text">This CBT exam runs in fullscreen. The timer keeps running. Leaving fullscreen, switching tabs or windows is recorded as a violation; <span class="violation-limit">3</span> violations auto-submit your exam.</p>
             <p id="cbt-lock-count" role="status"></p>
             <button type="button" id="cbt-enter-fullscreen">Enter fullscreen and continue</button>
         </div>
@@ -229,6 +229,8 @@ html { scroll-behavior:smooth; }
     const prErrors = new Set(proofread ? proofread.errors : []);
     const prBase = {{ \Illuminate\Support\Js::from(url('/'.$module.'/'.$exam->id.'/'.$student->id.'/proofread')) }};
     let current = 0, active = false, ending = false, finished = false;
+    let violationLimit = {{ \App\Services\MockExamEmergencyExtend::violationLimit($state ?? []) }};
+    document.querySelectorAll('.violation-limit').forEach(e=>e.textContent=violationLimit);
     let violationCount = {{ (int) ($state['violation_count'] ?? count($state['violations'] ?? [])) }};
     let enteredFullscreen = false, lastViolationAt = 0;
     const lockOverlay = document.getElementById('cbt-lock-overlay');
@@ -299,11 +301,12 @@ html { scroll-behavior:smooth; }
                     if (key !== null && pending.get(key) === payload) pending.delete(key);
                     persistPending();
                     if (pending.size === 0 && navigator.onLine) message.textContent = 'All answers saved';
+                    if (typeof data.violation_limit === 'number') violationLimit = data.violation_limit;
                     if (typeof data.violation_count === 'number') {
                         violationCount = data.violation_count;
                         if (violationCount > 0 && !data.submitted) {
                             warning.hidden = false;
-                            warning.textContent = 'Warning: ' + violationCount + ' of 3 CBT lock violations recorded. At 3 violations your exam is auto-submitted.';
+                            warning.textContent = 'Warning: ' + violationCount + ' of ' + violationLimit + ' CBT lock violations recorded. At ' + violationLimit + ' violations your exam is auto-submitted.';
                             lockCount.textContent = warning.textContent;
                         }
                     }
@@ -647,7 +650,7 @@ html { scroll-behavior:smooth; }
         if (demo || !fullscreenSupported || finished) return;
         root.classList.add('cbt-locked');
         lockOverlay.hidden = false;
-        if (violationCount > 0) lockCount.textContent = violationCount + ' of 3 violations recorded. At 3, your exam is auto-submitted.';
+        if (violationCount > 0) lockCount.textContent = violationCount + ' of ' + violationLimit + ' violations recorded. At ' + violationLimit + ', your exam is auto-submitted.';
         document.getElementById('cbt-enter-fullscreen').focus();
     }
     function hideLock() {

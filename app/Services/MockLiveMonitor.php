@@ -24,7 +24,8 @@ class MockLiveMonitor
         $deadlines = []; $writingStart = [];
         foreach ($candidateIds as $id) {
             $a = $attempts[$id] ?? null;
-            $deadlines[$id] = $a ? (int) $a->started_at + $reading + $writing : null;
+            $st = $a ? (json_decode($a->state ?: '{}', true) ?: []) : [];
+            $deadlines[$id] = $a ? (int) $a->started_at + $reading + $writing + MockExamEmergencyExtend::extensionSeconds($st) : null;
             $writingStart[$id] = $a ? (int) $a->started_at + $reading : null;
         }
         $changes = app(MockAnswerChangeLog::class)
@@ -36,7 +37,7 @@ class MockLiveMonitor
             $a = $attempts[$id] ?? null;
             $row = ['id'=>(int)$id,'roll'=>$stu->roll,'name'=>$stu->name,'batch'=>$stu->batch,
                 'status'=>'not_started','phase'=>null,'set'=>null,'answered'=>0,'total'=>$total,
-                'current_question'=>null,'elapsed'=>null,'time_left'=>null,'violations'=>0,
+                'current_question'=>null,'elapsed'=>null,'time_left'=>null,'violations'=>0,'violation_limit'=>3,'extension_minutes'=>0,
                 'last_activity'=>null,'started_at'=>null,'submitted_at'=>null,
                 'changes'=>$changes[$id]['changes'] ?? 0,
                 'last_change_at'=>$changes[$id]['last_change_at'] ?? null,
@@ -49,6 +50,8 @@ class MockLiveMonitor
                 $row['set'] = $a->paper_set;
                 $row['answered'] = count($answers);
                 $row['violations'] = (int)($state['violation_count'] ?? count($state['violations'] ?? []));
+                $row['violation_limit'] = MockExamEmergencyExtend::violationLimit($state);
+                $row['extension_minutes'] = intdiv(MockExamEmergencyExtend::extensionSeconds($state),60);
                 $row['started_at'] = (int)$a->started_at;
                 $row['submitted_at'] = $a->submitted_at ? (int)$a->submitted_at : null;
                 $row['last_activity'] = (int)($state['seen'] ?? $a->started_at);
