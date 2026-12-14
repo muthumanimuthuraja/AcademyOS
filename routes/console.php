@@ -578,3 +578,21 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Rename Simplify JEE roll 13020 to ABIVARSHINI A (record + linked user; idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:rename-simplify-jee-13021 {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
+        try { $r = app(\App\Services\MockRenameSimplifyJee13021::class)->run($tenant->id, $dry); }
+        catch (\Throwable $e) { $this->error($e->getMessage()); return 1; }
+        $this->info(($dry ? '[dry-run] ' : '')."Simplify JEE roll {$r['roll']} record #{$r['record_id']}: "
+            ."'{$r['old_name']}' -> '{$r['new_name']}' (record ".($r['record_changed'] ? 'renamed' : 'already correct')
+            .', user '.($r['user_id'] ? "#{$r['user_id']} ".($r['user_changed'] ? 'renamed' : 'already correct') : 'no linked user')
+            .'). Roll/password/batch/attempts untouched.');
+        return 0;
+    }
+)->purpose('Rename Simplify JEE roll 13021 to HARRISH D (record + linked user; idempotent)');
