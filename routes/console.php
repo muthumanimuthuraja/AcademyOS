@@ -249,6 +249,61 @@ Artisan::command('academyos:about', function () {
 )->purpose('Publish GT-12 JEE, Simplify JEE 17.12.2026 08:00 entry, open GT01-11 entry (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:publish-gt-library {tenant : Tenant slug or id} {--papers= : Comma list e.g. jee-gt01,neet-gt03; default all GT01-08 both tracks} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        // Home self-test library GT01-08 (Muthu 2026-12-15): entry OPEN,
+        // immediate results/solutions, Sets A-E by roll. GT09-11 entry
+        // opened by mock:publish-gt12; GT-12 stays locked on top.
+        $batchIds = function (string $name) use ($tenant) {
+            return \Illuminate\Support\Facades\DB::table('student_records as s')
+                ->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
+                ->join('branches as br', 'br.id', '=', 'b.branch_id')
+                ->where('br.tenant_id', $tenant->id)->where('b.name', $name)
+                ->orderBy('s.id')->pluck('s.id')->map(fn ($i) => (int) $i)->all();
+        };
+        $faculty = \App\Services\MockFacultyDemo::demoRecordIds($tenant->id);
+        $jeeCandidates = array_values(array_unique(array_merge(
+            $batchIds('A - JEE(2026-27)'),
+            $batchIds(\App\Support\MockClassEligibility::SIMPLIFY_JEE_BATCH), $faculty)));
+        $neetCandidates = array_values(array_unique(array_merge(
+            $batchIds('A - NEET(2026-27)'), $faculty)));
+        $settings = ['order' => 'abcde_roll', 'entry_closed' => false,
+            'exam_date' => null, 'start_time' => null, 'end_time' => null,
+            'entry_batch_rules' => null, 'result_mode' => 'immediate',
+            'result_posted' => true, 'result_publish_mode' => null,
+            'result_publish_at' => null];
+        $papers = $this->option('papers')
+            ? array_map('trim', explode(',', $this->option('papers')))
+            : collect(range(1, 8))->flatMap(fn ($n) => ['jee-gt0'.$n, 'neet-gt0'.$n])->all();
+        foreach ($papers as $paper) {
+            if (!preg_match('/^(jee|neet)-(gt0[1-8])$/', $paper, $m)) {
+                $this->error("Bad paper $paper (want jee-gt01..neet-gt08)"); return 1;
+            }
+            [, $track, $gt] = $m;
+            try {
+                $result = app(\App\Services\MockGtPaperPublisher::class)->publish(
+                    $tenant->id, [$track], $gt, null, null, $dry, $settings,
+                    $track === 'jee' ? $jeeCandidates : $neetCandidates);
+            } catch (\Throwable $exception) { $this->error("$paper: ".$exception->getMessage()); return 1; }
+            $this->info(strtoupper($track).' '.strtoupper($gt).': '.($dry ? 'dry run, ' : '')
+                ."bank inserted {$result['inserted'][$track]}, updated {$result['updated'][$track]}, "
+                .'candidates '.$result['candidates'][$track].', '
+                .($result['published'][$track] ? 'mock #'.$result['published'][$track] : 'mock not published')
+                .', entry OPEN self-test, immediate results');
+            foreach ($result['warnings'] as $warning) $this->warn($warning);
+        }
+        $this->line('Attempts of other exams untouched; GT-12 remains locked.');
+        return 0;
+    }
+)->purpose('Publish GT01-08 JEE+NEET home self-test library, entry open (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:normalize-questions {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()
