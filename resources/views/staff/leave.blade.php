@@ -1,0 +1,86 @@
+@extends('layouts.workspace')
+@section('title', 'Staff Leave and Permission')
+@section('content')
+@include('jee.style')
+<div class="jee-surface">
+    <div class="jee-hero"><h1>🌴 Leave &amp; Permission</h1>
+        <p>Casual, sick, earned, maternity, paternity, loss of pay, comp off leave,
+           and hourly permission. Approved requests automatically reflect in attendance.</p></div>
+    @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
+    @if($errors->any())<section class="error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>@endif
+    @php $counts = ['proofreaders' => '']; @endphp
+    @include('staff.nav')
+
+    <section aria-label="New request">
+        <h2>New leave / permission request</h2>
+        <form method="post" action="{{ route('tenant.staff.leave.store', $tenant) }}"
+              style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:end">
+            @csrf
+            <label>Staff
+                <select name="staff_member_id" required>
+                    <option value="">— choose staff —</option>
+                    @foreach($staff as $s)<option value="{{ $s->id }}">{{ $s->emp_id }} — {{ $s->name }}</option>@endforeach
+                </select></label>
+            <label>Type
+                <select name="type" required>
+                    @foreach($types as $type)<option value="{{ $type }}">{{ ucwords(str_replace('_',' ', $type)) }}</option>@endforeach
+                </select></label>
+            <label>Leave from <input type="date" name="from_date"></label>
+            <label>Leave to <input type="date" name="to_date"></label>
+            <label>Permission date <input type="date" name="permission_date"></label>
+            <label>Permission hours <input type="number" name="permission_hours" min="0.5" max="12" step="0.5"></label>
+            <label>Reason <input name="reason"></label>
+            <button type="submit">Create request</button>
+        </form>
+        <p><small>For permission, fill permission date + hours. For leave, fill from/to dates.</small></p>
+    </section>
+
+    <form method="get" action="{{ route('tenant.staff.leave', $tenant) }}"
+          style="display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0">
+        <select name="status" aria-label="Status">
+            <option value="">All statuses</option>
+            @foreach(['pending','approved','rejected'] as $status)
+                <option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ ucfirst($status) }}</option>
+            @endforeach
+        </select>
+        <select name="type" aria-label="Type">
+            <option value="">All types</option>
+            @foreach($types as $type)
+                <option value="{{ $type }}" @selected(($filters['type'] ?? '') === $type)>{{ ucwords(str_replace('_',' ', $type)) }}</option>
+            @endforeach
+        </select>
+        <button type="submit">Filter</button>
+    </form>
+
+    <table>
+        <thead><tr><th>Staff</th><th>Type</th><th>Dates / Hours</th><th>Reason</th><th>Status</th><th>Review</th></tr></thead>
+        <tbody>
+        @forelse($requests as $r)
+            <tr>
+                <td>{{ $r->emp_id }}<br>{{ $r->staff_name }}</td>
+                <td>{{ ucwords(str_replace('_',' ', $r->type)) }}</td>
+                <td>@if($r->type === 'permission'){{ $r->permission_date }} · {{ rtrim(rtrim((string) $r->permission_hours,'0'),'.') }} hrs
+                    @else{{ $r->from_date }} → {{ $r->to_date }}@endif</td>
+                <td>{{ $r->reason ?: '—' }}</td>
+                <td><strong>{{ ucfirst($r->status) }}</strong>
+                    @if($r->review_note)<br><small>{{ $r->review_note }}</small>@endif</td>
+                <td>
+                    @if($r->status === 'pending')
+                    <form method="post" action="{{ route('tenant.staff.leave.review', [$tenant, $r->id]) }}"
+                          style="display:flex;gap:.3rem;flex-wrap:wrap">
+                        @csrf
+                        <input name="review_note" placeholder="Review note (optional)">
+                        <button type="submit" name="decision" value="approved">✅ Approve</button>
+                        <button type="submit" name="decision" value="rejected">Reject</button>
+                    </form>
+                    @else — @endif
+                </td>
+            </tr>
+        @empty
+            <tr><td colspan="6">No leave / permission requests match.</td></tr>
+        @endforelse
+        </tbody>
+    </table>
+</div>
+@include('mock-tests.inline-confirm')
+@endsection

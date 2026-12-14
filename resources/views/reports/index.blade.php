@@ -32,7 +32,7 @@
         <small>Faculty operations</small><h2>Faculty work reports</h2>
         <p>Filter daily teaching updates by date, campus, and faculty member.</p><span>Open faculty reports →</span>
     </a>
-    <a class="panel report-card" href="{{ route('tenant.staff.index', $tenant) }}">
+    <a class="panel report-card" href="{{ route('tenant.staff-operations.index', $tenant) }}">
         <small>Staff operations</small><h2>Staff reports</h2>
         <p>Review staff attendance and daily work submissions.</p><span>Open staff reports →</span>
     </a>

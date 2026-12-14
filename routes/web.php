@@ -15,6 +15,7 @@ use App\Http\Controllers\MockProofreadController;
 use App\Http\Controllers\FacultyReviewerAdminController;
 use App\Http\Controllers\PasswordManagerController;
 use App\Http\Controllers\EmergencyPanelController;
+use App\Http\Controllers\StaffManagementController;
 use App\Http\Controllers\NeetMockAdminController;
 use App\Http\Controllers\NeetMockStudentController;
 use App\Http\Controllers\MockTestPortalController;
@@ -138,6 +139,19 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         Route::get('/password-manager.xlsx', [PasswordManagerController::class, 'download'])->name('password-manager.download');
         Route::post('/password-manager-upload', [PasswordManagerController::class, 'upload'])->middleware('throttle:10,1')->name('password-manager.upload');
         Route::post('/password-manager-upload/confirm', [PasswordManagerController::class, 'confirmUpload'])->name('password-manager.upload.confirm');
+        Route::get('/staff', [StaffManagementController::class, 'index'])->name('staff.index');
+        Route::post('/staff-upload', [StaffManagementController::class, 'upload'])->middleware('throttle:10,1')->name('staff.upload');
+        Route::post('/staff-upload/confirm', [StaffManagementController::class, 'confirmUpload'])->name('staff.upload.confirm');
+        Route::get('/staff.xlsx', [StaffManagementController::class, 'download'])->name('staff.download');
+        Route::get('/staff/attendance', [StaffManagementController::class, 'attendance'])->name('staff.attendance');
+        Route::post('/staff/attendance', [StaffManagementController::class, 'saveAttendance'])->middleware('throttle:30,1')->name('staff.attendance.save');
+        Route::post('/staff/attendance/all-present', [StaffManagementController::class, 'allPresent'])->middleware('throttle:30,1')->name('staff.attendance.all-present');
+        Route::get('/staff/leave', [StaffManagementController::class, 'leave'])->name('staff.leave');
+        Route::post('/staff/leave', [StaffManagementController::class, 'storeLeave'])->middleware('throttle:30,1')->name('staff.leave.store');
+        Route::post('/staff/leave/{leaveRequest}/review', [StaffManagementController::class, 'reviewLeave'])->whereNumber('leaveRequest')->middleware('throttle:30,1')->name('staff.leave.review');
+        Route::post('/staff/{staff}', [StaffManagementController::class, 'update'])->whereNumber('staff')->name('staff.update');
+        Route::post('/staff/{staff}/proofreader', [StaffManagementController::class, 'proofreader'])->whereNumber('staff')->middleware('throttle:30,1')->name('staff.proofreader');
+        Route::post('/staff/{staff}/create-login', [StaffManagementController::class, 'createLogin'])->whereNumber('staff')->middleware('throttle:10,1')->name('staff.create-login');
         Route::get('/system-health', [SystemHealthController::class, 'index'])->name('system-health.index');
         Route::prefix('/jee-mocks')->name('jee.')->controller(JeeMockAdminController::class)->group(function () {
             Route::get('/', 'index')->name('index');
@@ -238,7 +252,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/{channel}/threads/{thread}', 'thread')->whereNumber('thread')->name('thread');
             Route::post('/{channel}', 'store')->middleware('throttle:30,1')->name('store');
         });
-        Route::prefix('/staff')->name('staff.')->controller(StaffOperationsController::class)->group(function () {
+        Route::prefix('/staff-operations')->name('staff-operations.')->controller(StaffOperationsController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->name('store');
             Route::post('/attendance', 'attendance')->name('attendance');
