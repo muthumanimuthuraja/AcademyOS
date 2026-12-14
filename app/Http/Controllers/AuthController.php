@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Services\MockExamSettings;
 use App\Services\MockFacultyDemo;
+use App\Services\SingleSession;
 use App\Support\MockClassEligibility;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -130,6 +131,8 @@ class AuthController extends Controller
             DB::table('users')->where('id', Auth::id())->update(['last_login_at' => now()]);
         }
         $request->session()->regenerate();
+        // One active session per account: this login kicks any other device.
+        SingleSession::claim(Auth::user(), $request);
 
         // Faculty demo lands in the student JEE lobby (the student view
         // they are confirming); an intended editor URL still wins.
@@ -145,6 +148,7 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
+        if ($request->user()) SingleSession::clearIfCurrent($request->user(), $request);
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

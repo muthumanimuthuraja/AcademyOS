@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use App\Services\SingleSession;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -19,6 +20,16 @@ class MockPortalAccess
             && (int) ($access['user_id'] ?? 0) > 0
             && (int) ($access['student_record_id'] ?? 0) > 0
             && ((int) ($access['mock_id'] ?? 0) > 0 || !empty($mockIds))) {
+            if (!SingleSession::validateById((int) $access['user_id'], $request)) {
+                $request->session()->forget('mock_test_access');
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json(['message' => SingleSession::MESSAGE,
+                        'code' => 'single_session'], 401)
+                        ->header('Cache-Control', 'private, no-store');
+                }
+                return redirect()->route('login')
+                    ->withErrors(['roll' => SingleSession::MESSAGE]);
+            }
             return $next($request);
         }
         $request->session()->forget('mock_test_access');

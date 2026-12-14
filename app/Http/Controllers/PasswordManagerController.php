@@ -4,6 +4,7 @@ use App\Models\Tenant;
 use App\Services\JeeWorkbook;
 use App\Services\MockPdfExcelWriter;
 use App\Services\PasswordManager;
+use App\Services\SingleSession;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -75,6 +76,19 @@ class PasswordManagerController
             $account['rolls'][0], 'password_manager.reset_to_roll');
         return back()->with('status', "Password for {$account['name']} set to roll number "
             ."{$account['rolls'][0]}.");
+    }
+
+    /** Force logout: account's active session dies on next request. */
+    public function forceLogout(Request $request, Tenant $tenant, int $user)
+    {
+        $this->authorizeAdmin($request);
+        $account = $this->target($tenant, $user);
+        SingleSession::forceLogout($account['id']);
+        PasswordManager::audit($tenant->id, $request->user()->id,
+            'password_manager.force_logout', $account);
+        return back()->with('status', "Force logout done for {$account['login_id']} "
+            ."({$account['name']}). Their current session ends on the next click; "
+            .'saved exam answers are preserved.');
     }
 
     public function toggleActive(Request $request, Tenant $tenant, int $user)

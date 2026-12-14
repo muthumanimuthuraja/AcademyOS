@@ -99,7 +99,7 @@
                     onclick="document.querySelectorAll('.pm-check').forEach(c => c.checked = this.checked)"></th>
                 <th>Name</th><th>Login ID</th><th>Type</th><th>Batch/Class</th>
                 <th>School/Institute</th><th>Subject</th><th>Status</th>
-                <th>Last login</th><th>Actions</th>
+                <th>Last login</th><th>Active session</th><th>Actions</th>
             </tr></thead>
             <tbody>
             @forelse($accounts as $a)
@@ -114,6 +114,9 @@
                     <td>{{ $a['subject'] ?: '—' }}</td>
                     <td>{{ $a['active'] ? 'active' : 'inactive' }}</td>
                     <td>{{ $a['last_login_at'] ? \Illuminate\Support\Carbon::parse($a['last_login_at'])->timezone('Asia/Kolkata')->format('d M Y, h:i A') : '—' }}</td>
+                    <td>@if($a['session_exempt'] ?? false) shared demo (exempt)
+                        @elseif($a['session_active'] ?? false) 🟢 logged in<br><small>{{ \Illuminate\Support\Carbon::parse($a['session_at'])->timezone('Asia/Kolkata')->format('d M, h:i A') }}@if($a['session_ip']) · {{ $a['session_ip'] }}@endif</small>
+                        @else — @endif</td>
                     <td>
                         <form method="post" action="{{ route('tenant.password-manager.reset', [$tenant, $a['id']]) }}"
                               style="display:flex;gap:.3rem;flex-wrap:wrap"
@@ -131,6 +134,12 @@
                             @csrf <button type="submit">Password = roll</button>
                         </form>
                         @endif
+                        @unless($a['session_exempt'] ?? false)
+                        <form method="post" action="{{ route('tenant.password-manager.force-logout', [$tenant, $a['id']]) }}"
+                              data-inline-confirm="Force logout {{ $a['login_id'] }} now? Saved exam answers stay safe.">
+                            @csrf <button type="submit">Force logout</button>
+                        </form>
+                        @endunless
                         <form method="post" action="{{ route('tenant.password-manager.toggle', [$tenant, $a['id']]) }}"
                               data-inline-confirm="{{ $a['active'] ? 'Deactivate' : 'Activate' }} login for {{ $a['login_id'] }}?">
                             @csrf
@@ -140,7 +149,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="10">No accounts match this filter.</td></tr>
+                <tr><td colspan="11">No accounts match this filter.</td></tr>
             @endforelse
             </tbody>
         </table>

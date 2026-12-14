@@ -136,6 +136,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         Route::post('/password-manager/bulk', [PasswordManagerController::class, 'bulk'])->middleware('throttle:10,1')->name('password-manager.bulk');
         Route::post('/password-manager/{user}/reset', [PasswordManagerController::class, 'reset'])->whereNumber('user')->middleware('throttle:30,1')->name('password-manager.reset');
         Route::post('/password-manager/{user}/set-roll', [PasswordManagerController::class, 'setRoll'])->whereNumber('user')->name('password-manager.set-roll');
+        Route::post('/password-manager/{user}/force-logout', [PasswordManagerController::class, 'forceLogout'])->whereNumber('user')->name('password-manager.force-logout');
         Route::post('/password-manager/{user}/toggle', [PasswordManagerController::class, 'toggleActive'])->whereNumber('user')->name('password-manager.toggle');
         Route::get('/password-manager.xlsx', [PasswordManagerController::class, 'download'])->name('password-manager.download');
         Route::post('/password-manager-upload', [PasswordManagerController::class, 'upload'])->middleware('throttle:10,1')->name('password-manager.upload');

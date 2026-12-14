@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\MockExamSettings;
+use App\Services\SingleSession;
 use App\Support\MockClassEligibility;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -123,6 +124,8 @@ class MockTestPortalController
         }
         $request->session()->regenerate();
         $request->session()->forget('mock_test_access');
+        // One active session: exam entry kicks the same account elsewhere.
+        SingleSession::claimById((int) $student->user_id, $request);
         if ($student->must_change_password) {
             Auth::loginUsingId($student->user_id);
 

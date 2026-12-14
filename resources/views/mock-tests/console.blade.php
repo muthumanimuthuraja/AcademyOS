@@ -296,6 +296,13 @@ html { scroll-behavior:smooth; }
                 } catch {
                     response = null;
                 }
+                if (response?.status === 401) {
+                    finished = true;
+                    message.textContent = 'Logged out: this account was logged in on another device. Your saved answers are safe — log in again to continue the exam.';
+                    warning.hidden = false;
+                    warning.textContent = message.textContent;
+                    return;
+                }
                 if (response?.ok) {
                     const data = await response.json();
                     if (key !== null && pending.get(key) === payload) pending.delete(key);

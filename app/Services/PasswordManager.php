@@ -21,6 +21,7 @@ class PasswordManager
     public static function accounts(int $tenantId): array
     {
         $hasLastLogin = Schema::hasColumn('users', 'last_login_at');
+        $hasSession = Schema::hasColumn('users', 'active_session_token');
         $users = DB::table('users as u')
             ->leftJoin('tenant_memberships as m', function ($join) use ($tenantId) {
                 $join->on('m.user_id', '=', 'u.id')->where('m.tenant_id', $tenantId);
@@ -35,6 +36,9 @@ class PasswordManager
                 'u.id', 'u.name', 'u.email', 'u.username', 'u.is_demo',
                 'u.faculty_subject', 'u.emp_id', 'u.school', 'u.must_change_password',
                 $hasLastLogin ? 'u.last_login_at' : null,
+                $hasSession ? 'u.active_session_token' : null,
+                $hasSession ? 'u.active_session_at' : null,
+                $hasSession ? 'u.active_session_ip' : null,
                 'm.role', 'm.active as membership_active',
             ]));
 
@@ -48,7 +52,7 @@ class PasswordManager
                 'b.name as batch_name', 'br.name as branch_name'])
             ->groupBy('user_id');
 
-        return $users->map(function ($u) use ($records, $hasLastLogin) {
+        return $users->map(function ($u) use ($records, $hasLastLogin, $hasSession) {
             $mine = $records->get($u->id, collect());
             $type = self::typeOf($u, $mine->isNotEmpty());
             $rolls = $mine->pluck('roll')->unique()->values()->all();
@@ -70,6 +74,10 @@ class PasswordManager
                 'active' => $u->membership_active === null ? true : (bool) $u->membership_active,
                 'must_change_password' => (bool) $u->must_change_password,
                 'last_login_at' => $hasLastLogin ? $u->last_login_at : null,
+                'session_active' => $hasSession && SingleSession::hasActiveSession($u),
+                'session_at' => $hasSession ? $u->active_session_at : null,
+                'session_ip' => $hasSession ? $u->active_session_ip : null,
+                'session_exempt' => strcasecmp((string) $u->username, SingleSession::EXEMPT_USERNAME) === 0,
             ];
         })->all();
     }

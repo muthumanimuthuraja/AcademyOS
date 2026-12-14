@@ -1,4 +1,5 @@
 <?php
+use App\Http\Middleware\EnsureSingleSession;
 use App\Http\Middleware\RequirePasswordChange;
 use App\Http\Middleware\MockPortalAccess;
 use App\Http\Middleware\SecurityHeaders;
@@ -10,6 +11,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Session authentication and CSRF are provided by Laravel's web middleware group.
         $middleware->append(SecurityHeaders::class);
+        $middleware->web(append: [EnsureSingleSession::class]);
         $middleware->alias(['password.change' => RequirePasswordChange::class, 'mock.portal' => MockPortalAccess::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {})
