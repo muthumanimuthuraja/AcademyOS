@@ -66,7 +66,7 @@
   @forelse($audit as $a)<div>{{ $a['at'] }} IST · <strong>{{ $a['action'] }}</strong> · {{ json_encode($a['details']) }}</div>
   @empty<p>No emergency actions yet.</p>@endforelse</div>
 </div>
-<div id="emg-modal" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center">
+<div id="emg-modal" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:none;align-items:center;justify-content:center">
  <div style="background:#0f1e3d;color:#fff;padding:24px;border-radius:16px;max-width:420px;width:92%">
   <h3>🚨 Confirm emergency action</h3><p id="emg-modal-text"></p>
   <div style="display:flex;gap:10px;justify-content:flex-end">
@@ -78,9 +78,9 @@
  document.querySelectorAll('.emg-form').forEach(function(f){
   f.addEventListener('submit',function(ev){ev.preventDefault();pending=f;
    document.getElementById('emg-modal-text').textContent=f.dataset.confirm||'Apply?';
-   modal.hidden=false;});});
- document.getElementById('emg-cancel').onclick=function(){modal.hidden=true;pending=null;};
- document.getElementById('emg-confirm').onclick=function(){modal.hidden=true;if(pending)pending.submit();};
+   modal.hidden=false;modal.style.display='flex';});});
+ document.getElementById('emg-cancel').onclick=function(){modal.hidden=true;modal.style.display='none';pending=null;};
+ document.getElementById('emg-confirm').onclick=function(){modal.hidden=true;modal.style.display='none';if(pending)pending.submit();};
 })();
 </script>
 @endsection

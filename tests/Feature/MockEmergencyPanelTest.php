@@ -27,7 +27,7 @@ class MockEmergencyPanelTest extends TestCase {
   DB::table('tenant_memberships')->insert(['tenant_id'=>$tenant->id,'user_id'=>$admin->id,'role'=>'owner','active'=>true,'created_at'=>now(),'updated_at'=>now()]);
   Artisan::call('mock:seed-faculty-accounts',['tenant'=>'emg','--count'=>1]);
   $faculty=User::where('username','faculty1')->firstOrFail();
-  $this->actingAs($admin)->get('/t/emg/emergency')->assertOk()->assertSee('Emergency Panel')->assertSee('Backup note');
+  $this->actingAs($admin)->get('/t/emg/emergency')->assertOk()->assertSee('Emergency Panel')->assertSee('Backup note')->assertSee('id="emg-modal" hidden',false)->assertSee('display:none',false)->assertDontSee('z-index:9999;display:flex',false);
   $this->actingAs($faculty)->get('/t/emg/emergency')->assertForbidden();
   $this->actingAs($faculty)->post('/t/emg/emergency/action',['action'=>'extend','minutes'=>5])->assertForbidden();
 
