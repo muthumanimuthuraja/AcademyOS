@@ -23,7 +23,7 @@ class MockExamSettings {
         return array_merge(['order'=>'original','result_mode'=>'immediate','result_posted'=>true,
             'solutions_path'=>null,'solutions_name'=>null,'result_publish_mode'=>null,
             'exam_date'=>null,'start_time'=>null,'end_time'=>null,'result_publish_at'=>null,
-            'entry_closed'=>false,'entry_batch_rules'=>null],$s);
+            'entry_closed'=>false,'entry_batch_rules'=>null,'invalid_questions'=>[]],$s);
     }
     public function paperSet(object $mock,string $roll,?int $recordId=null): string {
         $order=$this->get($mock)['order'];
@@ -178,6 +178,20 @@ class MockExamSettings {
         if(!empty($s['result_publish_at']))
             $parts[]='Results publish: '.Carbon::parse($s['result_publish_at'])->setTimezone('Asia/Kolkata')->format('D d M Y, h:i A');
         return implode(' · ',$parts);
+    }
+    /** Invalid/wrong questions: original (pre-shuffle) index => mode.
+     *  'all' = invalid question, +4 every student; 'attempted' = wrong
+     *  question/answer, +4 only students who selected it, skipped 0.
+     *  Legacy plain list of indexes means 'all'. */
+    public function invalidQuestions(object $mock): array {
+        $out = [];
+        foreach ((array) ($this->get($mock)['invalid_questions'] ?? []) as $k => $v) {
+            if (is_array($v)) { $out[(int) ($v['index'] ?? $k)] = ($v['mode'] ?? 'all') === 'attempted' ? 'attempted' : 'all'; }
+            elseif (is_string($v) && in_array($v, ['all', 'attempted'], true)) { $out[(int) $k] = $v; }
+            else { $out[(int) $v] = 'all'; }
+        }
+        ksort($out);
+        return $out;
     }
     public function update(string $track,int $tenantId,int $mockId,array $patch): array {
         $mock=DB::table($track.'_mocks')->where('tenant_id',$tenantId)->find($mockId) ?? abort(404);

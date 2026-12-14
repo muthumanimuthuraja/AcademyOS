@@ -51,7 +51,8 @@ class JeeMockAttempts
                     $autoSubmit = !$demo && $this->recordViolation($state, $command['violation'], $now);
                     $update = ['state' => json_encode($state, JSON_THROW_ON_ERROR)];
                     if ($autoSubmit) {
-                        $result = $this->papers->results($this->paper($mock, $attempt), $state);
+                        $result = $this->papers->results($this->paper($mock, $attempt), $state,
+                            app(MockExamSettings::class)->invalidQuestions($mock));
                         $update['submitted_at'] = $now;
                         $update['score'] = $result['totals']['marks'];
                     }
@@ -104,7 +105,8 @@ class JeeMockAttempts
                 && $this->recordViolation($state, $command['violation'], $now);
             $update = ['state' => json_encode($state, JSON_THROW_ON_ERROR)];
             if (!$active || $autoSubmit || ($command['finish'] ?? false)) {
-                $result = $this->papers->results($this->paper($mock, $attempt), $state);
+                $result = $this->papers->results($this->paper($mock, $attempt), $state,
+                            app(MockExamSettings::class)->invalidQuestions($mock));
                 $update['submitted_at'] = min($now, $end);
                 $update['score'] = $result['totals']['marks'];
             }

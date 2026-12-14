@@ -88,6 +88,7 @@ class NeetMockPaper
 
     public function forSet(array $paper, string $set, string $seed): array
     {
+        foreach ($paper as $oi => &$oq) $oq['_original_index'] = $oi; unset($oq);
         if ($set === 'O') { // Original order given: questions and options unchanged.
             foreach ($paper as &$q) { if (($q['kind'] ?? '') === 'mcq') { $q['options'] = array_combine(['A','B','C','D'], array_map(fn ($k) => $q['option_'.$k], ['a','b','c','d'])); $q['options_html'] = array_combine(['A','B','C','D'], array_map(fn ($k) => $q['option_'.$k.'_html'] ?? null, ['a','b','c','d'])); } } unset($q); return $paper; }
         $items = [];
@@ -125,14 +126,26 @@ class NeetMockPaper
         return array_map(fn ($key) => $values[$key], $ordered);
     }
 
-    public function results(array $paper, array $state): array
+    public function results(array $paper, array $state, array $invalidQuestions = []): array
     {
         $subjects = $topics = $review = [];
-        $counts = ['correct' => 0, 'wrong' => 0, 'omitted' => 0, 'marks' => 0, 'seconds' => 0];
+        $counts = ['correct' => 0, 'wrong' => 0, 'omitted' => 0, 'invalid' => 0, 'marks' => 0, 'seconds' => 0];
+        $invalidModes = [];
+        foreach ($invalidQuestions as $ik => $iv) {
+            if (is_string($iv) && in_array($iv, ['all', 'attempted'], true)) $invalidModes[(int) $ik] = $iv;
+            elseif (is_array($iv)) $invalidModes[(int) ($iv['index'] ?? $ik)] = ($iv['mode'] ?? 'all') === 'attempted' ? 'attempted' : 'all';
+            else $invalidModes[(int) $iv] = 'all';
+        }
         foreach ($paper as $index => $question) {
             $selected = $state['answers'][$index] ?? null;
-            $outcome = $selected === null ? 'omitted' : ($selected === $question['answer'] ? 'correct' : 'wrong');
-            $marks = ['correct' => 4, 'wrong' => -1, 'omitted' => 0][$outcome];
+            $invalidMode = $invalidModes[(int) ($question['_original_index'] ?? $index)] ?? null;
+            // Mode 'all' (invalid question): +4 EVERY student. Mode
+            // 'attempted' (wrong question/answer): +4 only if selected,
+            // skipped stays omitted 0. -1 removed either way.
+            $isInvalid = $invalidMode === 'all' || ($invalidMode === 'attempted' && $selected !== null);
+            $outcome = $isInvalid ? 'invalid'
+                : ($selected === null ? 'omitted' : ($selected === $question['answer'] ? 'correct' : 'wrong'));
+            $marks = ['correct' => 4, 'wrong' => -1, 'omitted' => 0, 'invalid' => 4][$outcome];
             $seconds = (int) ($state['seconds'][$index] ?? 0);
             $topicKey = json_encode([$question['subject'], $question['grade'], $question['chapter'], $question['portion']], JSON_THROW_ON_ERROR);
             $subjects[$question['subject']] ??= $counts;
@@ -143,11 +156,11 @@ class NeetMockPaper
                 $subjects[$question['subject']][$key] += $amount;
                 $topics[$topicKey][$key] += $amount;
             }
-            if ($outcome !== 'correct') {
+            if ($outcome !== 'correct' && $outcome !== 'invalid') {
                 $topics[$topicKey]['missed'][] = $index;
             }
             $topics[$topicKey]['questions'][] = ['index' => $index, 'outcome' => $outcome];
-            $review[] = $question + compact('selected', 'outcome', 'marks');
+            $review[] = $question + ['selected' => $selected, 'outcome' => $outcome, 'marks' => $marks, 'invalid' => $isInvalid, 'invalid_mode' => $invalidMode];
         }
         // Wrong answers first (active mistakes to fix), then omitted, then total missed.
         usort($topics, fn ($a, $b) => ($b['wrong'] <=> $a['wrong'])

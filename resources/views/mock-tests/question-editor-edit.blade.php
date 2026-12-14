@@ -39,6 +39,25 @@
     @if($found['paper_errors'])
         <p><small>Paper-level issues: {{ implode(' ', $found['paper_errors']) }}</small></p>
     @endif
+
+    @if($source === 'mock' && $number)
+    @php $invalidModeHere = ($invalidQuestions ?? [])[(int) $number - 1] ?? null; $invalidHere = $invalidModeHere !== null; @endphp
+    <section aria-label="Invalid question extra marks" class="panel" style="border:2px solid #f59e0b">
+        <h2>⚠ Invalid / wrong question — extra marks</h2>
+        <form method="post" action="{{ route("tenant.$track.questions.invalid", [$tenant, $sourceId]) }}">
+            @csrf <input type="hidden" name="question_number" value="{{ $number }}">
+            <label>Mode
+              <select name="mode">
+                <option value="all" @selected($invalidModeHere === 'all')>1 · Invalid question — +4 to ALL students</option>
+                <option value="attempted" @selected($invalidModeHere === 'attempted')>2 · Wrong question/answer — +4 only who attempted, skipped 0</option>
+              </select></label>
+            <label><input type="checkbox" name="invalid" value="1" @checked($invalidHere)>
+            Q{{ $number }} — apply extra marks (−1 removed)</label>
+            <button>Save invalid marks</button>
+            <small>Untick + save to reverse. Totals, subject marks, rank, results &amp; certificates recalculate; answers untouched.</small>
+        </form>
+    </section>
+    @endif
     <section aria-label="Report question error" class="panel">
         <h2>🚩 Report an error in this question</h2>
         <form method="post" action="{{ route('tenant.question-errors.store', $tenant) }}">

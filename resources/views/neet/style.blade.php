@@ -237,3 +237,6 @@ html[data-theme=light] .neet-exam-shell .neet-dialog{background:#fff;color:var(-
 .match-table td:first-child,.match-table td:last-child{width:50%}
 .match-table img{max-width:100%;height:auto}
 </style>
+
+.neet-result-play [data-state=invalid]{background:#fef3c7;color:#92400e}
+.result-legend span[data-state=invalid] i{background:#f59e0b}

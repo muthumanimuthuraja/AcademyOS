@@ -30,7 +30,7 @@ class MockTotalResults {
             $status = (!$a || $isEarlier) ? 'absent' : ($a->submitted_at ? 'finished' : 'in_progress');
             $row = ['id' => (int) $id, 'roll' => $stu->roll, 'name' => $stu->name, 'batch' => $stu->batch,
                 'status' => $status, 'rank' => null, 'score' => null, 'max' => $max, 'percent' => null,
-                'subject_marks' => array_fill_keys($subjects, null),
+                'subject_marks' => array_fill_keys($subjects, null), 'invalid' => null,
                 'subject_detail' => array_fill_keys($subjects, null), 'correct' => null, 'wrong' => null,
                 'omitted' => null, 'answered' => 0, 'started_at' => $isEarlier ? null : $a?->started_at,
                 'submitted_at' => $isEarlier ? null : $a?->submitted_at, 'duration' => null, 'violations' => 0,
@@ -40,23 +40,23 @@ class MockTotalResults {
                 $row['answered'] = count($state['answers'] ?? []);
                 $row['violations'] = (int) ($state['violation_count'] ?? count($state['violations'] ?? []));
                 if ($a->submitted_at) {
-                    $result = $papers->results($attemptSvc->paper($exam, $a), $state);
+                    $result = $papers->results($attemptSvc->paper($exam, $a), $state, app(MockExamSettings::class)->invalidQuestions($exam));
                     $t = $result['totals'];
                     $row['score'] = (int) $t['marks'];
                     $row['percent'] = $max ? round(100 * $t['marks'] / $max, 1) : 0;
-                    $row['correct'] = $t['correct']; $row['wrong'] = $t['wrong']; $row['omitted'] = $t['omitted'];
+                    $row['correct'] = $t['correct']; $row['wrong'] = $t['wrong']; $row['omitted'] = $t['omitted']; $row['invalid'] = $t['invalid'] ?? 0;
                     foreach ($subjects as $sub) {
                         $d = $result['subjects'][$sub] ?? ['marks' => 0, 'correct' => 0, 'wrong' => 0, 'omitted' => 0];
                         $row['subject_marks'][$sub] = $d['marks'];
                         $row['subject_detail'][$sub] = ['marks' => $d['marks'], 'correct' => $d['correct'],
-                            'wrong' => $d['wrong'], 'omitted' => $d['omitted']];
+                            'wrong' => $d['wrong'], 'omitted' => $d['omitted'], 'invalid' => $d['invalid'] ?? 0];
                     }
                     $row['duration'] = max(0, (int) $a->submitted_at - (int) $a->started_at);
                     foreach ($result['review'] as $q) {
                         $key = ($q['portion'] ?? '').'|'.$q['subject'];
                         $qStats[$key] ??= ['label' => $q['portion'] ?? 'Question', 'subject' => $q['subject'],
                             'chapter' => $q['chapter'] ?? '', 'correct' => 0, 'wrong' => 0, 'omitted' => 0];
-                        $qStats[$key][$q['outcome']]++;
+                        if (isset($qStats[$key][$q['outcome']])) $qStats[$key][$q['outcome']]++;
                     }
                 }
             }
@@ -69,16 +69,16 @@ class MockTotalResults {
                 $er['answered'] = count($state['answers'] ?? []);
                 $er['violations'] = (int) ($state['violation_count'] ?? count($state['violations'] ?? []));
                 if ($a->submitted_at) {
-                    $result = $papers->results($attemptSvc->paper($exam, $a), $state);
+                    $result = $papers->results($attemptSvc->paper($exam, $a), $state, app(MockExamSettings::class)->invalidQuestions($exam));
                     $t = $result['totals'];
                     $er['score'] = (int) $t['marks'];
                     $er['percent'] = $max ? round(100 * $t['marks'] / $max, 1) : 0;
-                    $er['correct'] = $t['correct']; $er['wrong'] = $t['wrong']; $er['omitted'] = $t['omitted'];
+                    $er['correct'] = $t['correct']; $er['wrong'] = $t['wrong']; $er['omitted'] = $t['omitted']; $er['invalid'] = $t['invalid'] ?? 0;
                     foreach ($subjects as $sub) {
                         $d = $result['subjects'][$sub] ?? ['marks' => 0, 'correct' => 0, 'wrong' => 0, 'omitted' => 0];
                         $er['subject_marks'][$sub] = $d['marks'];
                         $er['subject_detail'][$sub] = ['marks' => $d['marks'], 'correct' => $d['correct'],
-                            'wrong' => $d['wrong'], 'omitted' => $d['omitted']];
+                            'wrong' => $d['wrong'], 'omitted' => $d['omitted'], 'invalid' => $d['invalid'] ?? 0];
                     }
                     $er['duration'] = max(0, (int) $a->submitted_at - (int) $a->started_at);
                 }
@@ -161,7 +161,7 @@ class MockTotalResults {
         unset($q);
         $hardest = $qList; usort($hardest, fn ($x, $y) => $x['correct_percent'] <=> $y['correct_percent']);
         $omitted = $qList; usort($omitted, fn ($x, $y) => $y['omitted'] <=> $x['omitted']);
-        return ['rows' => $rows, 'earlier_rows' => $earlierRows,
+        return ['invalid_questions' => app(MockExamSettings::class)->invalidQuestions($exam), 'rows' => $rows, 'earlier_rows' => $earlierRows,
             'earlier_count' => count($earlierRows), 'exam_date' => $examDate,
             'include_earlier' => $includeEarlier, 'kpi' => $kpi, 'subjects' => $subjectStats,
             'strongest' => $byAvg ? array_key_first($byAvg) : null,

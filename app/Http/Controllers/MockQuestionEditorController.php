@@ -114,6 +114,10 @@ class MockQuestionEditorController
             'tenant' => $tenant, 'track' => $track, 'source' => $source,
             'sourceId' => $id, 'number' => $number, 'found' => $found,
             'prev' => $prev, 'next' => $next, 'filters' => $filters,
+            'invalidQuestions' => $source === 'mock'
+                ? app(\App\Services\MockExamSettings::class)->invalidQuestions(
+                    DB::table($track.'_mocks')->where('tenant_id', $tenant->id)->find($id) ?? (object) ['settings' => null])
+                : [],
             'subjects' => $track === 'neet'
                 ? ['Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics'],
         ])->header('Cache-Control', 'private, no-store');

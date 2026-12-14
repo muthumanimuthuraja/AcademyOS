@@ -66,14 +66,17 @@ class MockLiveMonitor
                     $set = $a->paper_set ?: 'O';
                     $papersBySet[$set] ??= ($track === 'jee' ? app(JeeMockPaper::class) : app(NeetMockPaper::class))
                         ->forSet($questions, $set, $exam->seed);
-                    $correct = $wrong = 0;
+                    $correct = $wrong = $invalid = 0;
+                    $invalidModes = app(MockExamSettings::class)->invalidQuestions($exam);
                     foreach ($papersBySet[$set] as $i => $q) {
+                        $im = $invalidModes[(int) ($q['_original_index'] ?? $i)] ?? null;
+                        if ($im === 'all' || ($im === 'attempted' && isset($answers[$i]))) { $invalid++; continue; }
                         if (!isset($answers[$i])) continue;
                         ((string) $answers[$i] === (string) $q['answer']) ? $correct++ : $wrong++;
                     }
-                    $row['correct'] = $correct; $row['wrong'] = $wrong;
-                    $row['unanswered'] = $total - $correct - $wrong;
-                    $row['marks'] = $correct * 4 - $wrong;
+                    $row['correct'] = $correct; $row['wrong'] = $wrong; $row['invalid'] = $invalid;
+                    $row['unanswered'] = $total - $correct - $wrong - $invalid;
+                    $row['marks'] = $correct * 4 - $wrong + $invalid * 4;
                 }
             }
             $rows[] = $row;

@@ -28,6 +28,25 @@ class MockExamAdminController {
     public function liveChangesJee(Request $r,Tenant $tenant,int $mock,int $record){return $this->liveChanges($r,$tenant,'jee',$mock,$record);}
     public function liveChangesNeet(Request $r,Tenant $tenant,int $mock,int $record){return $this->liveChanges($r,$tenant,'neet',$mock,$record);}
     public function previewNeet(Request $r,Tenant $tenant,int $mock,int $record){return $this->preview($r,$tenant,'neet',$mock,$record);}
+    public function invalidJee(Request $r,Tenant $tenant,int $mock){return $this->invalid($r,$tenant,'jee',$mock);}
+    public function invalidNeet(Request $r,Tenant $tenant,int $mock){return $this->invalid($r,$tenant,'neet',$mock);}
+    /** Tick/untick a question invalid: +4 to every student, reversible. */
+    private function invalid(Request $r,Tenant $tenant,string $track,int $mock){
+        $role=$r->attributes->get('tenantMembership')->role;
+        abort_unless(in_array($role,['owner','org_admin','faculty'],true)
+            || ($role===\App\Services\MockFacultyDemo::ROLE
+                && \App\Services\MockFacultyDemo::isDemoUser($r->user())),403);
+        $data=$r->validate(['question_number'=>'required|integer|min:1|max:1000',
+            'invalid'=>'sometimes|boolean','mode'=>'sometimes|in:all,attempted']);
+        $out=app(\App\Services\MockInvalidQuestions::class)->set($track,$tenant->id,$mock,
+            (int)$data['question_number']-1,!empty($data['invalid']),$r->user()?->id,$data['mode'] ?? 'all');
+        $q=(int)$data['question_number'];
+        return back()->with('status',!empty($data['invalid'])
+            ? (($data['mode'] ?? 'all') === 'attempted'
+                ? "Q$q marked wrong question/answer — +4 only to students who attempted it, skipped 0. Results recalculated."
+                : "Q$q marked invalid — +4 marks given to every student (attempted, wrong or skipped). Results recalculated.")
+            : "Q$q invalid/wrong mark removed — normal scoring restored. Results recalculated.");
+    }
 
     private function settings(Request $r,Tenant $tenant,string $track,int $mock){
         $this->auth($r);

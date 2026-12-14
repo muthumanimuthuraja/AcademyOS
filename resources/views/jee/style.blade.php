@@ -241,3 +241,6 @@ html[data-theme=light] .jee-exam-shell .jee-dialog{background:#fff;color:var(--e
 .jee-math img{max-width:100%;height:auto}
 .jee-math table{max-width:100%}
 </style>
+
+.jee-result-play [data-state=invalid]{background:#fef3c7;color:#92400e}
+.result-legend span[data-state=invalid] i{background:#f59e0b}

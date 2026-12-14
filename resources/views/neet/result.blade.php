@@ -51,7 +51,7 @@
                 'All-batch rank' => $rank.' / '.$cohort,
                 'Mock percentile' => number_format($percentile, 2),
                 'Accuracy' => $attempted ? number_format($total['correct'] * 100 / $attempted, 1).'%' : '—',
-                'Attempted' => $attempted, 'Correct' => $total['correct'], 'Wrong' => $total['wrong'], 'Omitted' => $total['omitted'],
+                'Attempted' => $attempted, 'Correct' => $total['correct'], 'Wrong' => $total['wrong'], 'Omitted' => $total['omitted'], 'Invalid (+4 each)' => $total['invalid'] ?? 0,
             ] as $label => $value)
                 <li><div class="visual-bar-card"><span>{{ $label }}</span><strong @if($label === 'All-batch rank') id="live-mock-rank" @elseif($label === 'Mock percentile') id="live-mock-percentile" @endif>{{ $value }}</strong></div></li>
             @endforeach
@@ -70,6 +70,7 @@
             <span data-state="correct" role="listitem"><i aria-hidden="true"></i>Correct</span>
             <span data-state="wrong" role="listitem"><i aria-hidden="true"></i>Wrong</span>
             <span data-state="omitted" role="listitem"><i aria-hidden="true"></i>Omitted</span>
+            <span data-state="invalid" role="listitem"><i aria-hidden="true"></i>Invalid — +4 marks given to all</span>
         </div>
         <div class="neet-palette">
             @foreach($result['review'] as $index => $row)
@@ -86,7 +87,7 @@
                     $subjectAttempts = $stats['correct'] + $stats['wrong'];
                 @endphp
                 <li><div class="visual-bar-card">
-                    <strong>{{ $subject }} · {{ $stats['marks'] }} / {{ 4 * ($stats['correct'] + $stats['wrong'] + $stats['omitted']) }}</strong>
+                    <strong>{{ $subject }} · {{ $stats['marks'] }} / {{ 4 * ($stats['correct'] + $stats['wrong'] + $stats['omitted'] + ($stats['invalid'] ?? 0)) }}</strong>
                     @include('components.answer-outcome-bar', $stats)
                     <small>{{ $subjectAttempts ? number_format(100 * $stats['correct'] / $subjectAttempts, 1).'%' : '—' }} accuracy · {{ gmdate('H:i:s', $stats['seconds']) }} active time</small>
                 </div></li>
@@ -125,7 +126,8 @@
                 @endforeach</ol>
             @endisset
             <p>Class {{ $row['grade'] }} · {{ $row['chapter'] }} · {{ $row['portion'] }}</p>
-            <p><strong>Your answer</strong> {{ $row['selected'] ?? 'Omitted' }} · <strong>Correct answer</strong> {{ $row['answer'] }} · {{ $row['marks'] }} marks</p>
+            @if(!empty($row['invalid']))<p role="status" style="background:#fef3c7;color:#92400e;padding:.5rem .8rem;border-radius:.5rem;font-weight:700">⚠ {{ ($row['invalid_mode'] ?? 'all') === 'attempted' ? 'This question/answer was wrong — +4 marks given because you attempted it.' : 'This question was marked invalid — +4 marks given to every student.' }}</p>@endif
+            <p><strong>Your answer</strong> {{ $row['selected'] ?? 'Omitted' }} · <strong>Correct answer</strong> {{ $row['answer'] }} · {{ $row['marks'] }} marks{{ !empty($row['invalid']) ? ' (invalid question bonus)' : '' }}</p>
             <h3>Worked solution</h3><div class="neet-math jee-math">@if(!empty($row['solution_html'])){!! $row['solution_html'] !!}@else{{ $row['solution'] }}@endif</div>
         </dialog>
     @endforeach

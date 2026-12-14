@@ -151,6 +151,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/questions', [MockQuestionEditorController::class, 'indexJee'])->name('questions.index');
             Route::get('/questions/{source}/{id}/{number?}', [MockQuestionEditorController::class, 'editJee'])
                 ->whereIn('source', ['mock', 'bank', 'import'])->whereNumber(['id', 'number'])->name('questions.edit');
+            Route::post('/questions/invalid/{mock}', [MockExamAdminController::class, 'invalidJee'])->whereNumber('mock')->middleware('throttle:30,1')->name('questions.invalid');
             Route::post('/exam/{mock}/settings', [MockExamAdminController::class, 'settingsJee'])->whereNumber('mock')->name('exam.settings');
             Route::post('/exam/{mock}/candidate', [MockExamAdminController::class, 'candidateJee'])->whereNumber('mock')->name('exam.candidate');
             Route::get('/exam/{mock}/solutions.pdf', [MockExamAdminController::class, 'solutionsJee'])->whereNumber('mock')->name('exam.solutions');
@@ -177,6 +178,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/questions', [MockQuestionEditorController::class, 'indexNeet'])->name('questions.index');
             Route::get('/questions/{source}/{id}/{number?}', [MockQuestionEditorController::class, 'editNeet'])
                 ->whereIn('source', ['mock', 'bank', 'import'])->whereNumber(['id', 'number'])->name('questions.edit');
+            Route::post('/questions/invalid/{mock}', [MockExamAdminController::class, 'invalidNeet'])->whereNumber('mock')->middleware('throttle:30,1')->name('questions.invalid');
             Route::post('/exam/{mock}/settings', [MockExamAdminController::class, 'settingsNeet'])->whereNumber('mock')->name('exam.settings');
             Route::post('/exam/{mock}/candidate', [MockExamAdminController::class, 'candidateNeet'])->whereNumber('mock')->name('exam.candidate');
             Route::get('/exam/{mock}/solutions.pdf', [MockExamAdminController::class, 'solutionsNeet'])->whereNumber('mock')->name('exam.solutions');

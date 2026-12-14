@@ -50,6 +50,37 @@
       <span>Leave time blank = open all exam day. Leave publish blank = use Immediate/Post-later above.</span>
     </fieldset>
   </form>
+
+  @php $invalidQs = app(\App\Services\MockExamSettings::class)->invalidQuestions($mock); $mockQuestions = json_decode($mock->questions ?? '[]', true) ?: []; @endphp
+  <fieldset style="border:2px solid #f59e0b;border-radius:.6rem;padding:.7rem;margin:.7rem 0">
+    <legend><strong>⚠ Invalid / wrong question — extra marks</strong></legend>
+    <p style="margin:.2rem 0"><strong>Mode 1 Invalid question:</strong> +4 to every student. <strong>Mode 2 Wrong question/answer:</strong> +4 only to students who attempted it, skipped 0. −1 removed either way. Totals, subject marks, rank, results &amp; certificates recalculate. Untick to reverse. Answers are never changed.</p>
+    <form method="post" action="{{ route("tenant.$track.questions.invalid", [$tenant, $mock->id]) }}" style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:end">
+      @csrf
+      <label>Question
+        <select name="question_number" required>
+          @foreach($mockQuestions as $qi => $qq)
+            <option value="{{ $qi + 1 }}">Q{{ $qi + 1 }} · {{ $qq['subject'] ?? '' }}{{ isset($invalidQs[$qi]) ? ' · '.($invalidQs[$qi] === 'attempted' ? 'WRONG Q (+4 attempted only)' : 'INVALID (+4 all)') : '' }}</option>
+          @endforeach
+        </select></label>
+      <label>Mode
+        <select name="mode">
+          <option value="all">1 · Invalid question — +4 to ALL students</option>
+          <option value="attempted">2 · Wrong question/answer — +4 only who attempted, skipped 0</option>
+        </select></label>
+      <label><input type="checkbox" name="invalid" value="1" checked> Apply extra marks</label>
+      <button>Save invalid marks</button>
+    </form>
+    @if($invalidQs)
+      <p style="margin:.4rem 0"><strong>Currently marked:</strong>
+      @foreach($invalidQs as $qi => $qMode)
+        <form method="post" action="{{ route("tenant.$track.questions.invalid", [$tenant, $mock->id]) }}" style="display:inline">
+          @csrf <input type="hidden" name="question_number" value="{{ $qi + 1 }}">
+          <button title="Untick — restore normal scoring">Q{{ $qi + 1 }} {{ $qMode === 'attempted' ? 'wrong Q (+4 attempted only)' : 'invalid (+4 all)' }} ✕ untick</button>
+        </form>
+      @endforeach</p>
+    @endif
+  </fieldset>
   <p><a class="button" href="{{ route("tenant.$track.exam.results", [$tenant, $mock->id]) }}">📊 Total Results</a>
      · <a href="{{ route("tenant.$track.exam.live", [$tenant, $mock->id]) }}">🔴 Live monitor</a>
      · <a href="{{ route("tenant.$track.exam.solutions", [$tenant, $mock->id]) }}">Download Solution PDF</a>
