@@ -644,3 +644,18 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Blanket today: reopen ALL submitted JEE+NEET attempts, +extra minutes, violation limit N total 3h (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:gt11-publish-1800 {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry=(bool)$this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real (run-artisan workflow does this).');
+        try { $r=app(\App\Services\MockGt11Publish1800::class)->run($tenant->id,$dry); }
+        catch (\Throwable $e) { $this->error($e->getMessage()); return 1; }
+        foreach($r['tracks'] as $track=>$t) $this->info(($dry?'[dry-run] ':'').strtoupper($track)." GT 11 #{$t['mock_id']} attempts {$t['attempts']} untouched; student publish -> {$r['publish_at_ist']} post-later, admin immediate, entry unchanged ".json_encode($t['entry_before']));
+        return 0;
+    }
+)->purpose('GT-11 JEE+NEET student marks publish 2026-12-14 18:00 IST post-later, admin immediate, entry unchanged');
