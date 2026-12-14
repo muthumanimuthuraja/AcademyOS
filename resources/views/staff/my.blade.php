@@ -6,7 +6,10 @@
     <div class="jee-hero"><h1>🙋 My Staff — {{ $staff->name }}</h1>
         <p>{{ $staff->emp_id }} · {{ $staff->designation ?: 'Staff' }} · {{ $staff->department ?: '' }}
            @if($staff->is_proofreader) · ✅ Proofreader @endif
-           @if($staff->is_schedule_creator) · 🗓 Schedule Creator @endif</p></div>
+           @if($staff->is_schedule_creator) · 🗓 Schedule Creator @endif
+           @if($staff->is_owner ?? false) · 👑 Owner @endif
+           @if($staff->is_administrator ?? false) · 🛡 Administrator (all powers) @endif
+           @if($staff->is_hod ?? false) · 🎓 HOD — {{ $staff->hod_department ?: $staff->department }} @endif</p></div>
     @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
     @if($errors->any())<section class="error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>@endif
     @unless($todayReport)
@@ -21,10 +24,62 @@
                 <button name="action" value="check_out">🏁 Check out</button></form></div>
         <div class="panel"><strong>{{ $proofreadCounts['total'] }}</strong><br>Questions proofread ({{ $date }})
             @foreach($proofreadCounts['by_exam'] as $line)<br><small>{{ $line }}</small>@endforeach</div>
-        <div class="panel"><strong>{{ $requests->where('status','pending')->count() }}</strong><br>My pending requests</div>
+        <div class="panel"><strong>{{ $requests->whereIn('status',['pending','pending_hod','pending_owner'])->count() }}</strong><br>My pending requests</div>
         <div class="panel"><a class="button" href="{{ route('tenant.schedule.index', $tenant) }}">🗓 Today's schedule</a>
             @if($schedule)<br><small>{{ $schedule->title }} published</small>@else<br><small>Not published yet</small>@endif</div>
     </section>
+
+    @if(!empty($notifications) && $notifications->count())
+    <section aria-label="Inbox"><h2>📥 Inbox ({{ $notifications->whereNull('read_at')->count() }} unread)</h2>
+        <ul>@foreach($notifications as $n)
+            <li>@unless($n->read_at)<strong>●</strong> @endunless{{ $n->title }}
+                @if($n->body)<br><small>{{ $n->body }}</small>@endif
+                <br><small>{{ $n->created_at }}</small></li>
+        @endforeach</ul>
+        <form method="post" action="{{ route('tenant.my-staff.notifications.read', $tenant) }}">
+            @csrf <button type="submit">Mark inbox read</button></form>
+    </section>
+    @endif
+
+    @if(!empty($dashboard))
+    <section aria-label="Role dashboard">
+        <h2>@if($staff->is_owner ?? false)👑 Owner dashboard — all reports
+            @elseif($staff->is_administrator ?? false)🛡 Administrator dashboard — all reports
+            @else🎓 HOD dashboard — {{ $dashboard['department'] }} @endif</h2>
+        <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+            <div class="panel"><strong>{{ $dashboard['submitted']->count() }} / {{ $dashboard['staff']->count() }}</strong><br>Work reports today</div>
+            <div class="panel"><strong>{{ $dashboard['missing']->count() }}</strong><br>Reports missing today</div>
+            <div class="panel"><strong>{{ $dashboard['present'] }}</strong><br>Present today</div>
+            <div class="panel"><strong>{{ $dashboard['on_leave'] }}</strong><br>On leave / permission today</div>
+            <div class="panel"><strong>{{ $dashboard['pending_hod']->count() }}</strong><br>Pending HOD approval</div>
+            <div class="panel"><strong>{{ $dashboard['pending_owner']->count() }}</strong><br>Pending Owner approval</div>
+        </div>
+        <p><a class="button" href="{{ route('tenant.staff.work-reports', $tenant) }}">📝 All work reports</a>
+           <a class="button" href="{{ route('tenant.staff.attendance', $tenant) }}">🗓 Attendance</a>
+           <a class="button" href="{{ route('tenant.staff.leave', $tenant) }}">🌴 Leave approvals</a>
+           @if($actor['full'] ?? false)<a class="button" href="{{ route('tenant.staff.index', $tenant) }}">👥 Staff directory &amp; roles</a>@endif
+           <a class="button" href="{{ route('tenant.schedule.index', $tenant) }}">🗓 Daily Schedule</a></p>
+        <h3>✅ Submitted today ({{ $dashboard['submitted']->count() }})</h3>
+        <ul>@forelse($dashboard['submitted'] as $s)
+            <li>{{ $s->emp_id }} — {{ $s->name }}: {{ \Illuminate\Support\Str::limit($dashboard['reports'][$s->id]->work_done, 100) }}</li>
+        @empty<li>None yet.</li>@endforelse</ul>
+        <h3>⏳ Missing today ({{ $dashboard['missing']->count() }})</h3>
+        <ul>@forelse($dashboard['missing'] as $s)
+            <li>{{ $s->emp_id }} — {{ $s->name }} <small>{{ $s->department }}</small></li>
+        @empty<li>Everyone submitted 🎉</li>@endforelse</ul>
+        @if($dashboard['pending_hod']->count() || $dashboard['pending_owner']->count())
+        <h3>🌴 Approval queue</h3>
+        <ul>
+            @foreach($dashboard['pending_hod'] as $r)<li>Pending HOD: {{ $r->emp_id }} {{ $r->staff_name }} — {{ ucwords(str_replace('_',' ',$r->type)) }}</li>@endforeach
+            @foreach($dashboard['pending_owner'] as $r)<li>Pending Owner: {{ $r->emp_id }} {{ $r->staff_name }} — {{ ucwords(str_replace('_',' ',$r->type)) }}</li>@endforeach
+        </ul>
+        @endif
+        @if($dashboard['approved_by_type'])
+        <p><small>Approved leave summary:
+            @foreach($dashboard['approved_by_type'] as $type => $count){{ ucwords(str_replace('_',' ',$type)) }}: {{ $count }}@if(!$loop->last) · @endif @endforeach</small></p>
+        @endif
+    </section>
+    @endif
 
     @if($ownClasses)
     <section aria-label="My classes today"><h2>⭐ My classes today</h2>
@@ -80,7 +135,10 @@
             <tr><td>{{ ucwords(str_replace('_',' ',$r->type)) }}</td>
                 <td>@if($r->type === 'permission'){{ $r->permission_date }} · {{ rtrim(rtrim((string)$r->permission_hours,'0'),'.') }} hrs @else{{ $r->from_date }} → {{ $r->to_date }}@endif</td>
                 <td>{{ $r->reason ?: '—' }}</td>
-                <td><strong>{{ ucfirst($r->status) }}</strong>@if($r->review_note)<br><small>{{ $r->review_note }}</small>@endif</td></tr>
+                <td><strong>{{ ['pending'=>'Pending Owner','pending_hod'=>'Pending HOD approval','pending_owner'=>'Pending Owner approval','approved'=>'Approved','rejected'=>'Rejected'][$r->status] ?? ucfirst($r->status) }}</strong>
+                    @if($r->rejected_stage ?? false)<br><small>Rejected at {{ strtoupper($r->rejected_stage) }} stage</small>@endif
+                    @if($r->hod_review_note ?? false)<br><small>HOD: {{ $r->hod_review_note }}</small>@endif
+                    @if($r->review_note)<br><small>{{ $r->review_note }}</small>@endif</td></tr>
         @empty<tr><td colspan="4">No requests yet.</td></tr>@endforelse
         </tbody></table>
     </section>

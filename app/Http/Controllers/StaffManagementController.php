@@ -5,6 +5,7 @@ use App\Services\JeeWorkbook;
 use App\Services\MockFacultyDemo;
 use App\Services\MockPdfExcelWriter;
 use App\Services\PasswordManager;
+use App\Services\StaffRoles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,7 @@ class StaffManagementController
 
     public function index(Request $request, Tenant $tenant)
     {
-        $this->authorizeAdmin($request);
+        $this->authorizeAdmin($request, $tenant);
         $filters = $request->only(['q','department','proofreader','status']);
         $today = Carbon::now('Asia/Kolkata')->toDateString();
         $staff = $this->staffQuery($tenant->id)
@@ -48,7 +49,13 @@ class StaffManagementController
                 ->where('attendance_date',$today)->whereIn('status',['present','late','half_day'])->count(),
             'on_leave_today' => DB::table('staff_attendance')->where('tenant_id',$tenant->id)->whereNotNull('staff_member_id')
                 ->where('attendance_date',$today)->whereIn('status',['leave','permission'])->count(),
-            'pending' => DB::table('staff_leave_requests')->where('tenant_id',$tenant->id)->where('status','pending')->count(),
+            'pending' => DB::table('staff_leave_requests')->where('tenant_id',$tenant->id)
+                ->whereIn('status',['pending','pending_hod','pending_owner'])->count(),
+            'pending_hod' => DB::table('staff_leave_requests')->where('tenant_id',$tenant->id)->where('status','pending_hod')->count(),
+            'pending_owner' => DB::table('staff_leave_requests')->where('tenant_id',$tenant->id)->whereIn('status',['pending','pending_owner'])->count(),
+            'owners' => DB::table('staff_members')->where('tenant_id',$tenant->id)->where('is_owner',true)->count(),
+            'administrators' => DB::table('staff_members')->where('tenant_id',$tenant->id)->where('is_administrator',true)->count(),
+            'hods' => DB::table('staff_members')->where('tenant_id',$tenant->id)->where('is_hod',true)->count(),
             'reports_today' => \Illuminate\Support\Facades\Schema::hasTable('staff_work_reports')
                 ? DB::table('staff_work_reports')->where('tenant_id',$tenant->id)->where('report_date',$today)->count() : 0,
             'schedule_creators' => DB::table('staff_members')->where('tenant_id',$tenant->id)
@@ -62,13 +69,19 @@ class StaffManagementController
             'departments' => DB::table('staff_members')->where('tenant_id',$tenant->id)
                 ->whereNotNull('department')->where('department','!=','')->distinct()->orderBy('department')->pluck('department'),
             'preview' => session('staff_import_preview'),
+            'departmentsWithoutHod' => $this->departmentsWithoutHod($tenant->id),
+            'departmentStats' => $this->departmentStats($tenant->id, $today),
+            'missingReports' => StaffRoles::missingReportAlerts($tenant->id, $today),
+            'hodByDepartment' => DB::table('staff_members')->where('tenant_id',$tenant->id)
+                ->where('is_hod',true)->get()
+                ->mapWithKeys(fn ($h) => [($h->hod_department ?: $h->department) => $h]),
         ])->header('Cache-Control', 'private, no-store');
     }
 
     /** Upload Excel/CSV: header row auto-detected (real file header is row 4), preview first. */
     public function upload(Request $request, Tenant $tenant, JeeWorkbook $workbook)
     {
-        $this->authorizeAdmin($request);
+        $this->authorizeAdmin($request, $tenant);
         $file = $request->validate(['file' => 'required|file|max:5120'])['file'];
         $extension = strtolower($file->getClientOriginalExtension());
         if (!in_array($extension, ['csv','xlsx'], true)) {
@@ -83,7 +96,7 @@ class StaffManagementController
 
     public function confirmUpload(Request $request, Tenant $tenant)
     {
-        $this->authorizeAdmin($request);
+        $this->authorizeAdmin($request, $tenant);
         $preview = $request->session()->pull('staff_import_preview');
         if (!$preview || empty($preview['rows'])) {
             return back()->with('status', 'Nothing to apply. Upload the staff Excel file first.');
@@ -117,7 +130,7 @@ class StaffManagementController
 
     public function update(Request $request, Tenant $tenant, int $staff)
     {
-        $this->authorizeAdmin($request);
+        $this->authorizeAdmin($request, $tenant);
         $data = $request->validate([
             'emp_id' => 'required|string|max:40', 'name' => 'required|string|max:160',
             'designation' => 'nullable|string|max:160', 'department' => 'nullable|string|max:160',
@@ -141,7 +154,7 @@ class StaffManagementController
 
     public function download(Request $request, Tenant $tenant, MockPdfExcelWriter $writer)
     {
-        $this->authorizeAdmin($request);
+        $this->authorizeAdmin($request, $tenant);
         $rows = $this->staffQuery($tenant->id)->orderBy('s.emp_id')->get()->map(fn ($s) => [
             $s->emp_id, $s->name, $s->designation ?? '', $s->department ?? '', $s->blood_group ?? '',
             $s->emergency_contact ?? '', $s->address ?? '', $s->city ?? '', $s->pincode ?? '',
@@ -156,7 +169,7 @@ class StaffManagementController
 
     public function proofreader(Request $request, Tenant $tenant, int $staff)
     {
-        $this->authorizeAdmin($request);
+        $this->authorizeAdmin($request, $tenant);
         $row = $this->staffOr404($tenant->id, $staff);
         $make = !$row->is_proofreader;
         DB::transaction(function () use ($tenant, $staff, $make) {
@@ -169,52 +182,43 @@ class StaffManagementController
             .$row->name.' ('.$row->emp_id.').'.$note);
     }
 
-    /** Create faculty-reviewer login username = emp_id lowercase; shown once; never overwrites. */
+    /** Create staff login username = emp_id lowercase; shown once; never overwrites. */
     public function createLogin(Request $request, Tenant $tenant, int $staff)
     {
-        $this->authorizeAdmin($request);
+        $this->authorizeAdmin($request, $tenant);
         $row = $this->staffOr404($tenant->id, $staff);
-        if ($row->user_id) {
-            $username = DB::table('users')->where('id',$row->user_id)->value('username');
+        $result = StaffRoles::createLogin($tenant->id, $row);
+        if ($result['state'] === 'existing') {
             return back()->with('status', 'Login already linked for '.$row->name
-                .($username ? ' (username '.$username.')' : '').' — password unchanged.');
+                .($result['username'] ? ' (username '.$result['username'].')' : '')
+                .' — password unchanged.');
         }
-        $username = strtolower(trim($row->emp_id));
-        $existing = DB::table('users')->where('username',$username)->first();
-        if ($existing) {
-            if (!empty($existing->is_demo) && ($existing->emp_id ?? null) === $row->emp_id) {
-                DB::transaction(function () use ($tenant, $staff, $existing) {
-                    DB::table('staff_members')->where('id',$staff)->update([
-                        'user_id' => $existing->id, 'updated_at' => now()]);
-                    $this->syncProofreaderAccess($tenant->id, DB::table('staff_members')->find($staff));
-                });
-                return back()->with('status', 'Existing login '.$username.' linked to '.$row->name
-                    .' — password unchanged (reset it in Password Manager if needed).');
-            }
-            return back()->with('status', 'Username '.$username.' is already taken by another account — '
-                .'nothing changed. Link manually or rename the Emp. ID.');
+        if ($result['state'] === 'taken') {
+            return back()->with('status', 'Username '.$result['username']
+                .' is already taken by another account — nothing changed. '
+                .'Link manually or rename the Emp. ID.');
         }
-        $password = PasswordManager::generatePassword();
-        $subject = in_array($row->department, MockFacultyDemo::SUBJECTS, true) ? $row->department : null;
-        $identity = MockFacultyDemo::reviewerIdentity($username, $password, $row->name, $subject);
-        $identity['emp_id'] = $row->emp_id;
-        $report = (new MockFacultyDemo())->run($tenant->id, false, $identity, preserveExisting: true);
-        DB::table('staff_members')->where('id',$staff)->update([
-            'user_id' => $report['user_id'], 'updated_at' => now()]);
         $this->syncProofreaderAccess($tenant->id, DB::table('staff_members')->find($staff));
+        if ($result['state'] === 'linked') {
+            return back()->with('status', 'Existing login '.$result['username'].' linked to '
+                .$row->name.' — password unchanged (reset it in Password Manager if needed).');
+        }
         return back()->with('status', 'Staff login created for '.$row->name
-            .': username '.$username.', password '.$password
+            .': username '.$result['username'].', password '.$result['password']
             .' — shown once only, give it to them now. My Staff access is on'
             .($row->is_proofreader ? '; proofreader access is on.' : '.'));
     }
 
     public function attendance(Request $request, Tenant $tenant)
     {
-        $this->authorizeAdmin($request);
+        $actor = $this->authorizeFullOrHod($request, $tenant);
+        $hodDepartment = $actor['full'] ? null : StaffRoles::hodDepartment($actor['staff']);
         $date = $request->query('date', Carbon::now('Asia/Kolkata')->toDateString());
         $month = $request->query('month', substr($date, 0, 7));
         $staff = DB::table('staff_members')->where('tenant_id',$tenant->id)
-            ->where('status','active')->orderBy('emp_id')->get();
+            ->where('status','active')
+            ->when($hodDepartment, fn ($q) => $q->where('department',$hodDepartment))
+            ->orderBy('emp_id')->get();
         $marks = DB::table('staff_attendance')->where('tenant_id',$tenant->id)->whereNotNull('staff_member_id')
             ->where('attendance_date',$date)->get()->keyBy('staff_member_id');
         $summary = [];
@@ -226,12 +230,13 @@ class StaffManagementController
         return response()->view('staff.attendance', [
             'tenant' => $tenant, 'staff' => $staff, 'marks' => $marks, 'date' => $date,
             'month' => $month, 'summary' => $summary, 'statuses' => self::ATTENDANCE,
+            'canEdit' => $actor['full'], 'hodDepartment' => $hodDepartment,
         ])->header('Cache-Control', 'private, no-store');
     }
 
     public function saveAttendance(Request $request, Tenant $tenant)
     {
-        $this->authorizeAdmin($request);
+        $this->authorizeAdmin($request, $tenant);
         $data = $request->validate([
             'date' => 'required|date_format:Y-m-d',
             'attendance' => 'nullable|array',
@@ -266,7 +271,7 @@ class StaffManagementController
 
     public function allPresent(Request $request, Tenant $tenant)
     {
-        $this->authorizeAdmin($request);
+        $this->authorizeAdmin($request, $tenant);
         $data = $request->validate(['date' => 'required|date_format:Y-m-d']);
         $staff = DB::table('staff_members')->where('tenant_id',$tenant->id)
             ->where('status','active')->pluck('id');
@@ -287,18 +292,44 @@ class StaffManagementController
 
     public function leave(Request $request, Tenant $tenant)
     {
-        $this->authorizeAdmin($request);
+        $actor = $this->authorizeFullOrHod($request, $tenant);
+        $hodDepartment = $actor['full'] ? null : StaffRoles::hodDepartment($actor['staff']);
         $filters = $request->only(['status','type']);
         $requests = DB::table('staff_leave_requests as r')
             ->join('staff_members as s','s.id','=','r.staff_member_id')
+            ->leftJoin('staff_members as h','h.id','=','r.hod_staff_member_id')
             ->where('r.tenant_id',$tenant->id)
+            ->when($hodDepartment, fn ($q) => $q->where('s.department',$hodDepartment))
             ->when(!empty($filters['status']), fn ($q) => $q->where('r.status',$filters['status']))
             ->when(!empty($filters['type']), fn ($q) => $q->where('r.type',$filters['type']))
             ->orderByDesc('r.id')
-            ->get(['r.*','s.name as staff_name','s.emp_id']);
+            ->get(['r.*','s.name as staff_name','s.emp_id','s.department',
+                'h.name as hod_name','h.emp_id as hod_emp_id']);
+        // Leave calendar: approved + pending leave/permission by day (month).
+        $month = $request->query('month', Carbon::now('Asia/Kolkata')->format('Y-m'));
+        if (!preg_match('/\A\d{4}-\d{2}\z/', (string) $month)) {
+            $month = Carbon::now('Asia/Kolkata')->format('Y-m');
+        }
+        $calendar = [];
+        $monthStart = Carbon::parse($month.'-01');
+        $monthEnd = $monthStart->copy()->endOfMonth();
+        foreach ($requests as $r) {
+            if (!in_array($r->status, ['approved','pending','pending_hod','pending_owner'], true)) continue;
+            $from = Carbon::parse($r->type === 'permission' ? $r->permission_date : $r->from_date);
+            $to = Carbon::parse($r->type === 'permission' ? $r->permission_date : $r->to_date);
+            for ($day = $from->copy(); $day->lte($to); $day->addDay()) {
+                if ($day->lt($monthStart) || $day->gt($monthEnd)) continue;
+                $calendar[$day->toDateString()][] = $r;
+            }
+        }
+        ksort($calendar);
         return response()->view('staff.leave', [
             'tenant' => $tenant, 'requests' => $requests, 'filters' => $filters,
-            'types' => self::LEAVE_TYPES,
+            'types' => self::LEAVE_TYPES, 'canCreate' => $actor['full'],
+            'hodDepartment' => $hodDepartment, 'month' => $month, 'calendar' => $calendar,
+            'queueCounts' => [
+                'pending_hod' => $requests->where('status','pending_hod')->count(),
+                'pending_owner' => $requests->whereIn('status',['pending','pending_owner'])->count()],
             'staff' => DB::table('staff_members')->where('tenant_id',$tenant->id)
                 ->where('status','active')->orderBy('emp_id')->get(['id','emp_id','name']),
         ])->header('Cache-Control', 'private, no-store');
@@ -306,7 +337,7 @@ class StaffManagementController
 
     public function storeLeave(Request $request, Tenant $tenant)
     {
-        $this->authorizeAdmin($request);
+        $this->authorizeAdmin($request, $tenant);
         $data = $request->validate([
             'staff_member_id' => 'required|integer',
             'type' => ['required', Rule::in(self::LEAVE_TYPES)],
@@ -332,18 +363,19 @@ class StaffManagementController
             }
             $data['permission_date'] = null; $data['permission_hours'] = null;
         }
-        DB::table('staff_leave_requests')->insert([
-            'tenant_id' => $tenant->id, 'staff_member_id' => $staff->id, 'type' => $data['type'],
-            'from_date' => $data['from_date'], 'to_date' => $data['to_date'],
-            'permission_date' => $data['permission_date'], 'permission_hours' => $data['permission_hours'],
-            'reason' => ($data['reason'] ?? null) ?: null, 'status' => 'pending',
-            'requested_by' => $request->user()->id, 'created_at' => now(), 'updated_at' => now()]);
-        return back()->with('status', 'Request created for '.$staff->name.' ('.$this->label($data['type']).') — pending approval.');
+        $status = $this->insertLeave($tenant->id, $staff, $data, $request->user()->id);
+        return back()->with('status', 'Request created for '.$staff->name.' ('.$this->label($data['type']).') — '
+            .($status === 'pending_hod' ? 'pending HOD approval, then Owner.' : 'pending Owner approval.'));
     }
 
+    /**
+     * Approval chain: HOD (department) -> Owner final. Administrator /
+     * site admin can approve at any stage. Attendance reflects only
+     * after final approval.
+     */
     public function reviewLeave(Request $request, Tenant $tenant, int $leaveRequest)
     {
-        $this->authorizeAdmin($request);
+        $actor = $this->authorizeFullOrHod($request, $tenant);
         $data = $request->validate([
             'decision' => ['required', Rule::in(['approved','rejected'])],
             'review_note' => 'nullable|string|max:255',
@@ -351,16 +383,53 @@ class StaffManagementController
         $row = DB::table('staff_leave_requests')->where('tenant_id',$tenant->id)
             ->where('id',$leaveRequest)->first();
         abort_unless($row, 404);
-        if ($row->status !== 'pending') {
+        $applicant = DB::table('staff_members')->find($row->staff_member_id);
+        $status = $row->status === 'pending' ? 'pending_owner' : $row->status;
+        if (!in_array($status, ['pending_hod','pending_owner'], true)) {
             return back()->with('status', 'That request was already '.$row->status.' — nothing changed.');
         }
-        DB::transaction(function () use ($tenant, $request, $row, $data) {
+        $isHodStage = $status === 'pending_hod';
+        $hodDepartment = StaffRoles::hodDepartment($actor['staff']);
+        $canHod = $actor['hod'] && $applicant
+            && ($hodDepartment === $applicant->department
+                || (int) $row->hod_staff_member_id === (int) $actor['staff']->id);
+        abort_unless($actor['full'] || ($isHodStage && $canHod), 403,
+            $isHodStage ? 'Only the department HOD (or Owner/Administrator) can approve this stage.'
+                : 'Only the Owner/Administrator can give final approval.');
+        $note = ($data['review_note'] ?? null) ?: null;
+        $message = DB::transaction(function () use ($tenant, $request, $row, $applicant, $data, $note, $isHodStage) {
+            if ($data['decision'] === 'rejected') {
+                DB::table('staff_leave_requests')->where('id',$row->id)->update([
+                    'status' => 'rejected', 'rejected_stage' => $isHodStage ? 'hod' : 'owner',
+                    'reviewed_by' => $request->user()->id, 'reviewed_at' => now(),
+                    'review_note' => $note,
+                    ($isHodStage ? 'hod_reviewed_by' : 'owner_reviewed_by') => $request->user()->id,
+                    ($isHodStage ? 'hod_reviewed_at' : 'owner_reviewed_at') => now(),
+                    ($isHodStage ? 'hod_review_note' : 'owner_review_note') => $note,
+                    'updated_at' => now()]);
+                return 'Request rejected at '.($isHodStage ? 'HOD' : 'Owner').' stage.';
+            }
+            if ($isHodStage) {
+                DB::table('staff_leave_requests')->where('id',$row->id)->update([
+                    'status' => 'pending_owner',
+                    'hod_reviewed_by' => $request->user()->id, 'hod_reviewed_at' => now(),
+                    'hod_review_note' => $note, 'updated_at' => now()]);
+                StaffRoles::notify($tenant->id, StaffRoles::fullPowerStaffIds($tenant->id),
+                    'leave_pending_owner',
+                    'Leave awaiting Owner approval: '.($applicant->emp_id ?? '').' '
+                        .($applicant->name ?? ''),
+                    $this->label($row->type).' approved by HOD; final Owner approval pending.',
+                    null, 'staff_leave_request', (int) $row->id);
+                return 'HOD approved — now pending Owner final approval.';
+            }
             DB::table('staff_leave_requests')->where('id',$row->id)->update([
-                'status' => $data['decision'], 'reviewed_by' => $request->user()->id,
-                'reviewed_at' => now(), 'review_note' => ($data['review_note'] ?? null) ?: null, 'updated_at' => now()]);
-            if ($data['decision'] !== 'approved') return;
-            // Reflect in attendance without overwriting a present/late/half-day mark.
-            $status = $row->type === 'permission' ? 'permission' : 'leave';
+                'status' => 'approved',
+                'owner_reviewed_by' => $request->user()->id, 'owner_reviewed_at' => now(),
+                'owner_review_note' => $note,
+                'reviewed_by' => $request->user()->id, 'reviewed_at' => now(),
+                'review_note' => $note, 'updated_at' => now()]);
+            // Reflect in attendance without overwriting present/late/half-day.
+            $attStatus = $row->type === 'permission' ? 'permission' : 'leave';
             $from = Carbon::parse($row->type === 'permission' ? $row->permission_date : $row->from_date);
             $to = Carbon::parse($row->type === 'permission' ? $row->permission_date : $row->to_date);
             for ($day = $from->copy(); $day->lte($to); $day->addDay()) {
@@ -370,16 +439,16 @@ class StaffManagementController
                 if ($existing && !in_array($existing->status, ['absent','leave','permission'], true)) continue;
                 DB::table('staff_attendance')->updateOrInsert(
                     ['staff_member_id' => $row->staff_member_id, 'attendance_date' => $date],
-                    ['tenant_id' => $tenant->id, 'status' => $status,
+                    ['tenant_id' => $tenant->id, 'status' => $attStatus,
                      'check_in' => $existing->check_in ?? null, 'check_out' => $existing->check_out ?? null,
                      'note' => $this->label($row->type).' approved'.($row->type === 'permission'
                         ? ' ('.rtrim(rtrim((string) $row->permission_hours,'0'),'.').' hrs)' : ''),
                      'marked_by' => $request->user()->id, 'updated_at' => now(),
                      'created_at' => $existing->created_at ?? now()]);
             }
+            return 'Request approved (Owner final). Attendance updated for those dates.';
         });
-        return back()->with('status', 'Request '.$data['decision'].'.'
-            .($data['decision'] === 'approved' ? ' Attendance updated for those dates.' : ''));
+        return back()->with('status', $message);
     }
 
     /** Staff self-service: own profile, attendance, leave, work report, schedule. */
@@ -403,7 +472,18 @@ class StaffManagementController
                 ->where('schedule_date',$today)->where('status','published')->first();
             if ($schedule) $ownClasses = StaffScheduleController::ownClasses($schedule, $staff);
         }
+        $actor = StaffRoles::actor($request, $tenant->id);
+        $dashboard = ($actor['full'] || $actor['hod'])
+            ? $this->roleDashboard($tenant->id, $actor, $today) : null;
+        if ($actor['full'] || $actor['hod']) {
+            StaffRoles::missingReportAlerts($tenant->id, $today);
+        }
         return response()->view('staff.my', [
+            'actor' => $actor, 'dashboard' => $dashboard,
+            'notifications' => \Illuminate\Support\Facades\Schema::hasTable('staff_notifications')
+                ? DB::table('staff_notifications')->where('tenant_id',$tenant->id)
+                    ->where('recipient_staff_member_id',$staff->id)
+                    ->orderByDesc('id')->limit(20)->get() : collect(),
             'tenant' => $tenant, 'staff' => $staff, 'today' => $today, 'date' => $date,
             'attendance' => $attendance, 'report' => $report, 'todayReport' => $todayReport,
             'requests' => $requests, 'types' => self::LEAVE_TYPES,
@@ -445,15 +525,25 @@ class StaffManagementController
              'issues' => ($data['issues'] ?? null) ?: null,
              'submitted_at' => $existing->submitted_at ?? now(),
              'created_at' => $existing->created_at ?? now(), 'updated_at' => now()]);
-        return back()->with('status', 'Work done report saved for '.$data['report_date'].'.');
+        $reportId = DB::table('staff_work_reports')->where('staff_member_id',$staff->id)
+            ->where('report_date',$data['report_date'])->value('id');
+        StaffRoles::notify($tenant->id, StaffRoles::fullPowerStaffIds($tenant->id),
+            'work_report_submitted',
+            'Work report: '.$staff->emp_id.' '.$staff->name.' ('.$data['report_date'].')',
+            \Illuminate\Support\Str::limit(trim($data['work_done']), 200),
+            (int) $staff->id, 'staff_work_report', (int) $reportId, $data['report_date']);
+        return back()->with('status', 'Work done report saved for '.$data['report_date']
+            .'. Owner/Administrator inbox updated.');
     }
 
     public function myLeave(Request $request, Tenant $tenant)
     {
         $staff = $this->ownStaff($request, $tenant);
         $data = $this->validateLeaveData($request);
-        $this->insertLeave($tenant->id, $staff, $data, $request->user()->id);
-        return back()->with('status', 'Your '.$this->label($data['type']).' request is pending admin approval.');
+        $status = $this->insertLeave($tenant->id, $staff, $data, $request->user()->id);
+        return back()->with('status', 'Your '.$this->label($data['type']).' request is '
+            .($status === 'pending_hod' ? 'pending HOD approval, then Owner final approval.'
+                : 'pending Owner approval.'));
     }
 
     public function myAttendance(Request $request, Tenant $tenant)
@@ -478,11 +568,12 @@ class StaffManagementController
     /** Admin: daily work reports, submitted/missing, export. */
     public function workReports(Request $request, Tenant $tenant)
     {
-        $this->authorizeAdmin($request);
+        $actor = $this->authorizeFullOrHod($request, $tenant);
         $today = Carbon::now('Asia/Kolkata')->toDateString();
         $date = $request->query('date', $today);
         if (!preg_match('/\A\d{4}-\d{2}-\d{2}\z/', (string) $date)) $date = $today;
-        $department = $request->query('department');
+        $department = $actor['full'] ? $request->query('department')
+            : StaffRoles::hodDepartment($actor['staff']);
         $staff = DB::table('staff_members')->where('tenant_id',$tenant->id)->where('status','active')
             ->when($department, fn ($q) => $q->where('department',$department))
             ->orderBy('emp_id')->get();
@@ -504,7 +595,7 @@ class StaffManagementController
 
     public function exportWorkReports(Request $request, Tenant $tenant, MockPdfExcelWriter $writer)
     {
-        $this->authorizeAdmin($request);
+        $actor = $this->authorizeFullOrHod($request, $tenant);
         $data = $request->validate([
             'from' => 'required|date_format:Y-m-d', 'to' => 'required|date_format:Y-m-d|after_or_equal:from',
             'department' => 'nullable|string|max:160',
@@ -512,7 +603,9 @@ class StaffManagementController
         $rows = DB::table('staff_work_reports as r')
             ->join('staff_members as s','s.id','=','r.staff_member_id')
             ->where('r.tenant_id',$tenant->id)->whereBetween('r.report_date',[$data['from'],$data['to']])
-            ->when(!empty($data['department']), fn ($q) => $q->where('s.department',$data['department']))
+            ->when(!empty($data['department']) || !$actor['full'],
+                fn ($q) => $q->where('s.department', $actor['full']
+                    ? $data['department'] : StaffRoles::hodDepartment($actor['staff'])))
             ->orderBy('r.report_date')->orderBy('s.emp_id')
             ->get(['r.*','s.emp_id','s.name','s.department'])
             ->map(fn ($r) => [$r->report_date,$r->emp_id,$r->name,$r->department ?? '',$r->work_done,
@@ -528,16 +621,16 @@ class StaffManagementController
             'Cache-Control' => 'private, no-store']);
     }
 
-    /** Admin picks 1-2 Schedule Creators. */
+    /** Full powers pick Schedule Creators (multiple allowed). */
     public function scheduleCreators(Request $request, Tenant $tenant)
     {
-        $this->authorizeAdmin($request);
-        $data = $request->validate(['staff_ids' => 'nullable|array|max:2',
+        $this->authorizeAdmin($request, $tenant);
+        $data = $request->validate(['staff_ids' => 'nullable|array',
             'staff_ids.*' => 'integer']);
-        $ids = array_map('intval', $data['staff_ids'] ?? []);
+        $ids = array_values(array_unique(array_map('intval', $data['staff_ids'] ?? [])));
         $valid = DB::table('staff_members')->where('tenant_id',$tenant->id)
             ->whereIn('id',$ids)->pluck('id')->all();
-        if (count($valid) !== count(array_unique($ids))) abort(404);
+        if (count($valid) !== count($ids)) abort(404);
         DB::transaction(function () use ($tenant, $ids) {
             DB::table('staff_members')->where('tenant_id',$tenant->id)
                 ->update(['is_schedule_creator' => false, 'updated_at' => now()]);
@@ -545,8 +638,94 @@ class StaffManagementController
                 ->whereIn('id',$ids)->update(['is_schedule_creator' => true, 'updated_at' => now()]);
         });
         $names = $ids ? DB::table('staff_members')->whereIn('id',$ids)->pluck('name')->implode(', ') : 'none';
-        return back()->with('status', 'Schedule Creators saved (max 2): '.$names
-            .'. Only they and admin can create/edit the daily schedule.');
+        return back()->with('status', 'Schedule Creators saved ('.count($ids).'): '.$names
+            .'. Only they, Owner/Administrator and site admin can create/edit the daily schedule.');
+    }
+
+    /** Per-staff role assignment: creator / Owner / Administrator / HOD. */
+    public function roles(Request $request, Tenant $tenant, int $staff)
+    {
+        $actor = $this->authorizeAdmin($request, $tenant);
+        $row = $this->staffOr404($tenant->id, $staff);
+        $data = $request->validate([
+            'is_schedule_creator' => 'nullable|boolean',
+            'is_owner' => 'nullable|boolean',
+            'is_administrator' => 'nullable|boolean',
+            'is_hod' => 'nullable|boolean',
+            'hod_department' => 'nullable|string|max:160',
+        ]);
+        $makeOwner = !empty($data['is_owner']);
+        // Administrator has all powers except removing the Owner/site owner.
+        if (!$actor['site_admin'] && empty($actor['staff']->is_owner)
+            && $makeOwner !== (bool) $row->is_owner) {
+            abort(403, 'Administrator cannot change the Owner. Only Owner/site admin can.');
+        }
+        $isHod = !empty($data['is_hod']);
+        $hodDepartment = $isHod ? (($data['hod_department'] ?? null) ?: $row->department) : null;
+        if ($isHod && !$hodDepartment) {
+            throw ValidationException::withMessages(['hod_department' =>
+                'Choose the department this HOD heads.']);
+        }
+        DB::transaction(function () use ($tenant, $staff, $data, $makeOwner, $isHod, $hodDepartment) {
+            if ($makeOwner) {
+                DB::table('staff_members')->where('tenant_id',$tenant->id)
+                    ->where('id','!=',$staff)->update(['is_owner' => false, 'updated_at' => now()]);
+            }
+            if ($isHod) {
+                DB::table('staff_members')->where('tenant_id',$tenant->id)
+                    ->where('id','!=',$staff)->where('is_hod',true)
+                    ->where(fn ($q) => $q->where('hod_department',$hodDepartment)
+                        ->orWhere(fn ($w) => $w->whereNull('hod_department')
+                            ->where('department',$hodDepartment)))
+                    ->update(['is_hod' => false, 'hod_department' => null, 'updated_at' => now()]);
+            }
+            DB::table('staff_members')->where('id',$staff)->update([
+                'is_schedule_creator' => !empty($data['is_schedule_creator']),
+                'is_owner' => $makeOwner,
+                'is_administrator' => !empty($data['is_administrator']),
+                'is_hod' => $isHod, 'hod_department' => $hodDepartment,
+                'updated_at' => now()]);
+        });
+        return back()->with('status', 'Roles saved for '.$row->name.' ('.$row->emp_id.').');
+    }
+
+    /** Assign one HOD per department (initial assignment is editable here). */
+    public function hods(Request $request, Tenant $tenant)
+    {
+        $this->authorizeAdmin($request, $tenant);
+        $data = $request->validate(['hod' => 'nullable|array', 'hod.*' => 'nullable|integer']);
+        $departments = DB::table('staff_members')->where('tenant_id',$tenant->id)
+            ->whereNotNull('department')->where('department','!=','')
+            ->distinct()->pluck('department')->all();
+        DB::transaction(function () use ($tenant, $data, $departments) {
+            foreach (($data['hod'] ?? []) as $department => $staffId) {
+                if (!in_array($department, $departments, true)) continue;
+                DB::table('staff_members')->where('tenant_id',$tenant->id)
+                    ->where('is_hod',true)
+                    ->where(fn ($q) => $q->where('hod_department',$department)
+                        ->orWhere(fn ($w) => $w->whereNull('hod_department')
+                            ->where('department',$department)))
+                    ->update(['is_hod' => false, 'hod_department' => null, 'updated_at' => now()]);
+                if ($staffId) {
+                    $exists = DB::table('staff_members')->where('tenant_id',$tenant->id)
+                        ->where('id',(int) $staffId)->exists();
+                    abort_unless($exists, 404);
+                    DB::table('staff_members')->where('id',(int) $staffId)
+                        ->update(['is_hod' => true, 'hod_department' => $department,
+                            'updated_at' => now()]);
+                }
+            }
+        });
+        return back()->with('status', 'HOD assignments saved. Leave goes HOD first, then Owner.');
+    }
+
+    public function markNotificationsRead(Request $request, Tenant $tenant)
+    {
+        $staff = $this->ownStaff($request, $tenant);
+        DB::table('staff_notifications')->where('tenant_id',$tenant->id)
+            ->where('recipient_staff_member_id',$staff->id)->whereNull('read_at')
+            ->update(['read_at' => now(), 'updated_at' => now()]);
+        return back()->with('status', 'Inbox marked read.');
     }
 
     private function ownStaff(Request $request, Tenant $tenant): object
@@ -583,14 +762,92 @@ class StaffManagementController
         return $data;
     }
 
-    private function insertLeave(int $tenantId, object $staff, array $data, int $userId): void
+    private function insertLeave(int $tenantId, object $staff, array $data, int $userId): string
     {
-        DB::table('staff_leave_requests')->insert([
+        [$status, $hodId] = StaffRoles::initialLeaveStage($staff);
+        $id = DB::table('staff_leave_requests')->insertGetId([
             'tenant_id' => $tenantId, 'staff_member_id' => $staff->id, 'type' => $data['type'],
             'from_date' => $data['from_date'], 'to_date' => $data['to_date'],
             'permission_date' => $data['permission_date'], 'permission_hours' => $data['permission_hours'],
-            'reason' => ($data['reason'] ?? null) ?: null, 'status' => 'pending',
+            'reason' => ($data['reason'] ?? null) ?: null, 'status' => $status,
+            'hod_staff_member_id' => $hodId,
             'requested_by' => $userId, 'created_at' => now(), 'updated_at' => now()]);
+        $recipients = $status === 'pending_hod' && $hodId
+            ? [$hodId] : StaffRoles::fullPowerStaffIds($tenantId);
+        StaffRoles::notify($tenantId, $recipients,
+            $status === 'pending_hod' ? 'leave_pending_hod' : 'leave_pending_owner',
+            'Leave approval needed: '.$staff->emp_id.' '.$staff->name,
+            $this->label($data['type']).' — '.($status === 'pending_hod'
+                ? 'HOD approval first, then Owner.' : 'Owner approval.'),
+            (int) $staff->id, 'staff_leave_request', (int) $id);
+        return $status;
+    }
+
+    private function departmentsWithoutHod(int $tenantId): array
+    {
+        $departments = DB::table('staff_members')->where('tenant_id',$tenantId)
+            ->where('status','active')->whereNotNull('department')->where('department','!=','')
+            ->distinct()->orderBy('department')->pluck('department');
+        $hodDepartments = DB::table('staff_members')->where('tenant_id',$tenantId)
+            ->where('is_hod',true)->get()
+            ->map(fn ($h) => $h->hod_department ?: $h->department)->filter()->unique();
+        return $departments->diff($hodDepartments)->values()->all();
+    }
+
+    /** Department staff counts + today's attendance % + reports. */
+    private function departmentStats(int $tenantId, string $today): array
+    {
+        $stats = [];
+        $staff = DB::table('staff_members')->where('tenant_id',$tenantId)
+            ->where('status','active')->get(['id','department']);
+        $attendance = DB::table('staff_attendance')->where('tenant_id',$tenantId)
+            ->whereNotNull('staff_member_id')->where('attendance_date',$today)
+            ->get(['staff_member_id','status'])->keyBy('staff_member_id');
+        $reports = DB::table('staff_work_reports')->where('tenant_id',$tenantId)
+            ->where('report_date',$today)->pluck('staff_member_id')->flip();
+        foreach ($staff->groupBy(fn ($s) => $s->department ?: '—') as $department => $rows) {
+            $present = $rows->filter(fn ($s) => isset($attendance[$s->id])
+                && in_array($attendance[$s->id]->status, ['present','late','half_day'], true))->count();
+            $stats[] = ['department' => $department, 'staff' => $rows->count(),
+                'present' => $present,
+                'attendance_percent' => $rows->count() ? (int) round(100 * $present / $rows->count()) : 0,
+                'reports' => $rows->filter(fn ($s) => isset($reports[$s->id]))->count()];
+        }
+        return $stats;
+    }
+
+    /** Owner/Administrator all-staff dashboard; HOD department dashboard. */
+    private function roleDashboard(int $tenantId, array $actor, string $today): array
+    {
+        $department = $actor['full'] ? null : StaffRoles::hodDepartment($actor['staff']);
+        $staff = DB::table('staff_members')->where('tenant_id',$tenantId)
+            ->where('status','active')
+            ->when($department, fn ($q) => $q->where('department',$department))
+            ->orderBy('emp_id')->get();
+        $reports = DB::table('staff_work_reports')->where('tenant_id',$tenantId)
+            ->where('report_date',$today)->get()->keyBy('staff_member_id');
+        $attendance = DB::table('staff_attendance')->where('tenant_id',$tenantId)
+            ->whereNotNull('staff_member_id')->where('attendance_date',$today)
+            ->get()->keyBy('staff_member_id');
+        $leave = DB::table('staff_leave_requests as r')
+            ->join('staff_members as s','s.id','=','r.staff_member_id')
+            ->where('r.tenant_id',$tenantId)
+            ->when($department, fn ($q) => $q->where('s.department',$department))
+            ->get(['r.*','s.name as staff_name','s.emp_id','s.department']);
+        return [
+            'department' => $department, 'staff' => $staff,
+            'submitted' => $staff->filter(fn ($s) => isset($reports[$s->id]))->values(),
+            'missing' => $staff->filter(fn ($s) => !isset($reports[$s->id]))->values(),
+            'reports' => $reports,
+            'present' => $staff->filter(fn ($s) => isset($attendance[$s->id])
+                && in_array($attendance[$s->id]->status, ['present','late','half_day'], true))->count(),
+            'on_leave' => $staff->filter(fn ($s) => isset($attendance[$s->id])
+                && in_array($attendance[$s->id]->status, ['leave','permission'], true))->count(),
+            'pending_hod' => $leave->where('status','pending_hod')->values(),
+            'pending_owner' => $leave->whereIn('status',['pending','pending_owner'])->values(),
+            'approved_by_type' => $leave->where('status','approved')->groupBy('type')
+                ->map(fn ($rows) => $rows->count())->all(),
+        ];
     }
 
     private function leaveSummary(int $staffId): array
@@ -727,9 +984,20 @@ class StaffManagementController
         return ucwords(str_replace('_',' ', $value));
     }
 
-    private function authorizeAdmin(Request $request): void
+    /** Full staff powers: site admin/owner, staff Owner, Administrator. */
+    private function authorizeAdmin(Request $request, ?Tenant $tenant = null): array
     {
-        abort_unless(in_array($request->attributes->get('tenantMembership')->role,
-            ['owner','org_admin'], true), 403);
+        $actor = StaffRoles::actor($request, $tenant?->id ?? 0);
+        abort_unless($actor['full'], 403,
+            'Staff Management is for the Owner, Administrator and site admin only.');
+        return $actor;
+    }
+
+    /** Full powers or HOD (department-scoped views). */
+    private function authorizeFullOrHod(Request $request, Tenant $tenant): array
+    {
+        $actor = StaffRoles::actor($request, $tenant->id);
+        abort_unless($actor['full'] || $actor['hod'], 403);
+        return $actor;
     }
 }

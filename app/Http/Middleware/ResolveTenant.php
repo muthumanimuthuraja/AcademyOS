@@ -26,9 +26,9 @@ class ResolveTenant {
                     ->where('status','active')->first() : null;
             $editor = $request->routeIs('tenant.jee.questions.*','tenant.neet.questions.*',
                 'tenant.question-errors.index','tenant.question-errors.store');
-            $selfService = $request->routeIs('tenant.my-staff.*','tenant.schedule.*');
+            $selfService = $request->routeIs('tenant.my-staff.*','tenant.schedule.*','tenant.staff.*');
             if (!(($editor && (!$staff || $staff->is_proofreader)) || ($selfService && $staff))) {
-                abort(403,'Faculty demo access is limited to the question editor and error reports.');
+                abort(403,'Faculty demo access is limited to the question editor, error reports and linked staff pages.');
             }
         }
         $request->attributes->set('tenantMembership',$membership);

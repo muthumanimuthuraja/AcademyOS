@@ -73,7 +73,7 @@ class StaffSelfServiceScheduleTest extends TestCase
             'type' => 'permission', 'permission_date' => '2026-12-22',
             'permission_hours' => 2, 'reason' => 'Bank'])->assertRedirect();
         $this->assertSame(2, DB::table('staff_leave_requests')
-            ->where('staff_member_id',$a->id)->where('status','pending')->count());
+            ->where('staff_member_id',$a->id)->where('status','pending_owner')->count());
         $leave = DB::table('staff_leave_requests')->where('type','casual')->first();
         $this->actingAs($admin)->post("/t/{$tenant->slug}/staff/leave/{$leave->id}/review",
             ['decision' => 'approved'])->assertRedirect();
@@ -132,7 +132,7 @@ class StaffSelfServiceScheduleTest extends TestCase
             $export->headers->get('Content-Disposition'));
     }
 
-    public function test_schedule_creators_max2_publish_view_copy_previous(): void
+    public function test_schedule_creators_multiple_publish_view_copy_previous(): void
     {
         [$tenant, $admin, $student, $faculty, $a, $b, $c] = $this->setupAll();
         $userA = User::findOrFail($a->user_id);
@@ -140,9 +140,10 @@ class StaffSelfServiceScheduleTest extends TestCase
         $today = now('Asia/Kolkata')->toDateString();
         $tomorrow = now('Asia/Kolkata')->addDay()->toDateString();
 
-        // Admin assigns max 2 creators.
+        // Admin assigns multiple creators (no max-2 limit).
         $this->actingAs($admin)->post("/t/{$tenant->slug}/staff/schedule-creators",
-            ['staff_ids' => [$a->id, $b->id, $c->id]])->assertSessionHasErrors('staff_ids');
+            ['staff_ids' => [$a->id, $b->id, $c->id]])->assertRedirect();
+        $this->assertSame(3, DB::table('staff_members')->where('is_schedule_creator',true)->count());
         $this->actingAs($admin)->post("/t/{$tenant->slug}/staff/schedule-creators",
             ['staff_ids' => [$a->id]])->assertRedirect();
         $this->assertSame(1, (int) DB::table('staff_members')->find($a->id)->is_schedule_creator);

@@ -18,11 +18,48 @@
         <div class="panel"><strong>{{ $counts['proofreaders'] }}</strong><br>Proofreaders</div>
         <div class="panel"><strong>{{ $counts['present_today'] }}</strong><br>Present today</div>
         <div class="panel"><strong>{{ $counts['on_leave_today'] }}</strong><br>On leave / permission today</div>
-        <div class="panel"><strong>{{ $counts['pending'] }}</strong><br>Pending leave requests</div>
+        <div class="panel"><strong>{{ $counts['pending'] }}</strong><br>Pending leave requests<br>
+            <small>HOD queue {{ $counts['pending_hod'] ?? 0 }} · Owner queue {{ $counts['pending_owner'] ?? 0 }}</small></div>
+        <div class="panel"><strong>{{ $counts['owners'] ?? 0 }} Owner · {{ $counts['administrators'] ?? 0 }} Administrator · {{ $counts['hods'] ?? 0 }} HOD</strong><br>Staff roles</div>
+        <div class="panel"><strong>{{ count($missingReports ?? []) }}</strong><br>Work reports missing today</div>
         <div class="panel"><strong>{{ $counts['attendance_percent'] ?? 0 }}%</strong><br>Attendance today</div>
         <div class="panel"><strong>{{ $counts['reports_today'] ?? 0 }} / {{ $counts['total'] }}</strong><br>Work reports today</div>
-        <div class="panel"><strong>{{ $counts['schedule_creators'] ?? 0 }} / 2</strong><br>Schedule Creators<br>
+        <div class="panel"><strong>{{ $counts['schedule_creators'] ?? 0 }}</strong><br>Schedule Creators<br>
             <a href="{{ route('tenant.schedule.index', $tenant) }}">Open Daily Schedule builder</a></div>
+    </section>
+
+    <section aria-label="Departments">
+        <h2>Departments — staff, attendance today, work reports</h2>
+        <table><thead><tr><th>Department</th><th>Staff</th><th>Present today</th>
+            <th>Attendance %</th><th>Work reports today</th><th>HOD</th></tr></thead><tbody>
+        @foreach($departmentStats ?? [] as $d)
+            <tr><td>{{ $d['department'] }}</td><td>{{ $d['staff'] }}</td><td>{{ $d['present'] }}</td>
+                <td>{{ $d['attendance_percent'] }}%</td><td>{{ $d['reports'] }} / {{ $d['staff'] }}</td>
+                <td>@isset($hodByDepartment[$d['department']]){{ $hodByDepartment[$d['department']]->emp_id }} {{ $hodByDepartment[$d['department']]->name }}@else ⚠ Not assigned @endisset</td></tr>
+        @endforeach
+        </tbody></table>
+        @if(!empty($departmentsWithoutHod))
+            <p role="alert">⚠ Assign HOD for: {{ implode(', ', $departmentsWithoutHod) }}
+               — leave for those departments goes straight to Owner until an HOD is assigned.</p>
+        @endif
+        <details><summary>🎓 Assign HOD by department (initial assignment is editable)</summary>
+            <form method="post" action="{{ route('tenant.staff.hods', $tenant) }}">
+                @csrf
+                @foreach($departments as $department)
+                <label>{{ $department }} HOD
+                    <select name="hod[{{ $department }}]">
+                        <option value="">— no HOD —</option>
+                        @foreach($staff as $candidate)
+                            <option value="{{ $candidate->id }}"
+                                @selected(($hodByDepartment[$department]->id ?? null) === $candidate->id)>
+                                {{ $candidate->emp_id }} — {{ $candidate->name }}</option>
+                        @endforeach
+                    </select></label>
+                @endforeach
+                <button type="submit">Save HOD assignments</button>
+            </form>
+        </details>
+        <p><a class="button" href="{{ route('tenant.schedule.index', $tenant) }}">🗓 Schedule Creator quick link — Daily Schedule builder</a></p>
     </section>
 
     <section aria-label="Import staff">
@@ -89,6 +126,9 @@
                 <td>
                     @if($s->is_proofreader)<strong>✅ Proofreader</strong>@else Not proofreader @endif
                     @if(!empty($s->is_schedule_creator))<br><strong>🗓 Schedule Creator</strong>@endif
+                    @if(!empty($s->is_owner))<br><strong>👑 Owner</strong>@endif
+                    @if(!empty($s->is_administrator))<br><strong>🛡 Administrator (all powers)</strong>@endif
+                    @if(!empty($s->is_hod))<br><strong>🎓 HOD — {{ $s->hod_department ?: $s->department }}</strong>@endif
                     <br><small>@if($s->username)Login: {{ $s->username }}@elseif($s->user_id) Login linked @else Login not linked @endif</small>
                 </td>
                 <td>
@@ -102,6 +142,24 @@
                         @csrf <button type="submit">🔑 Create/link login</button>
                     </form>
                     @endif
+                    <details>
+                        <summary>Roles</summary>
+                        <form method="post" action="{{ route('tenant.staff.roles', [$tenant, $s->id]) }}">
+                            @csrf
+                            <label><input type="checkbox" name="is_schedule_creator" value="1" @checked($s->is_schedule_creator)> 🗓 Schedule Creator</label>
+                            <label><input type="checkbox" name="is_owner" value="1" @checked($s->is_owner)> 👑 Owner (single)</label>
+                            <label><input type="checkbox" name="is_administrator" value="1" @checked($s->is_administrator)> 🛡 Administrator (all powers)</label>
+                            <label><input type="checkbox" name="is_hod" value="1" @checked($s->is_hod)> 🎓 HOD</label>
+                            <label>HOD department
+                                <select name="hod_department">
+                                    <option value="">— staff department —</option>
+                                    @foreach($departments as $department)
+                                        <option value="{{ $department }}" @selected(($s->hod_department ?? '') === $department)>{{ $department }}</option>
+                                    @endforeach
+                                </select></label>
+                            <button type="submit">Save roles</button>
+                        </form>
+                    </details>
                     <details>
                         <summary>Edit staff</summary>
                         <form method="post" action="{{ route('tenant.staff.update', [$tenant, $s->id]) }}">

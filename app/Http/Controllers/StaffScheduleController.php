@@ -8,8 +8,9 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Daily Schedule / Timetable builder. Admin + up to 2 selected Schedule
- * Creators edit; other linked staff view the published schedule only.
+ * Daily Schedule / Timetable builder. Owner/Administrator/site admin +
+ * selected Schedule Creators (multiple) edit; other linked staff view
+ * the published schedule only.
  * Structure is versioned JSON: sections -> columns + rows -> cells
  * (text, teacher staff ids, free-text teachers, colour, colspan).
  */
@@ -46,7 +47,7 @@ class StaffScheduleController
     public function save(Request $request, Tenant $tenant)
     {
         [, , $canEdit] = $this->actor($request, $tenant);
-        abort_unless($canEdit, 403, 'Only admin and selected Schedule Creators can edit the schedule.');
+        abort_unless($canEdit, 403, 'Only Owner/Administrator/site admin and selected Schedule Creators can edit the schedule.');
         $input = $request->validate([
             'schedule_date' => 'required|date_format:Y-m-d',
             'title' => 'nullable|string|max:160',
@@ -67,7 +68,7 @@ class StaffScheduleController
     public function copyPrevious(Request $request, Tenant $tenant)
     {
         [, , $canEdit] = $this->actor($request, $tenant);
-        abort_unless($canEdit, 403, 'Only admin and selected Schedule Creators can edit the schedule.');
+        abort_unless($canEdit, 403, 'Only Owner/Administrator/site admin and selected Schedule Creators can edit the schedule.');
         $input = $request->validate(['schedule_date' => 'required|date_format:Y-m-d',
             'replace' => 'nullable|boolean']);
         $previous = DB::table('schedule_days')->where('tenant_id',$tenant->id)
@@ -117,12 +118,11 @@ class StaffScheduleController
     /** @return array{0:?object,1:bool,2:bool} staff, isAdmin, canEdit */
     private function actor(Request $request, Tenant $tenant): array
     {
-        $role = $request->attributes->get('tenantMembership')->role;
-        $isAdmin = in_array($role, ['owner','org_admin'], true);
-        $staff = DB::table('staff_members')->where('tenant_id',$tenant->id)
-            ->where('user_id',$request->user()->id)->where('status','active')->first();
-        abort_unless($isAdmin || $staff, 403, 'Schedule is for admin and linked staff only.');
-        return [$staff, $isAdmin, $isAdmin || (bool) ($staff->is_schedule_creator ?? false)];
+        $actor = \App\Services\StaffRoles::actor($request, $tenant->id);
+        $staff = $actor['staff'];
+        abort_unless($actor['full'] || $staff, 403, 'Schedule is for Owner/Administrator/site admin and linked staff only.');
+        return [$staff, $actor['full'],
+            $actor['full'] || (bool) ($staff->is_schedule_creator ?? false)];
     }
 
     private function sanitize(array $data, int $tenantId): array

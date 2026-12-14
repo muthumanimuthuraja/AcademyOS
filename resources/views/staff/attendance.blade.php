@@ -16,11 +16,14 @@
         <label>Summary month <input type="month" name="month" value="{{ $month }}"></label>
         <button type="submit">Open</button>
     </form>
+    @if($hodDepartment ?? false)<p>🎓 HOD view — {{ $hodDepartment }} department only (view only).</p>@endif
+    @if($canEdit ?? true)
     <form method="post" action="{{ route('tenant.staff.attendance.all-present', $tenant) }}"
           data-inline-confirm="Mark ALL active staff present on {{ $date }}?">
         @csrf <input type="hidden" name="date" value="{{ $date }}">
         <button type="submit">✅ Mark all present ({{ $date }})</button>
     </form>
+    @endif
 
     <form method="post" action="{{ route('tenant.staff.attendance.save', $tenant) }}">
         @csrf <input type="hidden" name="date" value="{{ $date }}">
@@ -32,22 +35,22 @@
                 <tr>
                     <td>{{ $s->emp_id }}</td>
                     <td>{{ $s->name }}<br><small>{{ $s->department ?: '' }}</small></td>
-                    <td><select name="attendance[{{ $s->id }}][status]" aria-label="Status for {{ $s->name }}">
+                    <td><select @disabled(!($canEdit ?? true)) name="attendance[{{ $s->id }}][status]" aria-label="Status for {{ $s->name }}">
                         <option value="">— not marked —</option>
                         @foreach($statuses as $status)
                             <option value="{{ $status }}" @selected(($mark->status ?? '') === $status)>{{ ucwords(str_replace('_',' ', $status)) }}</option>
                         @endforeach
                     </select></td>
-                    <td><input type="time" name="attendance[{{ $s->id }}][check_in]" value="{{ $mark && $mark->check_in ? substr($mark->check_in,0,5) : '' }}"></td>
-                    <td><input type="time" name="attendance[{{ $s->id }}][check_out]" value="{{ $mark && $mark->check_out ? substr($mark->check_out,0,5) : '' }}"></td>
-                    <td><input name="attendance[{{ $s->id }}][note]" value="{{ $mark->note ?? '' }}"></td>
+                    <td><input type="time" @disabled(!($canEdit ?? true)) name="attendance[{{ $s->id }}][check_in]" value="{{ $mark && $mark->check_in ? substr($mark->check_in,0,5) : '' }}"></td>
+                    <td><input type="time" @disabled(!($canEdit ?? true)) name="attendance[{{ $s->id }}][check_out]" value="{{ $mark && $mark->check_out ? substr($mark->check_out,0,5) : '' }}"></td>
+                    <td><input @disabled(!($canEdit ?? true)) name="attendance[{{ $s->id }}][note]" value="{{ $mark->note ?? '' }}"></td>
                 </tr>
             @empty
                 <tr><td colspan="6">No active staff — import staff first.</td></tr>
             @endforelse
             </tbody>
         </table>
-        <button type="submit">Save attendance</button>
+        @if($canEdit ?? true)<button type="submit">Save attendance</button>@endif
     </form>
 
     <section aria-label="Monthly summary">

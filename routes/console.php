@@ -659,3 +659,46 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('GT-11 JEE+NEET student marks publish 2026-12-14 18:00 IST post-later, admin immediate, entry unchanged');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'staff:assign-roles {tenant : Tenant slug or id} {--create-logins : Create/link logins for creators + administrators, passwords shown once} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real (run-artisan workflow does this).');
+        $r = \App\Services\StaffRoles::assignRoles($tenant->id, $dry);
+        $prefix = $dry ? '[dry-run] ' : '';
+        $this->info($prefix.'Schedule Creators: '.collect($r['creators'])->pluck('emp_id')->implode(', '));
+        $this->info($prefix.'Owner: '.($r['owner']?->emp_id ?? 'not found'));
+        $this->info($prefix.'Administrators: '.collect($r['administrators'])->pluck('emp_id')->implode(', '));
+        foreach ($r['hods'] as $department => $hod) {
+            $this->info($prefix."HOD {$department}: {$hod->emp_id} (initial assignment, editable in Staff directory)");
+        }
+        if ($r['missing']) $this->warn('Missing staff emp IDs: '.implode(', ', $r['missing']));
+        if ($r['departments_without_hod']) {
+            $this->warn('Departments without HOD (assign in Staff directory): '
+                .implode(', ', $r['departments_without_hod']));
+        }
+        if ($this->option('create-logins') && !$dry) {
+            $targets = collect($r['creators'])->merge($r['administrators'])
+                ->unique('id')->values();
+            foreach ($targets as $staff) {
+                $fresh = \Illuminate\Support\Facades\DB::table('staff_members')->find($staff->id);
+                $result = \App\Services\StaffRoles::createLogin($tenant->id, $fresh);
+                if ($result['state'] === 'created') {
+                    // Shown once in this command output only; never logged/committed.
+                    $this->info("Login created {$fresh->emp_id}: username {$result['username']} password {$result['password']}");
+                } elseif ($result['state'] === 'linked') {
+                    $this->info("Login linked {$fresh->emp_id}: username {$result['username']} (password unchanged)");
+                } elseif ($result['state'] === 'existing') {
+                    $this->info("Login already linked {$fresh->emp_id}: username {$result['username']} (unchanged)");
+                } else {
+                    $this->warn("Username {$result['username']} taken for {$fresh->emp_id}; nothing changed.");
+                }
+            }
+        }
+        return 0;
+    }
+)->purpose('Assign staff roles: creators SES001/2/3/8, Owner SES008, Administrators SES013/14 + admin designation, initial HODs (idempotent)');

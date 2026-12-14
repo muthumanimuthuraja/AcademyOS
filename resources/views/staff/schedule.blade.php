@@ -65,8 +65,8 @@
     @endif
 
     @if($isAdmin)
-    <section aria-label="Schedule creators"><h2>🗓 Schedule Creators (select 1–2)</h2>
-        <p><small>Only these staff + admin can create/edit. Everyone else views the published schedule.
+    <section aria-label="Schedule creators"><h2>🗓 Schedule Creators (select multiple)</h2>
+        <p><small>Only these staff + Owner/Administrator/site admin can create/edit. Everyone else views the published schedule.
            Selected staff need a login (Create/link login in Staff directory).</small></p>
         <form method="post" action="{{ route('tenant.staff.schedule-creators', $tenant) }}">
             @csrf
@@ -184,12 +184,6 @@
       render();
     })();
     </script>
-    @endif
-    @if($isAdmin)
-    <script>document.querySelectorAll('input[name="staff_ids[]"]').forEach(cb => cb.onchange = () => {
-      const n = document.querySelectorAll('input[name="staff_ids[]"]:checked').length;
-      document.getElementById('creator-warn').textContent = n > 2 ? '⚠ Maximum 2 Schedule Creators — unselect one.' : '';
-    });</script>
     @endif
 </div>
 @endsection

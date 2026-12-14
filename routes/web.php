@@ -156,10 +156,13 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         Route::get('/staff/work-reports', [StaffManagementController::class, 'workReports'])->name('staff.work-reports');
         Route::get('/staff/work-reports.xlsx', [StaffManagementController::class, 'exportWorkReports'])->name('staff.work-reports.export');
         Route::post('/staff/schedule-creators', [StaffManagementController::class, 'scheduleCreators'])->middleware('throttle:30,1')->name('staff.schedule-creators');
+        Route::post('/staff/hods', [StaffManagementController::class, 'hods'])->middleware('throttle:30,1')->name('staff.hods');
+        Route::post('/staff/{staff}/roles', [StaffManagementController::class, 'roles'])->whereNumber('staff')->middleware('throttle:30,1')->name('staff.roles');
         Route::get('/my-staff', [StaffManagementController::class, 'myStaff'])->name('my-staff.index');
         Route::post('/my-staff/work-report', [StaffManagementController::class, 'saveWorkReport'])->middleware('throttle:30,1')->name('my-staff.work-report');
         Route::post('/my-staff/leave', [StaffManagementController::class, 'myLeave'])->middleware('throttle:30,1')->name('my-staff.leave');
         Route::post('/my-staff/attendance', [StaffManagementController::class, 'myAttendance'])->middleware('throttle:30,1')->name('my-staff.attendance');
+        Route::post('/my-staff/notifications/read', [StaffManagementController::class, 'markNotificationsRead'])->middleware('throttle:30,1')->name('my-staff.notifications.read');
         Route::get('/schedule', [StaffScheduleController::class, 'index'])->name('schedule.index');
         Route::post('/schedule/save', [StaffScheduleController::class, 'save'])->middleware('throttle:30,1')->name('schedule.save');
         Route::post('/schedule/copy-previous', [StaffScheduleController::class, 'copyPrevious'])->middleware('throttle:30,1')->name('schedule.copy-previous');
