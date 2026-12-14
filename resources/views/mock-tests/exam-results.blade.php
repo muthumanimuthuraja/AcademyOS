@@ -19,6 +19,13 @@
 · {{ $exam['kpi']['finished'] }} finished / {{ $exam['kpi']['candidates'] }} candidates
 @if($exam['top_score'] !== null) · First mark: {{ $exam['top_score'] }} / {{ $exam['kpi']['max'] }}@endif
 · <a href="{{ route('tenant.'.$exam['track'].'.exam.results', [$tenant, $exam['mock_id']]) }}">Total Results</a></p>
+<form method="GET" action="{{ route('tenant.'.$exam['track'].'.exam.report.pdf', [$tenant, $exam['mock_id']]) }}">
+<input type="hidden" name="options_submitted" value="1">
+<label><input type="checkbox" name="include_non_participants" value="1"> Include non-participants</label>
+<label><input type="checkbox" name="subject_detail" value="1" checked> Subject detail</label>
+<label><input type="checkbox" name="hardest" value="1" checked> Hardest</label>
+<label><input type="checkbox" name="most_omitted" value="1" checked> Most omitted</label>
+<button type="submit">⬇ Download A4 PDF Report</button></form>
 <div class="table"><table>
 <thead><tr><th>Rank</th><th>Roll</th><th>Student</th><th>Class</th><th>Status</th><th>Marks</th><th>Subject marks</th><th>Certificate</th></tr></thead>
 <tbody>

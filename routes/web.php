@@ -196,6 +196,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/exam/{mock}/solutions.pdf', [MockExamAdminController::class, 'solutionsJee'])->whereNumber('mock')->name('exam.solutions');
             Route::get('/exam/{mock}/results', [MockExamAdminController::class, 'totalJee'])->whereNumber('mock')->name('exam.results');
             Route::get('/exam/{mock}/results.csv', [MockExamAdminController::class, 'totalCsvJee'])->whereNumber('mock')->name('exam.results.csv');
+            Route::get('/exam/{mock}/report.pdf', [MockExamAdminController::class, 'reportPdfJee'])->whereNumber('mock')->name('exam.report.pdf');
             Route::get('/exam/{mock}/results/{record}', [MockExamAdminController::class, 'previewJee'])->whereNumber(['mock','record'])->name('exam.results.preview');
             Route::get('/exam/{mock}/set-key/{set?}', [MockExamAdminController::class, 'setKeyJee'])->whereIn('set', ['A','B','C','D','E'])->name('exam.set-key');
             Route::get('/exam/{mock}/live', [MockExamAdminController::class, 'liveJee'])->whereNumber('mock')->name('exam.live');
@@ -223,6 +224,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
             Route::get('/exam/{mock}/solutions.pdf', [MockExamAdminController::class, 'solutionsNeet'])->whereNumber('mock')->name('exam.solutions');
             Route::get('/exam/{mock}/results', [MockExamAdminController::class, 'totalNeet'])->whereNumber('mock')->name('exam.results');
             Route::get('/exam/{mock}/results.csv', [MockExamAdminController::class, 'totalCsvNeet'])->whereNumber('mock')->name('exam.results.csv');
+            Route::get('/exam/{mock}/report.pdf', [MockExamAdminController::class, 'reportPdfNeet'])->whereNumber('mock')->name('exam.report.pdf');
             Route::get('/exam/{mock}/results/{record}', [MockExamAdminController::class, 'previewNeet'])->whereNumber(['mock','record'])->name('exam.results.preview');
             Route::get('/exam/{mock}/live', [MockExamAdminController::class, 'liveNeet'])->whereNumber('mock')->name('exam.live');
             Route::get('/exam/{mock}/live/changes/{record}', [MockExamAdminController::class, 'liveChangesNeet'])->whereNumber(['mock','record'])->name('exam.live.changes');

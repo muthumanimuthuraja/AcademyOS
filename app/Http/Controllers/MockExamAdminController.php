@@ -6,6 +6,7 @@ use App\Services\MockSolutionPdf;
 use App\Services\MockStudentResult;
 use App\Services\MockTotalResults;
 use App\Services\MockResultExport;
+use App\Services\MockExamReportPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -21,6 +22,8 @@ class MockExamAdminController {
     public function totalNeet(Request $r,Tenant $tenant,int $mock){return $this->total($r,$tenant,'neet',$mock);}
     public function totalCsvJee(Request $r,Tenant $tenant,int $mock){return $this->totalCsv($r,$tenant,'jee',$mock);}
     public function totalCsvNeet(Request $r,Tenant $tenant,int $mock){return $this->totalCsv($r,$tenant,'neet',$mock);}
+    public function reportPdfJee(Request $r,Tenant $tenant,int $mock){return $this->reportPdf($r,$tenant,'jee',$mock);}
+    public function reportPdfNeet(Request $r,Tenant $tenant,int $mock){return $this->reportPdf($r,$tenant,'neet',$mock);}
     public function previewJee(Request $r,Tenant $tenant,int $mock,int $record){return $this->preview($r,$tenant,'jee',$mock,$record);}
     public function setKeyJee(Request $r,Tenant $tenant,int $mock,?string $set=null){return $this->setKey($r,$tenant,'jee',$mock,$set);}
     public function liveJee(Request $r,Tenant $tenant,int $mock){return $this->live($r,$tenant,'jee',$mock);}
@@ -176,6 +179,16 @@ class MockExamAdminController {
             fclose($out);
         },strtoupper($track).'-'.preg_replace('/[^A-Za-z0-9]+/','-',$exam->title).'-total-results.csv',
             ['Content-Type'=>'text/csv']);
+    }
+    private function reportPdf(Request $r,Tenant $tenant,string $track,int $mock){
+        $this->auth($r); $exam=$this->exam($tenant,$track,$mock);
+        $submitted=$r->boolean('options_submitted');
+        return app(MockExamReportPdf::class)->download($track,$exam,[
+            'include_non_participants'=>$r->boolean('include_non_participants'),
+            'subject_detail'=>$submitted?$r->boolean('subject_detail'):true,
+            'hardest'=>$submitted?$r->boolean('hardest'):true,
+            'most_omitted'=>$submitted?$r->boolean('most_omitted'):true,
+            'include_earlier'=>$r->boolean('include_earlier')]);
     }
     /** Exact student result view, admin bypassing the publish gate. */
     private function preview(Request $r,Tenant $tenant,string $track,int $mock,int $record){

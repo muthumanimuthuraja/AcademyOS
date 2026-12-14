@@ -82,6 +82,16 @@
     </section>
   </div>
 
+  <form method="GET" action="{{ route("tenant.$track.exam.report.pdf", [$tenant, $exam->id]) }}" class="tr-card" style="margin:1rem 0">
+    <input type="hidden" name="options_submitted" value="1">@if($include_earlier)<input type="hidden" name="include_earlier" value="1">@endif
+    <strong>📄 A4 Exam Report PDF</strong>
+    <label style="margin-left:1rem"><input type="checkbox" name="include_non_participants" value="1"> Include non-participants</label>
+    <label style="margin-left:1rem"><input type="checkbox" name="subject_detail" value="1" checked> Subject detail</label>
+    <label style="margin-left:1rem"><input type="checkbox" name="hardest" value="1" checked> Hardest</label>
+    <label style="margin-left:1rem"><input type="checkbox" name="most_omitted" value="1" checked> Most omitted</label>
+    <button type="submit" style="margin-left:1rem">⬇ Download A4 PDF Report</button>
+    <small style="display:block;margin-top:.4rem">Ready immediately after submissions — non-participants excluded unless ticked.</small>
+  </form>
   <div class="tr-tools">
     <input id="tr-search" type="search" placeholder="Search name or roll…" aria-label="Search name or roll">
     <select id="tr-status" aria-label="Filter by status">
