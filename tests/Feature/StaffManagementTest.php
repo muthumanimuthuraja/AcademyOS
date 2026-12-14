@@ -100,12 +100,11 @@ class StaffManagementTest extends TestCase
 
         $this->actingAs($admin)->post("/t/{$tenant->slug}/staff/{$staff->id}/create-login")
             ->assertRedirect()->assertSessionHas('status', fn ($s) => str_contains($s, 'username emp910')
-                && str_contains($s, 'shown once'));
-        preg_match('/password (Simplify-\d{4}-\w+)/', session('status'), $m);
+                && str_contains($s, 'password emp910'));
         $user = User::where('username','emp910')->firstOrFail();
         $this->assertTrue((bool) $user->is_demo);
         $this->assertSame('EMP910', $user->emp_id);
-        $this->assertTrue(Hash::check($m[1], $user->password));
+        $this->assertTrue(Hash::check('emp910', $user->password)); // username=password=Emp ID lowercase
         $this->assertDatabaseHas('tenant_memberships', ['tenant_id' => $tenant->id,
             'user_id' => $user->id, 'role' => 'faculty_demo', 'active' => 1]);
         $this->assertSame($user->id, (int) DB::table('staff_members')->find($staff->id)->user_id);

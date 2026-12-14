@@ -90,6 +90,46 @@
         @endif
     </section>
 
+    <section aria-label="Bulk staff logins">
+        <h2>🔑 Bulk staff logins — Excel passwords</h2>
+        <p>Download the template (Emp ID, Login ID, Name, Password) — username
+           and password are prefilled as the Emp ID in lowercase for every
+           staff member; edit any password you want different, or blank a
+           row to skip it. Blank password = skip (login unchanged).
+           Password must be at least 6 characters. SES014 gets a separate
+           ses014 staff login; the site owner/admin login is never changed here.
+           Proofreader and other roles stay as they are — every linked staff
+           login gets My Staff self-service, faculty editor access stays
+           proofreader-only. Keep the filled file private.</p>
+        <form method="post" enctype="multipart/form-data" action="{{ route('tenant.staff.logins.upload', $tenant) }}">
+            @csrf
+            <label>Staff login Excel (.xlsx) / CSV — Emp ID (or Login ID), Password, Name optional
+                <input type="file" name="file" accept=".xlsx,.csv" required></label>
+            <button type="submit">Preview logins</button>
+            <a class="button" href="{{ route('tenant.staff.logins.template', $tenant) }}">⬇ Download login template Excel</a>
+        </form>
+        @if(!empty($loginPreview))
+        <div class="panel" role="status">
+            <h3>Staff login preview</h3>
+            @if(!empty($loginPreview['errors']))<ul>@foreach($loginPreview['errors'] as $error)<li class="error">{{ $error }}</li>@endforeach</ul>@endif
+            @if(!empty($loginPreview['skipped']))<ul>@foreach($loginPreview['skipped'] as $skip)<li>{{ $skip }}</li>@endforeach</ul>@endif
+            <p>{{ count($loginPreview['rows']) }} login(s) ready (passwords are not shown):</p>
+            @if(!empty($loginPreview['rows']))
+            <ul>
+                @foreach($loginPreview['rows'] as $row)
+                <li>{{ $row['emp_id'] }} — {{ $row['name'] }} · login {{ $row['login_id'] }} ·
+                    {{ $row['action'] === 'create' ? 'create new login' : 'update password' }}</li>
+                @endforeach
+            </ul>
+            <form method="post" action="{{ route('tenant.staff.logins.upload.confirm', $tenant) }}"
+                  data-inline-confirm="Create/update these {{ count($loginPreview['rows']) }} staff login(s) now?">
+                @csrf <button type="submit">Confirm — create/update staff logins</button>
+            </form>
+            @endif
+        </div>
+        @endif
+    </section>
+
     <form method="get" action="{{ route('tenant.staff.index', $tenant) }}"
           style="display:flex;gap:.4rem;flex-wrap:wrap;margin:.6rem 0">
         <input name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Search name / emp id / designation / city" aria-label="Search" style="min-width:16rem">
@@ -136,9 +176,9 @@
                           data-inline-confirm="{{ $s->is_proofreader ? 'Remove' : 'Make' }} {{ $s->name }} ({{ $s->emp_id }}) {{ $s->is_proofreader ? 'from proofreaders? Faculty reviewer access will be switched off.' : 'a proofreader?' }}">
                         @csrf <button type="submit">{{ $s->is_proofreader ? 'Remove proofreader' : '✅ Make proofreader' }}</button>
                     </form>
-                    @if(!$s->user_id)
+                    @if(!$s->user_id || strtolower((string) $s->username) !== strtolower(trim($s->emp_id)))
                     <form method="post" action="{{ route('tenant.staff.create-login', [$tenant, $s->id]) }}"
-                          data-inline-confirm="Create proofreader login for {{ $s->name }} with username {{ strtolower($s->emp_id) }}? Password is shown once.">
+                          data-inline-confirm="Create separate staff login for {{ $s->name }} with username and password {{ strtolower(trim($s->emp_id)) }}?">
                         @csrf <button type="submit">🔑 Create/link login</button>
                     </form>
                     @endif

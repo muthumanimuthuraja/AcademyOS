@@ -69,6 +69,7 @@ class StaffManagementController
             'departments' => DB::table('staff_members')->where('tenant_id',$tenant->id)
                 ->whereNotNull('department')->where('department','!=','')->distinct()->orderBy('department')->pluck('department'),
             'preview' => session('staff_import_preview'),
+            'loginPreview' => session('staff_login_import_preview'),
             'departmentsWithoutHod' => $this->departmentsWithoutHod($tenant->id),
             'departmentStats' => $this->departmentStats($tenant->id, $today),
             'missingReports' => StaffRoles::missingReportAlerts($tenant->id, $today),
@@ -182,12 +183,12 @@ class StaffManagementController
             .$row->name.' ('.$row->emp_id.').'.$note);
     }
 
-    /** Create staff login username = emp_id lowercase; shown once; never overwrites. */
+    /** Create separate staff login: username = password = Emp ID lowercase. */
     public function createLogin(Request $request, Tenant $tenant, int $staff)
     {
         $this->authorizeAdmin($request, $tenant);
         $row = $this->staffOr404($tenant->id, $staff);
-        $result = StaffRoles::createLogin($tenant->id, $row);
+        $result = StaffRoles::createLogin($tenant->id, $row, $request->user()->id);
         if ($result['state'] === 'existing') {
             return back()->with('status', 'Login already linked for '.$row->name
                 .($result['username'] ? ' (username '.$result['username'].')' : '')
@@ -200,13 +201,81 @@ class StaffManagementController
         }
         $this->syncProofreaderAccess($tenant->id, DB::table('staff_members')->find($staff));
         if ($result['state'] === 'linked') {
-            return back()->with('status', 'Existing login '.$result['username'].' linked to '
-                .$row->name.' — password unchanged (reset it in Password Manager if needed).');
+            return back()->with('status', 'Staff login ready for '.$row->name
+                .': username '.$result['username'].', password '.$result['password']
+                .' (Emp ID in lowercase, separate from site owner/admin login).');
         }
         return back()->with('status', 'Staff login created for '.$row->name
             .': username '.$result['username'].', password '.$result['password']
-            .' — shown once only, give it to them now. My Staff access is on'
+            .' (Emp ID in lowercase, separate from site owner/admin login). My Staff access is on'
             .($row->is_proofreader ? '; proofreader access is on.' : '.'));
+    }
+
+    /** Template: current staff, username = password = Emp ID lowercase prefilled. */
+    public function downloadLoginTemplate(Request $request, Tenant $tenant, MockPdfExcelWriter $writer)
+    {
+        $this->authorizeAdmin($request, $tenant);
+        $rows = $this->staffQuery($tenant->id)->orderBy('s.emp_id')->get()->map(fn ($s) => [
+            $s->emp_id, strtolower(trim($s->emp_id)), $s->name, strtolower(trim($s->emp_id)),
+        ])->all();
+        PasswordManager::audit($tenant->id, $request->user()->id,
+            'staff_login.template_download', null, ['count' => count($rows)]);
+        return response($writer->bytesFromRows(
+            ['Emp ID', 'Login ID', 'Name', 'Password'], $rows, 'Staff Logins'), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="staff-login-passwords.xlsx"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /** Bulk staff logins from Excel/CSV: preview first, passwords never shown back. */
+    public function uploadLogins(Request $request, Tenant $tenant, JeeWorkbook $workbook)
+    {
+        $this->authorizeAdmin($request, $tenant);
+        $file = $request->validate(['file' => 'required|file|max:5120'])['file'];
+        $extension = strtolower($file->getClientOriginalExtension());
+        if (!in_array($extension, ['csv', 'xlsx'], true)) {
+            throw ValidationException::withMessages([
+                'file' => 'Upload the staff login Excel (.xlsx) or CSV file.']);
+        }
+        $csv = $extension === 'xlsx' ? $workbook->csv($file->getRealPath()) : $file->get();
+        [$rows, $skipped, $errors] = $this->parseLogins($tenant->id, $csv);
+        // Passwords stay server-side in the session until confirm.
+        $request->session()->put('staff_login_import_preview',
+            ['rows' => $rows, 'skipped' => $skipped, 'errors' => $errors]);
+        return back()->with('status', 'Staff login preview ready: '.count($rows)
+            .' login(s) can be created/updated, '.count($skipped).' skipped, '
+            .count($errors).' error(s). Review below, then confirm.');
+    }
+
+    public function confirmUploadLogins(Request $request, Tenant $tenant)
+    {
+        $this->authorizeAdmin($request, $tenant);
+        $preview = $request->session()->pull('staff_login_import_preview');
+        if (!$preview || empty($preview['rows'])) {
+            return back()->with('status',
+                'Nothing to apply. Upload the staff login Excel file first.');
+        }
+        $created = 0; $updated = 0; $skipped = count($preview['skipped'] ?? []);
+        DB::transaction(function () use ($request, $tenant, $preview, &$created, &$updated, &$skipped) {
+            foreach ($preview['rows'] as $row) {
+                $staff = DB::table('staff_members')->where('tenant_id', $tenant->id)
+                    ->where('id', $row['staff_id'])->first();
+                if (!$staff) { $skipped++; continue; }
+                $result = StaffRoles::applyLoginPassword(
+                    $tenant->id, $request->user()->id, $staff, $row['password']);
+                if ($result['state'] === 'created') $created++;
+                elseif (in_array($result['state'], ['updated', 'linked_updated'], true)) $updated++;
+                else $skipped++; // owner / username taken since preview
+            }
+            PasswordManager::audit($tenant->id, $request->user()->id,
+                'staff_login.bulk_import', null,
+                ['created' => $created, 'updated' => $updated, 'skipped' => $skipped,
+                 'errors' => count($preview['errors'] ?? [])]);
+        });
+        return back()->with('status', "Staff logins applied: $created created, "
+            ."$updated password(s) updated, $skipped skipped. "
+            .'Blank passwords were skipped; the site owner/admin login was never changed (SES014 uses separate ses014 login).');
     }
 
     public function attendance(Request $request, Tenant $tenant)
@@ -902,6 +971,106 @@ class StaffManagementController
             $identity['emp_id'] = $staff->emp_id;
             (new MockFacultyDemo())->run($tenantId, false, $identity, preserveExisting: true);
         }
+    }
+
+    /**
+     * Bulk-login sheet: Emp ID (or Login ID), Password, optional Name.
+     * Blank password = skip; unknown emp / short password / duplicate /
+     * username taken = error; SES014 gets separate ses014 login, site owner/admin never changed.
+     * @return array{0:array,1:array,2:array} rows, skipped, errors
+     */
+    private function parseLogins(int $tenantId, string $csv): array
+    {
+        $lines = preg_split('/\r\n|\r|\n/', $csv) ?: [];
+        $aliases = [
+            'emp_id' => ['empid', 'employeeid', 'empno', 'employeeno', 'staffid'],
+            'login_id' => ['loginid', 'username', 'login'],
+            'password' => ['password'],
+            'name' => ['name', 'employeename', 'staffname'],
+        ];
+        $headerAt = null; $index = [];
+        foreach ($lines as $i => $line) {
+            if ($i > 15) break;
+            $cells = array_map(fn ($h) => preg_replace('/[^a-z0-9]/', '',
+                strtolower(trim((string) $h))), str_getcsv($line));
+            $found = [];
+            foreach ($aliases as $field => $names) {
+                foreach ($names as $name) {
+                    $pos = array_search($name, $cells, true);
+                    if ($pos !== false) { $found[$field] = $pos; break; }
+                }
+            }
+            if (isset($found['password']) && (isset($found['emp_id']) || isset($found['login_id']))) {
+                $headerAt = $i; $index = $found; break;
+            }
+        }
+        if ($headerAt === null) {
+            return [[], [], ['Header row not found — the sheet needs Emp ID '
+                .'(or Login ID) and Password columns (Name is optional). '
+                .'Download the template from this page and fill the Password column.']];
+        }
+        $staff = $this->staffQuery($tenantId)->get();
+        $byEmp = $staff->keyBy(fn ($s) => strtoupper(trim($s->emp_id)));
+        $byLogin = $staff->filter(fn ($s) => $s->username)
+            ->keyBy(fn ($s) => strtolower(trim($s->username)));
+        $rows = []; $skipped = []; $errors = []; $seen = [];
+        foreach (array_slice($lines, $headerAt + 1) as $offset => $line) {
+            if (trim($line) === '') continue;
+            $cells = str_getcsv($line);
+            $get = fn ($field) => isset($index[$field])
+                ? trim((string) ($cells[$index[$field]] ?? '')) : '';
+            $lineNo = $headerAt + $offset + 2;
+            $empId = $get('emp_id'); $loginId = $get('login_id');
+            $password = $get('password'); $name = $get('name');
+            if ($empId === '' && $loginId === '' && $password === '' && $name === '') continue;
+            if ($empId === '' && $loginId === '') {
+                $errors[] = "Row $lineNo: Emp ID or Login ID is required."; continue;
+            }
+            $member = $empId !== '' ? ($byEmp[strtoupper($empId)] ?? null)
+                : ($byLogin[strtolower($loginId)] ?? $byEmp[strtoupper($loginId)] ?? null);
+            if (!$member) {
+                $errors[] = "Row $lineNo: unknown Emp ID '".($empId ?: $loginId)."'.";
+                continue;
+            }
+            if ($empId !== '' && $loginId !== ''
+                && strcasecmp($loginId, strtolower(trim($member->emp_id))) !== 0
+                && strcasecmp($loginId, (string) $member->username) !== 0) {
+                $errors[] = "Row $lineNo ({$member->emp_id}): Login ID '$loginId' does not match "
+                    .'this staff member (login is '.($member->username ?: strtolower(trim($member->emp_id))).').';
+                continue;
+            }
+            if (isset($seen[$member->id])) {
+                $errors[] = "Row $lineNo ({$member->emp_id}): duplicate row for this staff member.";
+                continue;
+            }
+            $seen[$member->id] = true;
+            if ($password === '') {
+                $skipped[] = "Row $lineNo ({$member->emp_id} {$member->name}): blank password — skipped, login unchanged.";
+                continue;
+            }
+            if (strlen($password) < 6) {
+                $errors[] = "Row $lineNo ({$member->emp_id}): password must be at least 6 characters.";
+                continue;
+            }
+            if (strlen($password) > 72) {
+                $errors[] = "Row $lineNo ({$member->emp_id}): password must be at most 72 characters.";
+                continue;
+            }
+            $classified = StaffRoles::classifyLoginPassword($tenantId, $member);
+            if ($classified['state'] === 'skipped_owner') {
+                $skipped[] = "Row $lineNo ({$member->emp_id} {$member->name}): Emp-ID username belongs to site owner/admin — skipped, that password is never changed here.";
+                continue;
+            }
+            if ($classified['state'] === 'taken') {
+                $errors[] = "Row $lineNo ({$member->emp_id}): username {$classified['username']} "
+                    .'is already taken by another account — nothing will change for this row.';
+                continue;
+            }
+            $rows[] = ['staff_id' => (int) $member->id, 'emp_id' => $member->emp_id,
+                'login_id' => $classified['username'], 'name' => $member->name,
+                'action' => $classified['state'], 'password' => $password];
+        }
+        return [$rows, $skipped, $errors];
     }
 
     private function parse(string $csv, string $uploadedName): array

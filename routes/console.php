@@ -661,7 +661,7 @@ Artisan::command('academyos:about', function () {
 )->purpose('GT-11 JEE+NEET student marks publish 2026-12-14 18:00 IST post-later, admin immediate, entry unchanged');
 
 \Illuminate\Support\Facades\Artisan::command(
-    'staff:assign-roles {tenant : Tenant slug or id} {--create-logins : Create/link logins for creators + administrators, passwords shown once} {--dry-run}',
+    'staff:assign-roles {tenant : Tenant slug or id} {--create-logins : Create/link separate staff logins for creators + administrators, username=password=Emp ID lowercase} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
             ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
@@ -688,10 +688,9 @@ Artisan::command('academyos:about', function () {
                 $fresh = \Illuminate\Support\Facades\DB::table('staff_members')->find($staff->id);
                 $result = \App\Services\StaffRoles::createLogin($tenant->id, $fresh);
                 if ($result['state'] === 'created') {
-                    // Shown once in this command output only; never logged/committed.
-                    $this->info("Login created {$fresh->emp_id}: username {$result['username']} password {$result['password']}");
+                    $this->info("Login created {$fresh->emp_id}: username {$result['username']} (password = Emp ID lowercase, separate staff login)");
                 } elseif ($result['state'] === 'linked') {
-                    $this->info("Login linked {$fresh->emp_id}: username {$result['username']} (password unchanged)");
+                    $this->info("Login linked {$fresh->emp_id}: username {$result['username']} (password = Emp ID lowercase)");
                 } elseif ($result['state'] === 'existing') {
                     $this->info("Login already linked {$fresh->emp_id}: username {$result['username']} (unchanged)");
                 } else {

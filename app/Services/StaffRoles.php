@@ -19,7 +19,7 @@ class StaffRoles
         'Biology' => 'SES011', 'Administration' => 'SES013',
     ];
     public const ADMINISTRATOR_EMP_IDS = ['SES013', 'SES014'];
-    /** SES014 is the site owner himself: link, never duplicate login. */
+    /** SES014 gets a SEPARATE staff login (ses014), distinct from site owner/admin. */
     public const SITE_OWNER_EMP_ID = 'SES014';
 
     /** @return array{staff:?object,site_admin:bool,full:bool,hod:bool} */
@@ -153,21 +153,15 @@ class StaffRoles
                         ->update(['is_hod' => true, 'hod_department' => $department,
                             'updated_at' => now()]);
                 }
-                // SES014 = site owner himself: link to the existing tenant
-                // owner user; never create a duplicate login/password.
-                $siteOwnerStaff = $byEmp[self::SITE_OWNER_EMP_ID] ?? null;
-                if ($siteOwnerStaff && !$siteOwnerStaff->user_id) {
-                    $ownerUserId = DB::table('tenant_memberships')
-                        ->where('tenant_id',$tenantId)->where('role','owner')
-                        ->where('active',true)->orderBy('id')->value('user_id');
-                    $alreadyLinked = $ownerUserId && DB::table('staff_members')
-                        ->where('tenant_id',$tenantId)->where('user_id',$ownerUserId)
-                        ->where('id','!=',$siteOwnerStaff->id)->exists();
-                    if ($ownerUserId && !$alreadyLinked) {
-                        DB::table('staff_members')->where('id',$siteOwnerStaff->id)
-                            ->update(['user_id' => $ownerUserId, 'is_administrator' => true,
-                                'updated_at' => now()]);
-                    }
+                // SES014 gets a separate staff login (ses014), distinct from
+                // the site owner/admin login: unlink any legacy link to a
+                // tenant owner/org_admin user, keep Administrator role.
+                $separateStaff = $byEmp[self::SITE_OWNER_EMP_ID] ?? null;
+                if ($separateStaff && $separateStaff->user_id
+                    && self::isSiteAdminUser($tenantId, (int) $separateStaff->user_id)) {
+                    DB::table('staff_members')->where('id',$separateStaff->id)
+                        ->update(['user_id' => null, 'is_administrator' => true,
+                            'updated_at' => now()]);
                 }
             });
             $refresh = fn ($s) => $s ? DB::table('staff_members')->find($s->id) : null;
@@ -223,36 +217,151 @@ class StaffRoles
     }
 
     /**
-     * Create/link a staff login (username = emp_id lowercase). Existing
-     * logins/passwords are never overwritten.
+     * Classify a staff-login row without writing anything. Every staff
+     * login username is the Emp ID in lowercase. A staff row legacy-linked
+     * to the site owner/org_admin user (e.g. SES014) is classified for a
+     * SEPARATE staff login instead — the site owner/admin user and its
+     * password are never touched.
+     * @return array{state:string,username:string,user:?object,relink:bool}
+     *         state: create|update|link_update|skipped_owner|taken
+     */
+    public static function classifyLoginPassword(int $tenantId, object $staff): array
+    {
+        $username = strtolower(trim($staff->emp_id));
+        $linked = $staff->user_id ? DB::table('users')->find($staff->user_id) : null;
+        if ($staff->user_id && !$linked) {
+            return ['state' => 'taken', 'username' => $username, 'user' => null, 'relink' => false];
+        }
+        if ($linked && !self::isSiteAdminUser($tenantId, (int) $linked->id)) {
+            // Ordinary linked staff login: update it (renamed to Emp ID
+            // lowercase on apply if it somehow differs), unless that
+            // username is held by a different account.
+            if (strcasecmp((string) $linked->username, $username) !== 0) {
+                $holder = DB::table('users')->where('username', $username)
+                    ->where('id', '!=', $linked->id)->first();
+                if ($holder) {
+                    return ['state' => self::isSiteAdminUser($tenantId, (int) $holder->id)
+                        ? 'skipped_owner' : 'taken',
+                        'username' => $username, 'user' => $holder, 'relink' => false];
+                }
+            }
+            return ['state' => 'update', 'username' => $username, 'user' => $linked, 'relink' => false];
+        }
+        // Unlinked, or legacy-linked to site owner/org_admin: separate login.
+        $relink = (bool) $linked;
+        $existing = DB::table('users')->where('username', $username)->first();
+        if (!$existing) {
+            return ['state' => 'create', 'username' => $username, 'user' => null, 'relink' => $relink];
+        }
+        if (self::isSiteAdminUser($tenantId, (int) $existing->id)) {
+            // The Emp-ID username itself belongs to site owner/admin:
+            // never change that password, cannot create a separate one.
+            return ['state' => 'skipped_owner', 'username' => $username, 'user' => $existing, 'relink' => false];
+        }
+        $linkedElsewhere = DB::table('staff_members')->where('tenant_id', $tenantId)
+            ->where('user_id', $existing->id)->where('id', '!=', $staff->id)->exists();
+        if (!$linkedElsewhere && !empty($existing->is_demo)
+            && strcasecmp((string) ($existing->emp_id ?? ''), $staff->emp_id) === 0) {
+            return ['state' => 'link_update', 'username' => $username, 'user' => $existing, 'relink' => $relink];
+        }
+        return ['state' => 'taken', 'username' => $username, 'user' => $existing, 'relink' => false];
+    }
+
+    private static function isSiteAdminUser(int $tenantId, int $userId): bool
+    {
+        return DB::table('tenant_memberships')->where('tenant_id', $tenantId)
+            ->where('user_id', $userId)->whereIn('role', ['owner', 'org_admin'])->exists();
+    }
+
+    /**
+     * Bulk Excel login apply: create username = Emp ID lowercase with the
+     * supplied password, or update the linked staff login's password.
+     * SES014 (and any staff legacy-linked to site owner/org_admin) gets a
+     * separate staff login; the site owner/admin user/password is never
+     * touched. Staff roles (incl. Administrator/proofreader) are preserved;
+     * every linked staff login gets My Staff self-service, while faculty
+     * editor/exam scope stays proofreader-only via ResolveTenant +
+     * MockFacultyDemo::canProofread. Audit rows never contain passwords.
+     * @return array{state:string,username:string}
+     */
+    public static function applyLoginPassword(int $tenantId, int $actorId,
+        object $staff, string $password): array
+    {
+        $classified = self::classifyLoginPassword($tenantId, $staff);
+        $state = $classified['state'];
+        $username = $classified['username'];
+        if (in_array($state, ['skipped_owner', 'taken'], true)) {
+            return ['state' => $state, 'username' => $username];
+        }
+        if (!empty($classified['relink'])) {
+            DB::table('staff_members')->where('id', $staff->id)
+                ->update(['user_id' => null, 'updated_at' => now()]);
+        }
+        $subject = in_array($staff->department, MockFacultyDemo::SUBJECTS, true)
+            ? $staff->department : null;
+        $account = fn ($user) => ['id' => (int) $user->id,
+            'login_id' => $username, 'name' => $staff->name, 'type' => 'faculty'];
+        $extra = ['emp_id' => $staff->emp_id, 'staff_member_id' => (int) $staff->id,
+            'bulk_staff_login' => true];
+
+        if ($state === 'create') {
+            $identity = MockFacultyDemo::reviewerIdentity($username, $password, $staff->name, $subject);
+            $identity['emp_id'] = $staff->emp_id;
+            $report = (new MockFacultyDemo())->run($tenantId, false, $identity);
+            DB::table('staff_members')->where('id', $staff->id)->update([
+                'user_id' => $report['user_id'], 'updated_at' => now()]);
+            $user = DB::table('users')->find($report['user_id']);
+            PasswordManager::audit($tenantId, $actorId, 'staff_login.bulk_create',
+                $account($user), $extra);
+            return ['state' => 'created', 'username' => $username];
+        }
+
+        $user = $classified['user'];
+        if ($state === 'link_update') {
+            DB::table('staff_members')->where('id', $staff->id)->update([
+                'user_id' => $user->id, 'updated_at' => now()]);
+        }
+        PasswordManager::setPassword($tenantId, $actorId, $account($user), $password,
+            $state === 'link_update' ? 'staff_login.bulk_link_update' : 'staff_login.bulk_update');
+        // Username is always Emp ID lowercase; ensure My Staff self-service
+        // membership/record without touching the password just set.
+        DB::table('users')->where('id', $user->id)->update([
+            'username' => $username, 'is_demo' => true, 'emp_id' => $staff->emp_id,
+            'faculty_subject' => $subject ?: $user->faculty_subject, 'updated_at' => now()]);
+        $identity = MockFacultyDemo::reviewerIdentity($username,
+            'preserve-existing-1', $staff->name, $subject);
+        $identity['emp_id'] = $staff->emp_id;
+        (new MockFacultyDemo())->run($tenantId, false, $identity, preserveExisting: true);
+        return ['state' => $state === 'link_update' ? 'linked_updated' : 'updated',
+            'username' => $username];
+    }
+
+    /**
+     * Create/link a staff login. By Muthu's explicit design every staff
+     * username AND password is the Emp ID in lowercase (e.g. ses014 /
+     * ses014), separate from the site owner/admin login. An already-linked
+     * ordinary staff login is left unchanged.
      * @return array{state:string,username:?string,password:?string}
      *         state: created|linked|existing|taken
      */
-    public static function createLogin(int $tenantId, object $staff): array
+    public static function createLogin(int $tenantId, object $staff, ?int $actorId = null): array
     {
-        if ($staff->user_id) {
-            return ['state' => 'existing',
-                'username' => DB::table('users')->where('id',$staff->user_id)->value('username'),
-                'password' => null];
-        }
         $username = strtolower(trim($staff->emp_id));
-        $existing = DB::table('users')->where('username',$username)->first();
-        if ($existing) {
-            if (!empty($existing->is_demo) && ($existing->emp_id ?? null) === $staff->emp_id) {
-                DB::table('staff_members')->where('id',$staff->id)->update([
-                    'user_id' => $existing->id, 'updated_at' => now()]);
-                return ['state' => 'linked', 'username' => $username, 'password' => null];
-            }
+        $classified = self::classifyLoginPassword($tenantId, $staff);
+        if ($classified['state'] === 'update'
+            && strcasecmp((string) $classified['user']->username, $username) === 0) {
+            return ['state' => 'existing', 'username' => $username, 'password' => null];
+        }
+        if (in_array($classified['state'], ['skipped_owner', 'taken'], true)) {
             return ['state' => 'taken', 'username' => $username, 'password' => null];
         }
-        $password = PasswordManager::generatePassword();
-        $subject = in_array($staff->department, MockFacultyDemo::SUBJECTS, true)
-            ? $staff->department : null;
-        $identity = MockFacultyDemo::reviewerIdentity($username, $password, $staff->name, $subject);
-        $identity['emp_id'] = $staff->emp_id;
-        $report = (new MockFacultyDemo())->run($tenantId, false, $identity, preserveExisting: true);
-        DB::table('staff_members')->where('id',$staff->id)->update([
-            'user_id' => $report['user_id'], 'updated_at' => now()]);
-        return ['state' => 'created', 'username' => $username, 'password' => $password];
+        // Password = username = Emp ID lowercase (explicit design).
+        $actorId ??= (int) ($classified['user']->id
+            ?? DB::table('tenant_memberships')->where('tenant_id', $tenantId)
+                ->where('role', 'owner')->where('active', true)->orderBy('id')->value('user_id')
+            ?? 0);
+        $result = self::applyLoginPassword($tenantId, $actorId, $staff, $username);
+        return ['state' => $result['state'] === 'created' ? 'created' : 'linked',
+            'username' => $username, 'password' => $username];
     }
 }

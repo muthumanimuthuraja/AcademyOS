@@ -5,6 +5,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 /** Staff roles, HOD->Owner leave chain, owner inbox. Fake staff only. */
@@ -42,7 +43,8 @@ class StaffRolesApprovalChainTest extends TestCase
             'SES020' => $mk('SES020', 'Mathematics'),
             'SES021' => $mk('SES021', 'Sports'),
         ];
-        // SES014 has no login yet: assign-roles must link the site owner.
+        // SES014 has no login yet: assign-roles must NOT link the site owner;
+        // --create-logins creates separate ses014 staff login.
         $id14 = DB::table('staff_members')->insertGetId(['tenant_id' => $tenant->id,
             'emp_id' => 'SES014', 'name' => 'Fake SES014', 'designation' => 'Admin',
             'department' => 'Administration', 'status' => 'active',
@@ -56,13 +58,17 @@ class StaffRolesApprovalChainTest extends TestCase
         return User::findOrFail(DB::table('staff_members')->find($staff->id)->user_id);
     }
 
-    public function test_assign_roles_idempotent_creators_owner_hods_administrators_site_owner_link(): void
+    public function test_assign_roles_idempotent_creators_owner_hods_administrators_separate_ses014_login(): void
     {
         [$tenant, $admin, $staff] = $this->setupAll();
         $usersBefore = DB::table('users')->count();
         $hashBefore = DB::table('users')->where('id', $staff['SES002']->user_id)->value('password');
 
+        $ownerHash = $admin->fresh()->password;
         Artisan::call('staff:assign-roles', ['tenant' => 'simplify']);
+        // Roles only: SES014 Administrator, still unlinked (not site owner).
+        $this->assertNull(DB::table('staff_members')->where('emp_id','SES014')->value('user_id'));
+        Artisan::call('staff:assign-roles', ['tenant' => 'simplify', '--create-logins' => true]);
         Artisan::call('staff:assign-roles', ['tenant' => 'simplify', '--create-logins' => true]);
 
         // 4 creators allowed, single owner SES008.
@@ -77,12 +83,22 @@ class StaffRolesApprovalChainTest extends TestCase
             $this->assertDatabaseHas('staff_members', ['emp_id' => $emp, 'is_hod' => 1,
                 'hod_department' => $dept]);
         }
-        // Administrators SES013 + SES014; SES014 linked to site owner, no new user.
+        // Administrators SES013 + SES014; SES014 separate ses014 login,
+        // username=password=ses014, distinct from site owner, owner untouched.
         $this->assertSame(['SES013','SES014'], DB::table('staff_members')
             ->where('is_administrator',true)->orderBy('emp_id')->pluck('emp_id')->all());
-        $this->assertSame($admin->id, (int) DB::table('staff_members')
+        $ses014 = User::where('username','ses014')->firstOrFail();
+        $this->assertNotSame($admin->id, $ses014->id);
+        $this->assertTrue(Hash::check('ses014', $ses014->password));
+        $this->assertSame($ses014->id, (int) DB::table('staff_members')
             ->where('emp_id','SES014')->value('user_id'));
-        $this->assertSame($usersBefore, DB::table('users')->count());
+        $this->assertSame($usersBefore + 1, DB::table('users')->count());
+        $this->assertSame($ownerHash, $admin->fresh()->password);
+        // All staff logins created in setup: username=password=Emp ID lowercase.
+        foreach (['ses001','ses002','ses003','ses008','ses013'] as $username) {
+            $this->assertTrue(Hash::check($username,
+                User::where('username',$username)->firstOrFail()->password), $username);
+        }
         $this->assertSame($hashBefore, DB::table('users')
             ->where('id', $staff['SES002']->user_id)->value('password'));
     }

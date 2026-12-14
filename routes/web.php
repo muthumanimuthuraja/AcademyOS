@@ -144,6 +144,9 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         Route::post('/staff-upload', [StaffManagementController::class, 'upload'])->middleware('throttle:10,1')->name('staff.upload');
         Route::post('/staff-upload/confirm', [StaffManagementController::class, 'confirmUpload'])->name('staff.upload.confirm');
         Route::get('/staff.xlsx', [StaffManagementController::class, 'download'])->name('staff.download');
+        Route::get('/staff/logins.xlsx', [StaffManagementController::class, 'downloadLoginTemplate'])->name('staff.logins.template');
+        Route::post('/staff/logins-upload', [StaffManagementController::class, 'uploadLogins'])->middleware('throttle:10,1')->name('staff.logins.upload');
+        Route::post('/staff/logins-upload/confirm', [StaffManagementController::class, 'confirmUploadLogins'])->middleware('throttle:10,1')->name('staff.logins.upload.confirm');
         Route::get('/staff/attendance', [StaffManagementController::class, 'attendance'])->name('staff.attendance');
         Route::post('/staff/attendance', [StaffManagementController::class, 'saveAttendance'])->middleware('throttle:30,1')->name('staff.attendance.save');
         Route::post('/staff/attendance/all-present', [StaffManagementController::class, 'allPresent'])->middleware('throttle:30,1')->name('staff.attendance.all-present');
