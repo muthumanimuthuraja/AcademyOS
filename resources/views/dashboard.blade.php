@@ -29,7 +29,7 @@
 </nav>
 @if($hasStudentWorkspace && ($portal === 'student' || $portal === null))
     <div class="student-section"><h2>Student essentials</h2><div class="student-grid">
-    <a class="student-card mock" href="{{ route('mock.tests.index') }}"><h2>JEE & NEET mock tests</h2><p>Choose your class, enter your roll number, and continue your assigned practice.</p><span>Open mock tests →</span></a>
+    <a class="student-card mock" href="{{ route('mock.tests.index') }}"><h2>JEE & NEET mock tests</h2><p>Open your assigned JEE and NEET practice directly.</p><span>Open mock tests →</span></a>
     @if($portal === 'student' || $memberships->contains('role', 'student'))
     <a class="student-card" href="{{ route('student.profile.edit') }}"><h2>My profile</h2><p>Keep your private student details and photo up to date.</p><span>Manage profile →</span></a>
     @endif

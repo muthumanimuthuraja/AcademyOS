@@ -65,6 +65,7 @@ class MockPortalTest extends TestCase
         $this->get('/mock-tests?track=neet')->assertSee('A - NEET(2026-27)');
         $this->get('/mock-tests?track=neet')->assertOk()->assertDontSee('12JEE(2026-27)')->assertSee('180 questions');
         $this->actingAs($user)->get('/neet')->assertOk()->assertSee('NEET mock tests');
+        $this->post('/logout'); // portal entry is guest-only
         $path = '/mock-tests/access';
         $data = ['track' => 'jee', 'batch_id' => $batch, 'roll' => '12101'];
         $this->post($path, $data)->assertSessionHasErrors('password');
@@ -145,5 +146,69 @@ class MockPortalTest extends TestCase
         // Guest with no class selected still sees the chooser.
         $this->get('/mock-tests?track=jee')->assertOk()
             ->assertSee('Choose your JEE practice path')->assertSee('Account sign in');
+    }
+
+    public function test_logged_in_users_never_see_chooser_or_password_and_start_needs_no_roll(): void
+    {
+        $tenant = Tenant::create(['name' => 'Logged In Academy', 'slug' => 'logged-in', 'type' => 'academy']);
+        $branch = $tenant->branches()->create(['code' => 'MAIN', 'name' => 'Main']);
+        $batch = DB::table('academic_batches')->insertGetId([
+            'branch_id' => $branch->id, 'academic_year' => '2026-2027', 'name' => 'Simplify JEE',
+        ]);
+        $member = function (string $role, array $attrs = []) use ($tenant) {
+            $user = User::factory()->create($attrs);
+            DB::table('tenant_memberships')->insert(['tenant_id' => $tenant->id,
+                'user_id' => $user->id, 'role' => $role, 'active' => true,
+                'created_at' => now(), 'updated_at' => now()]);
+            return $user;
+        };
+        // Admin/owner: exam admin hub, even with ?class= (password form URL).
+        $admin = $member('owner');
+        $this->actingAs($admin)->get('/mock-tests')->assertRedirect('/t/logged-in/jee-mocks');
+        $this->actingAs($admin)->get('/mock-tests?track=neet&class='.$batch)
+            ->assertRedirect('/t/logged-in/neet-mocks');
+        $this->actingAs($admin)->post('/mock-tests/access', [])
+            ->assertRedirect('/t/logged-in/jee-mocks')->assertSessionHasNoErrors();
+        // Administrator staff: staff hub. Regular staff: My Staff.
+        $staffAdmin = $member('faculty_demo', ['is_demo' => true]);
+        DB::table('staff_members')->insert(['tenant_id' => $tenant->id, 'emp_id' => 'SES900',
+            'name' => 'Fake Admin', 'department' => 'Administration', 'status' => 'active',
+            'user_id' => $staffAdmin->id, 'is_administrator' => true,
+            'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($staffAdmin)->get('/mock-tests')->assertRedirect('/t/logged-in/staff');
+        $staff = $member('faculty_demo', ['is_demo' => true]);
+        DB::table('staff_members')->insert(['tenant_id' => $tenant->id, 'emp_id' => 'SES901',
+            'name' => 'Fake Staff', 'department' => 'Mathematics', 'status' => 'active',
+            'user_id' => $staff->id, 'created_at' => now(), 'updated_at' => now()]);
+        $this->actingAs($staff)->get('/mock-tests')->assertRedirect('/t/logged-in/my-staff');
+        // Faculty + shared demo: exam lobby directly.
+        $faculty = $member('faculty');
+        $this->actingAs($faculty)->get('/mock-tests')->assertRedirect('/jee');
+        $demo = $member('faculty_demo', ['is_demo' => true]);
+        $this->actingAs($demo)->get('/mock-tests?track=neet')->assertRedirect('/neet');
+        $this->actingAs($demo)->post('/mock-tests/access', [])->assertRedirect('/jee');
+        // Start page: no roll input; start POST without roll field works,
+        // and a wrong roll value is ignored (server uses assigned roll).
+        $student = User::factory()->create(['password' => 'start-pass']);
+        $record = DB::table('student_records')->insertGetId([
+            'academic_batch_id' => $batch, 'roll' => '13029', 'name' => 'Start Learner',
+        ]);
+        DB::table('student_account_links')->insert(['student_record_id' => $record,
+            'tenant_id' => $tenant->id, 'user_id' => $student->id, 'verified_at' => now()]);
+        $mock = DB::table('jee_mocks')->insertGetId(['tenant_id' => $tenant->id,
+            'title' => 'JEE Start Fixture', 'grade' => 12, 'questions' => '[]',
+            'candidates' => json_encode([$record]), 'seed' => 'start-no-roll']);
+        // Guest still gets chooser + class/roll/password form.
+        $this->post('/logout');
+        $this->get('/mock-tests?track=jee')->assertOk()->assertSee('Choose your JEE practice path');
+        $this->get('/mock-tests?track=jee&class='.$batch)->assertOk()
+            ->assertSee('name="password"', false)->assertSee('name="roll"', false);
+
+        $this->actingAs($student)->get("/jee/$mock/$record")->assertOk()
+            ->assertDontSee('Your roll number')->assertDontSee('name="roll"', false);
+        $this->actingAs($student)->post("/jee/$mock/$record/start", ['roll' => '99999'])
+            ->assertRedirect("/jee/$mock/$record")->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('jee_attempts', ['jee_mock_id' => $mock,
+            'student_record_id' => $record]);
     }
 }

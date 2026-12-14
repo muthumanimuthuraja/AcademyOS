@@ -26,9 +26,6 @@
         @else
         <form method="post" id="cbt-start-form" action="{{ route('neet.start', [$exam->id, $student->id]) }}">
             @csrf
-            @if(!session()->has('mock_test_access'))
-            <label for="roll">Your roll number</label><input id="roll" name="roll" maxlength="40" required autocomplete="off" value="{{ old('roll', $student->roll) }}">
-            @endif
             <div class="actions"><button>{{ !empty($demo) ? 'Start demo (no time limit)' : 'Start 15-minute reading time' }}</button></div>
         </form>
         @endif

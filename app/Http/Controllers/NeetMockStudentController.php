@@ -55,11 +55,8 @@ class NeetMockStudentController
                 'This exam is not open for entry now. '
                 .(app(\App\Services\MockExamSettings::class)->scheduleLabel($exam) ?? '')]);
         }
-        $scoped = $request->session()->get('mock_test_access');
-        $roll = is_array($scoped) && ($scoped['track'] ?? null) === 'neet' ? $student->roll : $request->validate(['roll' => 'required|string|max:40'])['roll'];
-        if ($roll !== $student->roll) {
-            throw ValidationException::withMessages(['roll' => 'Use the roll number assigned to this student.']);
-        }
+        // No roll re-entry: identity already proven at login/portal
+        // entry; start uses the record's assigned roll server-side.
         $attempts->start($exam, $record, $student->roll);
 
         return redirect()->route('neet.attempt', [$mock, $record]);

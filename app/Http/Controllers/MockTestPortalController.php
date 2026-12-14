@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 class MockTestPortalController
@@ -21,15 +22,20 @@ class MockTestPortalController
         // straight to their own exam lobby — never ask JEE/NEET/class
         // again. The chooser is only for guests / no class selected, or
         // when the student explicitly taps "Change class" (?change=1).
-        if (!$request->boolean('change')) {
-            $knownTrack = $this->knownStudentTrack($request, $eligibility);
-            if ($knownTrack === 'single_session_kicked') {
-                return redirect()->route('login')
-                    ->withErrors(['roll' => SingleSession::MESSAGE]);
-            }
-            if ($knownTrack) {
-                return redirect()->route($knownTrack.'.index');
-            }
+        $knownTrack = $this->knownStudentTrack($request, $eligibility);
+        if ($knownTrack === 'single_session_kicked') {
+            return redirect()->route('login')
+                ->withErrors(['roll' => SingleSession::MESSAGE]);
+        }
+        // Already logged in (admin/owner/administrator/staff/faculty/
+        // student): never show the class chooser or ask password again.
+        // Only an explicit Change class by a known student shows it.
+        if (Auth::check() && !($request->boolean('change') && $knownTrack
+                && !$this->hasNonStudentRole($request))) {
+            return redirect()->to($this->authenticatedDestination($request, $knownTrack));
+        }
+        if (!$request->boolean('change') && $knownTrack) {
+            return redirect()->route($knownTrack.'.index');
         }
         $requestedTrack = $request->query('track');
         $track = $requestedTrack ?? 'jee';
@@ -83,6 +89,16 @@ class MockTestPortalController
 
     public function enter(Request $request, MockClassEligibility $eligibility)
     {
+        // Class+roll+password entry is for guests only. A logged-in user
+        // (or valid portal session) is never asked password again.
+        $knownTrack = $this->knownStudentTrack($request, $eligibility);
+        if ($knownTrack === 'single_session_kicked') {
+            return redirect()->route('login')
+                ->withErrors(['roll' => SingleSession::MESSAGE]);
+        }
+        if (Auth::check()) {
+            return redirect()->to($this->authenticatedDestination($request, $knownTrack));
+        }
         $data = $request->validate(['track' => 'required|in:jee,neet', 'batch_id' => 'required|integer|min:1', 'roll' => 'required|string|max:40',
             'password' => 'required|string|max:72']);
         $batch = DB::table('academic_batches as batches')->join('branches as campuses', 'campuses.id', '=', 'batches.branch_id')
@@ -215,6 +231,57 @@ class MockTestPortalController
             if (count($assigned) === 1) return $assigned[0];
         }
         return null;
+    }
+
+    private function memberships(Request $request)
+    {
+        return DB::table('tenant_memberships as m')
+            ->join('tenants as t', 't.id', '=', 'm.tenant_id')
+            ->where('m.user_id', Auth::id())->where('m.active', true)
+            ->whereIn('t.status', ['trial', 'active'])
+            ->where('t.slug', 'not like', 'demo-%')
+            ->get(['m.role', 't.id as tenant_id', 't.slug']);
+    }
+
+    private function staffRow(Request $request)
+    {
+        if (!Schema::hasTable('staff_members')) return null;
+        return DB::table('staff_members as s')
+            ->join('tenants as t', 't.id', '=', 's.tenant_id')
+            ->where('s.user_id', Auth::id())->where('s.status', 'active')
+            ->whereIn('t.status', ['trial', 'active'])
+            ->first(['s.*', 't.slug']);
+    }
+
+    private function hasNonStudentRole(Request $request): bool
+    {
+        if (MockFacultyDemo::isDemoUser(Auth::user()) || $this->staffRow($request)) return true;
+        return $this->memberships($request)
+            ->contains(fn ($m) => $m->role !== 'student');
+    }
+
+    /** Where a logged-in user goes instead of the guest chooser. */
+    private function authenticatedDestination(Request $request, ?string $knownTrack): string
+    {
+        $requested = strtolower((string) $request->input('track', $request->query('track', '')));
+        $track = in_array($requested, ['jee', 'neet'], true) ? $requested : ($knownTrack ?: 'jee');
+        $memberships = $this->memberships($request);
+        $admin = $memberships->first(fn ($m) => in_array($m->role,
+            ['owner', 'org_admin', 'branch_admin'], true));
+        if ($admin) return route('tenant.'.$track.'.index', $admin->slug);
+        $staff = $this->staffRow($request);
+        if ($staff) {
+            $full = !empty($staff->is_owner) || !empty($staff->is_administrator)
+                || !empty($staff->is_hod);
+            return route($full ? 'tenant.staff.index' : 'tenant.my-staff.index', $staff->slug);
+        }
+        if (MockFacultyDemo::isDemoUser(Auth::user())
+            || $memberships->contains(fn ($m) => in_array($m->role,
+                ['faculty', 'teacher', MockFacultyDemo::ROLE], true))) {
+            return route($track.'.index');
+        }
+        if ($knownTrack) return route($knownTrack.'.index');
+        return route('dashboard');
     }
 
     public function exit(Request $request)

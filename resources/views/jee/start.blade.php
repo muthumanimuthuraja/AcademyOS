@@ -17,9 +17,7 @@
             <li>Each correct answer earns 4 marks (+4). A wrong answer is -1 mark. Skipping earns 0.</li>
             <li>The exam runs in fullscreen for the 15-minute reading time and the 3-hour answering time. Do not switch tabs, windows or browsers: each time is recorded as a violation, the questions blur, the timer keeps running, and 3 violations auto-submit your exam.</li>
         </ul>
-        @if(!session()->has('mock_test_access'))
         @error('roll')<p class="error" role="alert">{{ $message }}</p>@enderror
-        @endif
         @php $entryState = app(\App\Services\MockExamSettings::class)->entryStateForRecord($exam, $student->id); @endphp
         @if(empty($demo) && $entryState['state'] === 'upcoming')
         <p role="status"><strong>Please wait calmly.</strong> Entry opens at {{ $entryState['opens_label'] }} IST — this page will refresh itself when the gate opens.</p>
@@ -28,9 +26,6 @@
         @else
         <form method="post" id="cbt-start-form" action="{{ route('jee.start', [$exam->id, $student->id]) }}">
             @csrf
-            @if(!session()->has('mock_test_access'))
-            <label for="roll">Your roll number</label><input id="roll" name="roll" maxlength="40" required autocomplete="off" value="{{ old('roll', $student->roll) }}">
-            @endif
             <div class="actions"><button>{{ !empty($demo) ? 'Start demo (no time limit)' : 'Start 15-minute reading time' }}</button></div>
         </form>
         @endif
