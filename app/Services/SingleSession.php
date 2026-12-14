@@ -15,18 +15,12 @@ use Illuminate\Support\Str;
  * first device is logged out on its next request/save/heartbeat.
  * Exam attempts/answers are server-side rows and are never touched —
  * the student logs in again and resumes the same attempt.
- * Only the shared studentadminsimplify demo is exempt (many faculty
- * share it; single-session would kick them off each other).
+ * Applies to every account, including the shared
+ * studentadminsimplify demo (Muthu confirmed 2026-12-14).
  */
 class SingleSession
 {
-    public const EXEMPT_USERNAME = 'studentadminsimplify';
     public const MESSAGE = 'You were logged out because this account was logged in on another device. Your saved answers are safe — log in again to continue.';
-
-    public static function isExempt(?User $user): bool
-    {
-        return $user && strcasecmp((string) $user->username, self::EXEMPT_USERNAME) === 0;
-    }
 
     private static function key(int $userId): string { return 'single_session_token_'.$userId; }
     private static function ready(): bool { return Schema::hasColumn('users', 'active_session_token'); }
@@ -34,7 +28,7 @@ class SingleSession
     /** Claim this browser as the one active session, kicking others. */
     public static function claim(User $user, Request $request): void
     {
-        if (self::isExempt($user) || !self::ready()) return;
+        if (!self::ready()) return;
         $token = Str::random(64);
         DB::table('users')->where('id', $user->id)->update([
             'active_session_token' => hash('sha256', $token),
@@ -57,7 +51,7 @@ class SingleSession
      */
     public static function validate(User $user, Request $request): bool
     {
-        if (self::isExempt($user) || !self::ready()) return true;
+        if (!self::ready()) return true;
         $row = DB::table('users')->where('id', $user->id)
             ->first(['active_session_token', 'active_session_at']);
         if (!$row) return false;
@@ -91,7 +85,7 @@ class SingleSession
     /** Own logout: clear only if this browser is the active one. */
     public static function clearIfCurrent(User $user, Request $request): void
     {
-        if (self::isExempt($user) || !self::ready()) return;
+        if (!self::ready()) return;
         $sessionToken = $request->session()->get(self::key($user->id));
         if (!is_string($sessionToken) || $sessionToken === '') return;
         DB::table('users')->where('id', $user->id)

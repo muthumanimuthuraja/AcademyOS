@@ -77,7 +77,6 @@ class PasswordManager
                 'session_active' => $hasSession && SingleSession::hasActiveSession($u),
                 'session_at' => $hasSession ? $u->active_session_at : null,
                 'session_ip' => $hasSession ? $u->active_session_ip : null,
-                'session_exempt' => strcasecmp((string) $u->username, SingleSession::EXEMPT_USERNAME) === 0,
             ];
         })->all();
     }

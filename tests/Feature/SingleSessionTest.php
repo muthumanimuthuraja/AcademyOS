@@ -2,7 +2,6 @@
 namespace Tests\Feature;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Services\SingleSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -99,7 +98,7 @@ class SingleSessionTest extends TestCase
         $this->get('/jee')->assertOk();
     }
 
-    public function test_admin_force_logout_and_demo_exempt(): void
+    public function test_admin_force_logout_and_shared_demo_single_session(): void
     {
         [$tenant, , $admin] = $this->tenantAdmin();
         $staff = User::factory()->create(['username' => 'ses008', 'is_demo' => true,
@@ -128,7 +127,8 @@ class SingleSessionTest extends TestCase
             ->get('/dashboard')->assertRedirect('/login');
         $this->assertGuest();
 
-        // Shared demo exempt: no token claimed, always validates.
+        // Shared demo is NOT exempt (Muthu confirmed): one-login
+        // applies to studentadminsimplify like every account.
         $demo = User::factory()->create(['username' => 'studentadminsimplify',
             'is_demo' => true, 'password' => Hash::make('studentadminsimplify')]);
         DB::table('tenant_memberships')->insert(['tenant_id' => $tenant->id,
@@ -136,12 +136,43 @@ class SingleSessionTest extends TestCase
             'created_at' => now(), 'updated_at' => now()]);
         $this->post('/login', ['email' => 'studentadminsimplify',
             'password' => 'studentadminsimplify'])->assertRedirect();
-        $this->assertEmpty(session('single_session_token_'.$demo->id));
-        $this->assertNull($demo->fresh()->active_session_token);
-        $this->assertTrue(SingleSession::isExempt($demo));
-        // Second demo login does not kick the first.
+        $demoFirstToken = session('single_session_token_'.$demo->id);
+        $this->assertNotEmpty($demoFirstToken);
+        $this->assertNotNull($demo->fresh()->active_session_token);
+        $this->get('/jee')->assertOk();
+
+        // Password Manager shows demo active session + Force logout,
+        // no exempt label.
+        $this->actingAs($admin)->get("/t/{$tenant->slug}/password-manager")
+            ->assertOk()->assertSee('studentadminsimplify')
+            ->assertSee('logged in')->assertSee('Force logout')
+            ->assertDontSee('shared demo (exempt)');
+
+        // Second demo login (another device) kicks the first.
+        $this->post('/logout');
         $this->post('/login', ['email' => 'studentadminsimplify',
             'password' => 'studentadminsimplify'])->assertRedirect();
-        $this->get('/jee')->assertOk();
+        $demoSecondToken = session('single_session_token_'.$demo->id);
+        $this->assertNotEmpty($demoSecondToken);
+        $this->assertNotSame($demoFirstToken, $demoSecondToken);
+        $this->actingAs($demo)
+            ->withSession(['single_session_token_'.$demo->id => $demoFirstToken])
+            ->get('/jee')->assertRedirect('/login')
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+        // Second device still valid.
+        $this->actingAs($demo)
+            ->withSession(['single_session_token_'.$demo->id => $demoSecondToken])
+            ->get('/jee')->assertOk();
+
+        // Admin can force-logout the demo too.
+        $this->actingAs($admin)
+            ->post("/t/{$tenant->slug}/password-manager/{$demo->id}/force-logout")
+            ->assertRedirect()->assertSessionHas('status',
+                fn ($s) => str_contains($s, 'Force logout done'));
+        $this->actingAs($demo)
+            ->withSession(['single_session_token_'.$demo->id => $demoSecondToken])
+            ->get('/jee')->assertRedirect('/login');
+        $this->assertGuest();
     }
 }
