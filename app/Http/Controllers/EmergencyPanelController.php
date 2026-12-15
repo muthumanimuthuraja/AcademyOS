@@ -11,16 +11,18 @@ class EmergencyPanelController {
  }
  public function index(Request $request,Tenant $tenant,MockEmergencyPanel $panel) {
   $this->authorizeAdmin($request);
+  $openTrack=in_array($request->query('track'),['jee','neet'],true)
+   ? $request->query('track') : null;
   return response()->view('mock-tests.emergency-panel',[
    'tenant'=>$tenant,'counts'=>$panel->counts($tenant->id),
-   'exams'=>$panel->exams($tenant->id),'gtExams'=>$panel->gtExams($tenant->id),'batches'=>$panel->batches($tenant->id),
+   'trackExams'=>$panel->trackExams($tenant->id),'openTrack'=>$openTrack,
    'audit'=>$panel->recentAudit($tenant->id),
   ])->header('Cache-Control','private, no-store');
  }
  public function action(Request $request,Tenant $tenant,MockEmergencyPanel $panel) {
   $this->authorizeAdmin($request);
   $data=$request->validate([
-   'action'=>'required|string|in:extend,violations,reopen_submitted,reopen_roll,pause,resume,entry,gt_entry',
+   'action'=>'required|string|in:extend,violations,reopen_submitted,reopen_roll,pause,resume,entry,gt_entry,exam_entry,exam_entry_all,exam_batches',
    'minutes'=>'nullable|integer|in:5,10,15',
    'limit'=>'nullable|integer|in:6,10,999999',
    'roll'=>'nullable|string|max:32',
@@ -28,7 +30,12 @@ class EmergencyPanelController {
    'mock_id'=>'nullable|integer',
    'open'=>'nullable|boolean',
    'batch'=>'nullable|string|max:128',
+   'batches'=>'nullable|array|max:50',
+   'batches.*'=>'string|max:128',
   ]);
+  // Stay inside the JEE/NEET list the admin was working in.
+  $back=redirect()->route('tenant.emergency.index',
+   array_filter(['tenant'=>$tenant,'track'=>$data['track']??null]));
   try {
    $uid=$request->user()?->id;
    $result=match($data['action']){
@@ -40,13 +47,17 @@ class EmergencyPanelController {
     'resume'=>$panel->resume($tenant->id,$uid),
     'entry'=>$panel->entry($tenant->id,$data['track'],(int)$data['mock_id'],
       (bool)$data['open'],($data['batch']??null)?:null,$uid),
-    'gt_entry'=>$panel->gtEntry($tenant->id,$data['track'],(int)$data['mock_id'],
+    'gt_entry','exam_entry'=>$panel->examEntry($tenant->id,$data['track'],
+      (int)$data['mock_id'],(bool)($data['open']??false),$uid),
+    'exam_entry_all'=>$panel->examEntryAll($tenant->id,$data['track'],
       (bool)($data['open']??false),$uid),
+    'exam_batches'=>$panel->examBatches($tenant->id,$data['track'],
+      (int)$data['mock_id'],$data['batches']??[],(bool)($data['open']??false),$uid),
    };
   } catch (\Throwable $e) {
-   return back()->with('emergency_error',$e->getMessage());
+   return $back->with('emergency_error',$e->getMessage());
   }
-  return back()->with('emergency_result',
+  return $back->with('emergency_result',
    strtoupper(str_replace('_',' ',$data['action'])).' done: '.json_encode($result));
  }
 }

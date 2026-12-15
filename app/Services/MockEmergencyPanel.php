@@ -175,40 +175,125 @@ class MockEmergencyPanel {
     ['track'=>$track,'mock_id'=>$mockId,'title'=>$mock->title,'batch'=>$batch]);
   return ['track'=>$track,'mock_id'=>$mockId,'open'=>$open,'batch'=>$batch];
  }
- /** Exam Entry Locks: GT01-12 grouped JEE/NEET, GT12 first highlighted. */
- public function gtExams(int $tenantId): array {
-  $out=['jee'=>[],'neet'=>[]];
-  foreach(['jee','neet'] as $track)
+ /** Exam Entry (redesign 2026-12-15): ONE section, JEE / NEET cards on
+  * top; inside a track every exam GT12..GT01 (+ duplicate GT10, practice
+  * last) with tick=open / untick=lock and selected-batch controls. */
+ public function trackExams(int $tenantId): array {
+  $recordBatch=DB::table('student_records as sr')
+   ->join('academic_batches as b','b.id','=','sr.academic_batch_id')
+   ->join('branches as br','br.id','=','b.branch_id')
+   ->where('br.tenant_id',$tenantId)->pluck('b.name','sr.id')->all();
+  $allBatches=$this->batches($tenantId);
+  $out=[];
+  foreach(['jee','neet'] as $track){
+   $rows=[];
    foreach(DB::table($track.'_mocks')->where('tenant_id',$tenantId)->get() as $m){
     $gt=MockCloseAllGt::gtNumber((string)$m->title);
-    if($gt===null) continue;
     $s=json_decode($m->settings??'{}',true)?:[];
-    $out[$track][]=['track'=>$track,'id'=>$m->id,'title'=>$m->title,'gt'=>$gt,
+    $cands=json_decode($m->candidates??'[]',true)?:[];
+    $cb=[];
+    foreach($cands as $rid) if(isset($recordBatch[$rid])) $cb[$recordBatch[$rid]]=true;
+    $cb=array_keys($cb); sort($cb);
+    $rows[]=['track'=>$track,'id'=>(int)$m->id,'title'=>$m->title,'gt'=>$gt,
       'entry_closed'=>!empty($s['entry_closed']),
       'exam_date'=>$s['exam_date']??null,'start_time'=>$s['start_time']??null,
-      'batch_rules'=>$s['entry_batch_rules']??null,
+      'batch_rules'=>is_array($s['entry_batch_rules']??null)?$s['entry_batch_rules']:null,
+      'candidate_batches'=>$cb?:$allBatches,
+      'candidates'=>count($cands),
       'upcoming'=>$gt===12];
    }
-  foreach($out as $track=>$rows)
-   usort($out[$track],fn($a,$b)=>$b['gt']<=>$a['gt'] ?: $a['id']<=>$b['id']);
+   usort($rows,fn($a,$b)=>($b['gt']??0)<=>($a['gt']??0) ?: $a['id']<=>$b['id']);
+   $locked=count(array_filter($rows,fn($r)=>$r['entry_closed']));
+   $next=null; foreach($rows as $r) if($r['upcoming']){$next=$r;break;}
+   $out[$track]=['exams'=>$rows,'total'=>count($rows),'locked'=>$locked,
+     'open'=>count($rows)-$locked,'next'=>$next];
+  }
   return $out;
  }
- /** Lock toggle: tick=open, untick=lock. Preserves schedule + batch rules
-  * (GT-12 opening still honours 16.12 08:00 + Simplify JEE batch rule). */
- public function gtEntry(int $tenantId,string $track,int $mockId,bool $open,?int $userId=null): array {
+ /** Back-compat: GT-only grouped rows. */
+ public function gtExams(int $tenantId): array {
+  $t=$this->trackExams($tenantId); $out=['jee'=>[],'neet'=>[]];
+  foreach($t as $track=>$d) foreach($d['exams'] as $r) if($r['gt']!==null) $out[$track][]=$r;
+  return $out;
+ }
+ private function findExam(int $tenantId,string $track,int $mockId) {
   if(!in_array($track,['jee','neet'],true)) throw new \InvalidArgumentException('Track jee/neet.');
   $mock=DB::table($track.'_mocks')->where('tenant_id',$tenantId)->find($mockId);
-  if(!$mock || MockCloseAllGt::gtNumber((string)$mock->title)===null)
-   throw new \RuntimeException('GT exam not found.');
+  if(!$mock) throw new \RuntimeException('Exam not found.');
+  return $mock;
+ }
+ private function saveSettings(string $track,int $mockId,array $s): void {
+  DB::table($track.'_mocks')->where('id',$mockId)
+    ->update(['settings'=>json_encode($s,JSON_THROW_ON_ERROR),'updated_at'=>now()]);
+ }
+ /** Tick=open, untick=lock one exam. Preserves schedule + batch rules
+  * (GT-12 opening still honours 16.12 08:00 + Simplify JEE batch rule). */
+ public function examEntry(int $tenantId,string $track,int $mockId,bool $open,?int $userId=null): array {
+  $mock=$this->findExam($tenantId,$track,$mockId);
   $s=json_decode($mock->settings??'{}',true)?:[];
   $was=!empty($s['entry_closed']);
   $s['entry_closed']=!$open;
-  DB::table($track.'_mocks')->where('id',$mockId)
-    ->update(['settings'=>json_encode($s,JSON_THROW_ON_ERROR),'updated_at'=>now()]);
+  $this->saveSettings($track,$mockId,$s);
   $this->audit($tenantId,$userId,'gt_entry_'.($open?'open':'lock'),
     ['track'=>$track,'mock_id'=>$mockId,'title'=>$mock->title,
      'was_closed'=>$was,'now_closed'=>!$open]);
   return ['track'=>$track,'mock_id'=>$mockId,'title'=>$mock->title,'open'=>$open];
+ }
+ public function gtEntry(int $tenantId,string $track,int $mockId,bool $open,?int $userId=null): array {
+  return $this->examEntry($tenantId,$track,$mockId,$open,$userId);
+ }
+ /** Open all / Close all exams in ONE track (schedule+batch rules kept). */
+ public function examEntryAll(int $tenantId,string $track,bool $open,?int $userId=null): array {
+  if(!in_array($track,['jee','neet'],true)) throw new \InvalidArgumentException('Track jee/neet.');
+  $changed=0;$titles=[];
+  DB::transaction(function()use($tenantId,$track,$open,&$changed,&$titles){
+   foreach(DB::table($track.'_mocks')->where('tenant_id',$tenantId)->orderBy('id')->get() as $m){
+    $s=json_decode($m->settings??'{}',true)?:[];
+    if(!empty($s['entry_closed'])===!$open) continue;
+    $s['entry_closed']=!$open; $this->saveSettings($track,(int)$m->id,$s);
+    $changed++; $titles[]=$m->title;
+   }});
+  $this->audit($tenantId,$userId,'exam_entry_'.($open?'open':'lock').'_all',
+    ['track'=>$track,'changed'=>$changed,'titles'=>$titles]);
+  return ['track'=>$track,'open'=>$open,'changed'=>$changed];
+ }
+ /** Selected batches: open ONLY those batches, or close those batches.
+  * Closing from all-open keeps every other candidate batch open; closing
+  * the last allowed batch locks the exam. Schedule untouched. */
+ public function examBatches(int $tenantId,string $track,int $mockId,array $batches,bool $open,?int $userId=null): array {
+  $mock=$this->findExam($tenantId,$track,$mockId);
+  $valid=$this->batches($tenantId);
+  $batches=array_values(array_unique(array_filter(array_map(
+    fn($b)=>trim((string)$b),$batches),fn($b)=>$b!=='')));
+  if(!$batches) throw new \InvalidArgumentException('Select at least one batch.');
+  foreach($batches as $b) if(!in_array($b,$valid,true))
+   throw new \InvalidArgumentException("Unknown batch: $b");
+  $s=json_decode($mock->settings??'{}',true)?:[];
+  $rules=is_array($s['entry_batch_rules']??null)?$s['entry_batch_rules']:null;
+  if($open){
+   $new=[];
+   foreach($batches as $b) $new[$b]=$rules[$b]??['opens_at'=>null];
+   $s['entry_batch_rules']=$new; $s['entry_closed']=false;
+  } else {
+   if($rules===null){
+    $row=null; foreach($this->trackExams($tenantId)[$track]['exams'] as $r)
+      if($r['id']===$mockId){$row=$r;break;}
+    $rules=[];
+    foreach(($row['candidate_batches']??$valid) as $b)
+      if(!in_array($b,$batches,true)) $rules[$b]=['opens_at'=>null];
+   } else {
+    foreach($batches as $b) unset($rules[$b]);
+   }
+   if(!$rules){ $s['entry_batch_rules']=null; $s['entry_closed']=true; }
+   else $s['entry_batch_rules']=$rules;
+  }
+  $this->saveSettings($track,$mockId,$s);
+  $this->audit($tenantId,$userId,'exam_batches_'.($open?'open':'close'),
+    ['track'=>$track,'mock_id'=>$mockId,'title'=>$mock->title,'batches'=>$batches,
+     'now_closed'=>!empty($s['entry_closed']),
+     'allowed_batches'=>array_keys($s['entry_batch_rules']??[])]);
+  return ['track'=>$track,'mock_id'=>$mockId,'title'=>$mock->title,'open'=>$open,
+    'batches'=>$batches,'allowed_batches'=>array_keys($s['entry_batch_rules']??[])];
  }
  public function exams(int $tenantId): array {
   $out=[];

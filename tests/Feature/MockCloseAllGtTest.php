@@ -47,8 +47,12 @@ class MockCloseAllGtTest extends TestCase {
   DB::table('tenant_memberships')->insert(['tenant_id'=>$tenant->id,'user_id'=>$admin->id,
    'role'=>'owner','active'=>true,'created_at'=>now(),'updated_at'=>now()]);
   $this->actingAs($admin)->get('/t/gtlock/emergency')->assertOk()
-   ->assertSee('Exam Entry Locks')->assertSee('JEE GT-12')->assertSee('NEXT EXAM')
-   ->assertSee('16.12.2026')->assertSee('Locked — students cannot enter');
+   ->assertSee('Exam Entry — JEE / NEET')->assertSee('JEE GT-12')->assertSee('Next:')
+   ->assertSee('16.12.2026')->assertSee('2 locked')
+   ->assertDontSee('Entry open / close per exam');
+  $this->actingAs($admin)->get('/t/gtlock/emergency?track=jee')->assertOk()
+   ->assertSee('Back to JEE / NEET')->assertSee('NEXT EXAM')
+   ->assertSee('Locked — students cannot enter')->assertSee('Open all JEE');
   $this->actingAs($admin)->post('/t/gtlock/emergency/action',
    ['action'=>'gt_entry','track'=>'jee','mock_id'=>$j12,'open'=>1])->assertRedirect();
   $s12=json_decode(DB::table('jee_mocks')->where('id',$j12)->value('settings'),true);
