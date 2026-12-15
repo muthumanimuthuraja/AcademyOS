@@ -423,12 +423,12 @@
         "difficulty": "medium",
         "kind": "mcq",
         "question": "Match List-I with List-II.\n\n| List-I | List-II |\n|---|---|\n| (A) Carbocation | (I) Species that can supply a pair of electrons. |\n| (B) C-Free radical | (II) Species that can receive a pair of electrons. |\n| (C) Nucleophile | (III) ${sp}^{2}$ hybridized carbon with empty p-orbital. |\n| (D) Electrophile | (IV) ${sp}^{2}\/{sp}^{3}$ hybridized carbon with one unpaired electron. |\n\nChoose the correct answer from the options given below.",
-        "answer": "A",
-        "solution": "(a)\n\n\\(A\\) Carbocation $\\rightarrow {sp}^{2}$ hybridised carbon with empty\nP-orbital\n[[image:\/mock-assets\/gt12\/jee\/solutions-9852a14d9a71d281b10bc597bb22a4c837de959d.png]]\n\\(B\\) Carbon free radical $\\rightarrow {sp}^{2}\/{sp}^{3}$ hybridised\ncarbon with one unpaired electron.\n[[image:\/mock-assets\/gt12\/jee\/solutions-2f4c3bf6f93d33e7df2b890a8ae40933a12ef372.png]]\n\\(C\\) Nuecleophile $\\rightarrow$ species of that can supply a pair of\nelectron.\\\n(D) Electrophile $\\rightarrow$ species that can receive a pair of\nelectron.",
+        "answer": "C",
+        "solution": "(c)\n\n\\(A\\) Carbocation $\\rightarrow {sp}^{2}$ hybridised carbon with empty\nP-orbital\n[[image:\/mock-assets\/gt12\/jee\/solutions-9852a14d9a71d281b10bc597bb22a4c837de959d.png]]\n\\(B\\) Carbon free radical $\\rightarrow {sp}^{2}\/{sp}^{3}$ hybridised\ncarbon with one unpaired electron.\n[[image:\/mock-assets\/gt12\/jee\/solutions-2f4c3bf6f93d33e7df2b890a8ae40933a12ef372.png]]\n\\(C\\) Nuecleophile $\\rightarrow$ species of that can supply a pair of\nelectron.\\\n(D) Electrophile $\\rightarrow$ species that can receive a pair of\nelectron.",
         "source_number": 27,
         "option_a": "A-IV, B-II, C-III, D-I\\",
         "option_b": "A-II, B-III, C-I, D-IV\\",
-        "option_c": "A-III, B-IV, C-II, D-I\\",
+        "option_c": "A-III, B-IV, C-I, D-II",
         "option_d": "A-III, B-IV, C-II, D-II"
     },
     {

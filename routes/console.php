@@ -249,6 +249,27 @@ Artisan::command('academyos:about', function () {
 )->purpose('Publish GT-12 JEE, Simplify JEE 16.12.2026 08:00 entry, open GT01-11 entry (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:fix-gt12-q27 {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
+        try {
+            $r = app(\App\Services\MockGt12Q27Fix::class)->run($tenant->id, $dry);
+        } catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        $this->info('JEE GT 12 Q27 fix'.($dry ? ' (dry run)' : '')
+            .": mock #{$r['mock_id']} ".($r['mock_changed'] ? 'option C + answer C applied' : 'already fixed')
+            .", bank rows changed {$r['bank_changed']}"
+            .'. Candidates/settings/attempts/other questions untouched.');
+        return 0;
+    }
+)->purpose('Fix GT-12 JEE Q27 option C = A-III, B-IV, C-I, D-II, answer C (idempotent, audited)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:publish-gt-library {tenant : Tenant slug or id} {--papers= : Comma list e.g. jee-gt01,neet-gt03; default all GT01-08 both tracks} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()
