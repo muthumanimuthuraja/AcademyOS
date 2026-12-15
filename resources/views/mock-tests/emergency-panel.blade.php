@@ -41,6 +41,33 @@
   <form method="post" action="{{ route('tenant.emergency.action',$tenant) }}" class="emg-form" data-confirm="Resume timer? Deadlines shift by the paused duration." style="display:inline">
    @csrf<input type="hidden" name="action" value="resume"><button class="jee-btn" type="submit">▶ Resume all</button></form></div>
 
+ <div class="jee-card"><h2>🔐 Exam Entry Locks — GT 01–12</h2>
+  <p><strong>Tick = entry OPEN (OK) · Untick = LOCKED.</strong> Click a switch, confirm, done.
+  Schedule and batch rules are preserved (GT-12 opening still honours its date/time and batch).
+  Faculty proofread preview works even when locked. Attempts and results are never touched.</p>
+  @foreach(['jee'=>'JEE','neet'=>'NEET'] as $track=>$label)
+  <h3>{{ $label }}</h3>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">
+  @foreach($gtExams[$track] ?? [] as $e)
+   <form method="post" action="{{ route('tenant.emergency.action',$tenant) }}" class="emg-form gt-lock-form"
+     data-confirm="{{ $e['entry_closed'] ? 'OPEN entry for' : 'LOCK entry for' }} {{ $e['title'] }}?"
+     style="border:{{ $e['upcoming'] ? '3px solid #f59e0b' : '1px solid #334155' }};border-radius:12px;padding:12px">
+    @csrf<input type="hidden" name="action" value="gt_entry">
+    <input type="hidden" name="track" value="{{ $e['track'] }}">
+    <input type="hidden" name="mock_id" value="{{ $e['id'] }}">
+    <input type="hidden" name="open" value="{{ $e['entry_closed'] ? 1 : 0 }}">
+    <label style="display:flex;gap:10px;align-items:center;cursor:pointer;font-weight:700">
+     <input type="checkbox" class="gt-lock-toggle" data-open="{{ $e['entry_closed'] ? 0 : 1 }}"
+       {{ $e['entry_closed'] ? '' : 'checked' }} style="width:26px;height:26px">
+     <span>{{ $e['title'] }}@if($e['upcoming']) ⭐ NEXT EXAM @if($e['exam_date']){{ \Illuminate\Support\Carbon::parse($e['exam_date'])->format('d.m.Y') }}@endif @if($e['start_time']){{ $e['start_time'] }}@endif @endif</span>
+    </label>
+    <div style="margin-top:6px">{{ $e['entry_closed'] ? '🔒 Locked — students cannot enter' : '🟢 Open — students can enter' }}
+     @if($e['batch_rules'])<br><small>Batches: {{ implode(', ',array_keys($e['batch_rules'])) }}</small>@endif</div>
+   </form>
+  @endforeach
+  </div>
+  @endforeach</div>
+
  <div class="jee-card"><h2>🚪 Entry open / close per exam &amp; batch</h2>
   @foreach($exams as $e)
   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0">
@@ -79,7 +106,12 @@
   f.addEventListener('submit',function(ev){ev.preventDefault();pending=f;
    document.getElementById('emg-modal-text').textContent=f.dataset.confirm||'Apply?';
    modal.hidden=false;modal.style.display='flex';});});
- document.getElementById('emg-cancel').onclick=function(){modal.hidden=true;modal.style.display='none';pending=null;};
+ document.querySelectorAll('.gt-lock-toggle').forEach(function(cb){
+  cb.addEventListener('change',function(){cb.closest('form').requestSubmit();});});
+ document.getElementById('emg-cancel').onclick=function(){modal.hidden=true;modal.style.display='none';
+  if(pending){var cb=pending.querySelector('.gt-lock-toggle');
+   if(cb)cb.checked=(cb.dataset.open==='1');}
+  pending=null;};
  document.getElementById('emg-confirm').onclick=function(){modal.hidden=true;modal.style.display='none';if(pending)pending.submit();};
 })();
 </script>

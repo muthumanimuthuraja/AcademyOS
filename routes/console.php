@@ -586,6 +586,28 @@ Artisan::command('academyos:about', function () {
 )->purpose('Close entry on all JEE/NEET exams (reversible entry_closed flag; --reopen restores open entry)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:close-all-gt {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
+        $r = app(\App\Services\MockCloseAllGt::class)->run($tenant->id, $dry);
+        foreach ($r['mocks'] as $m) {
+            $this->info(($dry ? '[dry-run] ' : '').strtoupper($m['track'])." GT-".str_pad($m['gt'],2,'0',STR_PAD_LEFT)
+                ." #{$m['id']} {$m['title']}: attempts {$m['attempts']} (untouched); entry "
+                .($m['entry_closed_before'] ? 'locked' : 'open').' -> LOCKED'
+                .($m['changed'] ? '' : ' (no change)'));
+        }
+        $this->line(($dry ? 'Dry run only; nothing written. ' : '')
+            .count($r['mocks']).' GT exams, '.$r['changed'].' newly locked. '
+            .'Open one-by-one in Emergency Panel > Exam Entry Locks. Faculty proofread preview still works.');
+        return 0;
+    }
+)->purpose('Lock entry on ALL GT01-12 JEE+NEET exams (idempotent; attempts/results untouched)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:create-faculty-demo {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))

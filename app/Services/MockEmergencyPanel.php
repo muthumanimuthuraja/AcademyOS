@@ -175,6 +175,41 @@ class MockEmergencyPanel {
     ['track'=>$track,'mock_id'=>$mockId,'title'=>$mock->title,'batch'=>$batch]);
   return ['track'=>$track,'mock_id'=>$mockId,'open'=>$open,'batch'=>$batch];
  }
+ /** Exam Entry Locks: GT01-12 grouped JEE/NEET, GT12 first highlighted. */
+ public function gtExams(int $tenantId): array {
+  $out=['jee'=>[],'neet'=>[]];
+  foreach(['jee','neet'] as $track)
+   foreach(DB::table($track.'_mocks')->where('tenant_id',$tenantId)->get() as $m){
+    $gt=MockCloseAllGt::gtNumber((string)$m->title);
+    if($gt===null) continue;
+    $s=json_decode($m->settings??'{}',true)?:[];
+    $out[$track][]=['track'=>$track,'id'=>$m->id,'title'=>$m->title,'gt'=>$gt,
+      'entry_closed'=>!empty($s['entry_closed']),
+      'exam_date'=>$s['exam_date']??null,'start_time'=>$s['start_time']??null,
+      'batch_rules'=>$s['entry_batch_rules']??null,
+      'upcoming'=>$gt===12];
+   }
+  foreach($out as $track=>$rows)
+   usort($out[$track],fn($a,$b)=>$b['gt']<=>$a['gt'] ?: $a['id']<=>$b['id']);
+  return $out;
+ }
+ /** Lock toggle: tick=open, untick=lock. Preserves schedule + batch rules
+  * (GT-12 opening still honours 16.12 08:00 + Simplify JEE batch rule). */
+ public function gtEntry(int $tenantId,string $track,int $mockId,bool $open,?int $userId=null): array {
+  if(!in_array($track,['jee','neet'],true)) throw new \InvalidArgumentException('Track jee/neet.');
+  $mock=DB::table($track.'_mocks')->where('tenant_id',$tenantId)->find($mockId);
+  if(!$mock || MockCloseAllGt::gtNumber((string)$mock->title)===null)
+   throw new \RuntimeException('GT exam not found.');
+  $s=json_decode($mock->settings??'{}',true)?:[];
+  $was=!empty($s['entry_closed']);
+  $s['entry_closed']=!$open;
+  DB::table($track.'_mocks')->where('id',$mockId)
+    ->update(['settings'=>json_encode($s,JSON_THROW_ON_ERROR),'updated_at'=>now()]);
+  $this->audit($tenantId,$userId,'gt_entry_'.($open?'open':'lock'),
+    ['track'=>$track,'mock_id'=>$mockId,'title'=>$mock->title,
+     'was_closed'=>$was,'now_closed'=>!$open]);
+  return ['track'=>$track,'mock_id'=>$mockId,'title'=>$mock->title,'open'=>$open];
+ }
  public function exams(int $tenantId): array {
   $out=[];
   foreach(['jee','neet'] as $track)

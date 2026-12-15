@@ -13,14 +13,14 @@ class EmergencyPanelController {
   $this->authorizeAdmin($request);
   return response()->view('mock-tests.emergency-panel',[
    'tenant'=>$tenant,'counts'=>$panel->counts($tenant->id),
-   'exams'=>$panel->exams($tenant->id),'batches'=>$panel->batches($tenant->id),
+   'exams'=>$panel->exams($tenant->id),'gtExams'=>$panel->gtExams($tenant->id),'batches'=>$panel->batches($tenant->id),
    'audit'=>$panel->recentAudit($tenant->id),
   ])->header('Cache-Control','private, no-store');
  }
  public function action(Request $request,Tenant $tenant,MockEmergencyPanel $panel) {
   $this->authorizeAdmin($request);
   $data=$request->validate([
-   'action'=>'required|string|in:extend,violations,reopen_submitted,reopen_roll,pause,resume,entry',
+   'action'=>'required|string|in:extend,violations,reopen_submitted,reopen_roll,pause,resume,entry,gt_entry',
    'minutes'=>'nullable|integer|in:5,10,15',
    'limit'=>'nullable|integer|in:6,10,999999',
    'roll'=>'nullable|string|max:32',
@@ -40,6 +40,8 @@ class EmergencyPanelController {
     'resume'=>$panel->resume($tenant->id,$uid),
     'entry'=>$panel->entry($tenant->id,$data['track'],(int)$data['mock_id'],
       (bool)$data['open'],($data['batch']??null)?:null,$uid),
+    'gt_entry'=>$panel->gtEntry($tenant->id,$data['track'],(int)$data['mock_id'],
+      (bool)($data['open']??false),$uid),
    };
   } catch (\Throwable $e) {
    return back()->with('emergency_error',$e->getMessage());
