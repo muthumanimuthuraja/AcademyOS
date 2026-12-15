@@ -50,28 +50,44 @@
     @else
     <p><small><a href="{{ route('mock.tests.index', ['change' => 1]) }}">Change class</a></small></p>
     @endif
+    @if(empty($demo) && !empty($completedHidden))
+    <p role="status" style="background:var(--panel);border:1px solid var(--line);border-radius:.7rem;padding:.7rem 1rem">
+        ✅ {{ $completedHidden }} completed {{ $completedHidden === 1 ? 'exam is' : 'exams are' }} hidden here —
+        see your marks in <a href="{{ route('student.results.index') }}">My Results</a>.
+        Below are the exams you can still attend.
+    </p>
+    @endif
     @php
         // GT-12 featured at TOP with countdown; then GT11 down to GT01,
         // practice/other last (Muthu 2026-12-15).
         $available = collect($available)->sortByDesc(function ($a) {
-            return preg_match('/GT\s*(\d+)/i', $a[0]->title, $m) ? (int) $m[1] : -1;
+            return preg_match('/GT[-\s]*(\d+)/i', $a[0]->title, $m) ? (int) $m[1] : -1;
         })->values()->all();
     @endphp
     <ul class="visual-chart" role="list">
-        @forelse($available as [$mock, $student, $studentClass])
-            <li @if(preg_match('/GT\s*12\b/i', $mock->title)) class="featured" @endif><a href="{{ route($track.'.attempt', [$mock->id, $student->id]) }}">
-                @if(preg_match('/GT\s*12\b/i', $mock->title))<span class="featured-badge">⭐ NEXT EXAM · GT-12</span>@endif
+        @forelse($available as [$mock, $student, $studentClass, $attemptStatus])
+            <li @if(preg_match('/GT[-\s]*12\b/i', $mock->title)) class="featured" @endif><a href="{{ route($track.'.attempt', [$mock->id, $student->id]) }}">
+                @if(preg_match('/GT[-\s]*12\b/i', $mock->title))<span class="featured-badge">⭐ NEXT EXAM · GT-12</span>@endif
                 <strong>{{ $mock->title }}</strong>
                 @php $sched = app(\App\Services\MockExamSettings::class)->scheduleLabel($mock); @endphp
                 @if($sched)<small>{{ $sched }}</small>@endif
                 @include('mock-tests.entry-countdown', ['mock' => $mock, 'variant' => 'card', 'recordId' => $student->id])
                 <small>Class {{ $studentClass }} · {{ $student->institution }} · {{ $student->name }}</small>
-                <span>{{ $track === 'jee' ? '75 questions · 300 marks' : '180 questions · 720 marks' }} &nbsp; Open mock →</span>
+                <span>{{ $track === 'jee' ? '75 questions · 300 marks' : '180 questions · 720 marks' }} &nbsp;
+                    @if(($attemptStatus ?? '') === 'in_progress') ▶ Resume exam →
+                    @elseif(($attemptStatus ?? '') === 'submitted') ✅ Submitted · Open →
+                    @else Open mock → @endif</span>
             </a></li>
         @empty
             <li class="jee-empty-state">
-                <div><h2>No {{ strtoupper($track) }} mocks assigned yet</h2>
+                <div>
+                    @if(!empty($completedHidden))
+                    <h2>All assigned {{ strtoupper($track) }} exams completed 🎉</h2>
+                    <p>You have submitted every {{ strtoupper($track) }} exam assigned to you. See your marks in <a href="{{ route('student.results.index') }}">My Results</a>.</p>
+                    @else
+                    <h2>No {{ strtoupper($track) }} mocks assigned yet</h2>
                     <p>No {{ strtoupper($track) }} mock is assigned to your linked student account yet. Ask your institution administrator to publish one to your class.</p>
+                    @endif
                 </div>
             </li>
         @endforelse

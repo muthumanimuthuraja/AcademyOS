@@ -39,7 +39,13 @@ class JeeMockStudentController
             $available = array_values(array_filter($available, fn ($a) => app(\App\Services\MockExamSettings::class)::isSimplifyMock($a[0])));
         }
         $tenantSlug = $demo ? DB::table('tenants')->whereIn('id', $records->pluck('tenant_id'))->value('slug') : null;
-        return response()->view('jee.lobby', compact('available', 'mocks', 'demo', 'tenantSlug'))->header('Cache-Control', 'private, no-store');
+        // Per-student lobby: hide GTs this student already submitted
+        // (results stay in My Results); in-progress shows Resume;
+        // faculty/demo/admin see every exam.
+        $seeAll = \App\Services\MockLobbyAvailability::seesAll($request->user(), $records->pluck('tenant_id'));
+        [$available, $completedHidden] = app(\App\Services\MockLobbyAvailability::class)
+            ->filter('jee', $available, $seeAll);
+        return response()->view('jee.lobby', compact('available', 'mocks', 'demo', 'tenantSlug', 'completedHidden'))->header('Cache-Control', 'private, no-store');
     }
 
     public function start(Request $request, int $mock, int $record, JeeMockAttempts $attempts)

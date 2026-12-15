@@ -37,7 +37,13 @@ class NeetMockStudentController
         // (faculty demo always sees every mock).
         if (!$demo && app(\App\Services\MockExamSettings::class)::simplifyOnlyToday()) $available = [];
         $tenantSlug = $demo ? DB::table('tenants')->whereIn('id', $records->pluck('tenant_id'))->value('slug') : null;
-        return response()->view('neet.lobby', compact('available', 'mocks', 'demo', 'tenantSlug'))->header('Cache-Control', 'private, no-store');
+        // Per-student lobby: hide GTs this student already submitted
+        // (results stay in My Results); in-progress shows Resume;
+        // faculty/demo/admin see every exam.
+        $seeAll = \App\Services\MockLobbyAvailability::seesAll($request->user(), $records->pluck('tenant_id'));
+        [$available, $completedHidden] = app(\App\Services\MockLobbyAvailability::class)
+            ->filter('neet', $available, $seeAll);
+        return response()->view('neet.lobby', compact('available', 'mocks', 'demo', 'tenantSlug', 'completedHidden'))->header('Cache-Control', 'private, no-store');
     }
 
     public function start(Request $request, int $mock, int $record, NeetMockAttempts $attempts)
