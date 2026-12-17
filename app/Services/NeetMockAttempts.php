@@ -19,13 +19,16 @@ class NeetMockAttempts
     {
         DB::table('neet_attempts')->insertOrIgnore([
             'neet_mock_id' => $mock->id, 'student_record_id' => $record, 'started_at' => now()->timestamp,
-            'paper_set' => app(MockExamSettings::class)->paperSet($mock, $roll, $record), 'state' => '{}',
+            // Faculty/demo always see the ORIGINAL unshuffled paper (Muthu 2026-12-17).
+            'paper_set' => MockFacultyDemo::isDemoRecord($record) ? 'O' : app(MockExamSettings::class)->paperSet($mock, $roll, $record), 'state' => '{}',
         ]);
     }
 
     public function paper(object $mock, object $attempt): array
     {
-        return $this->papers->forSet(json_decode($mock->questions, true, flags: JSON_THROW_ON_ERROR), $attempt->paper_set, $mock->seed);
+        // Existing faculty attempts created under a shuffled set also render original.
+        $set = MockFacultyDemo::isDemoRecord((int) $attempt->student_record_id) ? 'O' : $attempt->paper_set;
+        return $this->papers->forSet(json_decode($mock->questions, true, flags: JSON_THROW_ON_ERROR), $set, $mock->seed);
     }
 
     public function update(object $mock, int $record, array $command = []): object

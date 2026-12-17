@@ -51,7 +51,7 @@ html { scroll-behavior:smooth; }
         </span>
         <div class="jee-exam-context">
             <strong>{{ $exam->title }}</strong>
-            <span>Class {{ $exam->grade }} <i aria-hidden="true"></i> Set {{ $attempt->paper_set }} <i aria-hidden="true"></i> {{ $total }} questions</span>
+            <span>Class {{ $exam->grade }} <i aria-hidden="true"></i> {{ (!empty($demo) || $attempt->paper_set === 'O') ? 'Original' : 'Set '.$attempt->paper_set }} <i aria-hidden="true"></i> {{ $total }} questions</span>
         </div>
         <div class="jee-timer-card" aria-label="Exam timer">
             <span id="jee-phase" class="jee-phase">Connecting to timer</span>
