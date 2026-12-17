@@ -9,6 +9,7 @@ use App\Http\Controllers\MockExamAdminController;
 use App\Http\Controllers\MockResultsCertificatesController;
 use App\Http\Controllers\MockAssetController;
 use App\Http\Controllers\PwaAssetController;
+use App\Http\Controllers\PwaPushController;
 use App\Http\Controllers\MockQuestionEditorController;
 use App\Http\Controllers\MockQuestionErrorReportController;
 use App\Http\Controllers\MockProofreadController;
@@ -76,6 +77,8 @@ Route::withoutMiddleware([
     Route::view('/', 'home')->name('home');
 });
 Route::get('/mock-tests', [MockTestPortalController::class, 'index'])->name('mock.tests.index');
+Route::post('/pwa/subscribe', [PwaPushController::class, 'subscribe'])->middleware('throttle:30,1')->name('pwa.subscribe');
+Route::post('/pwa/unsubscribe', [PwaPushController::class, 'unsubscribe'])->middleware('throttle:30,1')->name('pwa.unsubscribe');
 Route::get('/certificates/verify/{id}', [MockResultsCertificatesController::class, 'verify'])->where('id', '[A-Za-z0-9-]+')->middleware('throttle:30,1')->name('certificates.verify');
 Route::get('/mock-assets/gt10/{track}/{file}', [MockAssetController::class, 'gt10'])
     ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt10');

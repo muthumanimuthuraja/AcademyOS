@@ -3,7 +3,7 @@
    - NEVER cache exam answers, API, auth or any POST / non-GET request.
    - HTML pages: network-first, offline fallback page only.
    - Static assets (icons, KaTeX, brand css/js): cache-first. */
-const CACHE = 'simplify-static-v3';
+const CACHE = 'simplify-static-v4';
 const STATIC_ASSETS = [
   '/offline.html',
   '/manifest.webmanifest',
@@ -69,4 +69,24 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).catch(() => caches.match('/offline.html')));
   }
+});
+
+// Web Push: exam/results alerts. Payload JSON {title, body, url}.
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data && event.data.text() }; }
+  event.waitUntil(self.registration.showNotification(data.title || 'Simplify Connect', {
+    body: data.body || 'You have an update.',
+    icon: '/icons/icon-192.png?v=3',
+    badge: '/icons/icon-192.png?v=3',
+    data: { url: data.url || '/mock-tests' },
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/mock-tests';
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const client of list) { if ('focus' in client) { client.navigate(url); return client.focus(); } }
+    return clients.openWindow(url);
+  }));
 });

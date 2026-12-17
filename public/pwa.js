@@ -1,48 +1,95 @@
-/* Simplify Connect PWA: service worker registration + install banner. */
+/* Simplify Connect PWA: service worker, install prompt, notifications.
+   Never interrupts the live exam console. */
 (function () {
+  var inExam = /^\/(jee|neet)\/\d+\//.test(location.pathname);
+  var swReady = null;
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/sw.js').catch(function () { /* offline support is optional */ });
+    swReady = navigator.serviceWorker.register('/sw.js').catch(function () { return null; });
+  }
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var dismissedAt = parseInt(localStorage.getItem('sc-install-dismissed-at') || '0', 10);
+  var dismissFresh = dismissedAt && (Date.now() - dismissedAt) < 7 * 24 * 3600 * 1000;
+
+  function banner(html) {
+    if (inExam || standalone || dismissFresh || document.getElementById('sc-install-banner')) return null;
+    var el = document.createElement('div');
+    el.id = 'sc-install-banner';
+    el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Install Simplify Connect app');
+    el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;display:flex;gap:12px;align-items:center;'
+      + 'background:#131e34;color:#edf3ff;border:1px solid #33466f;border-radius:16px;padding:12px 14px;'
+      + 'font:15px/1.4 system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.45)';
+    el.innerHTML = '<img src="/icons/icon-192.png?v=3" alt="" width="44" height="44" style="border-radius:11px">'
+      + '<div style="flex:1">' + html + '</div>'
+      + '<button id="sc-install-no" aria-label="Dismiss" style="padding:10px 12px;border:1px solid #3b4a6b;border-radius:11px;background:transparent;color:#edf3ff;font:inherit;cursor:pointer">Later</button>';
+    document.body.appendChild(el);
+    document.getElementById('sc-install-no').addEventListener('click', function () {
+      localStorage.setItem('sc-install-dismissed-at', String(Date.now())); el.remove();
     });
+    return el;
   }
 
   var deferredPrompt = null;
   window.addEventListener('beforeinstallprompt', function (event) {
-    event.preventDefault();
-    deferredPrompt = event;
-    // Never interrupt a live exam console with an install banner.
-    if (/^\/(jee|neet)\/\d+\//.test(location.pathname)) return;
-    if (localStorage.getItem('sc-install-dismissed') === '1') return;
-    if (document.getElementById('sc-install-banner')) return;
-
-    var banner = document.createElement('div');
-    banner.id = 'sc-install-banner';
-    banner.setAttribute('role', 'region');
-    banner.setAttribute('aria-label', 'Install Simplify Connect app');
-    banner.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;display:flex;gap:12px;align-items:center;'
-      + 'background:#131e34;color:#edf3ff;border:1px solid #5946d8;border-radius:16px;padding:12px 14px;'
-      + 'font:15px/1.4 system-ui,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.45)';
-    banner.innerHTML = '<img src="/icons/icon-192.png?v=3" alt="" width="44" height="44" style="border-radius:11px">'
-      + '<div style="flex:1"><strong>Install Simplify Connect</strong><br>'
-      + '<span style="color:#b9c6e4">Add to home screen for one-tap exam entry.</span></div>'
-      + '<button id="sc-install-yes" style="padding:10px 16px;border:0;border-radius:11px;background:#5946d8;color:#fff;font:inherit;font-weight:700;cursor:pointer">Install</button>'
-      + '<button id="sc-install-no" aria-label="Dismiss" style="padding:10px 12px;border:1px solid #3b4a6b;border-radius:11px;background:transparent;color:#edf3ff;font:inherit;cursor:pointer">Later</button>';
-    document.body.appendChild(banner);
-
+    event.preventDefault(); deferredPrompt = event;
+    var el = banner('<strong>Install Simplify Connect</strong><br><span style="color:#b9c6e4">Add to home screen for one-tap exam entry.</span> '
+      + '<button id="sc-install-yes" style="margin-top:6px;padding:9px 16px;border:0;border-radius:11px;background:#f47b36;color:#fff;font:inherit;font-weight:700;cursor:pointer">Install</button>');
+    if (!el) return;
     document.getElementById('sc-install-yes').addEventListener('click', function () {
-      banner.remove();
-      if (!deferredPrompt) return;
+      el.remove(); if (!deferredPrompt) return;
       deferredPrompt.prompt();
       deferredPrompt.userChoice.then(function () { deferredPrompt = null; });
     });
-    document.getElementById('sc-install-no').addEventListener('click', function () {
-      localStorage.setItem('sc-install-dismissed', '1');
-      banner.remove();
-    });
   });
 
+  // iOS Safari has no beforeinstallprompt: show Share-sheet steps.
+  var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (isIos && !standalone) {
+    window.addEventListener('load', function () {
+      banner('<strong>Install Simplify Connect</strong><br><span style="color:#b9c6e4">Tap Share, then "Add to Home Screen".</span>');
+    });
+  }
   window.addEventListener('appinstalled', function () {
-    var banner = document.getElementById('sc-install-banner');
-    if (banner) banner.remove();
+    var el = document.getElementById('sc-install-banner'); if (el) el.remove();
   });
+
+  /* Notifications: button injected on lobby/login only. */
+  function vapidKey() {
+    var m = document.querySelector('meta[name="vapid-public-key"]');
+    return m && m.content ? m.content : null;
+  }
+  function urlB64ToUint8(base64) {
+    var pad = '='.repeat((4 - base64.length % 4) % 4);
+    var raw = atob((base64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, function (c) { return c.charCodeAt(0); });
+  }
+  window.scEnableNotifications = function (btn) {
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      if (btn) btn.textContent = 'Notifications not supported on this browser'; return;
+    }
+    if (!vapidKey()) { if (btn) btn.textContent = 'Notifications coming soon'; return; }
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') { if (btn) btn.textContent = 'Notifications blocked in browser settings'; return; }
+      return swReady.then(function (reg) {
+        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8(vapidKey()) });
+      }).then(function (sub) {
+        var csrf = document.querySelector('meta[name="csrf-token"]');
+        return fetch('/pwa/subscribe', { method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf ? csrf.content : '' },
+          body: JSON.stringify(sub.toJSON()) });
+      }).then(function () { if (btn) btn.textContent = '🔔 Notifications on'; });
+    }).catch(function () { if (btn) btn.textContent = 'Could not enable notifications'; });
+  };
+  if (!inExam && /^\/(jee|neet|mock-tests|login)\b/.test(location.pathname)) {
+    window.addEventListener('load', function () {
+      if (document.getElementById('sc-notify-btn')) return;
+      var btn = document.createElement('button');
+      btn.id = 'sc-notify-btn'; btn.type = 'button';
+      btn.textContent = (window.Notification && Notification.permission === 'granted')
+        ? '🔔 Notifications on' : '🔔 Exam & results alerts';
+      btn.style.cssText = 'position:fixed;right:12px;bottom:84px;z-index:9998;padding:10px 14px;border:1px solid #33466f;'
+        + 'border-radius:999px;background:#131e34;color:#edf3ff;font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.4)';
+      btn.addEventListener('click', function () { window.scEnableNotifications(btn); });
+      document.body.appendChild(btn);
+    });
+  }
 })();
