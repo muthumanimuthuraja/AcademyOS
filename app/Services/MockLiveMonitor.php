@@ -81,8 +81,22 @@ class MockLiveMonitor
             }
             $rows[] = $row;
         }
-        usort($rows, fn($x,$y)=>[(int)$x['roll']] <=> [(int)$y['roll']]);
-        return $rows;
+        // Writing/submitted first by live marks desc (competition rank),
+        // not-started below by roll. Rank only when marks requested.
+        $active = array_values(array_filter($rows, fn($r)=>$r['status']!=='not_started'));
+        $idle = array_values(array_filter($rows, fn($r)=>$r['status']==='not_started'));
+        usort($active, fn($x,$y)=>[($y['marks'] ?? -PHP_INT_MAX), (int)$x['roll']]
+            <=> [($x['marks'] ?? -PHP_INT_MAX), (int)$y['roll']]);
+        usort($idle, fn($x,$y)=>(int)$x['roll'] <=> (int)$y['roll']);
+        $rank = 0; $prev = null;
+        foreach ($active as $i => &$r) {
+            if (($r['marks'] ?? null) !== $prev) { $rank = $i + 1; $prev = $r['marks'] ?? null; }
+            $r['rank'] = $withMarks ? $rank : null;
+        }
+        unset($r);
+        foreach ($idle as &$r) $r['rank'] = null;
+        unset($r);
+        return array_merge($active, $idle);
     }
 
     public function summary(array $rows, bool $withMarks = false): array
@@ -95,7 +109,7 @@ class MockLiveMonitor
             if ($r['flags']) $s['flagged']++;
             $s['total_changes'] += $r['changes'];
             if ($withMarks && $r['marks'] !== null)
-                $marks[] = ['roll'=>$r['roll'],'name'=>$r['name'],'marks'=>$r['marks']];
+                $marks[] = ['roll'=>$r['roll'],'name'=>$r['name'],'marks'=>$r['marks'],'correct'=>$r['correct'] ?? null,'wrong'=>$r['wrong'] ?? null,'rank'=>$r['rank'] ?? null];
         }
         if ($withMarks) {
             $s['average_marks'] = $marks ? round(array_sum(array_column($marks,'marks')) / count($marks), 1) : null;

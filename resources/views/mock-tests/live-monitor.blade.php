@@ -6,8 +6,30 @@
     <p>Refreshes every 1 second. Read-only — watching does not change any attempt.
        Admin only: students never see live marks or answer-change history.
        <a href="{{ route("tenant.$track.exam.results", [$tenant, $exam->id]) }}">← Total Results</a></p>
+    <style>
+      .exam-blocks{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+      .exam-block{border:1px solid currentColor;border-radius:10px;padding:6px 10px;text-decoration:none;color:inherit;opacity:.75}
+      .exam-block.current{opacity:1;font-weight:700;outline:2px solid #e8a33d}
+      .exam-block .writing{font-weight:700}
+      #topper-card{border:2px solid #e8a33d;border-radius:12px;padding:10px 14px;margin:10px 0;font-size:1.05em}
+      tr.topper-row{outline:2px solid #e8a33d;font-weight:700}
+      tr.separator-row td{opacity:.7;font-style:italic}
+    </style>
+    <details open>
+      <summary><strong>All exams</strong> — click a block to open its live monitor</summary>
+      <div class="exam-blocks">
+      @foreach($examBlocks ?? [] as $b)
+        <a class="exam-block {{ $b['current'] ? 'current' : '' }}"
+           href="{{ route('tenant.'.$b['track'].'.exam.live', [$tenant, $b['id']]) }}">
+          {{ strtoupper($b['track']) }} · {{ $b['title'] }}
+          <span class="writing">✍ {{ $b['writing'] }} writing</span>{{ $b['current'] ? ' · ● current' : '' }}
+        </a>
+      @endforeach
+      </div>
+    </details>
+    <div id="topper-card" hidden></div>
     <p>
-        <button type="button" id="marks-toggle">Show live marks</button>
+        <button type="button" id="marks-toggle">Hide live marks</button>
         <span role="status" id="live-updated">Last updated: just now</span>
     </p>
     <p id="live-summary"></p>
@@ -17,9 +39,9 @@
        Click a student name to see every answer change with time.</p>
     <table>
         <thead><tr>
-            <th>Roll</th><th>Name</th><th>Batch</th><th>Status</th><th>Set</th><th>Answered</th>
-            <th class="marks-col" hidden>Correct</th><th class="marks-col" hidden>Wrong</th>
-            <th class="marks-col" hidden>Unanswered</th><th class="marks-col" hidden>Live marks</th>
+            <th>Rank</th><th>Roll</th><th>Name</th><th>Batch</th><th>Status</th><th>Set</th><th>Answered</th>
+            <th class="marks-col">Correct</th><th class="marks-col">Wrong</th>
+            <th class="marks-col">Unanswered</th><th class="marks-col">Live marks</th>
             <th>Current Q</th><th>Time left</th><th>Violations</th>
             <th>Answer changes</th><th>Last change</th><th>Flags</th><th>Last activity</th>
         </tr></thead>
@@ -36,7 +58,7 @@
 </div>
 <script>
 const baseUrl = {{ \Illuminate\Support\Js::from(url()->current()) }};
-let showMarks = false, etag = null, inFlight = false;
+let showMarks = true, etag = null, inFlight = false;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function fmtElapsed(s){ if(s===null||s===undefined) return '—'; const h=String(Math.floor(s/3600)).padStart(2,'0'),m=String(Math.floor(s%3600/60)).padStart(2,'0'),x=String(s%60).padStart(2,'0'); return h+':'+m+':'+x; }
 function fmtTime(ts){ if(!ts) return '—'; return new Date(ts*1000).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata'}); }
@@ -48,7 +70,18 @@ function render(data){
         + (showMarks && s.average_marks !== null && s.average_marks !== undefined
             ? ` · Average live marks ${s.average_marks} · Top ${s.top.name} (${s.top.roll}) ${s.top.marks}` : '');
     document.querySelectorAll('.marks-col').forEach(el => el.hidden = !showMarks);
-    document.getElementById('live-rows').innerHTML = data.rows.map(r => `<tr>
+    const topCard = document.getElementById('topper-card');
+    if (showMarks && s.top) {
+        topCard.hidden = false;
+        topCard.innerHTML = `🏆 <strong>Top now: ${esc(s.top.name)}</strong> (${esc(s.top.roll)}) — <strong>${s.top.marks} marks</strong> · ✓ ${s.top.correct ?? '—'} correct · ✗ ${s.top.wrong ?? '—'} wrong`;
+    } else topCard.hidden = true;
+    let sepShown = false;
+    document.getElementById('live-rows').innerHTML = data.rows.map(r => {
+        let sep = '';
+        if (!sepShown && r.status === 'not_started') { sepShown = true;
+            sep = `<tr class="separator-row"><td colspan="18">— Not started (${s.not_started}) —</td></tr>`; }
+        return sep + `<tr class="${showMarks && r.rank === 1 ? 'topper-row' : ''}">
+        <td>${showMarks && r.rank ? r.rank : '—'}</td>
         <td>${esc(r.roll)}</td>
         <td><a href="#" class="student-link" data-record="${r.id}" data-name="${esc(r.name)}" data-roll="${esc(r.roll)}">${esc(r.name)}</a></td>
         <td>${esc(r.batch ?? '')}</td><td>${esc(r.status)}${r.phase && r.status==='in_progress' ? ' ('+esc(r.phase)+')' : ''}</td>
@@ -58,7 +91,7 @@ function render(data){
         <td>${fmtElapsed(r.time_left)}</td><td>${r.violations} / ${r.violation_limit ?? 3}${r.extension_minutes ? ' (+'+r.extension_minutes+'m)' : ''}</td>
         <td>${r.changes}</td><td>${fmtTime(r.last_change_at)}</td>
         <td>${(r.flags||[]).map(flagLabel).join(' ')}</td>
-        <td>${fmtTime(r.last_activity)}</td></tr>`).join('');
+        <td>${fmtTime(r.last_activity)}</td></tr>`; }).join('');
     document.querySelectorAll('.student-link').forEach(a => a.addEventListener('click', ev => {
         ev.preventDefault(); loadChanges(a.dataset.record, a.dataset.name, a.dataset.roll);
     }));

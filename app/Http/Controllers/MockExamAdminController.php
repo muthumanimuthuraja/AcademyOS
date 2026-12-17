@@ -113,7 +113,8 @@ class MockExamAdminController {
     private function live(Request $r,Tenant $tenant,string $track,int $mock){
         $this->auth($r); $exam=$this->exam($tenant,$track,$mock);
         $monitor=app(\App\Services\MockLiveMonitor::class);
-        $withMarks=$r->boolean('marks');
+        // Live marks ON by default (Muthu 2026-12-17); ?marks=0 hides.
+        $withMarks=$r->query('marks','1')!=='0';
         $rows=$monitor->rows($track,$exam,$withMarks);
         $summary=$monitor->summary($rows,$withMarks);
         if($r->query('format')==='json'){
@@ -124,8 +125,26 @@ class MockExamAdminController {
             return response()->json($payload)->header('ETag',$etag)
                 ->header('Cache-Control','private, no-cache');
         }
-        return response()->view('mock-tests.live-monitor',compact('tenant','track','exam','rows','summary'))
+        $examBlocks=$this->examBlocks($tenant,$track,(int)$exam->id);
+        return response()->view('mock-tests.live-monitor',compact('tenant','track','exam','rows','summary','examBlocks'))
             ->header('Cache-Control','private, no-store');
+    }
+    /** All JEE+NEET exams as compact blocks with in-progress counts:
+     *  one grouped query per track. */
+    private function examBlocks(Tenant $tenant,string $curTrack,int $curId): array{
+        $out=[];
+        foreach(['jee','neet'] as $t){
+            $rows=\Illuminate\Support\Facades\DB::table($t.'_mocks as m')
+                ->leftJoin($t.'_attempts as a',function($j)use($t){
+                    $j->on('a.'.$t.'_mock_id','=','m.id')->whereNull('a.submitted_at');})
+                ->where('m.tenant_id',$tenant->id)
+                ->groupBy('m.id','m.title')
+                ->orderByDesc('m.id')
+                ->get(['m.id','m.title',\Illuminate\Support\Facades\DB::raw('COUNT(a.id) as writing')]);
+            foreach($rows as $m) $out[]=['track'=>$t,'id'=>(int)$m->id,'title'=>$m->title,
+                'writing'=>(int)$m->writing,'current'=>$t===$curTrack && (int)$m->id===$curId];
+        }
+        return $out;
     }
     /** One student's answer-change timeline (admin only). */
     private function liveChanges(Request $r,Tenant $tenant,string $track,int $mock,int $record){
