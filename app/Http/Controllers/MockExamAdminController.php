@@ -70,9 +70,7 @@ class MockExamAdminController {
         if(!empty($patch['result_publish_at']))
             $patch['result_publish_at']=\Illuminate\Support\Carbon::parse(
                 $patch['result_publish_at'],'Asia/Kolkata')->utc()->toIso8601String();
-        if(!empty($patch['start_time']) xor !empty($patch['end_time']))
-            throw \Illuminate\Validation\ValidationException::withMessages(
-                ['start_time'=>'Set both start and end time, or clear both.']);
+        // Entry start with no end time is allowed (entry stays open).
         if(!empty($data['post_now'])){ $patch['result_posted']=true; $patch['result_publish_at']=null; }
         $svc=app(MockExamSettings::class);
         $saved=$svc->update($track,$tenant->id,$mock,$patch);
