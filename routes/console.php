@@ -886,3 +886,55 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Assign staff roles: creators SES001/2/3/8, Owner SES008, Administrators SES013/14 + admin designation, initial HODs (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'pwa:vapid-setup',
+    function () {
+        // One-time, server-side only: generate the free VAPID key pair and
+        // write it into .env. The private key is never printed.
+        if (\App\Services\PwaPushSender::configured()) {
+            $this->info('VAPID keys already set; nothing changed. Subscriptions: '
+                .\App\Services\PwaPushSender::subscriptionCount());
+            return 0;
+        }
+        $envPath = base_path('.env');
+        $env = is_file($envPath) ? file_get_contents($envPath) : '';
+        if (preg_match('/^VAPID_(PUBLIC|PRIVATE)_KEY=.+/m', $env)) {
+            $this->error('VAPID key lines already exist in .env but config is empty; clear config cache and retry. Nothing written.');
+            return 1;
+        }
+        $keys = \App\Services\PwaPushSender::generateKeys();
+        $env = preg_replace('/^VAPID_(PUBLIC|PRIVATE)_KEY=.*\n?/m', '', $env);
+        $env = rtrim($env)."\nVAPID_PUBLIC_KEY=".$keys['public']
+            ."\nVAPID_PRIVATE_KEY=".$keys['private']
+            ."\nVAPID_SUBJECT=mailto:support@simplifyconnect.in\n";
+        if (file_put_contents($envPath, $env) === false) {
+            $this->error('Could not write .env; nothing changed.');
+            return 1;
+        }
+        \Illuminate\Support\Facades\Artisan::call('config:clear');
+        $this->info('VAPID keys generated and saved to server .env (private key not shown). '
+            .'Notifications button is now live; subscriptions so far: '
+            .\App\Services\PwaPushSender::subscriptionCount());
+        return 0;
+    }
+)->purpose('Generate free Web Push VAPID keys into server .env once (idempotent, private key never printed)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'pwa:send-alert {title : Notification title} {body : Notification body} {--url=/mock-tests : Page opened on tap} {--dry-run}',
+    function () {
+        $count = \App\Services\PwaPushSender::subscriptionCount();
+        if (!\App\Services\PwaPushSender::configured()) {
+            $this->error('VAPID keys not set yet; run pwa:vapid-setup first. Nothing sent.');
+            return 1;
+        }
+        if ($this->option('dry-run')) {
+            $this->info("[dry-run] Would send \"{$this->argument('title')}\" to {$count} subscription(s); nothing sent.");
+            return 0;
+        }
+        $r = \App\Services\PwaPushSender::sendToAll(
+            $this->argument('title'), $this->argument('body'), $this->option('url'));
+        $this->info("Push alert: sent {$r['sent']}, pruned dead {$r['pruned']}, failed {$r['failed']} of {$r['total']} subscription(s).");
+        return $r['failed'] > 0 && $r['sent'] === 0 && $r['total'] > 0 ? 1 : 0;
+    }
+)->purpose('Send a free Web Push alert to all subscribed students/faculty (dead subscriptions pruned)');

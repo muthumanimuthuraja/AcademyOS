@@ -76,7 +76,12 @@
         return fetch('/pwa/subscribe', { method: 'POST', credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf ? csrf.content : '' },
           body: JSON.stringify(sub.toJSON()) });
-      }).then(function () { if (btn) btn.textContent = '🔔 Notifications on'; });
+      }).then(function (res) {
+        if (!btn) return;
+        if (res.ok) btn.textContent = '🔔 Notifications on';
+        else if (res.status === 401) btn.textContent = 'Login first, then tap 🔔 alerts';
+        else btn.textContent = 'Could not enable notifications';
+      });
     }).catch(function () { if (btn) btn.textContent = 'Could not enable notifications'; });
   };
   if (!inExam && /^\/(jee|neet|mock-tests|login)\b/.test(location.pathname)) {
