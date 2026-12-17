@@ -438,8 +438,8 @@ class StaffManagementController
     }
 
     /**
-     * Approval chain: HOD (department) -> Owner final. Administrator /
-     * site admin can approve at any stage. Attendance reflects only
+     * Approval chain: assigned HOD -> Owner final ONLY. No self-approval;
+     * the two stages must be different people. Attendance reflects only
      * after final approval.
      */
     public function reviewLeave(Request $request, Tenant $tenant, int $leaveRequest)
@@ -458,13 +458,27 @@ class StaffManagementController
             return back()->with('status', 'That request was already '.$row->status.' — nothing changed.');
         }
         $isHodStage = $status === 'pending_hod';
-        $hodDepartment = StaffRoles::hodDepartment($actor['staff']);
-        $canHod = $actor['hod'] && $applicant
-            && ($hodDepartment === $applicant->department
-                || (int) $row->hod_staff_member_id === (int) $actor['staff']->id);
-        abort_unless($actor['full'] || ($isHodStage && $canHod), 403,
-            $isHodStage ? 'Only the department HOD (or Owner/Administrator) can approve this stage.'
-                : 'Only the Owner/Administrator can give final approval.');
+        // No self-approval (applicant staff record or applicant login).
+        abort_if($actor['staff'] && (int) $actor['staff']->id === (int) $row->staff_member_id, 403,
+            'You cannot approve your own leave request.');
+        abort_if($applicant && (int) ($applicant->user_id ?? 0) === (int) $request->user()->id, 403,
+            'You cannot approve your own leave request.');
+        $assignedHodId = (int) ($row->hod_staff_member_id ?? 0);
+        if (!$assignedHodId && $applicant) {
+            $assignedHodId = (int) (StaffRoles::hodFor($applicant)->id ?? 0);
+        }
+        $canHod = $actor['staff'] && $assignedHodId
+            && (int) $actor['staff']->id === $assignedHodId;
+        $isOwner = (bool) ($actor['staff']->is_owner ?? false)
+            || ($request->attributes->get('tenantMembership')->role ?? null) === 'owner';
+        if ($isHodStage) {
+            abort_unless($canHod, 403, 'Only the assigned department HOD can approve this stage.');
+        } else {
+            abort_unless($isOwner, 403, 'Only the Owner can give final approval.');
+            abort_if(!empty($row->hod_reviewed_by)
+                && (int) $row->hod_reviewed_by === (int) $request->user()->id, 403,
+                'HOD and Owner approval must be by different people.');
+        }
         $note = ($data['review_note'] ?? null) ?: null;
         $message = DB::transaction(function () use ($tenant, $request, $row, $applicant, $data, $note, $isHodStage) {
             if ($data['decision'] === 'rejected') {
@@ -623,7 +637,13 @@ class StaffManagementController
         $today = $now->toDateString();
         $existing = DB::table('staff_attendance')->where('staff_member_id',$staff->id)
             ->where('attendance_date',$today)->first();
-        $values = ['tenant_id' => $tenant->id, 'status' => 'present',
+        if ($data['action'] === 'check_out' && empty($existing->check_in)) {
+            return back()->with('status', 'Check in first — check-out needs a check-in today.');
+        }
+        // Approved leave/permission/holiday is never overwritten by check-in.
+        $keepStatus = $existing && in_array($existing->status,
+            ['leave', 'permission', 'holiday'], true) ? $existing->status : 'present';
+        $values = ['tenant_id' => $tenant->id, 'status' => $keepStatus,
             'check_in' => $existing->check_in ?? null, 'check_out' => $existing->check_out ?? null,
             'note' => $existing->note ?? null, 'marked_by' => $request->user()->id,
             'created_at' => $existing->created_at ?? now(), 'updated_at' => now()];

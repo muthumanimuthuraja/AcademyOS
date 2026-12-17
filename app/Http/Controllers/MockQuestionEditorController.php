@@ -144,6 +144,7 @@ class MockQuestionEditorController
             'answer' => 'required|string|max:20',
             'solution' => 'required|string|max:12000',
             'editor_note' => 'nullable|string|max:500',
+            'confirm_attempts' => 'nullable|boolean',
         ]);
         if ($data['kind'] === 'mcq') {
             foreach (['option_a', 'option_b', 'option_c', 'option_d'] as $field) {
@@ -158,7 +159,18 @@ class MockQuestionEditorController
             throw ValidationException::withMessages(['answer' => 'Numerical answer must be an integer.']);
         }
         $note = $data['editor_note'] ?? null;
-        unset($data['editor_note']);
+        $confirmAttempts = !empty($data['confirm_attempts']);
+        unset($data['editor_note'], $data['confirm_attempts']);
+        if ($source === 'mock' && !$confirmAttempts) {
+            $realAttempts = app(\App\Services\MockProofread::class)
+                ->realAttempts($tenant->id, $track, $id);
+            if ($realAttempts > 0) {
+                return back()->withInput()->with('status',
+                    "⚠ $realAttempts real student attempt(s) exist on this exam. "
+                    .'Tick "Confirm: real attempts exist" below and Save rectified again. '
+                    .'Saved answers stay; stored scores recalculate.');
+            }
+        }
         $before = app(MockQuestionEditor::class)->find($tenant->id, $track, $source, $id, $number);
         $summary = app(MockQuestionEditor::class)->save(
             $tenant->id, $track, $source, $id, $number, $data, $request->user()?->id, $note);
@@ -179,7 +191,7 @@ class MockQuestionEditorController
         }
 
         $message = 'Question saved and synchronized (mock: '.$summary['mock']
-            .', bank: '.$summary['bank'].', import: '.$summary['import'].'). Attempts/scores unchanged.';
+            .', bank: '.$summary['bank'].', import: '.$summary['import'].'). Saved answers unchanged; stored scores recalculated.';
         if ($summary['errors'] !== []) {
             $message .= ' Still flagged: '.implode(' ', $summary['errors']);
         }

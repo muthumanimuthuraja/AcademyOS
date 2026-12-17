@@ -120,7 +120,12 @@ class TeacherTimetable
         $errors = [];
         $teacherAt = []; // periodKey => staffId => where
         foreach (($data['sections'] ?? []) as $section) {
-            $isPrime = stripos($section['title'] ?? '', 'prime') !== false;
+            // Structural: a section containing Prime class rows IS Prime,
+            // even if its title was renamed to dodge the checks.
+            $rowLabels = array_map(fn ($r) => strtoupper(trim((string) ($r['label'] ?? ''))),
+                $section['rows'] ?? []);
+            $isPrime = stripos($section['title'] ?? '', 'prime') !== false
+                || array_intersect($rowLabels, self::PRIME_CLASSES) !== [];
             $isTeachers = stripos($section['title'] ?? '', 'teachers timetable') !== false;
             if ($isTeachers) continue;
             foreach (($section['rows'] ?? []) as $row) {
@@ -132,6 +137,13 @@ class TeacherTimetable
                         $key = self::periodKeyForColumn($section['columns'][$col+$i] ?? '', $col+$i);
                         if (!$key) continue;
                         if ($isPrime) {
+                            if (trim((string) ($cell['teacher_text'] ?? '')) !== '')
+                                $errors[] = ($row['label'] ?? 'Prime').' period '
+                                    .self::PERIODS[$key][0]
+                                    .' has a typed teacher name — pick the teacher from the list so conflicts can be checked.';
+                            if ($teachers && !self::PERIODS[$key][2])
+                                $errors[] = ($row['label'] ?? 'Prime').' period '
+                                    .self::PERIODS[$key][0].' is not an assignable period.';
                             if (count($teachers) > 1) $errors[] = ($row['label'] ?? 'Prime')
                                 .' period '.self::PERIODS[$key][0].' already has a teacher — one teacher per prime period.';
                             if ($teachers && isset($classAt[$key])) $errors[] = ($row['label'] ?? 'Prime')

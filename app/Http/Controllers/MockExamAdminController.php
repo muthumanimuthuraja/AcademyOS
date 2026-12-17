@@ -71,6 +71,9 @@ class MockExamAdminController {
                 $patch['result_publish_at'],'Asia/Kolkata')->utc()->toIso8601String();
         // Entry start with no end time is allowed (entry stays open).
         if(!empty($data['post_now'])){ $patch['result_posted']=true; $patch['result_publish_at']=null; }
+        // Any explicit result setting clears legacy same_day_16 mode.
+        if(isset($data['result_mode']) || !empty($data['post_now']) || array_key_exists('result_publish_at',$data))
+            $patch['result_publish_mode']=null;
         $svc=app(MockExamSettings::class);
         $saved=$svc->update($track,$tenant->id,$mock,$patch);
         if($r->expectsJson() || $r->ajax()){
@@ -102,7 +105,7 @@ class MockExamAdminController {
     private function setKey(Request $r,Tenant $tenant,string $track,int $mock,?string $set=null){
         $this->auth($r); $exam=$this->exam($tenant,$track,$mock);
         if($track!=='jee') abort(404);
-        if($set!==null && !in_array(strtoupper($set),['A','B','C'],true)) abort(404);
+        if($set!==null && !in_array(strtoupper($set),['A','B','C','D','E'],true)) abort(404);
         return app(\App\Services\MockSetAnswerKey::class)->download($exam,$set?strtoupper($set):null);
     }
     /** Live monitor page (polls ?format=json every 1s; ?marks=1 adds

@@ -10,7 +10,7 @@ use RuntimeException;
  *
  * Sources: published mocks (preferred; editing updates the mock JSON and
  * the matching bank row), the question bank, and PDF/DOCX imports.
- * Attempts and scores are never altered.
+ * Attempts' answers are never altered; stored scores recalc on key edits.
  */
 class MockQuestionEditor
 {
@@ -122,7 +122,7 @@ class MockQuestionEditor
 
     /**
      * Save an edit. Returns a summary of what was synchronized.
-     * Attempts/scores are never touched.
+     * Attempt answers untouched; stored scores recalculated for edited mocks.
      */
     public function save(int $tenantId, string $track, string $source, int $id, ?int $number,
         array $data, ?int $userId, ?string $note): array
@@ -251,9 +251,29 @@ class MockQuestionEditor
             DB::table($track.'_mocks')->where('id', $mockId)->update([
                 'questions' => json_encode($questions, JSON_THROW_ON_ERROR), 'updated_at' => now(),
             ]);
+            $this->recalcMockScores($track, $mockId);
         }
 
         return $changed;
+    }
+
+    /** Recompute stored score of every submitted attempt of a mock after a
+     * question/answer edit, so rank/certificate match recomputed marks. */
+    private function recalcMockScores(string $track, int $mockId): void
+    {
+        $mock = DB::table($track.'_mocks')->find($mockId);
+        if (!$mock) return;
+        $papers = app($track === 'jee' ? JeeMockPaper::class : NeetMockPaper::class);
+        $attemptSvc = app($track === 'jee' ? JeeMockAttempts::class : NeetMockAttempts::class);
+        $invalid = app(MockExamSettings::class)->invalidQuestions($mock);
+        $attempts = DB::table($track.'_attempts')->where($track.'_mock_id', $mockId)
+            ->whereNotNull('submitted_at')->get();
+        foreach ($attempts as $a) {
+            $state = json_decode($a->state ?: '{}', true) ?: [];
+            $marks = $papers->results($attemptSvc->paper($mock, $a), $state, $invalid)['totals']['marks'];
+            if ((int) $a->score !== (int) $marks)
+                DB::table($track.'_attempts')->where('id', $a->id)->update(['score' => (int) $marks]);
+        }
     }
 
     private function updateImportQuestion(int $tenantId, string $track, int $importId, ?int $number, array $row): int
@@ -330,6 +350,7 @@ class MockQuestionEditor
                 DB::table($track.'_mocks')->where('id', $mock->id)->update([
                     'questions' => json_encode($questions, JSON_THROW_ON_ERROR), 'updated_at' => now(),
                 ]);
+                $this->recalcMockScores($track, (int) $mock->id);
             }
         }
 

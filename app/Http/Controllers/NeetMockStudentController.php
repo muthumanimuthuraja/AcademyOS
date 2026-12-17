@@ -18,7 +18,9 @@ class NeetMockStudentController
         $records = $this->records($request)->get(['s.id', 's.roll', 's.name', 't.id as tenant_id', 't.name as institution']);
         $mockQuery = DB::table('neet_mocks')->whereIn('tenant_id', $records->pluck('tenant_id'))->orderByDesc('id');
         $scoped = $request->session()->get('mock_test_access');
-        $mocks = $mockQuery->paginate(20,
+        // All mocks, candidate-filtered below (no newest-20 cutoff hiding
+        // older assigned exams / false "all completed").
+        $mocks = $mockQuery->get(
             ['id', 'tenant_id', 'title', 'grade', 'candidates', 'settings']);
         $eligibility = app(MockClassEligibility::class);
         $available = [];

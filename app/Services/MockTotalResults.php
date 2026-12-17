@@ -89,10 +89,15 @@ class MockTotalResults {
         usort($earlierRows, fn ($x, $y) => $x['started_at'] <=> $y['started_at']);
         $finished = array_values(array_filter($rows, fn ($r) => $r['status'] === 'finished'));
         usort($finished, fn ($x, $y) => [$y['score'], $x['submitted_at']] <=> [$x['score'], $y['submitted_at']]);
-        foreach ($finished as $i => $f) {
-            foreach ($rows as &$r) if ($r['id'] === $f['id']) $r['rank'] = $i + 1;
+        // Competition ranking everywhere: ties share rank (1,1,3).
+        $prevScore = null; $prevRank = 0;
+        foreach ($finished as $i => &$f) {
+            $f['rank'] = ($prevScore !== null && $f['score'] === $prevScore) ? $prevRank : $i + 1;
+            $prevScore = $f['score']; $prevRank = $f['rank'];
+            foreach ($rows as &$r) if ($r['id'] === $f['id']) $r['rank'] = $f['rank'];
             unset($r);
         }
+        unset($f);
         // Display order: ranked finished first, then in-progress, then absent by roll.
         usort($rows, function ($x, $y) {
             $order = ['finished' => 0, 'in_progress' => 1, 'absent' => 2];
@@ -166,7 +171,7 @@ class MockTotalResults {
             'include_earlier' => $includeEarlier, 'kpi' => $kpi, 'subjects' => $subjectStats,
             'strongest' => $byAvg ? array_key_first($byAvg) : null,
             'weakest' => $byAvg ? array_key_last($byAvg) : null,
-            'bands' => $bands, 'top5' => array_slice($finished, 0, 5),
+            'bands' => $bands, 'top5' => array_values(array_filter($finished, fn ($r) => ($r['rank'] ?? PHP_INT_MAX) <= 5)),
             'hardest' => array_slice($hardest, 0, 10), 'most_omitted' => array_slice($omitted, 0, 10),
             'subject_names' => $subjects, 'subject_wise' => $subjectWise];
     }

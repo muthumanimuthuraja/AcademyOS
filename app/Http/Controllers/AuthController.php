@@ -137,19 +137,43 @@ class AuthController extends Controller
             DB::table('users')->where('id', Auth::id())->update(['last_login_at' => now()]);
         }
         $request->session()->regenerate();
+        // Never mix a previous student's portal access with this login.
+        $request->session()->forget('mock_test_access');
         // One active session per account: this login kicks any other device.
         SingleSession::claim(Auth::user(), $request);
         if ($studentSelection) $request->session()->put('student_login_class', $studentSelection);
         else $request->session()->forget('student_login_class');
 
-        // Faculty demo lands in the student JEE lobby (the student view
-        // they are confirming); an intended editor URL still wins.
-        if (MockFacultyDemo::isDemoUser(Auth::user())) {
-            $staffTenant = \Illuminate\Support\Facades\Schema::hasTable('staff_members')
-                ? DB::table('staff_members as s')->join('tenants as t','t.id','=','s.tenant_id')
-                    ->where('s.user_id', Auth::id())->where('s.status','active')->value('t.slug') : null;
-            if ($staffTenant) return redirect()->intended(route('tenant.my-staff.index', $staffTenant));
-            return redirect()->intended(route('jee.index'));
+        // Role destinations, same as the portal: admin -> exam hub,
+        // Owner/Administrator/HOD staff -> Staff Management, other staff
+        // -> My Staff, faculty/demo -> lobby, student -> own lobby.
+        // An intended URL still wins.
+        $track = $studentSelection['track'] ?? 'jee';
+        $memberships = DB::table('tenant_memberships as m')
+            ->join('tenants as t', 't.id', '=', 'm.tenant_id')
+            ->where('m.user_id', Auth::id())->where('m.active', true)
+            ->whereIn('t.status', ['trial', 'active'])
+            ->where('t.slug', 'not like', 'demo-%')
+            ->get(['m.role', 't.slug']);
+        $admin = $memberships->first(fn ($m) => in_array($m->role,
+            ['owner', 'org_admin', 'branch_admin'], true));
+        if ($admin && !$studentSelection) {
+            return redirect()->intended(route('tenant.'.$track.'.index', $admin->slug));
+        }
+        $staff = \Illuminate\Support\Facades\Schema::hasTable('staff_members')
+            ? DB::table('staff_members as s')->join('tenants as t','t.id','=','s.tenant_id')
+                ->where('s.user_id', Auth::id())->where('s.status','active')
+                ->first(['s.is_owner', 's.is_administrator', 's.is_hod', 't.slug']) : null;
+        if ($staff && !$studentSelection) {
+            $full = !empty($staff->is_owner) || !empty($staff->is_administrator)
+                || !empty($staff->is_hod);
+            return redirect()->intended(route(
+                $full ? 'tenant.staff.index' : 'tenant.my-staff.index', $staff->slug));
+        }
+        if ($studentSelection || MockFacultyDemo::isDemoUser(Auth::user())
+            || $memberships->contains(fn ($m) => in_array($m->role,
+                ['faculty', 'teacher', MockFacultyDemo::ROLE], true))) {
+            return redirect()->intended(route($track.'.index'));
         }
         return redirect()->intended(route('dashboard'));
     }

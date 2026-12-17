@@ -142,6 +142,7 @@
         @if(!empty($row['_edited_at']))
             <p><small>Last edited {{ $row['_edited_at'] }}@if(!empty($row['_edited_by'])) by user #{{ $row['_edited_by'] }}@endif</small></p>
         @endif
+        <p><label><input type="checkbox" name="confirm_attempts" value="1"> Confirm: real attempts exist (needed only when the warning above appears)</label></p>
         <div class="actions">
             <button type="submit">Save rectified</button>
             <a href="{{ $erroredUrl }}">Back to errored questions</a>

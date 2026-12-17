@@ -82,17 +82,19 @@ class MockExamSettings {
      *  via preview/Total Results, which never call this method). */
     public function resultVisibleFor(object $mock, ?int $submittedAt = null): bool {
         $s=$this->get($mock);
-        if(($s['result_publish_mode'] ?? null)==='same_day_16'){
-            if($submittedAt===null) return false;
-            $unlock=Carbon::createFromTimestamp($submittedAt,'Asia/Kolkata')->setTime(16,0,0);
-            return now('Asia/Kolkata')->greaterThanOrEqualTo($unlock);
-        }
+        // Explicit publish instant / posted flag wins over same_day_16.
         if(!empty($s['result_publish_at'])){
             // Scheduled publish: hidden before, visible from that moment
             // (acts as posting even in later mode). Post-now clears it.
             return now()->greaterThanOrEqualTo(Carbon::parse($s['result_publish_at']));
         }
-        return $s['result_mode']==='immediate' || !empty($s['result_posted']);
+        if(!empty($s['result_posted'])) return true;
+        if(($s['result_publish_mode'] ?? null)==='same_day_16' && ($s['result_mode'] ?? null)!=='immediate'){
+            if($submittedAt===null) return false;
+            $unlock=Carbon::createFromTimestamp($submittedAt,'Asia/Kolkata')->setTime(16,0,0);
+            return now('Asia/Kolkata')->greaterThanOrEqualTo($unlock);
+        }
+        return $s['result_mode']==='immediate';
     }
     /** Muthu 2026-12-13: reversible entry-closed flag. When true, no NEW
      *  attempt can start regardless of date/time; existing in-progress

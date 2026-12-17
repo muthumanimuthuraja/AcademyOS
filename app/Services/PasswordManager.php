@@ -119,7 +119,8 @@ class PasswordManager
     {
         $words = ['Kite', 'River', 'Lotus', 'Tiger', 'Mango', 'Pearl', 'Orbit',
             'Cedar', 'Falcon', 'Harbor', 'Indigo', 'Jasmine', 'Kaveri', 'Lotus'];
-        return 'Simplify-'.random_int(1000, 9999).'-'.$words[array_rand($words)];
+        return 'Simplify-'.random_int(100000, 999999).'-'.$words[array_rand($words)]
+            .'-'.random_int(10, 99).'!';
     }
 
     /** Set a password + audit. Returns nothing; caller shows it once. */
@@ -130,6 +131,8 @@ class PasswordManager
             'password' => Hash::make($password),
             'must_change_password' => false, 'updated_at' => now(),
         ]);
+        // Reset kills the account's live session (except actor's own).
+        if ((int) $account['id'] !== $actorId) SingleSession::forceLogout((int) $account['id']);
         self::audit($tenantId, $actorId, $action, $account);
     }
 
@@ -148,6 +151,7 @@ class PasswordManager
                 'created_at' => now(), 'updated_at' => now(),
             ]);
         }
+        if (!$active) SingleSession::forceLogout((int) $account['id']);
         self::audit($tenantId, $actorId, $active ? 'password_manager.activate'
             : 'password_manager.deactivate', $account);
     }

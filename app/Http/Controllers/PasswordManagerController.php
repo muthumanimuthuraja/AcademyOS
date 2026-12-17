@@ -50,6 +50,7 @@ class PasswordManagerController
             'generate' => 'nullable|boolean',
         ]);
         $account = $this->target($tenant, $user);
+        $this->guardOwner($request, $account);
         $password = !empty($data['generate'])
             ? PasswordManager::generatePassword()
             : ($data['password'] ?? null);
@@ -70,6 +71,7 @@ class PasswordManagerController
     {
         $this->authorizeAdmin($request);
         $account = $this->target($tenant, $user);
+        $this->guardOwner($request, $account);
         abort_unless($account['type'] === 'student' && $account['rolls'], 422,
             'Password = roll number is for student accounts only.');
         PasswordManager::setPassword($tenant->id, $request->user()->id, $account,
@@ -83,6 +85,7 @@ class PasswordManagerController
     {
         $this->authorizeAdmin($request);
         $account = $this->target($tenant, $user);
+        $this->guardOwner($request, $account);
         SingleSession::forceLogout($account['id']);
         PasswordManager::audit($tenant->id, $request->user()->id,
             'password_manager.force_logout', $account);
@@ -96,6 +99,7 @@ class PasswordManagerController
         $this->authorizeAdmin($request);
         $data = $request->validate(['active' => 'required|boolean']);
         $account = $this->target($tenant, $user);
+        $this->guardOwner($request, $account);
         abort_if($account['id'] === $request->user()->id, 422,
             'You cannot deactivate your own login.');
         PasswordManager::setActive($tenant->id, $request->user()->id, $account,
@@ -127,6 +131,9 @@ class PasswordManagerController
                         $account, $account['rolls'][0],
                         'password_manager.bulk_reset_to_roll');
                     $done[] = $account['login_id'];
+                } elseif ($account['type'] === 'admin') {
+                    $skipped[] = $account['login_id'].' (admin excluded from bulk)';
+                    continue;
                 } else {
                     $password = PasswordManager::generatePassword();
                     PasswordManager::setPassword($tenant->id, $request->user()->id,
@@ -204,6 +211,8 @@ class PasswordManagerController
             foreach ($preview['rows'] as $row) {
                 $account = $accounts->get($row['user_id']);
                 if (!$account) continue;
+                if (($account['role'] ?? null) === 'owner'
+                    && $request->attributes->get('tenantMembership')->role !== 'owner') continue;
                 PasswordManager::setPassword($tenant->id, $request->user()->id,
                     $account, $row['password'], 'password_manager.import');
                 $updated++;
@@ -253,6 +262,14 @@ class PasswordManagerController
                 'name' => $account['name'], 'password' => $password];
         }
         return [$rows, $errors];
+    }
+
+    /** Owner password/session/active only changeable by the owner. */
+    private function guardOwner(Request $request, array $account): void
+    {
+        $actorRole = $request->attributes->get('tenantMembership')->role;
+        abort_if(($account['role'] ?? null) === 'owner' && $actorRole !== 'owner', 403,
+            'Only the owner can change the owner login.');
     }
 
     private function target(Tenant $tenant, int $user): array

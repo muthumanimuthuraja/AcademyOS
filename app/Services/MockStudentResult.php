@@ -1,24 +1,24 @@
 <?php
 namespace App\Services;
-use Illuminate\Support\Facades\DB;
-/** Single data builder for the student result page, reused by admin preview. */
+/** Single data builder for the student result page, reused by admin preview.
+ * Rank/percentile use the SAME candidate cohort + recomputed marks as
+ * Total Results (competition ranking, ties share rank). */
 class MockStudentResult {
     public function data(string $track, object $exam, object $attempt): array {
         $papers = app($track === 'jee' ? JeeMockPaper::class : NeetMockPaper::class);
         $attempts = app($track === 'jee' ? JeeMockAttempts::class : NeetMockAttempts::class);
         $state = json_decode($attempt->state ?: '{}', true) ?: [];
         $paper = $attempts->paper($exam, $attempt);
-        $submitted = DB::table($track.'_attempts')->where($track.'_mock_id', $exam->id)->whereNotNull('submitted_at')
-            ->whereNotIn('student_record_id', MockFacultyDemo::demoRecordIds() ?: [0]);
-        // Exam-day cohort only: earlier test attempts must not pollute rank.
-        // An earlier attempt itself still previews against the full cohort.
-        $dayStart = app(MockExamSettings::class)->examDayStart($exam);
-        if ($dayStart !== null && (int) $attempt->started_at >= $dayStart)
-            $submitted->where('started_at', '>=', $dayStart);
-        $cohort = (clone $submitted)->count();
-        $rank = 1 + (clone $submitted)->where('score', '>', $attempt->score)->count();
-        $percentile = 100 * (clone $submitted)->where('score', '<=', $attempt->score)->count() / max(1, $cohort);
-        return ['result' => $papers->results($paper, $state, app(MockExamSettings::class)->invalidQuestions($exam)), 'rank' => $rank,
-            'percentile' => $percentile, 'cohort' => $cohort];
+        $result = $papers->results($paper, $state, app(MockExamSettings::class)->invalidQuestions($exam));
+        $own = (int) $result['totals']['marks'];
+        $built = app(MockTotalResults::class)->build($track, $exam);
+        $finished = array_values(array_filter($built['rows'], fn ($r) => $r['status'] === 'finished'));
+        $scores = array_column($finished, 'score');
+        $cohort = count($scores);
+        $rank = 1 + count(array_filter($scores, fn ($s) => $s > $own));
+        // Own row rank (competition) when present in cohort.
+        foreach ($finished as $r) if ((int) $r['id'] === (int) $attempt->student_record_id && $r['rank']) $rank = $r['rank'];
+        $percentile = $cohort ? 100 * count(array_filter($scores, fn ($s) => $s <= $own)) / $cohort : 100;
+        return ['result' => $result, 'rank' => $rank, 'percentile' => $percentile, 'cohort' => $cohort];
     }
 }
