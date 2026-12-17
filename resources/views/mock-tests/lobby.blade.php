@@ -92,6 +92,6 @@
             </li>
         @endforelse
     </ul>
-    {{ $mocks->links('components.pagination') }}
+    @if(method_exists($mocks,'links')){{ $mocks->links('components.pagination') }}@endif
 </div>
 @endsection
