@@ -54,7 +54,7 @@ class MockReopenStudent
             if (!$dry) {
                 $state['emergency_extension_seconds'] = $extension;
                 $state['violation_limit'] = max(3, $violationLimit);
-                unset($state['auto_submitted_reason']);
+                unset($state['auto_submitted_reason'], $state['emergency_paused_at']);
                 $state['seen'] = $now;
                 $history[] = $audit;
                 $state['reopen_history'] = $history;

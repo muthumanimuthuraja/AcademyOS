@@ -138,8 +138,7 @@ class MockGtPaperPublisher
                 } else {
                     $result['published'][$track] = DB::table($track.'_mocks')->insertGetId([
                         'tenant_id' => $tenantId, 'title' => $title, 'grade' => 12,
-                        'settings' => $settings === null ? null
-                            : json_encode($settings, JSON_THROW_ON_ERROR),
+                        'settings' => json_encode($settings ?? MockExamSettings::newExamSettings(), JSON_THROW_ON_ERROR),
                         'seed' => Str::random(32),
                         'questions' => json_encode($rows, JSON_THROW_ON_ERROR),
                         'candidates' => json_encode($candidates, JSON_THROW_ON_ERROR),

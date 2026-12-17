@@ -30,9 +30,20 @@ class MockPortalAccess
                 return redirect()->route('login')
                     ->withErrors(['roll' => SingleSession::MESSAGE]);
             }
+            // Sliding expiry: heartbeat/save keeps portal alive mid-exam.
+            if ((int) $access['expires_at'] < now()->addHours(3)->timestamp) {
+                $access['expires_at'] = now()->addHours(4)->timestamp;
+                $request->session()->put('mock_test_access', $access);
+            }
             return $next($request);
         }
+        $expired = is_array($access) && (int) ($access['expires_at'] ?? 0) > 0
+            && (int) $access['expires_at'] <= now()->timestamp;
         $request->session()->forget('mock_test_access');
+        if ($expired && !$request->user() && ($request->expectsJson() || $request->ajax())) {
+            return response()->json(['message' => 'Session expired. Log in again to continue the exam.',
+                'code' => 'portal_expired'], 401)->header('Cache-Control', 'private, no-store');
+        }
         if ($request->user()) {
             if ($request->user()->must_change_password) return redirect()->route('password.edit');
             return $next($request);

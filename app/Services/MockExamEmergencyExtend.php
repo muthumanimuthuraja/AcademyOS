@@ -13,6 +13,14 @@ class MockExamEmergencyExtend {
         if(!empty($state['emergency_paused_at'])) $s+=max(0,now()->timestamp-(int)$state['emergency_paused_at']);
         return $s;
     }
+    /** Fold elapsed pause into extension and clear pause (no forever deadline). */
+    public static function materialisePause(array &$state): void {
+        if(!empty($state['emergency_paused_at'])){
+            $state['emergency_extension_seconds']=max(0,(int)($state['emergency_extension_seconds']??0))
+                +max(0,now()->timestamp-(int)$state['emergency_paused_at']);
+            unset($state['emergency_paused_at']);
+        }
+    }
     public static function violationLimit(array $state): int { if(!empty($state['violation_limit_until']) && (int)$state['violation_limit_until'] < now()->timestamp) return 3; return max(3,(int)($state['violation_limit']??3)); }
     public function run(int $tenantId,int $minutes=5,int $violations=3,bool $dry=false): array {
         if($minutes<0||$violations<0||($minutes===0&&$violations===0)) throw new \InvalidArgumentException('Minutes/violations must be positive.');
@@ -30,6 +38,7 @@ class MockExamEmergencyExtend {
               $state=json_decode($a->state?:'{}',true)?:[];
               $grants=$state['emergency_extensions']??[];
               if(collect($grants)->contains(fn($g)=>($g['key']??null)===$key)){$skipped++;continue;}
+              self::materialisePause($state);
               $state['emergency_extension_seconds']=self::extensionSeconds($state)+$minutes*60;
               $state['violation_limit']=self::violationLimit($state)+$violations;
               $grants[]=['key'=>$key,'minutes'=>$minutes,'violations'=>$violations,'at'=>now()->timestamp,'reason'=>'power_cut'];

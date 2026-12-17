@@ -105,6 +105,7 @@ class NeetMockAdminController
         $seed = Str::random(32);
         $questions = $paper->generate($bank, $seed);
         DB::table('neet_mocks')->insert([
+            'settings' => json_encode(\App\Services\MockExamSettings::newExamSettings(), JSON_THROW_ON_ERROR),
             'tenant_id' => $tenant->id, 'title' => $data['title'], 'grade' => $data['grade'], 'seed' => $seed,
             'questions' => json_encode($questions, JSON_THROW_ON_ERROR), 'candidates' => json_encode($candidates, JSON_THROW_ON_ERROR),
             'created_at' => now(), 'updated_at' => now(),

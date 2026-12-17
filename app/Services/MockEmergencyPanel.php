@@ -48,6 +48,7 @@ class MockEmergencyPanel {
   DB::transaction(function()use($tenantId,$minutes,$key,&$n){
    foreach($this->todayAttempts($tenantId,false,true) as [$track,$a]){
     $s=json_decode($a->state?:'{}',true)?:[];
+    MockExamEmergencyExtend::materialisePause($s);
     $s['emergency_extension_seconds']=max(0,(int)($s['emergency_extension_seconds']??0))+$minutes*60;
     $g=$s['emergency_extensions']??[];$g[]=['key'=>$key,'minutes'=>$minutes,'at'=>now()->timestamp,'reason'=>'emergency_panel'];
     $s['emergency_extensions']=$g;
@@ -85,7 +86,7 @@ class MockEmergencyPanel {
    $s['emergency_extension_seconds']=max(0,(int)($s['emergency_extension_seconds']??0))+max(0,$now+$remaining-$deadline);
    $count=(int)($s['violation_count']??count($s['violations']??[]));
    $s['violation_limit']=max(10,$count+1); $s['violation_limit_until']=$now+3*3600;
-   unset($s['auto_submitted_reason']); $s['seen']=$now;
+   unset($s['auto_submitted_reason'],$s['emergency_paused_at']); $s['seen']=$now;
    $h=$s['reopen_history']??[];$h[]=['at'=>$now,'reason'=>'emergency_panel','previous_submitted_at'=>(int)$a->submitted_at];
    $s['reopen_history']=$h;
    DB::table($track.'_attempts')->where('id',$a->id)->whereNotNull('submitted_at')
@@ -115,7 +116,7 @@ class MockEmergencyPanel {
    $s['emergency_extension_seconds']=max(0,(int)($s['emergency_extension_seconds']??0))+max(0,$now+$remaining-$deadline);
    $count=(int)($s['violation_count']??count($s['violations']??[]));
    $s['violation_limit']=$count+3; $s['violation_limit_until']=$now+3*3600;
-   unset($s['auto_submitted_reason']); $s['seen']=$now;
+   unset($s['auto_submitted_reason'],$s['emergency_paused_at']); $s['seen']=$now;
    $h=$s['reopen_history']??[];$h[]=['at'=>$now,'reason'=>'emergency_panel_roll','roll'=>$roll];
    $s['reopen_history']=$h;
    DB::table($track.'_attempts')->where('id',$a->id)->whereNotNull('submitted_at')
@@ -162,10 +163,15 @@ class MockEmergencyPanel {
   if(!$mock) throw new \RuntimeException('Exam not found.');
   $s=json_decode($mock->settings??'{}',true)?:[];
   if($batch){
-   $rules=is_array($s['entry_batch_rules']??null)?$s['entry_batch_rules']:[];
-   if($open){$rules[$batch]=['opens_at'=>null]; $s['entry_closed']=false;}
-   else unset($rules[$batch]);
-   $s['entry_batch_rules']=$rules;
+   $rules=is_array($s['entry_batch_rules']??null)?$s['entry_batch_rules']:null;
+   if($open){ if($rules!==null) $rules+=[$batch=>['opens_at'=>null]]; $s['entry_closed']=false; }
+   elseif($rules===null){
+    // All-open: closing one batch keeps every other candidate batch open.
+    $rules=[]; foreach($this->batches($tenantId) as $b)
+     if($b!==$batch) $rules[$b]=['opens_at'=>null];
+   } else unset($rules[$batch]);
+   if($rules===[]){ $s['entry_batch_rules']=null; $s['entry_closed']=true; }
+   else $s['entry_batch_rules']=$rules;
   } else {
    $s['entry_closed']=!$open;
    if($open) $s['entry_batch_rules']=null;
@@ -203,7 +209,7 @@ class MockEmergencyPanel {
       'upcoming'=>$gt===12];
    }
    usort($rows,fn($a,$b)=>($b['gt']??0)<=>($a['gt']??0) ?: $a['id']<=>$b['id']);
-   $locked=count(array_filter($rows,fn($r)=>$r['entry_closed']));
+   $locked=count(array_filter($rows,fn($r)=>$r['entry_closed'] || $r['batch_rules']===[]));
    $next=null; foreach($rows as $r) if($r['upcoming']){$next=$r;break;}
    $out[$track]=['exams'=>$rows,'total'=>count($rows),'locked'=>$locked,
      'open'=>count($rows)-$locked,'next'=>$next];
@@ -249,8 +255,10 @@ class MockEmergencyPanel {
   DB::transaction(function()use($tenantId,$track,$open,&$changed,&$titles){
    foreach(DB::table($track.'_mocks')->where('tenant_id',$tenantId)->orderBy('id')->get() as $m){
     $s=json_decode($m->settings??'{}',true)?:[];
-    if(!empty($s['entry_closed'])===!$open) continue;
-    $s['entry_closed']=!$open; $this->saveSettings($track,(int)$m->id,$s);
+    if(!empty($s['entry_closed'])===!$open && !($open && !empty($s['entry_batch_rules']))) continue;
+    $s['entry_closed']=!$open;
+    if($open) $s['entry_batch_rules']=null; // Open all means ALL batches
+    $this->saveSettings($track,(int)$m->id,$s);
     $changed++; $titles[]=$m->title;
    }});
   $this->audit($tenantId,$userId,'exam_entry_'.($open?'open':'lock').'_all',

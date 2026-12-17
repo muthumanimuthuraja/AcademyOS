@@ -211,9 +211,11 @@ html { scroll-behavior:smooth; }
     const palette = Array.from(root.querySelectorAll('.jee-palette button'));
     const tabs = Array.from(root.querySelectorAll('.jee-tabs button'));
     const start = performance.now();
-    const serverTime = {{ (int) $now }};
-    const unlock = {{ (int) $unlock }};
-    const deadline = {{ (int) $deadline }};
+    let serverTime = {{ (int) $now }};
+    let unlock = {{ (int) $unlock }};
+    let deadline = {{ (int) $deadline }};
+    let paused = {{ !empty($state['emergency_paused_at']) ? 'true' : 'false' }};
+    let deadlineCheck = false;
     const demo = {{ !empty($demo) ? 'true' : 'false' }}; // faculty demo: no timer, no CBT lock
     const saveUrl = {{ \Illuminate\Support\Js::from(route($module.'.save', [$exam->id, $student->id])) }};
     const token = {{ \Illuminate\Support\Js::from(csrf_token()) }};
@@ -309,6 +311,16 @@ html { scroll-behavior:smooth; }
                     persistPending();
                     if (pending.size === 0 && navigator.onLine) message.textContent = 'All answers saved';
                     if (typeof data.violation_limit === 'number') violationLimit = data.violation_limit;
+                    // Server clock/deadline is authoritative (emergency extend/pause).
+                    if (typeof data.server_now === 'number') serverTime = data.server_now - (performance.now() - start) / 1000;
+                    if (typeof data.unlock === 'number') unlock = data.unlock;
+                    if (typeof data.deadline === 'number') deadline = data.deadline;
+                    if (typeof data.paused === 'boolean') paused = data.paused;
+                    if (deadlineCheck && !data.submitted) {
+                        deadlineCheck = false;
+                        if (now() >= deadline && !paused) { save({finish:true}); }
+                        else { ending = false; message.textContent = paused ? 'Exam paused by admin. Answers are locked until resume.' : 'Extra time added. Continue your exam.'; }
+                    }
                     if (typeof data.violation_count === 'number') {
                         violationCount = data.violation_count;
                         if (violationCount > 0 && !data.submitted) {
@@ -332,6 +344,7 @@ html { scroll-behavior:smooth; }
                     submit.disabled = false;
                     ending = false;
                 }
+                if (deadlineCheck) { deadlineCheck = false; ending = false; }
             } catch {
                 if (!quiet || pending.size) message.textContent = 'Could not confirm the save. Your answer remains queued for retry.';
                 if (payload.finish) {
@@ -371,7 +384,7 @@ html { scroll-behavior:smooth; }
     }
     function clock() {
         const time = now();
-        const writable = time >= unlock && time < deadline && !ending;
+        const writable = time >= unlock && time < deadline && !ending && !paused;
         if (writable !== active) {
             active = writable;
             panes.forEach(pane => pane.querySelector('fieldset').disabled = !active);
@@ -380,10 +393,11 @@ html { scroll-behavior:smooth; }
         }
         const left = Math.max(0, Math.ceil((time < unlock ? unlock : deadline) - time));
         document.getElementById('jee-clock').textContent = demo ? 'No time limit' : [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map(value => String(value).padStart(2, '0')).join(':');
-        document.getElementById('jee-phase').textContent = demo ? 'Faculty demo · student view' : (time < unlock ? 'Reading time · answers locked' : (time < deadline ? 'Active exam' : 'Time ended · submitting'));
-        if (time >= deadline && !ending && !finished) {
-            ending = true;
-            save({finish:true});
+        document.getElementById('jee-phase').textContent = demo ? 'Faculty demo · student view' : (paused ? 'Paused by admin · answers locked' : (time < unlock ? 'Reading time · answers locked' : (time < deadline ? 'Active exam' : 'Time ended · submitting')));
+        if (time >= deadline && !ending && !finished && !paused) {
+            // Re-check server deadline first (emergency extend may have moved it).
+            ending = true; deadlineCheck = true;
+            save({focus:current}, true);
         }
     }
     root.querySelectorAll('[data-go]').forEach(button => button.addEventListener('click', () => go(Number(button.dataset.go))));
@@ -433,7 +447,9 @@ html { scroll-behavior:smooth; }
     // this only retries pending saves and pings focus, so 1000-student
     // load drops ~6x without changing exam behaviour.
     setInterval(() => {
-        if (active && !document.hidden) {
+        if (!demo && !finished && !document.hidden && (paused || now() < unlock)) {
+            save({focus:current}, true); // learn resume/extend/unlock from server
+        } else if (active && !document.hidden) {
             retryPending();
             save({focus:current}, true);
         } else if (active && pending.size) {

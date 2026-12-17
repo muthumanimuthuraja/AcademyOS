@@ -25,6 +25,17 @@ class MockExamSettings {
             'exam_date'=>null,'start_time'=>null,'end_time'=>null,'result_publish_at'=>null,
             'entry_closed'=>false,'entry_batch_rules'=>null,'invalid_questions'=>[]],$s);
     }
+    /** Safe defaults for a NEWLY published/imported exam: entry locked,
+     * results post-later. Existing exams keep get() defaults untouched. */
+    public static function newExamSettings(): array {
+        return ['order'=>'original','result_mode'=>'later','result_posted'=>false,
+            'entry_closed'=>true,'entry_batch_rules'=>null,'invalid_questions'=>[]];
+    }
+    /** True once the scheduled result-publish instant has passed. */
+    public function resultsPublishPassed(object $mock): bool {
+        $at=$this->get($mock)['result_publish_at'] ?? null;
+        return !empty($at) && now()->greaterThanOrEqualTo(Carbon::parse($at));
+    }
     public function paperSet(object $mock,string $roll,?int $recordId=null): string {
         $order=$this->get($mock)['order'];
         if($order==='abc_roll' || $order==='abcde_roll'){
@@ -96,6 +107,9 @@ class MockExamSettings {
     public function entryOpen(object $mock,string $timezone='Asia/Kolkata'): bool {
         $s=$this->get($mock);
         if(!empty($s['entry_closed'])) return false;
+        // No NEW start at/after results publish (solutions leak). Faculty
+        // bypass in controllers; in-progress attempts never gated here.
+        if($this->resultsPublishPassed($mock)) return false;
         if(empty($s['exam_date']) && empty($s['start_time'])) return true;
         $now=now($timezone);
         $date=$s['exam_date'] ?: $now->toDateString();
@@ -117,6 +131,7 @@ class MockExamSettings {
         $now=now($timezone);
         $base=['server_now'=>$now->timestamp,'target'=>null,'opens_label'=>null];
         if(!empty($s['entry_closed'])) return array_merge($base,['state'=>'closed']);
+        if($this->resultsPublishPassed($mock)) return array_merge($base,['state'=>'closed']);
         if(empty($s['exam_date']) && empty($s['start_time'])) return array_merge($base,['state'=>'open']);
         $date=$s['exam_date'] ?: $now->toDateString();
         $start=!empty($s['start_time']) ? substr($s['start_time'],0,5) : '00:00';

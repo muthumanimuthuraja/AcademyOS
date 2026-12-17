@@ -39,11 +39,12 @@ class MockExamBlanketReopen {
                   'remaining_at_submit_seconds'=>$remaining,'extra_minutes'=>$extraMinutes,'granted_seconds'=>$granted,
                   'new_deadline'=>$newDeadline,'reason'=>'blanket_reopen'];
                 $state['reopen_history']=$history;
-                unset($state['auto_submitted_reason']);
+                unset($state['auto_submitted_reason'],$state['emergency_paused_at']);
                 $state['seen']=$now;
                 $c['submitted_reopened']++;
               } else {
                 $state['emergency_extension_seconds']=MockExamEmergencyExtend::extensionSeconds($state)+$extraMinutes*60;
+                unset($state['emergency_paused_at']);
                 $newDeadline=$deadline+$extraMinutes*60;
                 $c['in_progress_extended']++;
               }

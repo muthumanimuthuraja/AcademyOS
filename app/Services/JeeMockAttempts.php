@@ -48,6 +48,10 @@ class JeeMockAttempts
             $state0 = json_decode($attempt->state, true) ?: [];
             $end = $demo ? $now + 10 * 365 * 86400 : $unlock + JeeMockPaper::WRITING + MockExamEmergencyExtend::extensionSeconds($state0);
             $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
+            // Emergency pause: timer frozen AND answers locked until resume.
+            if (!$demo && !empty($state['emergency_paused_at'])) {
+                return $attempt;
+            }
             if ($now < $unlock) {
                 abort_if(array_diff(array_keys($command), ['violation']) !== [], 409, 'Answers unlock when reading time ends.');
                 if (isset($command['violation'])) {

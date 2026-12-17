@@ -297,9 +297,9 @@ class MockPdfImportController
                 'seed' => Str::random(32),
                 'questions' => json_encode($validated, JSON_THROW_ON_ERROR),
                 'candidates' => json_encode($candidates, JSON_THROW_ON_ERROR),
-                'settings' => json_encode(['order' => 'original', 'result_mode' => 'immediate', 'result_posted' => true,
+                'settings' => json_encode(array_merge(\App\Services\MockExamSettings::newExamSettings(), [
                     'solutions_path' => $sourceFiles['solutions']['path'] ?? null,
-                    'solutions_name' => $sourceFiles['solutions']['name'] ?? null], JSON_THROW_ON_ERROR),
+                    'solutions_name' => $sourceFiles['solutions']['name'] ?? null]), JSON_THROW_ON_ERROR),
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             foreach ($validated as $row) {

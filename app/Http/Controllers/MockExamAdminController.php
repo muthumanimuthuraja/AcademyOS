@@ -36,9 +36,8 @@ class MockExamAdminController {
     /** Tick/untick a question invalid: +4 to every student, reversible. */
     private function invalid(Request $r,Tenant $tenant,string $track,int $mock){
         $role=$r->attributes->get('tenantMembership')->role;
-        abort_unless(in_array($role,['owner','org_admin','faculty'],true)
-            || ($role===\App\Services\MockFacultyDemo::ROLE
-                && \App\Services\MockFacultyDemo::isDemoUser($r->user())),403);
+        // +4-to-all is admin-only (Muthu rule: only a question he names).
+        abort_unless(in_array($role,['owner','org_admin'],true),403);
         $data=$r->validate(['question_number'=>'required|integer|min:1|max:1000',
             'invalid'=>'sometimes|boolean','mode'=>'sometimes|in:all,attempted']);
         $out=app(\App\Services\MockInvalidQuestions::class)->set($track,$tenant->id,$mock,

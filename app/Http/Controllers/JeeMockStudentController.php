@@ -140,8 +140,15 @@ class JeeMockStudentController
 
         $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
 
+        $demo = MockFacultyDemo::isDemoRecord($record);
+        $unlock = $demo ? (int) $attempt->started_at : $attempt->started_at + JeeMockPaper::READING;
         return response()->json([
             'submitted' => $attempt->submitted_at !== null,
+            'server_now' => now()->timestamp,
+            'unlock' => $unlock,
+            'deadline' => $demo ? now()->timestamp + 10 * 365 * 86400
+                : $unlock + JeeMockPaper::WRITING + \App\Services\MockExamEmergencyExtend::extensionSeconds($state),
+            'paused' => !empty($state['emergency_paused_at']),
             'violation_count' => (int) ($state['violation_count'] ?? count($state['violations'] ?? [])),
             'violation_limit' => \App\Services\MockExamEmergencyExtend::violationLimit($state),
         ])->header('Cache-Control', 'private, no-store');
