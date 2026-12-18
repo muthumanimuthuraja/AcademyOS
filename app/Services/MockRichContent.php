@@ -17,7 +17,7 @@ class MockRichContent
      *  showed broken in the exam console after the file was restored,
      *  while a fresh browser/editor displayed it) must fetch the new
      *  URL instead of reusing the cached broken response. */
-    public const ASSET_VERSION = 2;
+    public const ASSET_VERSION = 3;
 
     public static function versionAssetUrl(string $url): string
     {
@@ -415,7 +415,9 @@ class MockRichContent
         if ($html === '') {
             return (bool) preg_match('/\[\[(?:IMAGE|image|table):|\[Image\]|\[Table\]|\+[-=]{3,}\+/', $plain);
         }
-        if (preg_match('#<img[^>]+src="/mock-assets/(?:gt01|gt02|gt03|gt04|gt05|gt06|gt07|gt08|gt09|gt10|gt11|gt12|gt13)/[^"?]+"#', $html)
+        if (preg_match('#<img[^>]+src="/mock-assets/(?:gt01|gt02|gt03|gt04|gt05|gt06|gt07|gt08|gt09|gt10|gt11|gt12|gt13)/[^"]*"#', $html)
+            && (!str_contains($html, '?v='.self::ASSET_VERSION) || !str_contains($html, 'background:#fff'))
+            || preg_match('#<img[^>]+src="/mock-assets/(?:gt01|gt02|gt03|gt04|gt05|gt06|gt07|gt08|gt09|gt10|gt11|gt12|gt13)/[^"?]+"#', $html)
             // Unversioned GT figure URL: a browser may hold a cached
             // 404 from before the figure file was restored.
             || preg_match('/\+[-=]{3,}\+/', $html) || str_contains($html, '$$')
@@ -515,7 +517,7 @@ class MockRichContent
         foreach ($parts as $part) {
             if (preg_match('/\A\[\[image:([^\]]+)\]\]\z/', $part, $match)) {
                 $html .= '<img src="'.htmlspecialchars(self::versionAssetUrl($match[1]), ENT_QUOTES, 'UTF-8')
-                    .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto">';
+                    .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto;background:#fff;padding:6px;border-radius:8px;box-sizing:border-box">';
             } elseif (preg_match('/\A\[\[table:([A-Za-z0-9+\/=]+)\]\]\z/', $part, $match)) {
                 $html .= self::sanitize((string) base64_decode($match[1], true));
             } else {
@@ -653,7 +655,7 @@ class MockRichContent
         foreach ($parts as $part) {
             if (preg_match('/\A\[\[image:([^\]]+)\]\]\z/', $part, $match)) {
                 $html .= '<img src="'.htmlspecialchars(self::versionAssetUrl($match[1]), ENT_QUOTES, 'UTF-8')
-                    .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto">';
+                    .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto;background:#fff;padding:6px;border-radius:8px;box-sizing:border-box">';
             } else {
                 $html .= nl2br(htmlspecialchars($part, ENT_QUOTES, 'UTF-8'));
             }
@@ -686,7 +688,7 @@ class MockRichContent
                 }
 
                 return '<img src="'.htmlspecialchars($src, ENT_QUOTES, 'UTF-8')
-                    .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto">';
+                    .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto;background:#fff;padding:6px;border-radius:8px;box-sizing:border-box">';
             }
             if ($tag === 'table' && preg_match('/class\s*=\s*"(match-table)"/', $attrs)) {
                 return '<table class="match-table">';
