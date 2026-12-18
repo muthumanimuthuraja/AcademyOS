@@ -298,6 +298,30 @@ Artisan::command('academyos:about', function () {
 )->purpose('Publish JEE GT-13 entry locked, results post-later (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:gt13-schedule {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        try { $r = app(\App\Services\MockGt13Schedule::class)->run($tenant->id, $dry); }
+        catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        $s = $r['settings_after'];
+        $this->info('JEE GT 13 schedule'.($dry ? ' (dry run)' : '')
+            .": mock #{$r['mock_id']}, date {$s['exam_date']}, entry from {$s['start_time']} IST"
+            .', entry end none, allowed batch Simplify JEE only, results post-later '
+            .\Illuminate\Support\Carbon::parse($s['result_publish_at'])->setTimezone('Asia/Kolkata')->format('Y-m-d H:i').' IST'
+            .", {$r['reading_minutes']}+{$r['writing_minutes']} min, Sets A-E, candidates {$r['candidates']}"
+            .', entry '.($r['entry_open_now'] ? 'OPEN' : 'LOCKED now'));
+        $this->line('Verified settings: '.json_encode($s));
+        $this->line('Questions/candidates/attempts/other exams untouched; faculty proofread preview anytime.');
+        return 0;
+    }
+)->purpose('Schedule JEE GT-13 Mon 2026-12-21 13:00 Simplify JEE only, results 18:00, entry locked (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:fix-gt12-q27 {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()
