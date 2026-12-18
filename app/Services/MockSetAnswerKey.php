@@ -48,7 +48,7 @@ class MockSetAnswerKey
         if (!$html) return nl2br(e($q[$field] ?? ''));
         return preg_replace_callback('/src="(\/mock-assets\/[^"]+)"/',function($m){
             $url=$m[1]; $file=null;
-            if(preg_match('#^/mock-assets/(gt01|gt02|gt03|gt04|gt05|gt06|gt07|gt08|gt09|gt10|gt11|gt12)/(jee|neet)/([A-Za-z0-9_.-]+)(?:\?v=\d+)?$#',$url,$x))
+            if(preg_match('#^/mock-assets/(gt01|gt02|gt03|gt04|gt05|gt06|gt07|gt08|gt09|gt10|gt11|gt12|gt13)/(jee|neet)/([A-Za-z0-9_.-]+)(?:\?v=\d+)?$#',$url,$x))
                 $file=resource_path('question-banks/'.$x[1].'/media/'.$x[2].'/'.$x[3]);
             elseif(preg_match('#^/mock-assets/(\d+)/([0-9a-f-]{36})/([A-Za-z0-9_.-]+)$#i',$url,$x))
                 $file=storage_path('app/private/mock-question-assets/'.$x[1].'/'.$x[2].'/'.$x[3]);

@@ -21,7 +21,7 @@ class MockRichContent
 
     public static function versionAssetUrl(string $url): string
     {
-        if (preg_match('#\A/mock-assets/(?:gt01|gt02|gt03|gt04|gt05|gt06|gt07|gt08|gt09|gt10|gt11|gt12)/#', $url)
+        if (preg_match('#\A/mock-assets/(?:gt01|gt02|gt03|gt04|gt05|gt06|gt07|gt08|gt09|gt10|gt11|gt12|gt13)/#', $url)
             && !str_contains($url, '?')) {
             return $url.'?v='.self::ASSET_VERSION;
         }
@@ -415,7 +415,7 @@ class MockRichContent
         if ($html === '') {
             return (bool) preg_match('/\[\[(?:IMAGE|image|table):|\[Image\]|\[Table\]|\+[-=]{3,}\+/', $plain);
         }
-        if (preg_match('#<img[^>]+src="/mock-assets/(?:gt01|gt02|gt03|gt04|gt05|gt06|gt07|gt08|gt09|gt10|gt11|gt12)/[^"?]+"#', $html)
+        if (preg_match('#<img[^>]+src="/mock-assets/(?:gt01|gt02|gt03|gt04|gt05|gt06|gt07|gt08|gt09|gt10|gt11|gt12|gt13)/[^"?]+"#', $html)
             // Unversioned GT figure URL: a browser may hold a cached
             // 404 from before the figure file was restored.
             || preg_match('/\+[-=]{3,}\+/', $html) || str_contains($html, '$$')
