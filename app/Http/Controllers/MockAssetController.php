@@ -29,6 +29,11 @@ class MockAssetController
         return $this->gt('gt12', $track, $file);
     }
 
+    public function gt13(string $track, string $file)
+    {
+        return $this->gt('gt13', $track, $file);
+    }
+
     public function gt(string $gt, string $track, string $file)
     {
         abort_unless(in_array($gt, ['gt01','gt02','gt03','gt04','gt05','gt06','gt07','gt08','gt09', 'gt10', 'gt11', 'gt12', 'gt13'], true)
