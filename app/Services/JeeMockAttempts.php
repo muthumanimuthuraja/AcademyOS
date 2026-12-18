@@ -95,8 +95,8 @@ class JeeMockAttempts
                     } else {
                         abort_unless($question['kind'] === 'mcq'
                             ? in_array($answer, ['A', 'B', 'C', 'D'], true)
-                            : preg_match('/\A-?\d{1,9}\z/D', $answer), 422, 'Choose a valid answer.');
-                        $newAnswer = $question['kind'] === 'mcq' ? $answer : (string) (int) $answer;
+                            : preg_match('/\A-?\d{1,9}(?:\.\d{1,6})?\z/D', $answer), 422, 'Choose a valid answer.');
+                        $newAnswer = $question['kind'] === 'mcq' ? $answer : (str_contains($answer, '.') ? rtrim(rtrim($answer, '0'), '.') : $answer);
                         $state['answers'][$index] = $newAnswer;
                     }
                     // Immutable audit: only real changes (incl. clear), server time.

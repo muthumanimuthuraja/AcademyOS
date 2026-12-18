@@ -155,7 +155,7 @@ class MockQuestionEditorController
             if (!in_array(strtoupper(trim($data['answer'])), ['A', 'B', 'C', 'D'], true)) {
                 throw ValidationException::withMessages(['answer' => 'MCQ answer must be A, B, C or D.']);
             }
-        } elseif (!preg_match('/\A-?\d{1,9}\z/D', trim($data['answer']))) {
+        } elseif (!preg_match('/\A-?\d{1,9}(?:\.\d{1,6})?\z/D', trim($data['answer']))) {
             throw ValidationException::withMessages(['answer' => 'Numerical answer must be an integer.']);
         }
         $note = $data['editor_note'] ?? null;

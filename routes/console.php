@@ -253,6 +253,51 @@ Artisan::command('academyos:about', function () {
 )->purpose('Publish GT-12 JEE, Simplify JEE 16.12.2026 08:00 entry, open GT01-11 entry (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:publish-gt13 {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        // JEE GT-13 (Muthu 2026-12-18): entry LOCKED, results Post
+        // later/not posted, Sets A-E, candidates same as GT-12
+        // (A-JEE + Simplify JEE + faculty). Open entry/date/results
+        // later from Emergency Panel. Other exams untouched.
+        $batchIds = function (string $name) use ($tenant) {
+            return \Illuminate\Support\Facades\DB::table('student_records as s')
+                ->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
+                ->join('branches as br', 'br.id', '=', 'b.branch_id')
+                ->where('br.tenant_id', $tenant->id)->where('b.name', $name)
+                ->orderBy('s.id')->pluck('s.id')->map(fn ($i) => (int) $i)->all();
+        };
+        $aJee = $batchIds('A - JEE(2026-27)');
+        $simplify = $batchIds(\App\Support\MockClassEligibility::SIMPLIFY_JEE_BATCH);
+        $faculty = \App\Services\MockFacultyDemo::demoRecordIds($tenant->id);
+        $candidates = array_values(array_unique(array_merge($aJee, $simplify, $faculty)));
+        $settings = ['order' => 'abcde_roll', 'entry_closed' => true,
+            'exam_date' => null, 'start_time' => null, 'end_time' => null,
+            'entry_batch_rules' => [],
+            'result_mode' => 'later', 'result_posted' => false,
+            'result_publish_mode' => null, 'result_publish_at' => null];
+        try {
+            $result = app(\App\Services\MockGtPaperPublisher::class)
+                ->publish($tenant->id, ['jee'], 'gt13', null, null, $dry, $settings, $candidates);
+        } catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        $this->info('JEE GT 13: '.($dry ? 'dry run, ' : '')
+            ."bank inserted {$result['inserted']['jee']}, updated {$result['updated']['jee']}, "
+            .'candidates '.count($candidates).' (A-JEE '.count($aJee)
+            .' + Simplify JEE '.count($simplify).' + faculty '.count($faculty).'), '
+            .($result['published']['jee'] ? 'mock #'.$result['published']['jee'] : 'mock not published')
+            .', entry LOCKED, results Post later/not posted, Sets A-E');
+        foreach ($result['warnings'] as $warning) $this->warn($warning);
+        $this->line('Other exams/attempts untouched; faculty proofread preview anytime.');
+        return 0;
+    }
+)->purpose('Publish JEE GT-13 entry locked, results post-later (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:fix-gt12-q27 {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()

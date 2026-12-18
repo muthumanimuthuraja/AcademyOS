@@ -61,10 +61,10 @@ class JeeMockPaper
             $answer = $data['answer'];
             $answer = is_string($answer) || is_int($answer) ? strtoupper(trim((string) $answer)) : '';
             if (($data['kind'] === 'mcq' && !in_array($answer, ['A', 'B', 'C', 'D'], true))
-                || ($data['kind'] === 'numerical' && !preg_match('/\A-?\d{1,9}\z/D', $answer))) {
+                || ($data['kind'] === 'numerical' && !preg_match('/\A-?\d{1,9}(?:\.\d{1,6})?\z/D', $answer))) {
                 throw ValidationException::withMessages(['questions' => 'Question row '.($index + 1).' needs an option letter or an integer answer matching its type.']);
             }
-            $data['answer'] = $data['kind'] === 'numerical' ? (string) (int) $answer : $answer;
+            $data['answer'] = $data['kind'] === 'numerical' ? (str_contains($answer, '.') ? rtrim(rtrim($answer, '0'), '.') : $answer) : $answer;
 
             return app(MockQuestionNormalizer::class)->normalizeRow($data);
         }, $input, array_keys($input));
@@ -162,7 +162,7 @@ class JeeMockPaper
             // skipped stays omitted 0. -1 removed either way.
             $isInvalid = $invalidMode === 'all' || ($invalidMode === 'attempted' && $selected !== null);
             $outcome = $isInvalid ? 'invalid'
-                : ($selected === null ? 'omitted' : ($selected === $question['answer'] ? 'correct' : 'wrong'));
+                : ($selected === null ? 'omitted' : ((is_numeric($selected) && is_numeric($question['answer']) ? abs((float) $selected - (float) $question['answer']) < 1e-9 : $selected === $question['answer']) ? 'correct' : 'wrong'));
             $marks = ['correct' => 4, 'wrong' => -1, 'omitted' => 0, 'invalid' => 4][$outcome];
             $seconds = (int) ($state['seconds'][$index] ?? 0);
             $topicKey = json_encode([$question['subject'], $question['grade'], $question['chapter'], $question['portion']], JSON_THROW_ON_ERROR);

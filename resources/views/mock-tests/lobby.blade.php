@@ -58,16 +58,17 @@
     </p>
     @endif
     @php
-        // GT-12 featured at TOP with countdown; then GT11 down to GT01,
-        // practice/other last (Muthu 2026-12-15).
+        // Newest GT featured at TOP with countdown; then older GTs
+        // descending, practice/other last (Muthu 2026-12-15).
         $available = collect($available)->sortByDesc(function ($a) {
             return preg_match('/GT[-\s]*(\d+)/i', $a[0]->title, $m) ? (int) $m[1] : -1;
         })->values()->all();
     @endphp
+    @php $featuredGt = collect($available)->map(fn ($a) => preg_match('/GT[-\s]*(\d+)/i', $a[0]->title, $m) ? (int) $m[1] : -1)->max(); @endphp
     <ul class="visual-chart" role="list">
         @forelse($available as [$mock, $student, $studentClass, $attemptStatus])
-            <li @if(preg_match('/GT[-\s]*12\b/i', $mock->title)) class="featured" @endif><a href="{{ route($track.'.attempt', [$mock->id, $student->id]) }}">
-                @if(preg_match('/GT[-\s]*12\b/i', $mock->title))<span class="featured-badge">⭐ NEXT EXAM · GT-12</span>@endif
+            <li @if(preg_match('/GT[-\s]*(\d+)\b/i', $mock->title, $gm) && (int) $gm[1] === $featuredGt) class="featured" @endif><a href="{{ route($track.'.attempt', [$mock->id, $student->id]) }}">
+                @if(preg_match('/GT[-\s]*(\d+)\b/i', $mock->title, $gm) && (int) $gm[1] === $featuredGt)<span class="featured-badge">⭐ NEXT EXAM · GT-{{ $featuredGt }}</span>@endif
                 <strong>{{ $mock->title }}</strong>
                 @php $sched = app(\App\Services\MockExamSettings::class)->scheduleLabel($mock); @endphp
                 @if($sched)<small>{{ $sched }}</small>@endif

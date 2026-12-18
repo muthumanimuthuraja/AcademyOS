@@ -147,7 +147,7 @@ class MockPdfImportParser
                 if ($track === 'neet') {
                     $errors[] = "$label: NEET questions must be multiple-choice.";
                 }
-                if (!preg_match('/\A-?\d{1,9}\z/D', trim((string) ($row['answer'] ?? '')))) {
+                if (!preg_match('/\A-?\d{1,9}(?:\.\d{1,6})?\z/D', trim((string) ($row['answer'] ?? '')))) {
                     $errors[] = "$label: numerical answer must be an integer in the answer key/teacher copy.";
                 }
             } else {

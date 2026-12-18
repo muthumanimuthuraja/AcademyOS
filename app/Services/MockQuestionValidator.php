@@ -69,7 +69,7 @@ class MockQuestionValidator
                 $errors[] = 'Answer key is missing or not one of A-D.';
             }
         } elseif ($kind === 'numerical') {
-            if (!preg_match('/\A-?\d{1,9}\z/D', trim((string) ($row['answer'] ?? '')))) {
+            if (!preg_match('/\A-?\d{1,9}(?:\.\d{1,6})?\z/D', trim((string) ($row['answer'] ?? '')))) {
                 $errors[] = 'Numerical answer is missing or not an integer.';
             }
         }
