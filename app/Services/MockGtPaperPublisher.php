@@ -93,6 +93,24 @@ class MockGtPaperPublisher
                 foreach ($rows as $row) {
                     $bankId = $this->findBankRow($tenantId, $track, $row);
                     if ($bankId) {
+                        // Collision guard: (tenant_id, grade, fingerprint)
+                        // is unique. If a DIFFERENT bank row already holds
+                        // this row's fingerprint (duplicate bank rows from
+                        // earlier publishes, e.g. NEET GT-10 Q49 vs the
+                        // GT-04 Q77/Q88 repeated stem), updating the
+                        // source-matched row would crash the whole paper
+                        // transaction. Update the fingerprint holder with
+                        // the new content instead and leave the duplicate
+                        // source row untouched (it may carry review
+                        // metadata; mock questions JSON, not bank ids, is
+                        // what exams/attempts reference).
+                        $holderId = DB::table($track.'_questions')
+                            ->where('tenant_id', $tenantId)->where('grade', 12)
+                            ->where('fingerprint', MockQuestionEditor::fingerprint($row))
+                            ->where('id', '!=', $bankId)->value('id');
+                        if ($holderId) {
+                            $bankId = (int) $holderId;
+                        }
                         DB::table($track.'_questions')->where('id', $bankId)->update([
                             'grade' => 12, 'subject' => $row['subject'], 'kind' => $row['kind'],
                             'chapter' => $row['chapter'], 'portion' => $row['portion'],
@@ -161,6 +179,18 @@ class MockGtPaperPublisher
     {
         $bank = DB::table($track.'_questions')->where('tenant_id', $tenantId)
             ->where('grade', 12)->get(['id', 'content', 'fingerprint']);
+        // Phase 1: exact fingerprint. A repeated stem (same subject +
+        // question text in another paper, or duplicate bank rows) means
+        // some row already holds the target fingerprint; that row must
+        // be the one updated, or the unique index rejects the update.
+        $fingerprint = MockQuestionEditor::fingerprint($row);
+        foreach ($bank as $record) {
+            if ($record->fingerprint === $fingerprint) {
+                return (int) $record->id;
+            }
+        }
+        // Phase 2: same source slot (question text edited since the bank
+        // row was stored, so its fingerprint no longer matches).
         foreach ($bank as $record) {
             $content = json_decode($record->content, true) ?: [];
             if (!empty($row['source_number'])
@@ -168,9 +198,6 @@ class MockGtPaperPublisher
                 && ($content['subject'] ?? '') === $row['subject']
                 && ($content['chapter'] ?? '') === ($row['chapter'] ?? '')
                 && ($row['chapter'] ?? '') !== '') {
-                return (int) $record->id;
-            }
-            if ($record->fingerprint === MockQuestionEditor::fingerprint($row)) {
                 return (int) $record->id;
             }
         }
