@@ -352,6 +352,38 @@ Artisan::command('academyos:about', function () {
 )->purpose('Name rolls 13022-13028, JEE GT-02 Sun 2026-12-20 08:00 only those 7, results immediate (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:refresh-gt02 {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        // Refresh bundled GT-02 questions in place ONLY: settings null
+        // preserves the Sun 20 Dec 08:00 rolls-13022-28-only immediate-
+        // results schedule, and the existing candidate list is passed
+        // back unchanged (attempts/seed/mock id preserved by publisher).
+        $existing = \Illuminate\Support\Facades\DB::table('jee_mocks')
+            ->where('tenant_id', $tenant->id)->where('title', 'JEE GT 02')->where('grade', 12)
+            ->orderBy('id')->first();
+        if (!$existing) { $this->error('JEE GT 02 mock not found; nothing refreshed.'); return 1; }
+        $candidates = array_map('intval', json_decode($existing->candidates, true) ?: []);
+        try {
+            $r = app(\App\Services\MockGtPaperPublisher::class)->publish(
+                $tenant->id, ['jee'], 'gt02', null, null, $dry, null, $candidates);
+        } catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        $after = \Illuminate\Support\Facades\DB::table('jee_mocks')->where('id', $existing->id)->first();
+        $this->info('JEE GT 02 refresh'.($dry ? ' (dry run)' : '')
+            .": mock #{$existing->id}, bank inserted {$r['inserted']['jee']}, updated {$r['updated']['jee']}"
+            .', candidates '.count($candidates).' preserved');
+        $this->line('Settings preserved: '.($after->settings ?? ''));
+        $this->line('Schedule/candidates/attempts/other exams untouched.');
+        return 0;
+    }
+)->purpose('Refresh JEE GT-02 bundled questions preserving schedule/candidates (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:fix-gt12-q27 {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()

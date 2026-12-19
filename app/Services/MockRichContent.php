@@ -131,6 +131,11 @@ class MockRichContent
                 $inner = str_replace('~', ' ', $inner);
                 $inner = preg_replace('/\\\\mathcal\{l\}n(?![a-zA-Z])/', '\\ln', $inner) ?? $inner;
                 $inner = str_replace(['\\mathbf{\\ }', '\\mathbf{}'], ['\\ ', ''], $inner);
+                // Fill-in blank inside math ("\(\mathbf{______}\)",
+                // "\(______\)", GT-02 Q1): bare underscores are a KaTeX
+                // parse error (red raw text); render a real blank line.
+                $inner = preg_replace('/\\\\mathbf\{_{2,}\}|(?<![A-Za-z0-9}])_{3,}(?![A-Za-z0-9])/',
+                    '\\\\underline{\\\\hspace{2em}}', $inner) ?? $inner;
                 // \mathbf{\mspace{2mu}} left an empty \mathbf{ } behind.
                 $inner = preg_replace('/\\\\mathbf\{\s+\}/', '', $inner) ?? $inner;
                 $inner = preg_replace('/\\\\\$(?=[\s,.;:])/', '', $inner) ?? $inner;
@@ -398,6 +403,10 @@ class MockRichContent
             $value, $segments)) {
             foreach ($segments[0] as $segment) {
                 if (preg_match('/(?<![\\\\&])(?<!color\{)#/', $segment)) {
+                    return true;
+                }
+                // Bare fill-in blank inside math: KaTeX parse error.
+                if (preg_match('/\\\\mathbf\{_{2,}\}|(?<![A-Za-z0-9}])_{3,}(?![A-Za-z0-9])/', $segment)) {
                     return true;
                 }
             }

@@ -62,6 +62,12 @@ class MockFormattingAuditTest extends TestCase
         // $...$ converted inside existing \(...\) must not nest either.
         $this->assertSame('\\(value of p is 24\\)',
             MockRichContent::cleanDisplayArtifacts('\\(value of $p$ is 24\\)'));
+        // Fill-in blank inside math (GT-02 Q1 red \mathbf{______}).
+        $this->assertSame('value is \\(\\underline{\\hspace{2em}}\\).',
+            MockRichContent::cleanDisplayArtifacts('value is \\(\\mathbf{______}\\).'));
+        $this->assertSame('value is \\(\\underline{\\hspace{2em}}\\) gram.',
+            MockRichContent::cleanDisplayArtifacts('value is \\(______\\) gram.'));
+        $this->assertTrue(MockRichContent::hasKatexFragments('\\(\\mathbf{______}\\)'));
         $this->assertTrue(MockRichContent::hasKatexFragments('\\(\\(p\\)\\)'));
         $this->assertFalse(MockRichContent::hasKatexFragments('\\(p\\) and \\[q\\]'));
     }
