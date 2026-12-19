@@ -16,6 +16,7 @@ use App\Http\Controllers\MockProofreadController;
 use App\Http\Controllers\FacultyReviewerAdminController;
 use App\Http\Controllers\PasswordManagerController;
 use App\Http\Controllers\EmergencyPanelController;
+use App\Http\Controllers\SuperAdminController;
 use App\Http\Controllers\StaffManagementController;
 use App\Http\Controllers\StaffScheduleController;
 use App\Http\Controllers\TeacherTimetableController;
@@ -141,6 +142,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         Route::get('/faculty-reviewers.xlsx', [FacultyReviewerAdminController::class, 'download'])->name('faculty-reviewers.download');
         Route::post('/faculty-reviewers-upload', [FacultyReviewerAdminController::class, 'upload'])->middleware('throttle:10,1')->name('faculty-reviewers.upload');
         Route::post('/faculty-reviewers-upload/confirm', [FacultyReviewerAdminController::class, 'confirmUpload'])->name('faculty-reviewers.upload.confirm');
+        Route::get('/super-admin', [SuperAdminController::class, 'index'])->name('super-admin.index');
         Route::get('/emergency', [EmergencyPanelController::class, 'index'])->name('emergency.index');
         Route::post('/emergency/action', [EmergencyPanelController::class, 'action'])->middleware('throttle:30,1')->name('emergency.action');
         Route::get('/password-manager', [PasswordManagerController::class, 'index'])->name('password-manager.index');
