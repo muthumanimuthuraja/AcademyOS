@@ -22,6 +22,8 @@ class MockExamUpdatesTest extends TestCase {
   return [$tenant,$owner,$branch,$batch,$cvm,$rec,$stu,$mock,$rows];
  }
  public function test_rename_and_portal_only_a_batch_cvm_enters(): void {
+  // Exercise regular access outside the Simplify-only exam day.
+  $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-13 09:00', 'Asia/Kolkata'));
   [$tenant,$owner,$branch,$batch,$cvm,$rec]= $this->setupAll();
   $dry=app(MockBatchRename::class)->run($tenant->id,true);
   $this->assertSame(1,$dry['12JEE(2026-27)']['batches']);
