@@ -322,6 +322,36 @@ Artisan::command('academyos:about', function () {
 )->purpose('Schedule JEE GT-13 Mon 2026-12-21 13:00 Simplify JEE only, results 18:00, entry locked (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:gt02-seven-students {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        try { $r = app(\App\Services\MockGt02SevenStudents::class)->run($tenant->id, $dry); }
+        catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        foreach ($r['students'] as $st) {
+            $this->info("{$st['roll']} '{$st['old_name']}' -> '{$st['new_name']}' (record #{$st['record_id']} "
+                .($st['record_changed'] ? 'renamed' : 'already correct')
+                .', user '.($st['user_id'] ? "#{$st['user_id']} ".($st['user_changed'] ? 'renamed' : 'already correct') : 'no linked user').')');
+        }
+        $this->info('JEE GT 02'.($dry ? ' (dry run)' : '')
+            .": mock #{$r['gt02']['mock_id']}, candidates {$r['gt02']['candidates']}"
+            .' (added '.count($r['gt02']['added']).'), GT-13 candidates '.$r['gt13']['candidates']
+            .' (added '.count($r['gt13']['added']).')'
+            .", Sun 2026-12-20 entry from 08:00 IST no end, ONLY rolls "
+            .implode(',', array_keys(\App\Services\MockGt02SevenStudents::STUDENTS))
+            .", results IMMEDIATE, {$r['reading_minutes']}+{$r['writing_minutes']} min, Sets A-E"
+            .", allowed entry state now: {$r['allowed_entry_state_now']}");
+        $this->line('Verified settings: '.json_encode($r['settings_after']));
+        $this->line('GT-13 schedule/entry, GT-01 and other exams untouched; faculty proofread bypass anytime.');
+        return 0;
+    }
+)->purpose('Name rolls 13022-13028, JEE GT-02 Sun 2026-12-20 08:00 only those 7, results immediate (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:fix-gt12-q27 {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()

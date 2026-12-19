@@ -23,7 +23,7 @@ class MockExamSettings {
         return array_merge(['order'=>'original','result_mode'=>'immediate','result_posted'=>true,
             'solutions_path'=>null,'solutions_name'=>null,'result_publish_mode'=>null,
             'exam_date'=>null,'start_time'=>null,'end_time'=>null,'result_publish_at'=>null,
-            'entry_closed'=>false,'entry_batch_rules'=>null,'invalid_questions'=>[]],$s);
+            'entry_closed'=>false,'entry_batch_rules'=>null,'entry_roll_rules'=>null,'invalid_questions'=>[]],$s);
     }
     /** Safe defaults for a NEWLY published/imported exam: entry locked,
      * results post-later. Existing exams keep get() defaults untouched. */
@@ -156,11 +156,37 @@ class MockExamSettings {
             ->join('academic_batches as b','b.id','=','s.academic_batch_id')
             ->where('s.id',$recordId)->value('b.name');
     }
+    /** Per-roll entry restriction (Muthu 2026-12-19, GT-02 seven
+     *  students): settings.entry_roll_rules = {"rolls":[...],
+     *  "record_ids":[...], "batch":"...", "opens_at":ISO|null}.
+     *  AND-combined with batch rules: record must match (id listed, or
+     *  roll listed in the named batch) or entry is closed for them.
+     *  Faculty/demo bypass in controllers; in-progress unaffected. */
+    public function rollAllowed(object $mock, int $recordId): bool {
+        $rr=$this->get($mock)['entry_roll_rules'] ?? null;
+        if (!is_array($rr) || empty($rr['rolls'])) return true;
+        if (in_array($recordId, array_map('intval',(array)($rr['record_ids'] ?? [])), true)) return true;
+        $rec=DB::table('student_records')->where('id',$recordId)->first(['roll']);
+        if (!$rec || !in_array((string)$rec->roll, array_map('strval',(array)$rr['rolls']), true)) return false;
+        return empty($rr['batch']) || $this->batchNameForRecord($recordId)===$rr['batch'];
+    }
     public function entryStateForRecord(object $mock, ?int $recordId, string $timezone='Asia/Kolkata'): array {
         $s=$this->get($mock); $rules=$s['entry_batch_rules'] ?? null;
-        if (!is_array($rules) || $recordId===null) return $this->entryState($mock,$timezone);
+        $rollRules=$s['entry_roll_rules'] ?? null;
+        if ($recordId===null) return $this->entryState($mock,$timezone);
+        if (!is_array($rules) && !is_array($rollRules)) return $this->entryState($mock,$timezone);
         $now=now($timezone); $base=['server_now'=>$now->timestamp,'target'=>null,'opens_label'=>null];
         if (!empty($s['entry_closed'])) return array_merge($base,['state'=>'closed']);
+        if (is_array($rollRules) && !empty($rollRules['rolls'])) {
+            if (!$this->rollAllowed($mock,$recordId)) return array_merge($base,['state'=>'closed']);
+            $opensAt=$rollRules['opens_at'] ?? null;
+            if ($opensAt) {
+                $opens=Carbon::parse($opensAt)->setTimezone($timezone);
+                if ($now->lessThan($opens)) return array_merge($base,['state'=>'upcoming','target'=>$opens->timestamp,
+                    'opens_label'=>$opens->format('D d M Y, h:i A')]);
+            }
+            if (!is_array($rules)) return array_merge($base,['state'=>$this->entryOpen($mock,$timezone)?'open':'closed']);
+        }
         $batch=$this->batchNameForRecord($recordId);
         if ($batch===null || !array_key_exists($batch,$rules)) return array_merge($base,['state'=>'closed']);
         $opensAt=$rules[$batch]['opens_at'] ?? null;

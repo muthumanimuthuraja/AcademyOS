@@ -105,7 +105,8 @@
     </label>
     <div style="margin-top:6px">{{ $e['entry_closed'] ? '🔒 Locked — students cannot enter' : '🟢 Open — students can enter' }}
      @if($e['batch_rules'])<br><small>Allowed batches: {{ implode(', ',array_keys($e['batch_rules'])) }}</small>
-     @elseif(!$e['entry_closed'])<br><small>Allowed batches: all candidate batches</small>@endif</div>
+     @elseif(!$e['entry_closed'])<br><small>Allowed batches: all candidate batches</small>@endif
+     @if(!empty($e['roll_rules']['rolls']))<br><small>Allowed rolls only: {{ implode(', ',$e['roll_rules']['rolls']) }}</small>@endif</div>
    </form>
    <details style="margin-top:10px">
     <summary style="cursor:pointer;font-weight:700">Selected batches only…</summary>

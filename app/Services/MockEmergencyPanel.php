@@ -204,6 +204,7 @@ class MockEmergencyPanel {
       'entry_closed'=>!empty($s['entry_closed']),
       'exam_date'=>$s['exam_date']??null,'start_time'=>$s['start_time']??null,
       'batch_rules'=>is_array($s['entry_batch_rules']??null)?$s['entry_batch_rules']:null,
+      'roll_rules'=>is_array($s['entry_roll_rules']??null)?$s['entry_roll_rules']:null,
       'candidate_batches'=>$cb?:$allBatches,
       'candidates'=>count($cands),
       'upcoming'=>$gt===12];
