@@ -384,6 +384,69 @@ Artisan::command('academyos:about', function () {
 )->purpose('Refresh JEE GT-02 bundled questions preserving schedule/candidates (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:refresh-all-gt {tenant : Tenant slug or id} {--dry-run} {--only= : e.g. jee-gt01,neet-gt01}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        $only = array_filter(array_map('trim', explode(',', (string) $this->option('only'))));
+        // Refresh bundled questions in place ONLY, every existing GT mock:
+        // settings null preserves entry/results/schedule, the existing
+        // candidate list is passed back unchanged, mock id/seed/attempts
+        // are preserved by the publisher. Missing mocks are reported and
+        // skipped, never created (creating one could open a locked paper).
+        $papers = [];
+        foreach (range(1, 13) as $n) { $papers[] = ['jee', sprintf('gt%02d', $n)]; }
+        foreach (range(1, 12) as $n) { $papers[] = ['neet', sprintf('gt%02d', $n)]; }
+        $failures = 0;
+        foreach ($papers as [$track, $gt]) {
+            if ($only && !in_array($track.'-'.$gt, $only, true)) { continue; }
+            $title = strtoupper($track).' GT '.substr($gt, 2);
+            $existing = \Illuminate\Support\Facades\DB::table($track.'_mocks')
+                ->where('tenant_id', $tenant->id)->where('title', $title)->where('grade', 12)
+                ->orderBy('id')->first();
+            if (!$existing) {
+                $this->warn("$title: MISSING mock, skipped (not created).");
+                $failures++;
+                continue;
+            }
+            $candidates = array_map('intval', json_decode($existing->candidates, true) ?: []);
+            $settings = json_decode((string) $existing->settings, true) ?: [];
+            $attempts = \Illuminate\Support\Facades\DB::table($track.'_attempts')
+                ->where($track.'_mock_id', $existing->id)->count();
+            $summary = 'entry_closed='.(!empty($settings['entry_closed']) ? 'yes' : 'no')
+                .' exam='.($settings['exam_date'] ?? '-').' '.($settings['start_time'] ?? '-')
+                .' result_mode='.($settings['result_mode'] ?? '-')
+                .' result_posted='.(!empty($settings['result_posted']) ? 'yes' : 'no')
+                .' batch_rules='.(empty($settings['entry_batch_rules']) ? 'none' : implode(',', array_keys($settings['entry_batch_rules'])))
+                .' roll_rules='.(empty($settings['entry_roll_rules']['rolls']) ? 'none' : implode(',', $settings['entry_roll_rules']['rolls']));
+            try {
+                $r = app(\App\Services\MockGtPaperPublisher::class)->publish(
+                    $tenant->id, [$track], $gt, null, null, $dry, null, $candidates);
+            } catch (\Throwable $exception) {
+                $this->error("$title: ".$exception->getMessage());
+                $failures++;
+                continue;
+            }
+            $after = \Illuminate\Support\Facades\DB::table($track.'_mocks')->where('id', $existing->id)->first();
+            $unchanged = ($after->settings ?? null) === $existing->settings
+                && ($after->candidates ?? null) === $existing->candidates
+                && ($after->seed ?? null) === $existing->seed;
+            $this->info("$title refresh".($dry ? ' (dry run)' : '')
+                .": mock #{$existing->id}, bank inserted {$r['inserted'][$track]}, updated {$r['updated'][$track]}"
+                .', candidates '.count($candidates).", attempts $attempts, $summary"
+                .', settings/candidates/seed '.($unchanged ? 'UNCHANGED' : 'CHANGED!'));
+            if (!$unchanged) { $failures++; }
+        }
+        $this->line($dry ? 'Dry run only: nothing written.' : 'Refresh complete.');
+        return $failures ? 1 : 0;
+    }
+)->purpose('Refresh all existing GT mocks from bundled papers preserving settings/candidates/attempts (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:fix-gt12-q27 {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()

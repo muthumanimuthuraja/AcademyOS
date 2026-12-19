@@ -582,7 +582,7 @@
         "option_c": "\\(20\\ m\\)",
         "option_d": "\\(10\\ m\\)",
         "answer": "A",
-        "solution": "(a) \\(y = 0.03\\sin\\pi(2t - 0.01x)\\) is equation of a progressive wave. Comparing it with the standard form of equation \\[y = a\\sin(\\omega t - kx)\\omega = 2\\pi;k = 0.01\\pik = \\frac{2\\pi}{\\lambda} = 0.01\\pi\\] \\(\\Rightarrow \\lambda = \\frac{2}{0.01} = 200\\text{ }m\\).",
+        "solution": "(a) \\(y = 0.03\\sin\\pi(2t - 0.01x)\\) is equation of a progressive wave. Comparing it with the standard form of equation \\[y = a\\sin(\\omega t - kx)\\omega = 2\\pi;k = 0.01\\pi k = \\frac{2\\pi}{\\lambda} = 0.01\\pi\\] \\(\\Rightarrow \\lambda = \\frac{2}{0.01} = 200\\text{ }m\\).",
         "source_number": 36
     },
     {
@@ -631,7 +631,7 @@
         "option_c": "infinity",
         "option_d": "between 0 and 1",
         "answer": "C",
-        "solution": "(c) Bulk Modulus \\[= \\frac{\\text{Pressure}}{\\text{Volume Strain}} = \\frac{\\text{Pressure}}{0}\\] Bulk Modulus \\(= \\infty\\) \\[As liquid is uncompressible, \\Delta V = 0 \\]",
+        "solution": "(c) Bulk Modulus \\[= \\frac{\\text{Pressure}}{\\text{Volume Strain}} = \\frac{\\text{Pressure}}{0}\\] Bulk Modulus \\(= \\infty\\) [As liquid is uncompressible, \\(\\Delta V = 0\\)]",
         "source_number": 39
     },
     {

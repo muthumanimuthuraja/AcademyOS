@@ -321,7 +321,7 @@
         "option_c": "1.5",
         "option_d": "2",
         "answer": "C",
-        "solution": "(c) \\(3k = x \\cdot 2k\\) \\[Here \\alpha is coefficient of linear expansion so coefficient of cubical expansion = 3\\alpha\\& coefficient of superfacial expansion = 2\\alpha \\] \\[x = \\frac{3}{2} = 1.5\\]",
+        "solution": "(c) \\(3k = x \\cdot 2k\\) [Here \\(\\alpha is coefficient of linear expansion so coefficient of cubical expansion = 3\\alpha\\& coefficient of superfacial expansion = 2\\alpha\\)] \\[x = \\frac{3}{2} = 1.5\\]",
         "source_number": 20
     },
     {
@@ -1796,7 +1796,7 @@
         "portion": "Question 109",
         "difficulty": "medium",
         "kind": "mcq",
-        "question": "Select the species which are extincted due to overexploitation. \\[Nile perch, water hyacinth, African catfish, passenger pigeon, Lantana, Cichlid fish, Steller\\'s Sea Cow, dodo\\]",
+        "question": "Select the species which are extincted due to overexploitation. [Nile perch, water hyacinth, African catfish, passenger pigeon, Lantana, Cichlid fish, Steller\\'s Sea Cow, dodo]",
         "option_a": "2",
         "option_b": "5",
         "option_c": "8",

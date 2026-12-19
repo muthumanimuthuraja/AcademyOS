@@ -212,6 +212,15 @@ class MockQuestionNormalizer
 
         $oldAnswer = strtolower(trim((string) ($row['answer'] ?? '')));
         $meaning = $meanings[$oldAnswer] ?? null;
+        if ($meaning === null || $meaning === 'X') {
+            // Correct option has no fixed equivalent ("both false") or is
+            // unclassifiable: keep the original options exactly so the
+            // stored answer letter keeps its meaning; flag for faculty.
+            $row['_normalization_error'] = 'Assertion/Reason answer could not be remapped by meaning '
+                .'(old correct option was blank, truncated or “both false/incorrect”); faculty must verify the answer.';
+
+            return $row;
+        }
         foreach (self::ASSERTION_REASON_OPTIONS as $letter => $text) {
             $row['option_'.$letter] = $text;
         }
@@ -389,11 +398,13 @@ class MockQuestionNormalizer
             }
             $row['question'] = trim($heading."\n".$plainBody);
             $built = MockRichContent::buildHtml(['question' => $heading."\n".$body]);
+            // Preserve EVERY figure (a match stem can carry one image
+            // per List-I/List-II entry, e.g. JEE GT-07 Q36 with 8).
             $img = '';
-            if (preg_match('/<img[^>]*>/', (string) ($built['question_html'] ?? ''), $m)) {
-                $img = $m[0];
-            } elseif (preg_match('/<img[^>]*>/', $oldHtml, $m)) {
-                $img = $m[0];
+            if (preg_match_all('/<img[^>]*>/', (string) ($built['question_html'] ?? ''), $m)) {
+                $img = implode('<br>', $m[0]);
+            } elseif (preg_match_all('/<img[^>]*>/', $oldHtml, $m)) {
+                $img = implode('<br>', $m[0]);
             }
             $outro = preg_match('/choose[^\n]*/i', $body, $m) ? trim($m[0]) : '';
             $row['question_html'] = MockRichContent::sanitize(

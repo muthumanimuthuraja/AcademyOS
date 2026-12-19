@@ -560,7 +560,7 @@
         "portion": "Question 35",
         "difficulty": "medium",
         "kind": "mcq",
-        "question": "The separation between successive fringes in a double slit arrangement is \\(\\mathbf{x}\\). If the whole arrangement is dipped under water what will be the new fringe separation? \\[The wavelenght of light being used is \\mathbf{5000}\\text{Å} \\]",
+        "question": "The separation between successive fringes in a double slit arrangement is \\(\\mathbf{x}\\). If the whole arrangement is dipped under water what will be the new fringe separation? [The wavelenght of light being used is \\(\\mathbf{5000}\\text{Å}\\)]",
         "option_a": "\\(1.5x\\)",
         "option_b": "\\(x\\)",
         "option_c": "\\(0.75x\\)",

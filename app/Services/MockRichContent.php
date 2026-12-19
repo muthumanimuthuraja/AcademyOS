@@ -92,7 +92,35 @@ class MockRichContent
             ' ', $value) ?? $value;
         // Literal "[Given : ... ]" brackets pandoc escaped as \[ ... \],
         // which KaTeX would read as display-math delimiters.
-        $value = str_replace('\\[Given', '[Given', $value);
+        $value = preg_replace('/\\\\\[(?=(?:Given|Take|Assume|use|Use|Neglect|Molar|The|From|As|Here|Soap|Nile|∵)\b)/',
+            '[', $value) ?? $value;
+        // \text{∮} is a KaTeX parse error; the contour integral is \oint.
+        $value = str_replace('\\text{∮}', '\\oint', $value);
+        // Glued commands ("\rbrackA", "\Omegai", "\pik", "\secT") are
+        // undefined control sequences: split command from the letter.
+        $value = preg_replace('/\\\\(rbrack|lbrack|Omega|omega|theta|alpha|beta|gamma|lambda|sigma|Delta|Gamma|Lambda|Sigma|infty|rightarrow|Rightarrow|therefore|because|times|cdot|leq|geq|neq|approx|propto|sec|pi|mu|nu|rho|tau|phi|chi|psi)(?=[A-Za-z])/',
+            '\\\\$1 ', $value) ?? $value;
+        // Stray single backslash right before a closing $ ("...\\right.\\$").
+        $value = preg_replace('/(?<![\\s$\\\\])\\\\(?=\\$)/', '', $value) ?? $value;
+        // Grouped solution lines "$a${b}{c}$": the middle $ closes math
+        // and leaves raw LaTeX groups as text; merge into one segment.
+        $value = preg_replace_callback('/(\\$[^$]+)\\$\\{((?:[^{}]|\\{[^{}]*\\})*)\\}/s',
+            fn ($m) => (str_contains($m[2], "\n") || str_contains($m[2], '=')
+                || str_contains($m[2], '\\text')) ? $m[1].'{'.$m[2].'}' : $m[0],
+            $value) ?? $value;
+        // Stray $$ opener before English text ("$$Remaining elements…")
+        // swallows the sentence into display math; drop it only when it
+        // would open (even $$ parity), never a legitimate closer.
+        $parity = 0;
+        $value = preg_replace_callback('/\\$\\$((?:[A-Z][a-z]+[ ,]|also |since ))?/',
+            function ($m) use (&$parity) {
+                if (($m[1] ?? '') !== '' && $parity === 0) {
+                    return $m[1]; // stray opener: drop $$, keep the text
+                }
+                $parity ^= 1;
+
+                return $m[0];
+            }, $value) ?? $value;
         // Collapse nested \( \( ... \) \) / \[ \[ ... \] \] first, so
         // the math-segment scans below see one outer segment.
         $value = self::balanceMathDelimiters($value);
@@ -138,6 +166,9 @@ class MockRichContent
                     '\\\\underline{\\\\hspace{2em}}', $inner) ?? $inner;
                 // \mathbf{\mspace{2mu}} left an empty \mathbf{ } behind.
                 $inner = preg_replace('/\\\\mathbf\{\s+\}/', '', $inner) ?? $inner;
+                // Stray single trailing backslash inside math
+                // ("\(\pi^{*}\)", "\(\therefore\)" with a lone \).
+                $inner = preg_replace('/(?<!\\\\)\\\\\s*\z/', '', $inner) ?? $inner;
                 $inner = preg_replace('/\\\\\$(?=[\s,.;:])/', '', $inner) ?? $inner;
                 // Plain trig/log inside math renders as italic run-together
                 // letters (usin, MBsin60, cos[): make them operators.
@@ -386,6 +417,15 @@ class MockRichContent
         if (preg_match('/\\\\(?:mspace|mskip|hskip|vskip|vspace)\b/', $value)) {
             return true;
         }
+        // Glued undefined command, \text{∮}, literal \[Given… bracket,
+        // stray backslash before a math closer, grouped "$a${b}$" lines.
+        if (preg_match('/\\\\(?:rbrack|lbrack|Omega|omega|theta|alpha|beta|gamma|lambda|sigma|Delta|Gamma|Lambda|Sigma|infty|rightarrow|Rightarrow|therefore|because|times|cdot|leq|geq|neq|approx|propto|sec|pi|mu|nu|rho|tau|phi|chi|psi)(?=[A-Za-z])/', $value)
+            || str_contains($value, '\\text{∮}')
+            || preg_match('/\\\\\[(?:Given|Take|Assume|use|Use|Neglect|Molar|The|From|As|Here|Soap|Nile|∵)\b/', $value)
+            || preg_match('/(?<![\\s$\\\\])\\\\(?=\\$|\\\\\)|\\\\\])/', $value)
+            || preg_match('/\\$[^$]+\\$\\{(?:[^{}]|\\{[^{}]*\\})*(?:\n|=|\\\\text)/s', $value)) {
+            return true;
+        }
         if (preg_match_all('/\\\\[()\[\]]/', $value, $matches)) {
             $outer = null;
             foreach ($matches[0] as $delim) {
@@ -430,6 +470,8 @@ class MockRichContent
             // Unversioned GT figure URL: a browser may hold a cached
             // 404 from before the figure file was restored.
             || preg_match('/\+[-=]{3,}\+/', $html) || str_contains($html, '$$')
+            // Collapsed markdown table left as raw pipes in html.
+            || preg_match('/\|\s*:?-{3,}:?\s*\|/', $html)
             || self::hasKatexFragments($html) || self::hasPipeArtifacts($html)
             || self::hasInlineStatementLabels($html)
             || preg_match('/\[\[(?:IMAGE|image|table):/', $html)
@@ -592,6 +634,13 @@ class MockRichContent
     private static function markdownTablesToTokens(string $value): string
     {
         $value = self::expandCollapsedGrid($value);
+        // Collapsed markdown table on one line ("intro: | A | B | |---|---|
+        // | 1 | 2 | outro"): break rows back onto their own lines.
+        if (preg_match('/\|\s*:?-{3,}:?\s*\|/', $value)
+            && preg_match_all('/^\s*\|/m', $value) < 3) {
+            $value = preg_replace('/\|\s+(?=\|)/', "|\n", $value) ?? $value;
+            $value = preg_replace('/(:\s+)(?=\|)/', ":\n", $value) ?? $value;
+        }
         $lines = explode("\n", $value);
         $out = [];
         $table = [];

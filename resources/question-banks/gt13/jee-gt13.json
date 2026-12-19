@@ -22,14 +22,14 @@
   "portion": "Question 2",
   "difficulty": "medium",
   "kind": "mcq",
-  "question": "Given below are two statements: One is labelled as assertion (A) and\n the other is labelled as Reason (R).\nAssertion (A): The stretching of a spring is determined by the shear\n modulus of the material of the spring.\nReason (R): A coil spring of copper has more tensile strength than a\n steel spring of same dimensions.\n In the light of the above statements, choose the most appropriate\n answer from the options given below:\n\n\\(A\\) Both (A) and (R) are true and (R) is not the correct explanation\nof",
-  "answer": "B",
-  "solution": "\\(B\\) By stretching coil\\'s, shape changes whereas its length of\n    wire remains same. Due to which shear modules of elasticity is\n    involved so assertion is correct. Elasticity of steel is more than\n    that of copper and also has more tensile stress. So reason is false.",
+  "question": "Given below are two statements: One is labelled as assertion (A) and\n the other is labelled as Reason (R).\nAssertion (A): The stretching of a spring is determined by the shear\n modulus of the material of the spring.\nReason (R): A coil spring of copper has more tensile strength than a\n steel spring of same dimensions.\n In the light of the above statements, choose the most appropriate\n answer from the options given below:",
+  "answer": "C",
+  "solution": "\\(C\\) By stretching coil\\'s, shape changes whereas its length of\n    wire remains same. Due to which shear modules of elasticity is\n    involved so assertion is correct. Elasticity of steel is more than\n    that of copper and also has more tensile stress. So reason is false.",
   "source_number": 2,
-  "option_a": "Both (A) and (R) are true and (R) is not the correct explanation of (A)",
-  "option_b": "(A) is true but (R) is false",
-  "option_c": "(A) is false but (R) is true",
-  "option_d": "Both (A) and (R) are true and (R) is the correct explanation of (A)."
+  "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+  "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+  "option_c": "Assertion (A) is true, but Reason (R) is false.",
+  "option_d": "Assertion (A) is false, but Reason (R) is true."
  },
  {
   "subject": "Physics",
@@ -168,7 +168,7 @@
   "kind": "mcq",
   "question": "Two boys are standing at the ends $A$ and $B$ of a ground where\n $AB = a$. The boy at $B$ starts running in a direction perpendicular\n to $AB$ with velocity $v_{1}$. The boy at $A$ starts running\n simultaneously with velocity $v$ and catches the other boy in a time\n $t$, where $t$ is",
   "answer": "D",
-  "solution": "\\(D\\)\n\n[[image:/mock-assets/gt13/jee/tech-8c739bdddbdea78492a5fa4321bf86a4c4935568.jpeg]]\n\nVelocity of A relative to $B$ is given by\n$$\\begin{array}{r}\n\\overrightarrow{v_{A/B}} = \\overrightarrow{v_{A}} - \\overrightarrow{v_{B}} = \\overrightarrow{v} - \\overrightarrow{v_{1}}\\#(A)\n\\end{array}\n$$Bytaking x-components of equation (A), we get\n$$\\begin{array}{r}\n\\text{(}\\ldots.\\text{.)}0 = vsin\\theta - v_{1} \\Rightarrow sin\\theta = \\frac{v_{1}}{v}\n\\end{array}\n$$By taking $Y$-components of equation (A), we get\n$$\\begin{array}{r}\nv_{y} = vcos\\theta\\#(C)\n\\end{array}\n$$Time taken by boy at $A$ to catch the boy at $B$ is given by\n$$\\begin{matrix}\nt & \\  = \\frac{\\text{~Relative displacement along~}Y - \\text{~axis~}}{\\text{~Relative velocity along~}Y - \\text{~axis~}} \\\n & \\  = \\frac{a}{vcos\\theta} = \\frac{a}{v \\cdot \\sqrt{1 - \\sin^{2}\\theta}} = \\frac{a}{v \\cdot \\sqrt{1 - \\left( \\frac{v_{1}}{v} \\right)^{2}}}\n\\end{matrix}\n$$\\[From equation (A)\\]\n$$= \\frac{a}{v \\cdot \\sqrt{\\frac{v^{2} - v_{1}^{2}}{v^{2}}}} = \\frac{a}{\\sqrt{v^{2} - v_{1}^{2}}} = \\sqrt{\\frac{a^{2}}{v^{2} - v_{1}^{2}}}$$",
+  "solution": "\\(D\\)\n\n[[image:/mock-assets/gt13/jee/tech-8c739bdddbdea78492a5fa4321bf86a4c4935568.jpeg]]\n\nVelocity of A relative to $B$ is given by\n$$\\begin{array}{r}\n\\overrightarrow{v_{A/B}} = \\overrightarrow{v_{A}} - \\overrightarrow{v_{B}} = \\overrightarrow{v} - \\overrightarrow{v_{1}}\\#(A)\n\\end{array}\n$$Bytaking x-components of equation (A), we get\n$$\\begin{array}{r}\n\\text{(}\\ldots.\\text{.)}0 = vsin\\theta - v_{1} \\Rightarrow sin\\theta = \\frac{v_{1}}{v}\n\\end{array}\n$$By taking $Y$-components of equation (A), we get\n$$\\begin{array}{r}\nv_{y} = vcos\\theta\\#(C)\n\\end{array}\n$$Time taken by boy at $A$ to catch the boy at $B$ is given by\n$$\\begin{matrix}\nt & \\  = \\frac{\\text{~Relative displacement along~}Y - \\text{~axis~}}{\\text{~Relative velocity along~}Y - \\text{~axis~}} \\\n & \\  = \\frac{a}{vcos\\theta} = \\frac{a}{v \\cdot \\sqrt{1 - \\sin^{2}\\theta}} = \\frac{a}{v \\cdot \\sqrt{1 - \\left( \\frac{v_{1}}{v} \\right)^{2}}}\n\\end{matrix}\n$$[From equation (A)]\n$$= \\frac{a}{v \\cdot \\sqrt{\\frac{v^{2} - v_{1}^{2}}{v^{2}}}} = \\frac{a}{\\sqrt{v^{2} - v_{1}^{2}}} = \\sqrt{\\frac{a^{2}}{v^{2} - v_{1}^{2}}}$$",
   "source_number": 11,
   "option_a": "$a/\\sqrt{v^{2} + v_{1}^{2}}$",
   "option_b": "$a/\\left( v + v_{1} \\right)$",
@@ -458,10 +458,10 @@
   "answer": "A",
   "solution": "\\(A\\)",
   "source_number": 29,
-  "option_a": "If both Assertion and Reason are correct and the Reason is a\ncorrect explanation of the Assertion.",
-  "option_b": "If both Assertion and Reason are correct but Reason is not a\ncorrect explanation of the Assertion.",
-  "option_c": "If the Assertion is correct but Reason is incorrect.",
-  "option_d": "If the Assertion is incorrect but Reason is correct."
+  "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+  "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+  "option_c": "Assertion (A) is true, but Reason (R) is false.",
+  "option_d": "Assertion (A) is false, but Reason (R) is true."
  },
  {
   "subject": "Chemistry",
@@ -800,7 +800,7 @@
   "option_d": ""
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 51",
@@ -816,7 +816,7 @@
   "option_d": "2"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 52",
@@ -832,7 +832,7 @@
   "option_d": "139"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 53",
@@ -848,7 +848,7 @@
   "option_d": "$(1,2) \\cup (2,\\infty)$"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 54",
@@ -864,7 +864,7 @@
   "option_d": "$\\left( 1, - \\frac{3}{4} \\right)$"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 55",
@@ -880,7 +880,7 @@
   "option_d": "2"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 56",
@@ -896,7 +896,7 @@
   "option_d": "0"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 57",
@@ -912,7 +912,7 @@
   "option_d": "$\\sqrt{3}$"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 58",
@@ -920,7 +920,7 @@
   "kind": "mcq",
   "question": "A particular solution of\n $log\\left( \\frac{dy}{dx} \\right) = 3x + 4y,y(0) = 0$ is",
   "answer": "D",
-  "solution": "\\(D\\) Given differential equation is\n    $${\\begin{matrix}\n     & log\\left( \\frac{dy}{dx} \\right) = 3x + 4y,y(0) = 0 \\\n     & \\  \\Rightarrow \\frac{dy}{dx} = e^{3x + 4y} = e^{3x} \\cdot e^{4y} \\\n     & \\  \\Rightarrow \\int_{}^{}\\ e^{- 4y}dy = \\int_{}^{}\\ e^{3x}dx\n    \\end{matrix}\n    }{\\Rightarrow \\frac{e^{- 4y}}{- 4} = \\frac{e^{3x}}{3} + c\n    }$$By using $y = 0$ when $x = 0$, we get $c = - \\frac{7}{12}$\n    ∴ Particular solution is $4e^{3x} + 3e^{- 4y} = 7$",
+  "solution": "\\(D\\) Given differential equation is\n    $${\\begin{matrix}\n     & log\\left( \\frac{dy}{dx} \\right) = 3x + 4y,y(0) = 0 \\\n     & \\  \\Rightarrow \\frac{dy}{dx} = e^{3x + 4y} = e^{3x} \\cdot e^{4y} \\\n     & \\  \\Rightarrow \\int_{}^{}\\ e^{- 4y}dy = \\int_{}^{}\\ e^{3x}dx\n    \\end{matrix}\n    }{\\Rightarrow \\frac{e^{- 4y}}{- 4} = \\frac{e^{3x}}{3} + c\n    }$By using $y = 0$ when $x = 0$, we get $c = - \\frac{7}{12}$\n    ∴ Particular solution is $4e^{3x} + 3e^{- 4y} = 7$",
   "source_number": 58,
   "option_a": "$e^{3x} + 3e^{- 4y} = 4$",
   "option_b": "$4e^{3x} - 3e^{- 4y} = 3$",
@@ -928,7 +928,7 @@
   "option_d": "$4e^{3x} + 3e^{- 4y} = 7$"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 59",
@@ -944,7 +944,7 @@
   "option_d": "$tan\\lbrack f(x)\\rbrack$ is continuous but $1/f(x)$ is not"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 60",
@@ -960,7 +960,7 @@
   "option_d": "None"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 61",
@@ -976,7 +976,7 @@
   "option_d": "5"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 62",
@@ -992,7 +992,7 @@
   "option_d": "$2cos3\\theta$"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 63",
@@ -1008,7 +1008,7 @@
   "option_d": "$12x^{2} + 4y^{2} + 24ax + 19a^{2} = 0$"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 64",
@@ -1024,7 +1024,7 @@
   "option_d": "(-4, - 1, - 3)"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 65",
@@ -1040,7 +1040,7 @@
   "option_d": "None of these"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 66",
@@ -1056,7 +1056,7 @@
   "option_d": "$\\frac{\\pi}{6}$"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 67",
@@ -1072,7 +1072,7 @@
   "option_d": "None"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 68",
@@ -1088,7 +1088,7 @@
   "option_d": "$\\frac{3}{5}$"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 69",
@@ -1104,7 +1104,7 @@
   "option_d": "$a^{2}\\cos^{2}x - b^{2}\\sin^{2}x + C$"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 70",
@@ -1120,7 +1120,7 @@
   "option_d": "2"
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 71",
@@ -1128,7 +1128,7 @@
   "kind": "numerical",
   "question": "Assuming the balls to be identical except for difference in colours,\n the number of ways in which one or more balls can be selected from\n 10 white, 9 green and 7 black balls is \\_\\_\\_\\_.",
   "answer": "879",
-  "solution": "\\(879\\) Number of white balls $= 10$\n    Number of green balls $= 9$\n    and number of black balls $= 7$\n    $\\begin{matrix}\n     & \\therefore\\text{~Required ways~} \\\n     & \\  = (10 + 1)(9 + 1)(7 + 1) - 1 \\\n     & \\  = 11 \\cdot 10 \\cdot 8 - 1 = 879\n    \\end{matrix}$\\[∵ The total number of ways of selecting one or more\n    items from $p$ identical items of one kind, $q$ identical items of\n    second kind; $r$ identical items of third kind is $(p + 1)$\n    $(q + 1)(r + 1) - 1\\rbrack$",
+  "solution": "\\(879\\) Number of white balls $= 10$\n    Number of green balls $= 9$\n    and number of black balls $= 7$\n    $\\begin{matrix}\n     & \\therefore\\text{~Required ways~} \\\n     & \\  = (10 + 1)(9 + 1)(7 + 1) - 1 \\\n     & \\  = 11 \\cdot 10 \\cdot 8 - 1 = 879\n    \\end{matrix}$[∵ The total number of ways of selecting one or more\n    items from $p$ identical items of one kind, $q$ identical items of\n    second kind; $r$ identical items of third kind is $(p + 1)$\n    $(q + 1)(r + 1) - 1\\rbrack$",
   "source_number": 71,
   "option_a": "",
   "option_b": "",
@@ -1136,7 +1136,7 @@
   "option_d": ""
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 72",
@@ -1152,7 +1152,7 @@
   "option_d": ""
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 73",
@@ -1168,7 +1168,7 @@
   "option_d": ""
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 74",
@@ -1184,7 +1184,7 @@
   "option_d": ""
  },
  {
-  "subject": "Maths",
+  "subject": "Mathematics",
   "grade": 12,
   "chapter": "GT 13",
   "portion": "Question 75",

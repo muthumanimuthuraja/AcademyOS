@@ -200,7 +200,7 @@
         "portion": "Question 13",
         "difficulty": "medium",
         "kind": "mcq",
-        "question": "An object of mass \\(\\mathbf{5}\\text{ }\\mathbf{kg}\\) is thrown vertically upwards from the ground. The air resistance produces a constant retarding force of \\(\\mathbf{10}\\text{ }\\mathbf{N}\\) throughout the motion. The ratio of time of ascent to the time of descent will be equal to : \\[Use \\mathbf{g = 10}{\\text{ }\\mathbf{ms}}^{\\mathbf{- 2}} \\]",
+        "question": "An object of mass \\(\\mathbf{5}\\text{ }\\mathbf{kg}\\) is thrown vertically upwards from the ground. The air resistance produces a constant retarding force of \\(\\mathbf{10}\\text{ }\\mathbf{N}\\) throughout the motion. The ratio of time of ascent to the time of descent will be equal to : [Use \\(\\mathbf{g = 10}{\\text{ }\\mathbf{ms}}^{\\mathbf{- 2}}\\)]",
         "option_a": "\\(1:1\\)",
         "option_b": "\\(\\sqrt{2}:\\sqrt{3}\\)",
         "option_c": "\\(\\sqrt{3}:\\sqrt{2}\\)",
@@ -319,7 +319,7 @@
         "option_c": "periodic but not simple harmonic",
         "option_d": "non-periodic",
         "answer": "B",
-        "solution": "(b) As given that, \\(y = 3\\cos\\left( \\frac{\\pi}{4} - 2\\omega t \\right)\\) Velocity of the particle \\[v = \\frac{dy}{dt} = \\frac{d}{dt}\\left\\lbrack 3\\cos\\left( \\frac{\\pi}{4} - 2\\omega t \\right) \\right\\rbrack= 3( - 2\\omega)\\left\\lbrack - \\sin\\left( \\frac{\\pi}{4} - 2\\omega t \\right) \\right\\rbrack= 6\\omega \\sin\\left( \\frac{\\pi}{4} - 2\\omega t \\right)\\] So, acceleration, \\[a = \\frac{dv}{dt} = \\frac{d}{dt}\\left\\lbrack 6\\omega \\sin\\left( \\frac{\\pi}{4} - 2\\omega t \\right) \\right\\rbrack= (6\\omega) \\times ( - 2\\omega)\\cos\\left( \\frac{\\pi}{4} - 2\\omega t \\right)= - 4\\omega^{2}\\left\\lbrack 3\\cos\\left( \\frac{\\pi}{4} - 2\\omega t \\right) \\right\\rbracka = - 4\\omega^{2}y\\] In simple harmonic motion acceleration (or force) is directly proportional to the negative of displacement of particle \\(\\Rightarrow\\) as acceleration, \\(a \\propto - y\\) Hence, due to negative sign motion is simple harmonic motion (SHM.) A simple harmonic motion is always periodic. So motion is periodic simple harmonic. From the given equation, \\[y = 3\\cos\\left( \\frac{\\pi}{4} - 2\\omega t \\right)\\] Compare it by standard equation \\[y = a\\cos(\\omega t + \\phi)\\] So, \\(\\omega^{'} = 2\\omega\\) \\[\\frac{2\\pi}{T^{'}} = 2\\omega \\Rightarrow T^{'} = \\frac{2\\pi}{2\\omega} = \\frac{\\pi}{\\omega}\\] Hence, the motion is SHM with period \\(\\frac{\\pi}{\\omega}\\)",
+        "solution": "(b) As given that, \\(y = 3\\cos\\left( \\frac{\\pi}{4} - 2\\omega t \\right)\\) Velocity of the particle \\[v = \\frac{dy}{dt} = \\frac{d}{dt}\\left\\lbrack 3\\cos\\left( \\frac{\\pi}{4} - 2\\omega t \\right) \\right\\rbrack= 3( - 2\\omega)\\left\\lbrack - \\sin\\left( \\frac{\\pi}{4} - 2\\omega t \\right) \\right\\rbrack= 6\\omega \\sin\\left( \\frac{\\pi}{4} - 2\\omega t \\right)\\] So, acceleration, \\[a = \\frac{dv}{dt} = \\frac{d}{dt}\\left\\lbrack 6\\omega \\sin\\left( \\frac{\\pi}{4} - 2\\omega t \\right) \\right\\rbrack= (6\\omega) \\times ( - 2\\omega)\\cos\\left( \\frac{\\pi}{4} - 2\\omega t \\right)= - 4\\omega^{2}\\left\\lbrack 3\\cos\\left( \\frac{\\pi}{4} - 2\\omega t \\right) \\right\\rbrack a = - 4\\omega^{2}y\\] In simple harmonic motion acceleration (or force) is directly proportional to the negative of displacement of particle \\(\\Rightarrow\\) as acceleration, \\(a \\propto - y\\) Hence, due to negative sign motion is simple harmonic motion (SHM.) A simple harmonic motion is always periodic. So motion is periodic simple harmonic. From the given equation, \\[y = 3\\cos\\left( \\frac{\\pi}{4} - 2\\omega t \\right)\\] Compare it by standard equation \\[y = a\\cos(\\omega t + \\phi)\\] So, \\(\\omega^{'} = 2\\omega\\) \\[\\frac{2\\pi}{T^{'}} = 2\\omega \\Rightarrow T^{'} = \\frac{2\\pi}{2\\omega} = \\frac{\\pi}{\\omega}\\] Hence, the motion is SHM with period \\(\\frac{\\pi}{\\omega}\\)",
         "source_number": 20
     },
     {
@@ -1775,7 +1775,7 @@
         "option_c": "Only I, II, III and IV",
         "option_d": "Only I, II, III and V.",
         "answer": "C",
-        "solution": "(c) Ecology is mainly concerned with four levels of biological organisation, which are: \\(\\ \\) Organisms (basic living unit) \\(\\ \\) Populations (individuals of a species) \\(\\ \\) Communities (different sets of population) Biomes (several biological communities with their associated vegetation or flora).",
+        "solution": "(c) Ecology is mainly concerned with four levels of biological organisation, which are:  Organisms (basic living unit)  Populations (individuals of a species)  Communities (different sets of population) Biomes (several biological communities with their associated vegetation or flora).",
         "source_number": 108
     },
     {
@@ -2298,7 +2298,7 @@
         "portion": "Question 141",
         "difficulty": "medium",
         "kind": "mcq",
-        "question": "Scientific names and common names of certain animals are given below. Choose the correct options. | Scientific Name | Common Name | |---|---| | (A) Dentalium | Tusk shell | | (B) Gorgonia | Sea pen | | (C) Ophiura | Sea cucumber | | (D) Wuchereria | Hookworm | | (E) Antedon | Sea lily |",
+        "question": "Scientific names and common names of certain animals are given below. Choose the correct options. \n| Scientific Name | Common Name |\n|---|---|\n| (A) Dentalium | Tusk shell |\n| (B) Gorgonia | Sea pen |\n| (C) Ophiura | Sea cucumber |\n| (D) Wuchereria | Hookworm |\n| (E) Antedon | Sea lily |",
         "option_a": "A and E are correct; B, C and D are incorrect",
         "option_b": "\\(A\\) and \\(D\\) are correct, \\(B,C\\) and \\(E\\) are incorrect",
         "option_c": "\\(A,D\\) and \\(E\\) are correct; \\(B\\) and \\(C\\) are incorrect",
@@ -2306,7 +2306,7 @@
         "answer": "A",
         "solution": "(a) Gorgonia is sea fan, Wuchereria is filarial worm and Ophiura is brittle star.",
         "source_number": 141,
-        "question_html": "Scientific names and common names of certain animals are given below. Choose the correct options. | Scientific Name | Common Name | |---|---| | (A) Dentalium | Tusk shell | | (B) Gorgonia | Sea pen | | (C) Ophiura | Sea cucumber | | (D) Wuchereria | Hookworm | | (E) Antedon | Sea lily |"
+        "question_html": "Scientific names and common names of certain animals are given below. Choose the correct options. \n| Scientific Name | Common Name |\n|---|---|\n| (A) Dentalium | Tusk shell |\n| (B) Gorgonia | Sea pen |\n| (C) Ophiura | Sea cucumber |\n| (D) Wuchereria | Hookworm |\n| (E) Antedon | Sea lily |"
     },
     {
         "subject": "Biology",

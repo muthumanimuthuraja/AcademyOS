@@ -278,7 +278,7 @@
     "portion": "Question 18",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "A Laser light of wavelength $\\mathbf{660}\\text{ }\\mathbf{nm}$ is used to weld Retina detachment. If a Laser pulse of width $\\mathbf{60}\\text{ }\\mathbf{ms}$ and power $\\mathbf{0.5}\\text{ }\\mathbf{kW}$ is used the approximate number of photons in the pulse are: \\[Take Planck\\'s constant $\\mathbf{h = 6.62 \\times}\\mathbf{10}^{\\mathbf{- 34}}\\mathbf{Js}$ \\]\\",
+    "question": "A Laser light of wavelength $\\mathbf{660}\\text{ }\\mathbf{nm}$ is used to weld Retina detachment. If a Laser pulse of width $\\mathbf{60}\\text{ }\\mathbf{ms}$ and power $\\mathbf{0.5}\\text{ }\\mathbf{kW}$ is used the approximate number of photons in the pulse are: [Take Planck\\'s constant $\\mathbf{h = 6.62 \\times}\\mathbf{10}^{\\mathbf{- 34}}\\mathbf{Js}$ ]\\",
     "answer": "A",
     "solution": "(a) Given, $\\lambda = 660\\text{ }nm$, Power $= 0.5\\text{ }kW,t = 60\\text{ }ms$\n\nPower $P = \\frac{nhc}{\\lambda t} \\Rightarrow n = \\frac{p\\lambda t}{hc}$\n$$= 0.5 \\times 10^{3} \\times \\frac{660 \\times 10^{- 9} \\times 60 \\times 10^{- 3}}{6.6 \\times 10^{- 34} \\times 3 \\times 10^{8}}$$\n$$= 100 \\times 10^{18} = 10^{20}$$",
     "source_number": 18,
@@ -934,7 +934,7 @@
     "portion": "Question 59",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "For a cell involving one electron $\\mathbf{E}_{\\text{cell~}}^{\\mathbf{\\circ}}\\mathbf{= 0.59}\\text{ }\\mathbf{V}$ at $\\mathbf{298}\\text{ }\\mathbf{K}$, the equilibrium constant for the cell reaction is \\[Given that, $\\frac{\\mathbf{2303}\\mathbf{RT}}{\\mathbf{F}}\\mathbf{= 0.059}\\text{ }\\mathbf{V}$ at $\\mathbf{T}\\mathbf{= 298}\\text{ }\\mathbf{K}$ \\]\\",
+    "question": "For a cell involving one electron $\\mathbf{E}_{\\text{cell~}}^{\\mathbf{\\circ}}\\mathbf{= 0.59}\\text{ }\\mathbf{V}$ at $\\mathbf{298}\\text{ }\\mathbf{K}$, the equilibrium constant for the cell reaction is [Given that, $\\frac{\\mathbf{2303}\\mathbf{RT}}{\\mathbf{F}}\\mathbf{= 0.059}\\text{ }\\mathbf{V}$ at $\\mathbf{T}\\mathbf{= 298}\\text{ }\\mathbf{K}$ ]\\",
     "answer": "C",
     "solution": "(c) According to Nernst equation,\n\n$$E_{\\text{cell~}} = E_{\\text{cell~}}^{\\circ} - \\frac{0.059}{n}logQ$$\nAt equilibrium, $Q = K_{\\text{eq~}}$ and $E_{\\text{cell~}} = 0$\n$$\\begin{matrix}\n0 & \\ = E_{\\text{cell~}}^{\\circ} - \\frac{0.059}{n}logK_{\\text{eq~}}\\ \\text{~[from (i)]~} \\\\\nlogK_{\\text{eq~}} & \\ = \\frac{E_{\\text{cell~}}^{\\circ} \\times n}{0.059} \\\\\n & \\ = \\frac{E_{\\text{cell~}}^{\\circ} \\times 1}{0.059} = \\frac{0.59}{0.059} \\\\\nlogK_{\\text{eq~}} & \\ = 10 \\\\\nK_{\\text{eq~}} & \\ = antilog(10) \\\\\nK_{\\text{eq~}} & \\ = 10^{10}\n\\end{matrix}$$",
     "source_number": 59,
@@ -1079,13 +1079,13 @@
     "difficulty": "medium",
     "kind": "mcq",
     "question": "Given below are two statements, one is labelled as Assertion (A) and the other is labelled as Reason (R).\n\nAssertion (A) The Joule-Thomson coefficient for ideal gas is zero.\n\\'Reason (R) There is no intermolecular attractive forces in an ideal gas.\nIn the light of the above statements, choose the most appropriate answer from the options given below.\n\\(a\\)",
-    "answer": "B",
-    "solution": "(b) There are no intermolecular attractive forces in an ideal gas and hence the Joule-Thomson coefficient for an ideal gas is zero. Thus, both $(A)$ and $(R)$ are true and $(R)$ is a correct explanation of $(A)$.",
+    "answer": "A",
+    "solution": "(a) There are no intermolecular attractive forces in an ideal gas and hence the Joule-Thomson coefficient for an ideal gas is zero. Thus, both $(A)$ and $(R)$ are true and $(R)$ is a correct explanation of $(A)$.",
     "source_number": 68,
-    "option_a": "is false but (R) is true.",
-    "option_b": "Both (A) and (R) are true and (R) is a correct explanation of $(A)$.",
-    "option_c": "Both (A) and (R) are true but (R) is not a correct explanation of $(A)$.",
-    "option_d": "(A) is true but (R) is false."
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Chemistry",
@@ -1127,13 +1127,13 @@
     "difficulty": "medium",
     "kind": "mcq",
     "question": "Given below are two statements, one is labelled as Assertion (A) and the other is labelled as Reason (R).\n\nAssertion (A) Oxidation involves loss of electrons and reduction involves gain of electrons.\\\nReason (R) The overall reaction in which oxidation and reduction occurs simultaneously is called redox reaction. In the light of the above statements, choose the most appropriate answer from the options given below.\n\\(a\\)",
-    "answer": "C",
-    "solution": "(c) As per the definition of oxidation and reduction. Oxidation involves loss of electrons while reduction involves gain of electrons.\n\nThe overall reaction in which oxidation and reduction occur simultaneously is called redox reaction.\nThus, both (A) and (R) are true but (R) is not the correct explanation for (A).",
+    "answer": "B",
+    "solution": "(b) As per the definition of oxidation and reduction. Oxidation involves loss of electrons while reduction involves gain of electrons.\n\nThe overall reaction in which oxidation and reduction occur simultaneously is called redox reaction.\nThus, both (A) and (R) are true but (R) is not the correct explanation for (A).",
     "source_number": 71,
-    "option_a": "is false but (R) is true.",
-    "option_b": "Both (A) and (R) are true and (R) is a correct explanation of $(A)$.",
-    "option_c": "Both (A) and (R) are true but (R) is not a correct explanation of $(A)$.",
-    "option_d": "(A) is true but (R) is false."
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Chemistry",
@@ -1930,10 +1930,10 @@
     "answer": "B",
     "solution": "(b)\n\nBoth statements are correct.",
     "source_number": 121,
-    "option_a": "Both assertion and reason are true and reason is the correct explanation of assertion",
-    "option_b": "Both assertion and reason are true but reason is not the correct explanation of assertion",
-    "option_c": "Assertion is true but reason is false",
-    "option_d": "Both assertion and reason are false"
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Biology",
@@ -2330,10 +2330,10 @@
     "answer": "C",
     "solution": "(c)\n\nSchwann cells produce myelin sheath around the axon.",
     "source_number": 146,
-    "option_a": "and (R) are correct and (R) is the correct explanation of $(A)$",
-    "option_b": "Both (A) and (R) are correct but (R) is not the correct explanation of $(A)$",
-    "option_c": "(A). is correct (R) is incorrect",
-    "option_d": "Both (A) and (R) are incorrect"
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Biology",
@@ -2778,10 +2778,10 @@
     "answer": "A",
     "solution": "(a)\n\nAs the lungs in mammals do not completely empty with each breath, and because inhalation occurs through the same airways as exhalation, each inhalation mixes fresh air with oxygen-depleted residual air and dead space air. As a result, the maximum ${pO}_{2}$ in alveoli is always considerably less than in the atmosphere.",
     "source_number": 174,
-    "option_a": "and (R) are true, (R) is the correct explanation of (A)",
-    "option_b": "Both (A) and (R) are true but (R) is not the correct explanation of (A)",
-    "option_c": "(A) is true, (R) is false",
-    "option_d": "(A) is false, (R) is true"
+    "option_a": "Both Assertion (A) and Reason (R) are true, and Reason (R) is the correct explanation of Assertion (A).",
+    "option_b": "Both Assertion (A) and Reason (R) are true, but Reason (R) is not the correct explanation of Assertion (A).",
+    "option_c": "Assertion (A) is true, but Reason (R) is false.",
+    "option_d": "Assertion (A) is false, but Reason (R) is true."
   },
   {
     "subject": "Biology",

@@ -130,7 +130,7 @@
     "option_c": "\\(16\\text{ }cm/s\\)",
     "option_d": "\\(5\\text{ }cm/s\\)",
     "answer": "B",
-    "solution": "(b) Let \\(r\\) be the radius of small drops of water. \\(R =\\) radius of big drop formed as volume remain same. \\[\\therefore 8 \\cdot \\frac{4}{3}\\pi r^{3} - \\frac{4}{3}\\pi R^{3} \\Rightarrow R = 2r\\] Terminal velocity, \\[v_{T} = \\frac{2}{9\\eta}(\\rho - \\sigma)r^{2}\\text{ }g\\therefore v_{T} \\propto \\mathbf{r}^{2}\\therefore\\frac{v_{1}}{v_{2}} = \\left( \\frac{r}{R} \\right)^{2}\\Rightarrow \\frac{10}{v_{2}} = \\left( \\frac{1}{2} \\right)^{2}\\] \\(\\left( \\because v_{1} = 10\\text{ }cm/s \\right.\\\\) given \\()\\) \\[\\Rightarrow v_{2} = 40\\text{ }cm/s\\]",
+    "solution": "(b) Let \\(r\\) be the radius of small drops of water. \\(R =\\) radius of big drop formed as volume remain same. \\[\\therefore 8 \\cdot \\frac{4}{3}\\pi r^{3} - \\frac{4}{3}\\pi R^{3} \\Rightarrow R = 2r\\] Terminal velocity, \\[v_{T} = \\frac{2}{9\\eta}(\\rho - \\sigma)r^{2}\\text{ }g\\therefore v_{T} \\propto \\mathbf{r}^{2}\\therefore\\frac{v_{1}}{v_{2}} = \\left( \\frac{r}{R} \\right)^{2}\\Rightarrow \\frac{10}{v_{2}} = \\left( \\frac{1}{2} \\right)^{2}\\] \\(\\left( \\because v_{1} = 10\\text{ }cm/s \\right.\\) given \\()\\) \\[\\Rightarrow v_{2} = 40\\text{ }cm/s\\]",
     "source_number": 8
   },
   {
@@ -788,7 +788,7 @@
     "portion": "Question 48",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Which of the following statements about the composition of vapour over an ideal \\(\\mathbf{1:1}\\) molar mixture of benzene and toluene is correct? \\[Assume temperature is constant at \\mathbf{25}^{\\mathbf{\\circ}}\\mathbf{C} and vapour pressure benzene and toluene at \\mathbf{25}^{\\mathbf{\\circ}}\\mathbf{C} are \\mathbf{12.8kPa} and \\mathbf{3.85kPa} respectively\\]",
+    "question": "Which of the following statements about the composition of vapour over an ideal \\(\\mathbf{1:1}\\) molar mixture of benzene and toluene is correct? [Assume temperature is constant at \\(\\mathbf{25}^{\\mathbf{\\circ}}\\mathbf{C} and vapour pressure benzene and toluene at \\mathbf{25}^{\\mathbf{\\circ}}\\mathbf{C} are \\mathbf{12.8kPa} and \\mathbf{3.85kPa} respectively\\)]",
     "option_a": "The vapour will contain a higher \\(\\%\\) of benzene.",
     "option_b": "The vapour will contain a higher \\(\\%\\) of toluene.",
     "option_c": "The vapour will contain equal amount of benzene and toluene.",
