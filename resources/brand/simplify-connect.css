@@ -698,3 +698,132 @@ html[data-theme="dark"] :is(.jee-save-state,.neet-save-state){color:#86efac!impo
 @media print{
   :is(.jee-option,.neet-option):has(input:checked){background:#dcfce7!important;color:#000!important}
   :is(.jee-palette,.neet-palette) button[data-state="answered"]{background:#15803d!important;color:#fff!important}}
+
+/* ============================================================
+   CATEGORY PAGE CONTEXT (2026-12-21 fix)
+   Buttons outside heroes kept glass violet; page category now
+   drives main primary/secondary + sidebar active. :has on
+   sidebar aria-current; hero-class fallback below.
+   ============================================================ */
+body:has(.sidebar nav a[href*="jee-mocks"][aria-current="page"]){--page-cat:#1d4ed8;--page-cat-l:#1e3a8a;--page-cat-d:#bfdbfe}
+body:has(.sidebar nav a[href*="neet-mocks"][aria-current="page"]){--page-cat:#15803d;--page-cat-l:#14532d;--page-cat-d:#bbf7d0}
+body:has(.sidebar nav a[href*="emergency"][aria-current="page"]),
+body:has(.sidebar nav a[href*="question-errors"][aria-current="page"]){--page-cat:#b91c1c;--page-cat-l:#7f1d1d;--page-cat-d:#fecaca}
+body:has(.sidebar nav a[href*="super-admin"][aria-current="page"]){--page-cat:#6d28d9;--page-cat-l:#4c1d95;--page-cat-d:#ddd6fe}
+body:has(.sidebar nav a[href*="exam-results"][aria-current="page"]),
+body:has(.sidebar nav a[href*="certificates"][aria-current="page"]),
+body:has(.sidebar nav a[href*="my-results"][aria-current="page"]){--page-cat:#a16207;--page-cat-l:#713f12;--page-cat-d:#fde68a}
+body:has(.sidebar nav a[href*="/staff"][aria-current="page"]),
+body:has(.sidebar nav a[href*="my-staff"][aria-current="page"]),
+body:has(.sidebar nav a[href*="faculty-work"][aria-current="page"]){--page-cat:#4338ca;--page-cat-l:#312e81;--page-cat-d:#c7d2fe}
+body:has(.sidebar nav a[href*="schedule"][aria-current="page"]){--page-cat:#0369a1;--page-cat-l:#0c4a6e;--page-cat-d:#bae6fd}
+body:has(.sidebar nav a[href*="records"][aria-current="page"]),
+body:has(.sidebar nav a[href*="mock-tests"][aria-current="page"]){--page-cat:#0f766e;--page-cat-l:#134e4a;--page-cat-d:#99f6e4}
+body:has(.sidebar nav a[href*="password-manager"][aria-current="page"]),
+body:has(.sidebar nav a[href*="reports"][aria-current="page"]){--page-cat:#334155;--page-cat-l:#1e293b;--page-cat-d:#cbd5e1}
+body:has(.sidebar nav a[href*="faculty-reviewers"][aria-current="page"]){--page-cat:#b45309;--page-cat-l:#78350f;--page-cat-d:#fde68a}
+/* main primary = solid page category, white text (console green
+   + semantic + palette/subject states excluded, keep theirs) */
+body.sc-workspace main :is(button:not(.secondary):not(.danger):not(.btn-danger):not(.success):not(.warning):not(.info):not(.jee-nav-primary):not(.jee-subject-tab):not(.neet-subject-tab):not([data-state]):not([data-clear]):not([data-review]),
+  .button:not(.secondary):not(.danger),input[type="submit"],.jee-btn:not(.secondary)){
+  background:var(--page-cat,var(--g-accent-bg))!important;color:#ffffff!important;border-color:transparent!important}
+body.sc-workspace main :is(button:not(.secondary):not(.danger):not(.success):not(.warning):not(.info):not(.jee-nav-primary):not([data-state]),
+  .button:not(.secondary),input[type="submit"]):hover{
+  background:var(--page-cat,var(--g-accent-bg))!important;color:#ffffff!important;filter:brightness(1.12)}
+/* secondary = tinted glass, category text, both modes */
+html[data-theme="light"] body.sc-workspace main :is(.secondary,button.secondary,.button.secondary){
+  background:color-mix(in srgb,var(--page-cat,#4330b8) 14%,#ffffff)!important;
+  color:var(--page-cat-l,#2f1f8f)!important;
+  border:1px solid color-mix(in srgb,var(--page-cat,#4330b8) 45%,#ffffff)!important}
+html[data-theme="dark"] body.sc-workspace main :is(.secondary,button.secondary,.button.secondary){
+  background:color-mix(in srgb,var(--page-cat,#5a48c7) 30%,#0b1220)!important;
+  color:var(--page-cat-d,#ddd6fe)!important;
+  border:1px solid color-mix(in srgb,var(--page-cat,#5a48c7) 60%,#0b1220)!important}
+/* sidebar active = solid its own category (beats violet active) */
+html[data-theme] body.sc-workspace .sidebar nav a[aria-current="page"]{
+  background:var(--cat,var(--page-cat,#4330b8))!important;color:#ffffff!important;
+  border-color:transparent!important;font-weight:800;
+  box-shadow:inset 3px 0 rgba(255,255,255,.85),0 6px 18px color-mix(in srgb,var(--cat,#4330b8) 35%,transparent)}
+html[data-theme] body.sc-workspace .sidebar nav a[aria-current="page"]:hover{
+  background:var(--cat,var(--page-cat,#4330b8))!important;color:#ffffff!important;filter:brightness(1.1)}
+/* hero-class fallback (no :has): buttons inside category heroes */
+:is(.jee-hero,.neet-hero,.staff-hero,.sa,#proofread-bar,.workspace-hero)
+  :is(button:not(.secondary),.button:not(.secondary),input[type="submit"]){
+  background:var(--cat,var(--page-cat,var(--g-accent-bg)))!important;color:#ffffff!important;border-color:transparent!important}
+/* Super Admin chips violet tint, active solid violet */
+html[data-theme="light"] .sa nav.chips a{
+  background:color-mix(in srgb,#6d28d9 14%,#ffffff)!important;color:#4c1d95!important;
+  border:1px solid color-mix(in srgb,#6d28d9 45%,#ffffff)!important;border-radius:10px!important}
+html[data-theme="dark"] .sa nav.chips a{
+  background:color-mix(in srgb,#6d28d9 32%,#0b1220)!important;color:#ddd6fe!important;
+  border:1px solid color-mix(in srgb,#6d28d9 65%,#0b1220)!important;border-radius:10px!important}
+.sa nav.chips a:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.sa nav.chips a[aria-current="page"],.sa nav.chips a.active{
+  background:#6d28d9!important;color:#ffffff!important;border-color:transparent!important;font-weight:800}
+/* dashboard/workspace hero LIGHT: light glass, ink heading */
+html[data-theme="light"] body.sc-workspace .workspace-hero{
+  background:linear-gradient(145deg,rgba(255,255,255,.86),rgba(244,240,255,.72))!important;
+  color:#111827!important;border:1px solid rgba(67,48,184,.18)!important;
+  border-top:3px solid var(--page-cat,#6d28d9)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
+html[data-theme="light"] body.sc-workspace .workspace-hero :is(h1,h2,h3){color:#111827!important}
+html[data-theme="light"] body.sc-workspace .workspace-hero p{color:#3f4c63!important}
+html[data-theme="light"] body.sc-workspace .workspace-hero .workspace-role{color:#4330b8!important}
+html[data-theme="dark"] body.sc-workspace .workspace-hero :is(h1,h2,h3){color:#f8fafc!important}
+html[data-theme="dark"] body.sc-workspace .workspace-hero p{color:#c3cede!important}
+/* student dashboard hero stays dark panel: white heading both modes */
+.student-hero h1{color:#ffffff!important}
+.student-hero p{color:#d7e3ff!important}
+@media print{body.sc-workspace main :is(button,.button){background:#fff!important;color:#000!important}}
+
+/* ---- Orange GLOW border, not hard stroke (Muthu 2026-12-21 03:10) ----
+   Hover/focus border = soft blurred orange glow. Background/category
+   colours unchanged. Selected exam answer keeps GREEN meaning. */
+:root{--glow-orange:#f97316;--glow-orange-soft:rgba(249,115,22,.55);
+  --glow-shadow:0 0 0 1px rgba(249,115,22,.55),0 0 18px rgba(249,115,22,.45),0 0 42px rgba(249,115,22,.25)}
+:is(button,.button,.btn,.jee-btn,.entry-button,.entry-link,.exam-ctl-btn,
+  .cellbtn,.jee-nav-button,.jee-tool-button,.jee-subject-tab,.neet-subject-tab,
+  .password-toggle,.print,.visual-jump a,.pagination a,.pagination span,
+  .site-pagination-links a,.sa nav.chips a,.mock-switch a,.mock-classes a,
+  .sidebar nav a,.sidebar nav summary,input[type="submit"],input[type="button"]){
+  transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease,filter .18s ease}
+:is(button,.button,.btn,.jee-btn,.entry-button,.entry-link,.exam-ctl-btn,
+  .cellbtn,.jee-nav-button,.jee-tool-button,.jee-subject-tab,.neet-subject-tab,
+  .password-toggle,.print,.visual-jump a,.pagination a,.site-pagination-links a,
+  .sa nav.chips a,.mock-switch a,.mock-classes a,.sidebar nav a,.sidebar nav summary,
+  input[type="submit"],input[type="button"]):hover{
+  border-color:var(--glow-orange)!important;box-shadow:var(--glow-shadow)!important;outline:none!important}
+:is(button,.button,.btn,.jee-btn,.entry-button,.entry-link,.exam-ctl-btn,
+  .cellbtn,.jee-nav-button,.jee-tool-button,.jee-subject-tab,.neet-subject-tab,
+  .password-toggle,.print,.visual-jump a,.pagination a,.site-pagination-links a,
+  .sa nav.chips a,.mock-switch a,.mock-classes a,.sidebar nav a,.sidebar nav summary,
+  .sidebar .brand,input[type="submit"],input[type="button"],a):focus-visible{
+  border-color:var(--glow-orange)!important;outline:none!important;
+  box-shadow:0 0 0 1px rgba(249,115,22,.75),0 0 22px rgba(249,115,22,.55),0 0 52px rgba(249,115,22,.30)!important}
+/* cards/panels hover: soft orange glow edge */
+:is(section,.panel,.card,.workspace-tile,.student-card,.entry-card,.topic-card):hover{
+  border-color:rgba(249,115,22,.65)!important;
+  box-shadow:0 0 0 1px rgba(249,115,22,.35),0 0 24px rgba(249,115,22,.28),0 18px 45px rgba(3,8,22,.16)!important}
+/* inputs focus orange glow */
+:is(input:not([type="checkbox"]):not([type="radio"]),select,textarea):focus{
+  border-color:var(--glow-orange)!important;outline:none!important;box-shadow:var(--glow-shadow)!important}
+/* exam options: hover orange glow, SELECTED stays green glow */
+:is(.jee-option,.neet-option,.jee-options label,.neet-options label):hover{
+  border-color:var(--glow-orange)!important;box-shadow:var(--glow-shadow)!important;outline:none!important}
+:is(.jee-option,.neet-option,.jee-options label,.neet-options label):has(input:checked),
+:is(.jee-option,.neet-option,.jee-options label,.neet-options label):has(input:checked):hover{
+  border-color:#15803d!important;
+  box-shadow:0 0 0 1px rgba(21,128,61,.65),0 0 18px rgba(21,128,61,.40),0 0 42px rgba(21,128,61,.22)!important;outline:none!important}
+.jee-option.is-answer-key,.neet-option.is-answer-key{
+  outline:none!important;border-color:#15803d!important;
+  box-shadow:0 0 0 1px rgba(21,128,61,.65),0 0 18px rgba(21,128,61,.40)!important}
+/* palette: current = orange glow, answered green / review amber preserved */
+:is(.jee-palette,.neet-palette) button:hover{
+  border-color:var(--glow-orange)!important;box-shadow:var(--glow-shadow)!important;outline:none!important}
+:is(.jee-palette,.neet-palette) button[aria-current="true"]{
+  border-color:var(--glow-orange)!important;outline:none!important;
+  box-shadow:0 0 0 1px rgba(249,115,22,.80),0 0 20px rgba(249,115,22,.55),0 0 44px rgba(249,115,22,.30)!important}
+@media (prefers-reduced-motion:reduce){
+  :is(button,.button,.btn,.jee-btn,.entry-button,.sidebar nav a){transition:none!important}}
+@media print{
+  :is(button,.button,.btn,.jee-btn,section,.panel,.card){box-shadow:none!important;outline:none!important}}
