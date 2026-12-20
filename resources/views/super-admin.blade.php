@@ -69,7 +69,7 @@ Student login is not touched by this page.</p>
 <tr><td><strong>{{ $e['title'] }}</strong><br><small>{{ $e['questions'] }} questions</small></td>
 <td><span class="badge {{ $e['bucket'] }}">{{ ucfirst($e['bucket']) }}</span>@if($e['bucket']==='upcoming' && $e['entry_closed'])<br><small>entry locked</small>@endif</td>
 <td>{{ $e['exam_label'] ?? '—' }}</td>
-<td>@if($e['roll_rules'])Rolls {{ implode(', ', $e['roll_rules']['rolls'] ?? []) }} only@elseif($e['batch_rules']){{ implode(', ', $e['batch_rules']) }}@else — @endif</td>
+<td>@if($e['roll_rules'])Rolls {{ implode(', ', $e['roll_rules']['rolls'] ?? []) }} only @elseif($e['batch_rules']){{ implode(', ', $e['batch_rules']) }}@else — @endif</td>
 <td>{{ $e['result_posted'] ? 'Posted' : 'Not posted' }}<br><small>{{ $e['result_mode'] === 'immediate' ? 'Immediate' : 'Post later' }}@if($e['result_publish_at']) · {{ $e['result_publish_at'] }}@endif</small></td>
 <td>{{ $e['candidates'] }}</td><td>{{ $e['attempts'] }} / {{ $e['submitted'] }}</td>
 <td><div class="links">
