@@ -151,3 +151,179 @@ html[data-theme=light] .sc-workspace .workspace-hero p { color: var(--muted); }
         outline-offset: 3px;
     }
 }
+
+/* ============================================================
+   GLASS UI LAYER (2026-12-21, Muthu direction)
+   Visual only. All buttons: glass rectangle, little radius
+   (10px, Apple-like), never pill. Night + white mode: every
+   text colour checked >=4.5:1 on its glass surface.
+   One accent (brand violet), no gradient buttons, no orange.
+   Cursor-follow blurred glow behind glass (Mimi hover effect).
+   This file loads last via layouts.brand-head on workspace,
+   home, login, recovery, change-password, mock entry,
+   submitted, welcome, 419. Exam console sits inside workspace.
+   ============================================================ */
+:root, html[data-theme="light"]{
+  --g-bg:#eef1f7; --g-glass:rgba(255,255,255,.72); --g-glass-strong:rgba(255,255,255,.88);
+  --g-border:rgba(15,23,42,.14); --g-ink:#111827; --g-muted:#3f4c63;
+  --g-accent:#4330b8; --g-accent-bg:#4330b8; --g-on-accent:#ffffff;
+  --g-btn:rgba(255,255,255,.62); --g-btn-hover:rgba(255,255,255,.92);
+  --g-glow:rgba(90,72,199,.20); --g-shadow:0 10px 30px rgba(15,23,42,.10);
+  --g-danger-bg:#b91c1c; --g-danger-ink:#ffffff; --g-ok-bg:#14532d; --g-ok-ink:#ffffff;
+  --bg:#eef1f7; --panel:rgba(255,255,255,.72); --ink:#111827; --muted:#3f4c63;
+  --line:rgba(15,23,42,.14); --accent:#4330b8;
+}
+html[data-theme="dark"], .entry-page, .mock-page{
+  --g-bg:#0b1220; --g-glass:rgba(255,255,255,.08); --g-glass-strong:rgba(23,32,52,.92);
+  --g-border:rgba(255,255,255,.18); --g-ink:#f8fafc; --g-muted:#c3cede;
+  --g-accent:#b7c6ff; --g-accent-bg:#5a48c7; --g-on-accent:#ffffff;
+  --g-btn:rgba(255,255,255,.09); --g-btn-hover:rgba(255,255,255,.18);
+  --g-glow:rgba(147,140,255,.22); --g-shadow:0 12px 34px rgba(0,0,0,.38);
+  --g-danger-bg:#dc2626; --g-danger-ink:#ffffff; --g-ok-bg:#166534; --g-ok-ink:#ffffff;
+}
+html[data-theme="dark"]{
+  --bg:#0b1220; --panel:rgba(255,255,255,.08); --ink:#f8fafc; --muted:#c3cede;
+  --line:rgba(255,255,255,.18); --accent:#b7c6ff;
+}
+@media (prefers-color-scheme:dark){
+  html:not([data-theme]) body.sc-login{
+    --g-glass:rgba(255,255,255,.08); --g-glass-strong:rgba(23,32,52,.92);
+    --g-border:rgba(255,255,255,.18); --g-ink:#f8fafc; --g-muted:#c3cede;
+    --g-accent:#b7c6ff; --g-accent-bg:#5a48c7; --g-btn:rgba(255,255,255,.09);
+    --g-btn-hover:rgba(255,255,255,.18); --g-glow:rgba(147,140,255,.22);
+    background:#0b1220; color:#f8fafc;
+  }
+  html:not([data-theme]) body.sc-login .card{background:var(--g-glass);color:var(--g-ink);border-color:var(--g-border)}
+  html:not([data-theme]) body.sc-login .intro,
+  html:not([data-theme]) body.sc-login .help,
+  html:not([data-theme]) body.sc-login .security-note{color:var(--g-muted)}
+  html:not([data-theme]) body.sc-login .eyebrow{color:var(--g-accent)}
+  html:not([data-theme]) body.sc-login input.text-input,
+  html:not([data-theme]) body.sc-login select.text-input{background:var(--g-btn);color:var(--g-ink);border-color:var(--g-border)}
+  html:not([data-theme]) body.sc-login .account-types{background:var(--g-btn);border-color:var(--g-border)}
+  html:not([data-theme]) body.sc-login .account-type span{color:var(--g-muted)}
+  html:not([data-theme]) body.sc-login .account-type input:checked+span{background:var(--g-glass-strong);color:var(--g-ink);border-color:var(--g-border)}
+}
+
+/* page background + cursor glow behind everything */
+body.sc-workspace{background:radial-gradient(700px 380px at 12% -5%,var(--g-glow),transparent 60%),var(--g-bg)!important;color:var(--g-ink)}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .35s ease;
+  background:radial-gradient(340px circle at var(--gx,50%) var(--gy,50%),var(--g-glow),transparent 65%)}
+body.g-cursor-glow::before{opacity:1}
+.shell,.entry-wrap,.mock-wrap{position:relative;z-index:1}
+
+/* glass surfaces */
+html[data-theme] section, html[data-theme] .panel, html[data-theme] .card,
+html[data-theme] .workspace-tile, html[data-theme] .workspace-hero,
+html[data-theme] .jee-hero, .entry-preview, .sc-login .card{
+  background:var(--g-glass)!important;border:1px solid var(--g-border)!important;border-radius:16px;
+  -webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);
+  box-shadow:var(--g-shadow),inset 0 1px 0 rgba(255,255,255,.18);color:var(--g-ink)}
+html[data-theme] .sidebar, html[data-theme] .topbar{
+  background:var(--g-glass)!important;border-color:var(--g-border)!important;color:var(--g-ink);
+  -webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
+html[data-theme="light"] .sidebar{--g-ink:#f8fafc;--g-muted:#c3cede;background:rgba(17,24,39,.92)!important}
+html[data-theme] .sidebar nav a, html[data-theme] .sidebar nav summary{color:var(--g-ink);border-radius:10px}
+html[data-theme] .sidebar nav a:hover, html[data-theme] .sidebar nav summary:hover,
+html[data-theme] .sidebar nav a[aria-current="page"]{background:var(--g-btn-hover);color:var(--g-ink)}
+html[data-theme] .navlabel, html[data-theme] .workspace small{color:var(--g-muted)!important}
+html[data-theme] .workspace{background:var(--g-btn);border:1px solid var(--g-border);border-radius:12px;color:var(--g-ink)}
+html[data-theme] .muted, html[data-theme] small{color:var(--g-muted)}
+html[data-theme] a{color:var(--g-accent)}
+html[data-theme] .brand{color:var(--g-ink)}
+
+/* per-card hover glow (cursor position inside card) */
+section,.panel,.card,.workspace-tile,.entry-preview,.visual-flow a,.visual-chart a{position:relative}
+section::after,.panel::after,.card::after,.workspace-tile::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),var(--g-glow),transparent 65%)}
+section:hover::after,.panel:hover::after,.card:hover::after,.workspace-tile:hover::after{opacity:1}
+
+/* ALL buttons: glass rectangle, little radius */
+button,.button,.btn,.jee-btn,.secondary,.submit,.mock-submit,.entry-button,
+.exam-ctl-btn,.cellbtn,.jee-nav-button,.jee-tool-button,.jee-subject-tab,
+.password-toggle,.print,input[type="submit"],input[type="button"],
+.visual-jump a,.pagination a,.pagination span,.entry-link,
+.jee-empty-state button,.jee-tabs button,.account-type span{
+  border-radius:10px!important;border:1px solid var(--g-border)!important;
+  background:var(--g-btn)!important;color:var(--g-ink)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 4px 14px rgba(0,0,0,.08);
+  min-height:44px;font-weight:650;text-decoration:none;cursor:pointer;
+  transition:background .18s ease,transform .18s ease,box-shadow .18s ease}
+button:hover,.button:hover,.btn:hover,.jee-btn:hover,.secondary:hover,
+.exam-ctl-btn:hover,.cellbtn:hover,.jee-nav-button:hover,.jee-tool-button:hover,
+.jee-subject-tab:hover,.entry-button:hover,.entry-link:hover,.visual-jump a:hover,
+.pagination a:hover,input[type="submit"]:hover,input[type="button"]:hover{
+  background:var(--g-btn-hover)!important;color:var(--g-ink)!important;transform:translateY(-1px)}
+button:active,.button:active,.btn:active,.jee-btn:active,.entry-button:active{transform:translateY(0) scale(.99)}
+button:focus-visible,.button:focus-visible,.btn:focus-visible,.jee-btn:focus-visible,
+.entry-button:focus-visible,.entry-link:focus-visible,a:focus-visible,
+input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:3px solid var(--g-accent)!important;outline-offset:2px}
+button:disabled,.button[aria-disabled="true"],input:disabled{
+  opacity:.62;cursor:not-allowed;transform:none;color:var(--g-muted)!important}
+/* primary actions: solid accent, white text, both modes */
+.button:not(.secondary),.submit,.mock-submit,.jee-nav-primary,
+button[type="submit"],input[type="submit"],.entry-button{
+  background:var(--g-accent-bg)!important;color:var(--g-on-accent)!important;border-color:transparent!important}
+.button:not(.secondary):hover,.submit:hover,.mock-submit:hover,.jee-nav-primary:hover,
+button[type="submit"]:hover,input[type="submit"]:hover,.entry-button:hover{
+  background:var(--g-accent-bg)!important;color:var(--g-on-accent)!important;filter:brightness(1.12)}
+/* danger / success inline buttons keep meaning, readable */
+button[style*="background:#dc2626"],.danger{background:var(--g-danger-bg)!important;color:var(--g-danger-ink)!important}
+button[style*="background:#14532d"]{background:var(--g-ok-bg)!important;color:var(--g-ok-ink)!important}
+.exam-ctl-btn.is-active,.jee-tabs button[aria-pressed="true"],.jee-subject-tab[aria-pressed="true"]{
+  background:var(--g-accent-bg)!important;color:var(--g-on-accent)!important}
+
+/* inputs */
+input:not([type="checkbox"]):not([type="radio"]),select,textarea{
+  background:var(--g-btn)!important;color:var(--g-ink)!important;border:1px solid var(--g-border)!important;
+  border-radius:10px!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+input::placeholder,textarea::placeholder{color:var(--g-muted);opacity:1}
+select option{color:#111827;background:#ffffff}
+
+/* tables */
+html[data-theme] th{color:var(--g-muted)}
+html[data-theme] th,html[data-theme] td{border-color:var(--g-border)}
+html[data-theme] tbody tr:hover{background:var(--g-btn)}
+
+/* entry/home dark page text fixes */
+.entry-page,.mock-page{color:var(--g-ink)}
+.entry-page .entry-hero{color:#ffffff}
+.entry-page .entry-hero p{color:#e6e2ff}
+.entry-page .entry-button,.mock-page .entry-button{background:var(--g-accent-bg)!important;color:#ffffff!important}
+.entry-page .entry-button:hover,.mock-page .entry-button:hover{background:var(--g-accent-bg)!important;color:#ffffff!important;filter:brightness(1.15)}
+.entry-page .entry-link,.mock-page .entry-link{color:var(--g-ink)!important}
+.entry-preview a{background:var(--g-btn)!important;color:var(--g-ink)!important;border-radius:10px!important}
+.entry-preview a:hover{background:var(--g-btn-hover)!important;color:var(--g-ink)!important}
+
+/* exam console: readability first, glass on chrome only */
+.jee-question,.jee-options label{color:var(--g-ink)}
+.jee-options label{background:var(--g-btn);border:1px solid var(--g-border);border-radius:10px}
+.jee-options label:has(input:checked){border-color:var(--g-accent);box-shadow:inset 0 0 0 2px var(--g-accent)}
+.jee-option.is-answer-key{outline:2px solid #15803d;outline-offset:1px}
+.jee-palette button{border-radius:10px!important;min-height:44px}
+.jee-palette button[data-state="answered"]{background:#d0faec!important;color:#064e3b!important}
+.jee-palette button[data-state="review"]{background:#e9e2ff!important;color:#4326a6!important}
+.jee-result-play [data-state="correct"]{background:#d0faec!important;color:#064e3b!important}
+.jee-result-play [data-state="wrong"]{background:#ffe1e8!important;color:#81192e!important}
+.jee-result-play [data-state="omitted"]{background:#ffefce!important;color:#6e410b!important}
+.jee-clock,.jee-phase,.jee-save-state{color:var(--g-ink)}
+.jee-question::after,.jee-options::after{display:none!important}
+
+.mock-panel{background:var(--g-glass)!important;border:1px solid var(--g-border)!important;border-radius:16px;color:var(--g-ink);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
+.mock-switch a,.mock-classes a{border-radius:10px!important;border:1px solid var(--g-border)!important;background:var(--g-btn)!important;color:var(--g-ink)!important;min-height:44px}
+.mock-switch a[aria-current="page"]{background:var(--g-accent-bg)!important;color:#ffffff!important}
+.mock-panel:hover,.mock-switch a:hover,.mock-classes a:hover{border-color:var(--g-accent)!important}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  body::before{display:none}
+  button:hover,.button:hover{transform:none}
+}
+@media (hover:none){body::before{display:none}}
+@media print{
+  body::before,section::after,.panel::after,.card::after{display:none!important}
+  body,section,.panel,.card{background:#ffffff!important;color:#000000!important;box-shadow:none!important}
+  button,.button{border:1px solid #000!important;color:#000!important;background:#fff!important}
+}
