@@ -100,7 +100,7 @@ document.addEventListener('submit', async event => {
     const id = location.hash.slice(1);
     if (chips.some(c => c.getAttribute('href') === '#' + id)) set(id);
   };
-  chips.forEach(c => c.addEventListener('click', () => set(c.getAttribute('href').slice(1))));
+  let lockUntil=0; chips.forEach(c => c.addEventListener('click', () => { lockUntil=Date.now()+1500; set(c.getAttribute('href').slice(1)); }));
   addEventListener('hashchange', fromHash);
   const sections = chips.map(c => document.getElementById(c.getAttribute('href').slice(1))).filter(Boolean);
   if ('IntersectionObserver' in window && sections.length) {

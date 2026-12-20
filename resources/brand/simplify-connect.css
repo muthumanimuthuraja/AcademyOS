@@ -897,3 +897,11 @@ html[data-theme="dark"] body.sc-login input::placeholder{color:#c3cede;opacity:1
 /* Orange glow dominates: soften crisp perimeter line */
 :is(button,.button,.btn,.jee-btn,.entry-button,.sidebar nav a,.sidebar nav summary,.sa nav.chips a,.mock-switch a,.mock-classes a,.visual-jump a,.site-pagination-links a,section,.panel,.card):hover,
 :is(button,.button,.btn,.jee-btn,.entry-button,.sidebar nav a,.sidebar nav summary,.sa nav.chips a,.mock-switch a,.mock-classes a,input,select,textarea):focus-visible{border-color:rgba(249,115,22,.35)!important}
+
+/* Stronger specificity fixes 2026-12-21 */
+html[data-theme] body.sc-workspace .student-hero h1{color:#ffffff!important}
+html[data-theme] body.sc-workspace .student-hero p{color:#d7e3ff!important}
+html[data-theme] body.sc-workspace .sa nav.chips a[aria-current="true"]{background:#6d28d9!important;color:#ffffff!important;border-color:rgba(109,40,217,.6)!important}
+:is(button,.button,.btn,.jee-btn,.entry-button,.sidebar nav a,.sidebar nav summary,.sa nav.chips a):hover{
+  border-color:rgba(249,115,22,.28)!important;
+  box-shadow:0 0 0 1px rgba(249,115,22,.22),0 0 18px rgba(249,115,22,.42),0 0 42px rgba(249,115,22,.24)!important}
