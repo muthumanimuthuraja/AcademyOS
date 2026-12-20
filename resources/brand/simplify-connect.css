@@ -415,3 +415,286 @@ html[data-theme="dark"] .sc-workspace .sidebar .count{background:rgba(255,255,25
 @media print{.sc-workspace .sidebar{display:none!important}}
 
 .sc-workspace .sidebar nav summary::after{margin-left:auto;float:none}
+
+/* ============================================================
+   LIGHT-MODE PALE-TEXT + LOGIN + SUPER ADMIN CHIPS FIX
+   (2026-12-21 live verify, deploy #121)
+   Root cause: hero/subtitle text was designed pale for dark
+   heroes; glass layer made those surfaces light in white mode
+   but pale text stayed. Login card likewise pale glass with
+   white/pale-lavender text from the old dark login rules.
+   Scope: light selectors + login by class/scheme. Dark mode
+   workspace untouched. Visual only, append-only.
+   ============================================================ */
+/* --- white mode: every muted/subtitle/description readable --- */
+html[data-theme="light"] .muted,html[data-theme="light"] small,
+html[data-theme="light"] .subtitle,html[data-theme="light"] .description,
+html[data-theme="light"] .hint,html[data-theme="light"] .help,
+html[data-theme="light"] .eyebrow,html[data-theme="light"] .sc-eyebrow,
+html[data-theme="light"] .navlabel,html[data-theme="light"] th,
+html[data-theme="light"] .jee-hero p,html[data-theme="light"] .neet-hero p,
+html[data-theme="light"] .staff-hero p,html[data-theme="light"] .tr-hero p,
+html[data-theme="light"] .workspace-hero p,html[data-theme="light"] .mock-lobby .jee-hero p,
+html[data-theme="light"] .student-card p,html[data-theme="light"] .mock-empty p,
+html[data-theme="light"] .jee-dialog p,html[data-theme="light"] .neet-dialog p,
+html[data-theme="light"] section>p,html[data-theme="light"] .panel>p,
+html[data-theme="light"] footer,html[data-theme="light"] .sc-footer{
+  color:#3f4c63!important}
+html[data-theme="light"] h1,html[data-theme="light"] h2,html[data-theme="light"] h3,
+html[data-theme="light"] h4,html[data-theme="light"] .jee-hero h1,
+html[data-theme="light"] .neet-hero h1,html[data-theme="light"] .staff-hero h1,
+html[data-theme="light"] .tr-hero h1,html[data-theme="light"] .student-card h2,
+html[data-theme="light"] .mock-empty strong,html[data-theme="light"] .jee-dialog h2,
+html[data-theme="light"] .jee-dialog h3,html[data-theme="light"] .neet-dialog h2,
+html[data-theme="light"] .neet-dialog h3,html[data-theme="light"] label,
+html[data-theme="light"] .workspace-role{color:#111827!important}
+html[data-theme="light"] a{color:#4330b8}
+html[data-theme="light"] .student-card span,html[data-theme="light"] .mock-empty a,
+html[data-theme="light"] .workspace-tile span{color:#4330b8!important}
+html[data-theme="light"] input::placeholder,html[data-theme="light"] textarea::placeholder{color:#3f4c63;opacity:1}
+html[data-theme="light"] .error{color:#9f1239!important}
+/* hero surfaces themselves stay light glass in white mode */
+html[data-theme="light"] .jee-hero,html[data-theme="light"] .neet-hero,
+html[data-theme="light"] .staff-hero,html[data-theme="light"] .tr-hero{
+  background:rgba(255,255,255,.72)!important;color:#111827!important}
+/* staff chip was mint-on-dark; readable tint in white mode */
+html[data-theme="light"] .staff-chip{background:#d0faec!important;color:#064e3b!important;border-color:#15803d!important}
+
+/* --- login: dark text on pale glass (light), white on dark --- */
+body.sc-login .formside .card{color:#111827}
+body.sc-login .formside .card h2{color:#111827!important}
+body.sc-login .formside .intro,body.sc-login .formside .help,
+body.sc-login .formside .security-note{color:#3f4c63!important}
+body.sc-login .formside .eyebrow{color:#4330b8!important}
+body.sc-login .formside a{color:#4330b8!important}
+body.sc-login .formside label,body.sc-login .field-label{color:#111827!important}
+body.sc-login .account-type span{color:#3f4c63!important}
+body.sc-login .account-type input:checked+span{background:#4330b8!important;color:#ffffff!important}
+body.sc-login .error{color:#9f1239!important}
+body.sc-login input.text-input,body.sc-login select.text-input{color:#111827!important}
+body.sc-login input::placeholder{color:#3f4c63;opacity:1}
+@media (prefers-color-scheme:dark){
+  html:not([data-theme]) body.sc-login .formside .card{color:#f8fafc}
+  html:not([data-theme]) body.sc-login .formside .card h2{color:#f8fafc!important}
+  html:not([data-theme]) body.sc-login .formside .intro,
+  html:not([data-theme]) body.sc-login .formside .help,
+  html:not([data-theme]) body.sc-login .formside .security-note{color:#c3cede!important}
+  html:not([data-theme]) body.sc-login .formside .eyebrow,
+  html:not([data-theme]) body.sc-login .formside a{color:#b7c6ff!important}
+  html:not([data-theme]) body.sc-login .formside label,
+  html:not([data-theme]) body.sc-login .field-label{color:#f8fafc!important}
+  html:not([data-theme]) body.sc-login .account-type span{color:#c3cede!important}
+  html:not([data-theme]) body.sc-login .account-type input:checked+span{background:#5a48c7!important;color:#ffffff!important}
+  html:not([data-theme]) body.sc-login .error{color:#ffb8c5!important}
+  html:not([data-theme]) body.sc-login input.text-input,
+  html:not([data-theme]) body.sc-login select.text-input{color:#f8fafc!important}
+  html:not([data-theme]) body.sc-login input::placeholder{color:#c3cede;opacity:1}
+}
+
+/* --- Super Admin section chips: glass rectangle like buttons --- */
+.sa nav.chips a{border-radius:10px!important;min-height:44px;
+  background:var(--g-btn)!important;color:var(--g-ink)!important;
+  border:1px solid var(--g-border)!important;
+  -webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 4px 14px rgba(0,0,0,.08);
+  transition:background .18s ease,transform .18s ease}
+.sa nav.chips a:hover{background:var(--g-btn-hover)!important;color:var(--g-ink)!important;transform:translateY(-1px)}
+.sa nav.chips a[aria-current="page"],.sa nav.chips a.active{
+  background:var(--g-accent-bg)!important;color:#ffffff!important;border-color:transparent!important;font-weight:800}
+@media (prefers-reduced-motion:reduce){.sa nav.chips a:hover{transform:none}}
+
+/* ============================================================
+   CATEGORY COLOURS (2026-12-21, Muthu direction)
+   Every category its related colour, not all buttons one
+   colour. Glass rectangle 10px preserved. Light tint =
+   cat 14% on white + dark cat text; dark tint = cat 30%
+   on #0b1220 + light cat text; primary = solid cat, white
+   text. All pairs contrast-checked >=4.9:1.
+   JEE/Physics blue, NEET/Biology green, Chemistry amber,
+   Maths/Super Admin violet, Emergency/errors red,
+   Results/Certificates gold, Students teal, Staff indigo,
+   Schedule cyan, Reports/Password slate, Proofread amber.
+   Exam selection/saved answer = GREEN, clearly.
+   ============================================================ */
+/* --- category assignment (sets --cat/--cat-l/--cat-d) --- */
+:is(.sidebar nav a[href*="/jee-mocks"],.jee-hero,.jee-stats,.mock-switch a[href*="jee"],
+  .jee-subject-tab[data-subject="Physics"],.neet-subject-tab[data-subject="Physics"],
+  .jee-question[data-subject="Physics"] .jee-subject-tag,
+  .neet-question[data-subject="Physics"] .neet-subject-tag,.topic-subject-physics){
+  --cat:#1d4ed8;--cat-l:#1e3a8a;--cat-d:#bfdbfe}
+:is(.sidebar nav a[href*="/neet-mocks"],.neet-hero,.neet-stats,.mock-switch a[href*="neet"],
+  .jee-subject-tab[data-subject="Biology"],.neet-subject-tab[data-subject="Biology"],
+  .jee-question[data-subject="Biology"] .jee-subject-tag,
+  .neet-question[data-subject="Biology"] .neet-subject-tag,.topic-subject-biology){
+  --cat:#15803d;--cat-l:#14532d;--cat-d:#bbf7d0}
+:is(.jee-subject-tab[data-subject="Chemistry"],.neet-subject-tab[data-subject="Chemistry"],
+  .jee-question[data-subject="Chemistry"] .jee-subject-tag,
+  .neet-question[data-subject="Chemistry"] .neet-subject-tag,.topic-subject-chemistry,
+  #proofread-bar,.proofread-panel,.sidebar nav a[href*="/faculty-reviewers"]){
+  --cat:#b45309;--cat-l:#78350f;--cat-d:#fde68a}
+:is(.jee-subject-tab[data-subject="Mathematics"],.neet-subject-tab[data-subject="Mathematics"],
+  .jee-subject-tab[data-subject="Maths"],.neet-subject-tab[data-subject="Maths"],
+  .jee-question[data-subject="Mathematics"] .jee-subject-tag,
+  .neet-question[data-subject="Mathematics"] .neet-subject-tag,.topic-subject-mathematics,
+  .sidebar nav a[href*="/super-admin"],.sa,.student-card.mock){
+  --cat:#6d28d9;--cat-l:#4c1d95;--cat-d:#ddd6fe}
+:is(.sidebar nav a[href*="/emergency"],.sidebar nav a[href*="/question-errors"],
+  .sidebar nav a[href*="/live"],.danger,.btn-danger){
+  --cat:#b91c1c;--cat-l:#7f1d1d;--cat-d:#fecaca}
+:is(.sidebar nav a[href*="/exam-results"],.sidebar nav a[href*="/certificates"],
+  .sidebar nav a[href*="/my-results"],.sidebar nav a[href*="/my-certificates"],
+  .student-card.results,.student-card.certificates,.analytics-results){
+  --cat:#a16207;--cat-l:#713f12;--cat-d:#fde68a}
+:is(.sidebar nav a[href*="/records"],.sidebar nav a[href*="/mock-tests"]){
+  --cat:#0f766e;--cat-l:#134e4a;--cat-d:#99f6e4}
+:is(.sidebar nav a[href*="/staff"],.sidebar nav a[href*="/my-staff"],
+  .sidebar nav a[href*="/faculty-work"],.staff-hero,.staff-card){
+  --cat:#4338ca;--cat-l:#312e81;--cat-d:#c7d2fe}
+:is(.sidebar nav a[href*="/schedule"]){
+  --cat:#0369a1;--cat-l:#0c4a6e;--cat-d:#bae6fd}
+:is(.sidebar nav a[href*="/reports"],.sidebar nav a[href*="/password-manager"],
+  .analytics-reports,.report-card,.report-hero){
+  --cat:#334155;--cat-l:#1e293b;--cat-d:#cbd5e1}
+:is(.sidebar nav a[href*="/exams"]){
+  --cat:#1d4ed8;--cat-l:#1e3a8a;--cat-d:#bfdbfe}
+/* home workspace cards: Student violet, Faculty pink,
+   Administrator amber, Institute green, School blue */
+.entry-grid .entry-card:nth-child(1){--cat:#6d28d9;--cat-l:#4c1d95;--cat-d:#ddd6fe}
+.entry-grid .entry-card:nth-child(2){--cat:#be185d;--cat-l:#831843;--cat-d:#fbcfe8}
+.entry-grid .entry-card:nth-child(3){--cat:#b45309;--cat-l:#78350f;--cat-d:#fde68a}
+.entry-grid .entry-card:nth-child(4){--cat:#15803d;--cat-l:#14532d;--cat-d:#bbf7d0}
+.entry-grid .entry-card:nth-child(5){--cat:#1d4ed8;--cat-l:#1e3a8a;--cat-d:#bfdbfe}
+
+/* --- category tint applied: sidebar, tabs, cards, tags --- */
+html[data-theme="light"] :is(.sidebar nav a[href*="/jee-mocks"],.sidebar nav a[href*="/neet-mocks"],
+  .sidebar nav a[href*="/super-admin"],.sidebar nav a[href*="/emergency"],
+  .sidebar nav a[href*="/exam-results"],.sidebar nav a[href*="/certificates"],
+  .sidebar nav a[href*="/records"],.sidebar nav a[href*="/password-manager"],
+  .sidebar nav a[href*="/staff"],.sidebar nav a[href*="/my-staff"],
+  .sidebar nav a[href*="/schedule"],.sidebar nav a[href*="/reports"],
+  .sidebar nav a[href*="/question-errors"],.sidebar nav a[href*="/faculty-reviewers"],
+  .sidebar nav a[href*="/faculty-work"],.sidebar nav a[href*="/exams"],
+  .jee-subject-tab,.neet-subject-tab,.jee-subject-tag,.neet-subject-tag,
+  .mock-switch a,.student-card,.entry-card){
+  background:color-mix(in srgb,var(--cat) 14%,#ffffff)!important;color:var(--cat-l)!important;
+  border:1px solid color-mix(in srgb,var(--cat) 45%,#ffffff)!important;border-radius:10px;
+  -webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}
+html[data-theme="dark"] :is(.sidebar nav a[href*="/jee-mocks"],.sidebar nav a[href*="/neet-mocks"],
+  .sidebar nav a[href*="/super-admin"],.sidebar nav a[href*="/emergency"],
+  .sidebar nav a[href*="/exam-results"],.sidebar nav a[href*="/certificates"],
+  .sidebar nav a[href*="/records"],.sidebar nav a[href*="/password-manager"],
+  .sidebar nav a[href*="/staff"],.sidebar nav a[href*="/my-staff"],
+  .sidebar nav a[href*="/schedule"],.sidebar nav a[href*="/reports"],
+  .sidebar nav a[href*="/question-errors"],.sidebar nav a[href*="/faculty-reviewers"],
+  .sidebar nav a[href*="/faculty-work"],.sidebar nav a[href*="/exams"],
+  .jee-subject-tab,.neet-subject-tab,.jee-subject-tag,.neet-subject-tag,
+  .mock-switch a,.student-card,.entry-card),
+.entry-page .entry-card{
+  background:color-mix(in srgb,var(--cat) 30%,#0b1220)!important;color:var(--cat-d)!important;
+  border:1px solid color-mix(in srgb,var(--cat) 60%,#0b1220)!important;border-radius:10px;
+  -webkit-backdrop-filter:blur(12px) saturate(1.3);backdrop-filter:blur(12px) saturate(1.3)}
+/* hover: stronger tint + category glow */
+html[data-theme="light"] :is(.sidebar nav a,.jee-subject-tab,.neet-subject-tab,
+  .mock-switch a,.student-card,.entry-card):hover{
+  background:color-mix(in srgb,var(--cat,#4330b8) 24%,#ffffff)!important;
+  box-shadow:0 8px 22px color-mix(in srgb,var(--cat,#4330b8) 30%,transparent)}
+html[data-theme="dark"] :is(.sidebar nav a,.jee-subject-tab,.neet-subject-tab,
+  .mock-switch a,.student-card,.entry-card):hover,.entry-page .entry-card:hover{
+  background:color-mix(in srgb,var(--cat,#5a48c7) 42%,#0b1220)!important;
+  box-shadow:0 8px 22px color-mix(in srgb,var(--cat,#5a48c7) 40%,transparent)}
+/* active sidebar / pressed subject tab: solid category */
+.sidebar nav a[aria-current="page"],.jee-subject-tab[aria-pressed="true"],
+.neet-subject-tab[aria-pressed="true"],.mock-switch a[aria-current="page"]{
+  background:var(--cat,var(--g-accent-bg))!important;color:#ffffff!important;
+  border-color:transparent!important;font-weight:800}
+.jee-subject-tab[aria-pressed="true"] .jee-subject-dot,
+.neet-subject-tab[aria-pressed="true"] .neet-subject-dot{
+  background:#ffffff!important;box-shadow:0 0 10px rgba(255,255,255,.8)}
+.jee-subject-dot,.neet-subject-dot{background:var(--cat,#94a3b8)}
+/* hero/panel category edge + primary buttons inside category */
+:is(.jee-hero,.neet-hero,.staff-hero,.sa,#proofread-bar,.student-card,.entry-card){
+  border-top:3px solid var(--cat)!important}
+:is(.jee-hero,.neet-hero,.staff-hero,.sa,#proofread-bar) :is(button[type="submit"],.button:not(.secondary)){
+  background:var(--cat)!important;color:#ffffff!important;border-color:transparent!important}
+:is(.jee-hero,.neet-hero,.staff-hero,.sa,#proofread-bar) :is(button[type="submit"],.button:not(.secondary)):hover{
+  background:var(--cat)!important;color:#ffffff!important;filter:brightness(1.12)}
+/* live monitor link: red tint, green live dot */
+.sidebar nav a[href*="/live"]::before,a[href*="/live"].button::before{
+  content:"● ";color:#22c55e;font-size:.8em}
+/* semantic buttons everywhere */
+.success,.btn-success{background:#15803d!important;color:#ffffff!important;border-color:transparent!important}
+.warning,.btn-warning{background:#b45309!important;color:#ffffff!important;border-color:transparent!important}
+.info,.btn-info{background:#1d4ed8!important;color:#ffffff!important;border-color:transparent!important}
+.danger,.btn-danger{background:#b91c1c!important;color:#ffffff!important;border-color:transparent!important}
+
+/* --- EXAM: selection / saved answer = GREEN --- */
+.jee-option,.neet-option,.jee-options label,.neet-options label{position:relative;border-radius:10px}
+html[data-theme="light"] :is(.jee-option,.neet-option,.jee-options label,.neet-options label):hover{
+  background:#f0fdf4!important;border-color:#86efac!important}
+html[data-theme="dark"] :is(.jee-option,.neet-option,.jee-options label,.neet-options label):hover{
+  background:color-mix(in srgb,#15803d 22%,#0b1220)!important;border-color:#22c55e!important}
+html[data-theme="light"] :is(.jee-option,.neet-option,.jee-options label,.neet-options label):has(input:checked){
+  background:#dcfce7!important;border:2px solid #15803d!important;color:#14532d!important;
+  box-shadow:inset 0 0 0 1px #15803d,0 6px 18px rgba(21,128,61,.18)!important}
+html[data-theme="dark"] :is(.jee-option,.neet-option,.jee-options label,.neet-options label):has(input:checked){
+  background:color-mix(in srgb,#15803d 35%,#0b1220)!important;border:2px solid #22c55e!important;
+  color:#bbf7d0!important;box-shadow:inset 0 0 0 1px #22c55e,0 6px 18px rgba(34,197,94,.25)!important}
+:is(.jee-option,.neet-option,.jee-options label,.neet-options label):has(input:checked)::after{
+  content:"✓";position:absolute;top:6px;right:8px;width:22px;height:22px;display:grid;place-items:center;
+  border-radius:50%;background:#15803d;color:#ffffff;font-weight:900;font-size:.8rem;pointer-events:none}
+:is(.jee-option,.neet-option):has(input:checked) :is(.jee-option-letter,.neet-option-letter){
+  background:#15803d!important;color:#ffffff!important;border-color:transparent!important}
+.jee-option input,.neet-option input{accent-color:#15803d!important}
+/* faculty answer key stays green outline; selected+key both visible */
+.jee-option.is-answer-key,.neet-option.is-answer-key{outline:2px solid #15803d;outline-offset:1px}
+.pr-answer-badge,.pr-numeric-answer{background:#dcfce7!important;color:#14532d!important;
+  border:1px solid #15803d;border-radius:10px;padding:2px 8px;font-weight:800}
+/* numerical saved state green, focus blue ring */
+html[data-theme="light"] :is(.jee-numeric-input,.neet-numeric-input):not(:placeholder-shown){
+  background:#dcfce7!important;border:2px solid #15803d!important;color:#14532d!important;font-weight:700}
+html[data-theme="dark"] :is(.jee-numeric-input,.neet-numeric-input):not(:placeholder-shown){
+  background:color-mix(in srgb,#15803d 35%,#0b1220)!important;border:2px solid #22c55e!important;
+  color:#bbf7d0!important;font-weight:700}
+:is(.jee-numeric-input,.neet-numeric-input):focus{outline:3px solid #2563eb!important;outline-offset:1px}
+/* palette states */
+:is(.jee-palette,.neet-palette) button{border-radius:10px!important;min-height:44px;font-weight:700}
+:is(.jee-palette,.neet-palette) button[data-state="answered"]{
+  background:#15803d!important;color:#ffffff!important;border-color:transparent!important}
+:is(.jee-palette,.neet-palette) button[data-state="review"]{
+  background:#b45309!important;color:#ffffff!important;border-color:transparent!important;
+  box-shadow:inset 0 0 0 2px #f59e0b}
+html[data-theme="light"] :is(.jee-palette,.neet-palette) button[data-state="unanswered"]{
+  background:#fee2e2!important;color:#7f1d1d!important;border-color:#fca5a5!important}
+html[data-theme="dark"] :is(.jee-palette,.neet-palette) button[data-state="unanswered"]{
+  background:color-mix(in srgb,#b91c1c 30%,#0b1220)!important;color:#fecaca!important;border-color:#b91c1c!important}
+:is(.jee-palette,.neet-palette) button[aria-current="true"]{
+  outline:3px solid #2563eb!important;outline-offset:2px}
+.jee-status-dot.is-answered,.neet-status-dot.is-answered{background:#22c55e!important}
+.jee-status-dot.is-review,.neet-status-dot.is-review{background:#f59e0b!important}
+.jee-status-dot.is-unanswered,.neet-status-dot.is-unanswered{background:#ef4444!important}
+/* console action buttons by meaning */
+#jee-next,.jee-nav-primary,#jee-submit,#jee-finish,#pr-done,#pr-save{
+  background:#15803d!important;color:#ffffff!important;border-color:transparent!important}
+#jee-next:hover,.jee-nav-primary:hover,#jee-submit:hover,#jee-finish:hover,
+#pr-done:hover,#pr-save:hover{background:#15803d!important;color:#ffffff!important;filter:brightness(1.12)}
+html[data-theme="light"] [data-clear]{background:#fee2e2!important;color:#7f1d1d!important;border-color:#fca5a5!important}
+html[data-theme="dark"] [data-clear]{
+  background:color-mix(in srgb,#b91c1c 30%,#0b1220)!important;color:#fecaca!important;border-color:#b91c1c!important}
+html[data-theme="light"] [data-review]{background:#fef3c7!important;color:#78350f!important;border-color:#fcd34d!important}
+html[data-theme="dark"] [data-review]{
+  background:color-mix(in srgb,#b45309 35%,#0b1220)!important;color:#fde68a!important;border-color:#b45309!important}
+[data-review][aria-pressed="true"]{background:#b45309!important;color:#ffffff!important;border-color:transparent!important}
+html[data-theme="light"] #jee-prev{background:#dbeafe!important;color:#1e3a8a!important;border-color:#93c5fd!important}
+html[data-theme="dark"] #jee-prev{
+  background:color-mix(in srgb,#1d4ed8 30%,#0b1220)!important;color:#bfdbfe!important;border-color:#1d4ed8!important}
+#pr-error-open{background:#b91c1c!important;color:#ffffff!important;border-color:transparent!important}
+html[data-theme="light"] #pr-change-open{background:#fef3c7!important;color:#78350f!important;border-color:#fcd34d!important}
+html[data-theme="dark"] #pr-change-open{
+  background:color-mix(in srgb,#b45309 35%,#0b1220)!important;color:#fde68a!important;border-color:#b45309!important}
+.jee-save-state,.neet-save-state{color:#15803d!important;font-weight:700}
+html[data-theme="dark"] :is(.jee-save-state,.neet-save-state){color:#86efac!important}
+@media (prefers-reduced-motion:reduce){
+  :is(.sidebar nav a,.jee-option,.neet-option,.student-card,.entry-card):hover{transform:none}}
+@media print{
+  :is(.jee-option,.neet-option):has(input:checked){background:#dcfce7!important;color:#000!important}
+  :is(.jee-palette,.neet-palette) button[data-state="answered"]{background:#15803d!important;color:#fff!important}}
