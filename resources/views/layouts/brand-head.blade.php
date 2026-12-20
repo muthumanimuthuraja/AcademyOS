@@ -9,5 +9,5 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Simplify">
 <script defer src="/pwa.js"></script>
-<link rel="stylesheet" href="{{ route('brand.asset', ['file' => 'stylesheet'], false) }}">
-<script defer src="{{ route('brand.asset', ['file' => 'session-script'], false) }}"></script>
+<link rel="stylesheet" href="{{ route('brand.asset', ['file' => 'stylesheet'], false) }}?v={{ @filemtime(resource_path('brand/simplify-connect.css')) }}">
+<script defer src="{{ route('brand.asset', ['file' => 'session-script'], false) }}?v={{ @filemtime(resource_path('brand/session-refresh.js')) }}"></script>
