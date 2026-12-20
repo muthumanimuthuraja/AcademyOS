@@ -327,3 +327,91 @@ html[data-theme] tbody tr:hover{background:var(--g-btn)}
   body,section,.panel,.card{background:#ffffff!important;color:#000000!important;box-shadow:none!important}
   button,.button{border:1px solid #000!important;color:#000!important;background:#fff!important}
 }
+
+/* ============================================================
+   SIDEBAR LIGHT/DARK READABILITY FIX (2026-12-21, Muthu)
+   Bug: light mode sidebar was forced dark navy and the active
+   item used --g-btn-hover (near-white) with white --g-ink
+   inside the sidebar override = white-on-white invisible.
+   Left menu now follows the mode: light glass in white mode,
+   dark glass in night mode. Visual only, append-only.
+   ============================================================ */
+/* shared sidebar geometry: glass rectangle, little radius */
+.sc-workspace .sidebar nav a,.sc-workspace .sidebar nav summary{
+  display:flex;align-items:center;gap:8px;min-height:44px;
+  padding:10px 12px;margin:4px 0;border-radius:10px;
+  border:1px solid transparent;text-decoration:none;font-weight:600;
+  transition:background .18s ease,color .18s ease,transform .18s ease}
+.sc-workspace .sidebar nav details a{margin-left:14px;font-size:.95em;font-weight:550}
+.sc-workspace .sidebar nav a:hover,.sc-workspace .sidebar nav summary:hover{transform:translateX(2px)}
+.sc-workspace .sidebar nav a:focus-visible,.sc-workspace .sidebar nav summary:focus-visible,
+.sc-workspace .sidebar .brand:focus-visible{outline:3px solid var(--g-accent);outline-offset:2px}
+.sc-workspace .sidebar .brand{display:block;padding:10px 12px;border-radius:12px}
+.sc-workspace .sidebar .workspace{border-radius:12px;padding:12px}
+.sc-workspace .sidebar .badge,.sc-workspace .sidebar .count{
+  margin-left:auto;padding:2px 8px;border-radius:8px;font-size:.78em;font-weight:750}
+
+/* ---- WHITE (light) mode sidebar ---- */
+html[data-theme="light"] .sc-workspace .sidebar{
+  --g-ink:#111827;--g-muted:#3f4c63;--g-accent:#4330b8;
+  background:rgba(255,255,255,.72)!important;color:#111827;
+  border-right:1px solid rgba(15,23,42,.14);
+  -webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);
+  box-shadow:inset -1px 0 rgba(15,23,42,.06)}
+html[data-theme="light"] .sc-workspace .sidebar .brand{
+  background:rgba(255,255,255,.88);border:1px solid rgba(15,23,42,.10)}
+html[data-theme="light"] .sc-workspace .sidebar .workspace{
+  background:rgba(255,255,255,.62);border:1px solid rgba(15,23,42,.14);color:#111827}
+html[data-theme="light"] .sc-workspace .sidebar .workspace small,
+html[data-theme="light"] .sc-workspace .sidebar .navlabel{color:#3f4c63!important}
+html[data-theme="light"] .sc-workspace .sidebar nav a,
+html[data-theme="light"] .sc-workspace .sidebar nav summary{color:#111827;background:transparent}
+html[data-theme="light"] .sc-workspace .sidebar nav a:hover,
+html[data-theme="light"] .sc-workspace .sidebar nav summary:hover{
+  background:rgba(67,48,184,.08);color:#111827;border-color:rgba(67,48,184,.18)}
+html[data-theme="light"] .sc-workspace .sidebar nav a[aria-current="page"]{
+  background:rgba(67,48,184,.14)!important;color:#2f1f8f!important;font-weight:800;
+  border-color:rgba(67,48,184,.30);box-shadow:inset 3px 0 #4330b8}
+html[data-theme="light"] .sc-workspace .sidebar nav details[open]>summary{color:#2f1f8f}
+html[data-theme="light"] .sc-workspace .sidebar .badge,
+html[data-theme="light"] .sc-workspace .sidebar .count{background:rgba(67,48,184,.14);color:#2f1f8f}
+
+/* ---- NIGHT (dark) mode sidebar ---- */
+html[data-theme="dark"] .sc-workspace .sidebar{
+  --g-ink:#f8fafc;--g-muted:#c3cede;--g-accent:#b7c6ff;
+  background:rgba(11,18,32,.72)!important;color:#f8fafc;
+  border-right:1px solid rgba(255,255,255,.16);
+  -webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);
+  box-shadow:inset -1px 0 rgba(255,255,255,.06)}
+html[data-theme="dark"] .sc-workspace .sidebar .brand{
+  background:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.35)}
+html[data-theme="dark"] .sc-workspace .sidebar .workspace{
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);color:#f8fafc}
+html[data-theme="dark"] .sc-workspace .sidebar .workspace small,
+html[data-theme="dark"] .sc-workspace .sidebar .navlabel{color:#c3cede!important}
+html[data-theme="dark"] .sc-workspace .sidebar nav a,
+html[data-theme="dark"] .sc-workspace .sidebar nav summary{color:#f8fafc;background:transparent}
+html[data-theme="dark"] .sc-workspace .sidebar nav a:hover,
+html[data-theme="dark"] .sc-workspace .sidebar nav summary:hover{
+  background:rgba(255,255,255,.08);color:#f8fafc;border-color:rgba(255,255,255,.18)}
+html[data-theme="dark"] .sc-workspace .sidebar nav a[aria-current="page"]{
+  background:#5a48c7!important;color:#ffffff!important;font-weight:800;
+  border-color:rgba(255,255,255,.35);box-shadow:inset 3px 0 #b7c6ff}
+html[data-theme="dark"] .sc-workspace .sidebar nav details[open]>summary{color:#b7c6ff}
+html[data-theme="dark"] .sc-workspace .sidebar .badge,
+html[data-theme="dark"] .sc-workspace .sidebar .count{background:rgba(255,255,255,.14);color:#f8fafc}
+
+/* same active-state pattern elsewhere: never white-on-white */
+.site-pagination-links [aria-current="page"],.pagination [aria-current="page"],
+.mock-classes a[aria-current="page"],.workspace-filters [aria-current="page"],
+.jee-tabs button[aria-selected="true"]{
+  background:var(--g-accent-bg)!important;color:#ffffff!important;
+  border-color:transparent!important;font-weight:800}
+.account-type input:checked+span{
+  background:var(--g-accent-bg)!important;color:#ffffff!important;
+  border-color:transparent!important;font-weight:800}
+@media (prefers-reduced-motion:reduce){
+  .sc-workspace .sidebar nav a:hover,.sc-workspace .sidebar nav summary:hover{transform:none}}
+@media print{.sc-workspace .sidebar{display:none!important}}
+
+.sc-workspace .sidebar nav summary::after{margin-left:auto;float:none}
