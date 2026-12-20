@@ -384,6 +384,30 @@ Artisan::command('academyos:about', function () {
 )->purpose('Refresh JEE GT-02 bundled questions preserving schedule/candidates (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:reset-gt02-seven {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        try { $r = app(\App\Services\MockGt02ResetSeven::class)->run($tenant->id, $dry); }
+        catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        foreach ($r['students'] as $st) {
+            $this->info("{$st['roll']} {$st['name']} (record #{$st['record_id']}): {$st['status']}, answered {$st['answered']}");
+        }
+        $this->info('JEE GT 02 reset'.($dry ? ' (dry run)' : '')
+            .": mock #{$r['mock_id']}, jee_attempts ".($dry ? 'to delete ' : 'deleted ').$r['attempts_to_delete']
+            .', mock_answer_changes '.($dry ? 'to delete ' : 'deleted ').$r['answer_changes_to_delete']
+            .", attempts remaining on mock {$r['attempts_remaining']} (faculty/others untouched)");
+        $this->line($dry ? 'Dry run only: nothing written.'
+            : 'Entry CLOSED (postponed) until rescheduled; questions/candidates/seed/rules/results preserved.');
+        return 0;
+    }
+)->purpose('Reset JEE GT-02 rolls 13022-13028 attempts (exam postponed), close entry (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:refresh-all-gt {tenant : Tenant slug or id} {--dry-run} {--only= : e.g. jee-gt01,neet-gt01}',
     function () {
         $tenant = \App\Models\Tenant::query()
