@@ -105,7 +105,7 @@ document.addEventListener('submit', async event => {
   const sections = chips.map(c => document.getElementById(c.getAttribute('href').slice(1))).filter(Boolean);
   if ('IntersectionObserver' in window && sections.length) {
     const io = new IntersectionObserver(es => {
-      es.filter(e => e.isIntersecting).forEach(e => set(e.target.id));
+      if (Date.now() < lockUntil) return; es.filter(e => e.isIntersecting).forEach(e => set(e.target.id));
     }, { rootMargin: '-20% 0px -70% 0px' });
     sections.forEach(s => io.observe(s));
   }
