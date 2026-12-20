@@ -827,3 +827,73 @@ html[data-theme="dark"] body.sc-workspace .workspace-hero p{color:#c3cede!import
   :is(button,.button,.btn,.jee-btn,.entry-button,.sidebar nav a){transition:none!important}}
 @media print{
   :is(button,.button,.btn,.jee-btn,section,.panel,.card){box-shadow:none!important;outline:none!important}}
+
+/* ---- Theme persistence surfaces + NO white line (2026-12-21) ----
+   Stored theme now applies on every brand-head page (home, login,
+   lobby/mock entry, workspace, exam console inside workspace).
+   White left line was active-item inset 3px rgba(255,255,255,.85);
+   indicator is now orange glow, sidebar edge neutral/category. */
+html[data-theme] body.sc-workspace .sidebar{
+  border-right:1px solid color-mix(in srgb,var(--page-cat,#4330b8) 35%,transparent)!important;
+  box-shadow:none!important}
+html[data-theme] body.sc-workspace .sidebar nav a[aria-current="page"]{
+  box-shadow:inset 3px 0 #f97316,0 0 18px rgba(249,115,22,.35),
+    0 6px 18px color-mix(in srgb,var(--cat,#4330b8) 35%,transparent)!important}
+html[data-theme="light"] body.sc-workspace .sidebar .brand,
+html[data-theme="light"] body.sc-workspace .sidebar .workspace{
+  border-color:rgba(15,23,42,.14)!important;box-shadow:none!important}
+html[data-theme="dark"] body.sc-workspace .sidebar .brand,
+html[data-theme="dark"] body.sc-workspace .sidebar .workspace{
+  border-color:rgba(255,255,255,.18)!important;box-shadow:none!important}
+
+/* home/entry + mock lobby follow stored theme (were forced dark) */
+html[data-theme="light"] .entry-page,html[data-theme="light"] .mock-page{
+  --g-bg:#eef1f7;--g-glass:rgba(255,255,255,.72);--g-glass-strong:rgba(255,255,255,.88);
+  --g-border:rgba(15,23,42,.14);--g-ink:#111827;--g-muted:#3f4c63;
+  --g-accent:#4330b8;--g-accent-bg:#4330b8;--g-btn:rgba(255,255,255,.62);
+  --g-btn-hover:rgba(255,255,255,.92);--g-glow:rgba(90,72,199,.20);
+  background:#eef1f7!important;color:#111827!important;color-scheme:light}
+html[data-theme="light"] .entry-page .entry-hero{
+  background:rgba(255,255,255,.72)!important;color:#111827!important;
+  border:1px solid rgba(15,23,42,.14)!important}
+html[data-theme="light"] .entry-page .entry-hero :is(h1,h2,h3){color:#111827!important}
+html[data-theme="light"] .entry-page .entry-hero p{color:#3f4c63!important}
+html[data-theme="light"] .entry-page .mock-entry{
+  background:rgba(255,255,255,.72)!important;color:#111827!important;
+  border-color:rgba(15,23,42,.14)!important}
+html[data-theme="light"] .entry-page .mock-entry h2{color:#111827!important}
+html[data-theme="light"] .entry-page .mock-entry p{color:#3f4c63!important}
+html[data-theme="light"] .mock-page :is(h1,h2,h3){color:#111827!important}
+html[data-theme="light"] .mock-page :is(p,small,.mock-lede,.mock-kicker){color:#3f4c63!important}
+html[data-theme="dark"] .entry-page,html[data-theme="dark"] .mock-page{color-scheme:dark}
+
+/* login follows stored theme both ways (data-theme always set now) */
+html[data-theme="light"] body.sc-login{background:#eef1f7!important;color:#111827!important;color-scheme:light}
+html[data-theme="dark"] body.sc-login{background:#0b1220!important;color:#f8fafc!important;color-scheme:dark}
+html[data-theme="dark"] body.sc-login .formside .card{color:#f8fafc}
+html[data-theme="dark"] body.sc-login .formside .card h2{color:#f8fafc!important}
+html[data-theme="dark"] body.sc-login .formside .intro,
+html[data-theme="dark"] body.sc-login .formside .help,
+html[data-theme="dark"] body.sc-login .formside .security-note{color:#c3cede!important}
+html[data-theme="dark"] body.sc-login .formside .eyebrow,
+html[data-theme="dark"] body.sc-login .formside a{color:#b7c6ff!important}
+html[data-theme="dark"] body.sc-login .formside label,
+html[data-theme="dark"] body.sc-login .field-label{color:#f8fafc!important}
+html[data-theme="dark"] body.sc-login .account-type span{color:#c3cede!important}
+html[data-theme="dark"] body.sc-login .account-type input:checked+span{
+  background:#5a48c7!important;color:#ffffff!important}
+html[data-theme="dark"] body.sc-login .error{color:#ffb8c5!important}
+html[data-theme="dark"] body.sc-login input.text-input,
+html[data-theme="dark"] body.sc-login select.text-input{color:#f8fafc!important}
+html[data-theme="dark"] body.sc-login input::placeholder{color:#c3cede;opacity:1}
+@media print{.sidebar{border-right:none!important;box-shadow:none!important}}
+
+/* Super Admin chip active (scrollspy sets aria-current=true) */
+.sa nav.chips a[aria-current="true"]{background:#6d28d9!important;color:#fff!important;border-color:#6d28d9;font-weight:800;box-shadow:0 6px 18px rgba(109,40,217,.35)}
+/* Dashboard student-hero is dark in both modes: heading white always */
+.student-hero h1{color:#fff!important}
+.student-hero p{color:#d7e3ff!important}
+.student-hero .hero-kicker{color:#9fdcff!important}
+/* Orange glow dominates: soften crisp perimeter line */
+:is(button,.button,.btn,.jee-btn,.entry-button,.sidebar nav a,.sidebar nav summary,.sa nav.chips a,.mock-switch a,.mock-classes a,.visual-jump a,.site-pagination-links a,section,.panel,.card):hover,
+:is(button,.button,.btn,.jee-btn,.entry-button,.sidebar nav a,.sidebar nav summary,.sa nav.chips a,.mock-switch a,.mock-classes a,input,select,textarea):focus-visible{border-color:rgba(249,115,22,.35)!important}

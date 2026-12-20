@@ -55,3 +55,60 @@ document.addEventListener('submit', async event => {
   document.addEventListener('pointerleave', () =>
     document.body.classList.remove('g-cursor-glow'));
 })();
+
+/* Theme persistence (Muthu 2026-12-21): one click sets light/dark,
+   stays on ALL pages until toggle clicked again. brand-head inline
+   script applies stored theme before CSS (no flash); this deferred
+   script is the single click owner for #theme/[data-theme-toggle]. */
+(() => {
+  const root = document.documentElement;
+  const stored = () => { try { return localStorage.getItem('academyos-theme'); } catch (e) { return null; } };
+  const current = () => stored() === 'light' ? 'light' : (stored() === 'dark' ? 'dark' : (root.dataset.theme === 'light' ? 'light' : 'dark'));
+  const buttons = () => document.querySelectorAll('#theme,[data-theme-toggle]');
+  const apply = theme => {
+    root.dataset.theme = theme;
+    buttons().forEach(b => {
+      b.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+      b.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+      b.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+    });
+  };
+  apply(current());
+  buttons().forEach(b => {
+    if (b.dataset.themeBound === 'yes') return;
+    b.dataset.themeBound = 'yes';
+    b.addEventListener('click', () => {
+      const next = current() === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('academyos-theme', next); } catch (e) {}
+      apply(next);
+    });
+  });
+  window.addEventListener('storage', e => {
+    if (e.key === 'academyos-theme') apply(current());
+  });
+})();
+
+/* Super Admin chips scrollspy: active chip solid violet */
+(() => {
+  const chips = [...document.querySelectorAll('.sa nav.chips a[href^="#"]')];
+  if (!chips.length) return;
+  const set = id => chips.forEach(c =>
+    c.getAttribute('href') === '#' + id
+      ? c.setAttribute('aria-current', 'true')
+      : c.removeAttribute('aria-current'));
+  const fromHash = () => {
+    const id = location.hash.slice(1);
+    if (chips.some(c => c.getAttribute('href') === '#' + id)) set(id);
+  };
+  chips.forEach(c => c.addEventListener('click', () => set(c.getAttribute('href').slice(1))));
+  addEventListener('hashchange', fromHash);
+  const sections = chips.map(c => document.getElementById(c.getAttribute('href').slice(1))).filter(Boolean);
+  if ('IntersectionObserver' in window && sections.length) {
+    const io = new IntersectionObserver(es => {
+      es.filter(e => e.isIntersecting).forEach(e => set(e.target.id));
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    sections.forEach(s => io.observe(s));
+  }
+  fromHash();
+  if (!document.querySelector('.sa nav.chips a[aria-current="true"]') && chips[0]) set(chips[0].getAttribute('href').slice(1));
+})();
