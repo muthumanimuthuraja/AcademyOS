@@ -18,8 +18,8 @@ class MockLiveMonitor
         $attempts = DB::table($track.'_attempts')->where($track.'_mock_id',$exam->id)->get()->keyBy('student_record_id');
         $questions = json_decode($exam->questions ?? '[]', true) ?: [];
         $total = count($questions);
-        $reading = $track === 'jee' ? JeeMockPaper::READING : NeetMockPaper::READING;
-        $writing = $track === 'jee' ? JeeMockPaper::WRITING : NeetMockPaper::WRITING;
+        $reading = $track === 'jee' ? JeeMockPaper::READING : ($track === 'prime' ? PrimeMockPaper::READING : NeetMockPaper::READING);
+        $writing = $track === 'jee' ? JeeMockPaper::WRITING : ($track === 'prime' ? PrimeMockPaper::WRITING : NeetMockPaper::WRITING);
         $now = now()->timestamp;
         $deadlines = []; $writingStart = [];
         foreach ($candidateIds as $id) {
@@ -64,7 +64,7 @@ class MockLiveMonitor
                 $row['current_question'] = $cur !== null ? (int)$cur + 1 : null;
                 if ($withMarks) {
                     $set = $a->paper_set ?: 'O';
-                    $papersBySet[$set] ??= ($track === 'jee' ? app(JeeMockPaper::class) : app(NeetMockPaper::class))
+                    $papersBySet[$set] ??= ($track === 'jee' ? app(JeeMockPaper::class) : ($track === 'prime' ? app(PrimeMockPaper::class) : app(NeetMockPaper::class)))
                         ->forSet($questions, $set, $exam->seed);
                     $correct = $wrong = $invalid = 0;
                     $invalidModes = app(MockExamSettings::class)->invalidQuestions($exam);

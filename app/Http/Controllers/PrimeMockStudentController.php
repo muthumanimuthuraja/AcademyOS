@@ -1,0 +1,194 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\PrimeMockAttempts;
+use App\Services\PrimeMockPaper;
+use App\Services\MockResultExport;
+use App\Services\MockFacultyDemo;
+use App\Support\MockClassEligibility;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class PrimeMockStudentController
+{
+    public function index(Request $request)
+    {
+        $records = $this->records($request)->get(['s.id', 's.roll', 's.name', 't.id as tenant_id', 't.name as institution']);
+        $mockQuery = DB::table('prime_mocks')->whereIn('tenant_id', $records->pluck('tenant_id'))->orderByDesc('id');
+        $scoped = $request->session()->get('mock_test_access');
+        // All mocks, candidate-filtered below (no newest-20 cutoff hiding
+        // older assigned exams / false "all completed").
+        $mocks = $mockQuery->get(
+            ['id', 'tenant_id', 'title', 'grade', 'candidates', 'settings']);
+        $eligibility = app(MockClassEligibility::class);
+        $available = [];
+        foreach ($mocks as $mock) {
+            $candidates = json_decode($mock->candidates, true, flags: JSON_THROW_ON_ERROR);
+            foreach ($records as $record) {
+                if ((int) $mock->tenant_id === (int) $record->tenant_id && in_array((int) $record->id, $candidates, true)
+                    && $eligibility->matchesPublishedMock($record->roll, 'PRIME', (int) $mock->grade)) {
+                    $available[] = [$mock, $record, $eligibility->grade('', $record->roll)];
+                }
+            }
+        }
+
+        $demo = MockFacultyDemo::isDemoUser($request->user());
+        $tenantSlug = $demo ? DB::table('tenants')->whereIn('id', $records->pluck('tenant_id'))->value('slug') : null;
+        // Per-student lobby: hide GTs this student already submitted
+        // (results stay in My Results); in-progress shows Resume;
+        // faculty/demo/admin see every exam.
+        $seeAll = \App\Services\MockLobbyAvailability::seesAll($request->user(), $records->pluck('tenant_id'));
+        [$available, $completedHidden] = app(\App\Services\MockLobbyAvailability::class)
+            ->filter('prime', $available, $seeAll);
+        return response()->view('prime.lobby', compact('available', 'mocks', 'demo', 'tenantSlug', 'completedHidden'))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function start(Request $request, int $mock, int $record, PrimeMockAttempts $attempts)
+    {
+        [$exam, $student] = $this->access($request, $mock, $record);
+        $existing = $attempts->get($exam, $record);
+        $demo = MockFacultyDemo::isDemoRecord($record);
+        // Faculty demo bypasses entry_closed and entry date/time gates.
+        if (!$demo && !$existing && !app(\App\Services\MockExamSettings::class)
+                ->entryOpenForRecord($exam, $record, $student->timezone ?? 'Asia/Kolkata')) {
+            throw ValidationException::withMessages(['roll' =>
+                'This exam is not open for entry now. '
+                .(app(\App\Services\MockExamSettings::class)->scheduleLabel($exam) ?? '')]);
+        }
+        // No roll re-entry: identity already proven at login/portal
+        // entry; start uses the record's assigned roll server-side.
+        $attempts->start($exam, $record, $student->roll);
+
+        return redirect()->route('prime.attempt', [$mock, $record]);
+    }
+
+    public function show(Request $request, int $mock, int $record, PrimeMockAttempts $attempts, PrimeMockPaper $papers, MockResultExport $export)
+    {
+        [$exam, $student] = $this->access($request, $mock, $record);
+        $attempt = $attempts->get($exam, $record);
+        $demo = MockFacultyDemo::isDemoRecord($record);
+        if (!$attempt) {
+            return response()->view('prime.start', compact('exam', 'student', 'demo'))->header('Cache-Control', 'private, no-store');
+        }
+        $now = now()->timestamp;
+        // Faculty demo: answers unlocked immediately, no deadline.
+        $unlock = $demo ? (int) $attempt->started_at : $attempt->started_at + PrimeMockPaper::READING;
+        $state0 = json_decode($attempt->state, true) ?: [];
+        $deadline = $demo ? $now + 10 * 365 * 86400 : $unlock + PrimeMockPaper::WRITING + \App\Services\MockExamEmergencyExtend::extensionSeconds($state0);
+        if ($attempt->submitted_at === null && $now >= $deadline) {
+            $attempt = $attempts->update($exam, $record);
+        }
+        $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
+        $paper = $attempts->paper($exam, $attempt);
+        if ($attempt->submitted_at !== null) {
+            if (!$demo && !app(\App\Services\MockExamSettings::class)->resultVisibleFor($exam, (int) $attempt->submitted_at)) {
+                return response()->view('mock-tests.submitted', compact('exam'))->header('Cache-Control', 'private, no-store');
+            }
+            ['result' => $result, 'rank' => $rank, 'percentile' => $percentile, 'cohort' => $cohort]
+                = app(\App\Services\MockStudentResult::class)->data('prime', $exam, $attempt);
+            if ($request->query('format') === 'standings') {
+                return response()->json(compact('rank', 'cohort', 'percentile'))->header('Cache-Control', 'private, no-store');
+            }
+            $format = $request->query('format');
+            if (in_array($format, ['scorecard', 'solutions'], true)) {
+                return $format === 'solutions' ? app(\App\Services\MockSolutionPdf::class)->download('prime', $exam) : $export->download('PRIME', $exam, $attempt, $result, compact('rank', 'cohort', 'percentile'), false);
+            }
+
+            return response()->view('prime.result', compact('exam', 'result', 'attempt', 'rank', 'percentile', 'cohort', 'record', 'demo'))
+                ->header('Cache-Control', 'private, no-store');
+        }
+        $questions = array_map(fn ($row) => array_intersect_key($row, array_flip(['subject', 'question', 'question_html', 'kind', 'options', 'options_html'])), $paper);
+
+        $proofread = $demo && $request->user()
+            ? app(\App\Services\MockProofread::class)->payload((int) $exam->tenant_id, 'prime', $exam, (int) $request->user()->id, $paper)
+            : null;
+        return response()->view('prime.console', compact('exam', 'student', 'attempt', 'questions', 'state', 'now', 'unlock', 'deadline', 'demo', 'proofread'))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function solutions(Request $request, int $mock, int $record, PrimeMockAttempts $attempts)
+    {
+        [$exam] = $this->access($request, $mock, $record);
+        $attempt = $attempts->get($exam, $record);
+        abort_unless($attempt && $attempt->submitted_at !== null, 403);
+        abort_unless(MockFacultyDemo::isDemoRecord($record)
+            || app(\App\Services\MockExamSettings::class)->resultVisibleFor($exam, (int) $attempt->submitted_at), 403);
+        return app(\App\Services\MockSolutionPdf::class)->download('prime', $exam);
+    }
+
+    public function save(Request $request, int $mock, int $record, PrimeMockAttempts $attempts)
+    {
+        [$exam] = $this->access($request, $mock, $record);
+        $data = $request->validate([
+            'question' => 'sometimes|required|integer|min:0|max:49',
+            'answer' => 'sometimes|nullable|string|max:12',
+            'review' => 'sometimes|required|boolean',
+            'focus' => 'sometimes|required|integer|min:0|max:49',
+            'finish' => 'sometimes|required|boolean',
+            'violation' => 'sometimes|required|in:tab_hidden,window_blur,fullscreen_exit',
+        ]);
+        $attempt = $attempts->update($exam, $record, $data);
+
+        $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
+
+        $demo = MockFacultyDemo::isDemoRecord($record);
+        $unlock = $demo ? (int) $attempt->started_at : $attempt->started_at + PrimeMockPaper::READING;
+        return response()->json([
+            'submitted' => $attempt->submitted_at !== null,
+            'server_now' => now()->timestamp,
+            'unlock' => $unlock,
+            'deadline' => $demo ? now()->timestamp + 10 * 365 * 86400
+                : $unlock + PrimeMockPaper::WRITING + \App\Services\MockExamEmergencyExtend::extensionSeconds($state),
+            'paused' => !empty($state['emergency_paused_at']),
+            'violation_count' => (int) ($state['violation_count'] ?? count($state['violations'] ?? [])),
+            'violation_limit' => \App\Services\MockExamEmergencyExtend::violationLimit($state),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Faculty demo only: delete own attempt so faculty can re-enter fresh. */
+    public function reset(Request $request, int $mock, int $record)
+    {
+        [$exam] = $this->access($request, $mock, $record);
+        abort_unless(MockFacultyDemo::isDemoRecord($record)
+            && MockFacultyDemo::isDemoUser($request->user()), 403);
+        DB::table('prime_attempts')->where('prime_mock_id', $exam->id)
+            ->where('student_record_id', $record)->delete();
+        return redirect()->route('prime.attempt', [$mock, $record])
+            ->with('status', 'Demo attempt reset. You can start this exam fresh.');
+    }
+
+    private function access(Request $request, int $mock, int $record): array
+    {
+        $scoped = $request->session()->get('mock_test_access');
+        if (is_array($scoped) && ($scoped['track'] ?? null) === 'prime') {
+            abort_unless((int) ($scoped['student_record_id'] ?? 0) === $record, 404);
+        }
+        $student = $this->records($request)->where('s.id', $record)->first(['s.id', 's.roll', 's.name', 't.id as tenant_id', 't.timezone']) ?? abort(404);
+        $exam = DB::table('prime_mocks')->where('tenant_id', $student->tenant_id)->find($mock) ?? abort(404);
+        $candidates = json_decode($exam->candidates, true, flags: JSON_THROW_ON_ERROR);
+        abort_unless(in_array($record, $candidates, true)
+            && app(MockClassEligibility::class)->matchesPublishedMock($student->roll, 'PRIME', (int) $exam->grade), 404);
+
+        return [$exam, $student];
+    }
+
+    private function records(Request $request)
+    {
+        $scoped = $request->session()->get('mock_test_access');
+        if (is_array($scoped) && ($scoped['track'] ?? null) === 'prime') {
+            return DB::table('student_records as s')->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
+                ->join('branches as campus', 'campus.id', '=', 'b.branch_id')->join('tenants as t', 't.id', '=', 'campus.tenant_id')
+                ->where('s.id', (int) $scoped['student_record_id'])->where('campus.active', true)->whereIn('t.status', ['active', 'trial']);
+        }
+        abort_unless($request->user(), 401);
+        if (MockFacultyDemo::isDemoUser($request->user())) abort_unless(MockFacultyDemo::canProofread($request->user()), 403);
+        return DB::table('student_account_links as links')->join('student_records as s', 's.id', '=', 'links.student_record_id')
+            ->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
+            ->join('branches as campus', 'campus.id', '=', 'b.branch_id')
+            ->join('tenants as t', 't.id', '=', 'campus.tenant_id')
+            ->where('links.user_id', $request->user()->id)->whereColumn('links.tenant_id', 't.id')
+            ->where('campus.active', true)->whereIn('t.status', ['active', 'trial']);
+    }
+}

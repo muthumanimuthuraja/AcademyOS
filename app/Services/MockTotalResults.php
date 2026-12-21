@@ -15,11 +15,12 @@ class MockTotalResults {
             ->get(['s.id', 's.name', 's.roll', 'b.name as batch'])->keyBy('id');
         $attempts = DB::table($track.'_attempts')->where($track.'_mock_id', $exam->id)->get()
             ->keyBy('student_record_id');
-        $papers = app($track === 'jee' ? JeeMockPaper::class : NeetMockPaper::class);
-        $attemptSvc = app($track === 'jee' ? JeeMockAttempts::class : NeetMockAttempts::class);
+        $papers = app($track === 'jee' ? JeeMockPaper::class : ($track === 'prime' ? PrimeMockPaper::class : NeetMockPaper::class));
+        $attemptSvc = app($track === 'jee' ? JeeMockAttempts::class : ($track === 'prime' ? PrimeMockAttempts::class : NeetMockAttempts::class));
         $questions = json_decode($exam->questions, true) ?: [];
-        $max = count($questions) * 4;
-        $subjects = $track === 'jee' ? JeeMockPaper::SUBJECTS : NeetMockPaper::SUBJECTS;
+        $perQ = $track === 'prime' ? 1 : 4;
+        $max = count($questions) * $perQ;
+        $subjects = $track === 'jee' ? JeeMockPaper::SUBJECTS : ($track === 'prime' ? PrimeMockPaper::SUBJECTS : NeetMockPaper::SUBJECTS);
         $examDate = app(MockExamSettings::class)->get($exam)['exam_date'] ?? null;
         $dayStart = $includeEarlier ? null : app(MockExamSettings::class)->examDayStart($exam);
         $rows = []; $earlierRows = []; $qStats = [];
@@ -119,7 +120,7 @@ class MockTotalResults {
         $subjectStats = [];
         foreach ($subjects as $sub) {
             $marks = array_map(fn ($r) => $r['subject_marks'][$sub] ?? 0, $finished);
-            $subMax = 4 * count(array_filter($questions, fn ($q) => ($q['subject'] ?? '') === $sub));
+            $subMax = $perQ * count(array_filter($questions, fn ($q) => ($q['subject'] ?? '') === $sub));
             $subjectStats[$sub] = ['avg' => $n ? round(array_sum($marks) / $n, 1) : null, 'max' => $subMax,
                 'avg_percent' => $n && $subMax ? round(100 * (array_sum($marks) / $n) / $subMax, 1) : null,
                 'correct' => 0, 'wrong' => 0, 'omitted' => 0];

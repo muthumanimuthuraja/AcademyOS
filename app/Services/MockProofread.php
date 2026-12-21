@@ -146,7 +146,7 @@ class MockProofread
             $examId = (int) $examId;
         }
         $titles = [];
-        foreach (['jee', 'neet'] as $t) {
+        foreach (['jee', 'neet', 'prime'] as $t) {
             foreach (DB::table($t.'_mocks')->where('tenant_id', $tenantId)->get(['id', 'title']) as $m) {
                 $titles[$t.':'.$m->id] = $m->title;
             }
@@ -199,7 +199,7 @@ class MockProofread
                 ->orderByDesc('id')->limit(500)->get();
             foreach ($q as $r) {
                 $meta = json_decode($r->metadata ?? '', true) ?: [];
-                $track = $meta['track'] ?? (str_starts_with((string) $r->entity_type, 'neet') ? 'neet' : 'jee');
+                $track = $meta['track'] ?? (str_starts_with((string) $r->entity_type, 'neet') ? 'neet' : (str_starts_with((string) $r->entity_type, 'prime') ? 'prime' : 'jee'));
                 $mockId = (int) ($meta['mock_id'] ?? (($meta['source'] ?? 'mock') === 'mock' ? $r->entity_id : 0));
                 if ($examTrack && ($track !== $examTrack || $mockId !== $examId)) continue;
                 if (!empty($filters['track']) && $track !== $filters['track']) continue;
@@ -235,7 +235,7 @@ class MockProofread
     public function examOptions(int $tenantId): array
     {
         $out = [];
-        foreach (['jee', 'neet'] as $t) {
+        foreach (['jee', 'neet', 'prime'] as $t) {
             foreach (DB::table($t.'_mocks')->where('tenant_id', $tenantId)->orderByDesc('id')->get(['id', 'title']) as $m) {
                 $out[] = ['value' => $t.':'.$m->id, 'label' => strtoupper($t).' · '.$m->title];
             }

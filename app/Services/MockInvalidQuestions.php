@@ -42,8 +42,8 @@ class MockInvalidQuestions {
             }
             // Recalculate stored scores of submitted attempts (answers intact).
             $exam = DB::table($track.'_mocks')->find($mockId);
-            $papers = app($track === 'jee' ? JeeMockPaper::class : NeetMockPaper::class);
-            $attemptSvc = app($track === 'jee' ? JeeMockAttempts::class : NeetMockAttempts::class);
+            $papers = app($track === 'jee' ? JeeMockPaper::class : ($track === 'prime' ? PrimeMockPaper::class : NeetMockPaper::class));
+            $attemptSvc = app($track === 'jee' ? JeeMockAttempts::class : ($track === 'prime' ? PrimeMockAttempts::class : NeetMockAttempts::class));
             $recalculated = 0;
             foreach (DB::table($track.'_attempts')->where($track.'_mock_id', $mockId)
                          ->whereNotNull('submitted_at')->get() as $attempt) {

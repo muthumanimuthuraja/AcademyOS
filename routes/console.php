@@ -343,6 +343,25 @@ Artisan::command('academyos:about', function () {
 )->purpose('Publish JEE GT-14 entry locked, results post-later (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:publish-prime-ot08 {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        foreach (app(\App\Services\PrimeOt08Publisher::class)->publish($tenant->id, $dry) as $r) {
+            $this->info($r['title'].': '.($dry ? 'dry run, ' : '').$r['questions'].'Q, candidates '.$r['candidates'].' ('.$r['batch'].' + faculty)'
+                .', entry LOCKED, results Post later, 5+75 min, +1/0, Sets A-E, FACULTY KEY PENDING');
+        }
+        $this->line('Answer key pending (blank in source); do not open until faculty key verified.');
+        return 0;
+    }
+)->purpose('Publish SPF PRIME OT-08 Gr6-10 entry locked (idempotent)');
+
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:gt13-schedule {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()

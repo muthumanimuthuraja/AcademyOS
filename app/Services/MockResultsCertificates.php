@@ -16,7 +16,7 @@ class MockResultsCertificates
     public function exams(int $tenantId, ?string $examKey = null): array
     {
         $out = [];
-        foreach (['jee' => 'JEE', 'neet' => 'NEET'] as $track => $label) {
+        foreach (['jee' => 'JEE', 'neet' => 'NEET', 'prime' => 'PRIME'] as $track => $label) {
             $mocks = DB::table($track.'_mocks')->where('tenant_id', $tenantId)
                 ->orderByDesc('id')->get();
             foreach ($mocks as $mock) {
@@ -110,7 +110,7 @@ class MockResultsCertificates
      *  the live Rank-1 data and the result must be published. */
     public function verify(string $id): ?array
     {
-        if (!preg_match('/\ASC-(JEE|NEET)-(\d+)-(\d+)-([A-F0-9]{10})\z/', strtoupper($id), $m)) return null;
+        if (!preg_match('/\ASC-(JEE|NEET|PRIME)-(\d+)-(\d+)-([A-F0-9]{10})\z/', strtoupper($id), $m)) return null;
         $track = strtolower($m[1]);
         $mock = DB::table($track.'_mocks')->find((int) $m[2]);
         if (!$mock) return null;

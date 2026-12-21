@@ -1,7 +1,7 @@
 @extends('layouts.workspace')
 @section('title', strtoupper($track).' question editor')
 @section('content')
-@include($track.'.style')
+@include(($track === 'prime' ? 'jee' : $track).'.style')
 @include('jee.math')
 @php
     $filterQuery = array_filter($filters ?? [], fn ($v) => $v !== null && $v !== '');

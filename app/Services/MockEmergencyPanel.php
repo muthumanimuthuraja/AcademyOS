@@ -23,7 +23,7 @@ class MockEmergencyPanel {
   $today=now('Asia/Kolkata')->toDateString();
   $start=Carbon::parse($today.' 00:00:00','Asia/Kolkata')->timestamp;
   $demo=MockFacultyDemo::demoRecordIds($tenantId); $out=[];
-  foreach(['jee','neet'] as $track){
+  foreach(['jee','neet','prime'] as $track){
    $mocks=DB::table($track.'_mocks')->where('tenant_id',$tenantId)->get()->keyBy('id');
    $q=DB::table($track.'_attempts')->whereIn($track.'_mock_id',$mocks->keys()?:[0])
      ->whereBetween('started_at',[$start,$start+86399])
@@ -81,7 +81,7 @@ class MockEmergencyPanel {
   $extra=0;$now=now()->timestamp;
   foreach($this->todayAttempts($tenantId,true) as [$track,$a]){
    $s=json_decode($a->state?:'{}',true)?:[];
-   $deadline=(int)$a->started_at+195*60+MockExamEmergencyExtend::extensionSeconds($s);
+   $deadline=(int)$a->started_at+($track==='prime'?80*60:195*60)+MockExamEmergencyExtend::extensionSeconds($s);
    $remaining=max(600,$deadline-(int)$a->submitted_at);
    $s['emergency_extension_seconds']=max(0,(int)($s['emergency_extension_seconds']??0))+max(0,$now+$remaining-$deadline);
    $count=(int)($s['violation_count']??count($s['violations']??[]));
@@ -103,7 +103,7 @@ class MockEmergencyPanel {
   if($records->isEmpty()) throw new \RuntimeException("Roll $roll not found.");
   $today=now('Asia/Kolkata')->toDateString();
   $start=Carbon::parse($today.' 00:00:00','Asia/Kolkata')->timestamp; $now=now()->timestamp;
-  foreach(['jee','neet'] as $track){
+  foreach(['jee','neet','prime'] as $track){
    $mocks=DB::table($track.'_mocks')->where('tenant_id',$tenantId)->pluck('id');
    $a=DB::table($track.'_attempts')->whereIn($track.'_mock_id',$mocks?:[0])
      ->whereIn('student_record_id',$records->pluck('id'))
@@ -111,7 +111,7 @@ class MockEmergencyPanel {
    if(!$a) continue;
    if($a->submitted_at===null) throw new \RuntimeException("Roll $roll is already in progress.");
    $s=json_decode($a->state?:'{}',true)?:[];
-   $deadline=(int)$a->started_at+195*60+MockExamEmergencyExtend::extensionSeconds($s);
+   $deadline=(int)$a->started_at+($track==='prime'?80*60:195*60)+MockExamEmergencyExtend::extensionSeconds($s);
    $remaining=max(600,$deadline-(int)$a->submitted_at);
    $s['emergency_extension_seconds']=max(0,(int)($s['emergency_extension_seconds']??0))+max(0,$now+$remaining-$deadline);
    $count=(int)($s['violation_count']??count($s['violations']??[]));
@@ -158,7 +158,7 @@ class MockEmergencyPanel {
  }
  /** Entry open/close per exam, optionally only one batch (batch rules). */
  public function entry(int $tenantId,string $track,int $mockId,bool $open,?string $batch=null,?int $userId=null): array {
-  if(!in_array($track,['jee','neet'],true)) throw new \InvalidArgumentException('Track jee/neet.');
+  if(!in_array($track,['jee','neet','prime'],true)) throw new \InvalidArgumentException('Track jee/neet/prime.');
   $mock=DB::table($track.'_mocks')->where('tenant_id',$tenantId)->find($mockId);
   if(!$mock) throw new \RuntimeException('Exam not found.');
   $s=json_decode($mock->settings??'{}',true)?:[];
@@ -191,7 +191,7 @@ class MockEmergencyPanel {
    ->where('br.tenant_id',$tenantId)->pluck('b.name','sr.id')->all();
   $allBatches=$this->batches($tenantId);
   $out=[];
-  foreach(['jee','neet'] as $track){
+  foreach(['jee','neet','prime'] as $track){
    $rows=[];
    foreach(DB::table($track.'_mocks')->where('tenant_id',$tenantId)->get() as $m){
     $gt=MockCloseAllGt::gtNumber((string)$m->title);
@@ -219,12 +219,12 @@ class MockEmergencyPanel {
  }
  /** Back-compat: GT-only grouped rows. */
  public function gtExams(int $tenantId): array {
-  $t=$this->trackExams($tenantId); $out=['jee'=>[],'neet'=>[]];
+  $t=$this->trackExams($tenantId); $out=['jee'=>[],'neet'=>[],'prime'=>[]];
   foreach($t as $track=>$d) foreach($d['exams'] as $r) if($r['gt']!==null) $out[$track][]=$r;
   return $out;
  }
  private function findExam(int $tenantId,string $track,int $mockId) {
-  if(!in_array($track,['jee','neet'],true)) throw new \InvalidArgumentException('Track jee/neet.');
+  if(!in_array($track,['jee','neet','prime'],true)) throw new \InvalidArgumentException('Track jee/neet/prime.');
   $mock=DB::table($track.'_mocks')->where('tenant_id',$tenantId)->find($mockId);
   if(!$mock) throw new \RuntimeException('Exam not found.');
   return $mock;
@@ -251,7 +251,7 @@ class MockEmergencyPanel {
  }
  /** Open all / Close all exams in ONE track (schedule+batch rules kept). */
  public function examEntryAll(int $tenantId,string $track,bool $open,?int $userId=null): array {
-  if(!in_array($track,['jee','neet'],true)) throw new \InvalidArgumentException('Track jee/neet.');
+  if(!in_array($track,['jee','neet','prime'],true)) throw new \InvalidArgumentException('Track jee/neet/prime.');
   $changed=0;$titles=[];
   DB::transaction(function()use($tenantId,$track,$open,&$changed,&$titles){
    foreach(DB::table($track.'_mocks')->where('tenant_id',$tenantId)->orderBy('id')->get() as $m){
@@ -306,7 +306,7 @@ class MockEmergencyPanel {
  }
  public function exams(int $tenantId): array {
   $out=[];
-  foreach(['jee','neet'] as $track)
+  foreach(['jee','neet','prime'] as $track)
    foreach(DB::table($track.'_mocks')->where('tenant_id',$tenantId)->orderByDesc('id')->get() as $m){
     $s=json_decode($m->settings??'{}',true)?:[];
     $out[]=['track'=>$track,'id'=>$m->id,'title'=>$m->title,

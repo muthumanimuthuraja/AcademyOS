@@ -15,7 +15,7 @@ class MockPortalAccess
         $mockIds = is_array($access)
             ? array_filter(array_map('intval', (array) ($access['mock_ids'] ?? [])))
             : [];
-        if (is_array($access) && in_array($access['track'] ?? null, ['jee', 'neet'], true)
+        if (is_array($access) && in_array($access['track'] ?? null, ['jee', 'neet', 'prime'], true)
             && (int) ($access['expires_at'] ?? 0) > now()->timestamp
             && (int) ($access['user_id'] ?? 0) > 0
             && (int) ($access['student_record_id'] ?? 0) > 0

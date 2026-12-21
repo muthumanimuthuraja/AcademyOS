@@ -1,7 +1,7 @@
 @extends('layouts.workspace')
 @section('title', 'Edit '.strtoupper($track).' question')
 @section('content')
-@include($track.'.style')
+@include(($track === 'prime' ? 'jee' : $track).'.style')
 @include('jee.math')
 @php
     $row = $found['row'];
@@ -103,8 +103,9 @@
             </label>
             <label>Class
                 <select name="grade" required>
-                    <option value="12" @selected(old('grade', $row['grade'] ?? 12) == 12)>Class 12</option>
-                    <option value="11" @selected(old('grade', $row['grade'] ?? 12) == 11)>Class 11</option>
+                    @foreach(($track ?? '') === 'prime' ? [6,7,8,9,10] : [12,11] as $g)
+                    <option value="{{ $g }}" @selected(old('grade', $row['grade'] ?? 12) == $g)>Class {{ $g }}</option>
+                    @endforeach
                 </select>
             </label>
             <label>Type

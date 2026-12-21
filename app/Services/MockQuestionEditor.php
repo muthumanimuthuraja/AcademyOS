@@ -263,8 +263,8 @@ class MockQuestionEditor
     {
         $mock = DB::table($track.'_mocks')->find($mockId);
         if (!$mock) return;
-        $papers = app($track === 'jee' ? JeeMockPaper::class : NeetMockPaper::class);
-        $attemptSvc = app($track === 'jee' ? JeeMockAttempts::class : NeetMockAttempts::class);
+        $papers = app($track === 'jee' ? JeeMockPaper::class : ($track === 'prime' ? PrimeMockPaper::class : NeetMockPaper::class));
+        $attemptSvc = app($track === 'jee' ? JeeMockAttempts::class : ($track === 'prime' ? PrimeMockAttempts::class : NeetMockAttempts::class));
         $invalid = app(MockExamSettings::class)->invalidQuestions($mock);
         $attempts = DB::table($track.'_attempts')->where($track.'_mock_id', $mockId)
             ->whereNotNull('submitted_at')->get();

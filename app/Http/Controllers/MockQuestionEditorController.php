@@ -47,6 +47,10 @@ class MockQuestionEditorController
         return $this->update($request, $tenant, 'neet', $source, $id, $number);
     }
 
+    public function indexPrime(Request $request, Tenant $tenant) { return $this->index($request, $tenant, 'prime'); }
+    public function editPrime(Request $request, Tenant $tenant, string $source, int $id, ?int $number = null) { return $this->edit($request, $tenant, 'prime', $source, $id, $number); }
+    public function updatePrime(Request $request, Tenant $tenant, string $source, int $id, ?int $number = null) { return $this->update($request, $tenant, 'prime', $source, $id, $number); }
+    public function imagePrime(Request $request, Tenant $tenant) { return $this->image($request, $tenant); }
     public function imageJee(Request $request, Tenant $tenant) { return $this->image($request, $tenant); }
     public function imageNeet(Request $request, Tenant $tenant) { return $this->image($request, $tenant); }
     /** Paste/drop/file image upload from editor text boxes. */
@@ -88,8 +92,8 @@ class MockQuestionEditorController
             'tenant' => $tenant, 'track' => $track, 'items' => $items,
             'filters' => $filters, 'errorCount' => $errorCount,
             'sources' => $editor->sources($tenant->id, $track),
-            'subjects' => $track === 'neet'
-                ? ['Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics'],
+            'subjects' => $track === 'neet' ? ['Physics', 'Chemistry', 'Biology']
+                : ($track === 'prime' ? ['Mathematics', 'Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics']),
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -118,8 +122,8 @@ class MockQuestionEditorController
                 ? app(\App\Services\MockExamSettings::class)->invalidQuestions(
                     DB::table($track.'_mocks')->where('tenant_id', $tenant->id)->find($id) ?? (object) ['settings' => null])
                 : [],
-            'subjects' => $track === 'neet'
-                ? ['Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics'],
+            'subjects' => $track === 'neet' ? ['Physics', 'Chemistry', 'Biology']
+                : ($track === 'prime' ? ['Mathematics', 'Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics']),
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -127,15 +131,15 @@ class MockQuestionEditorController
     {
         $this->authorizeAdmin($request);
         abort_unless(in_array($source, ['mock', 'bank', 'import'], true), 404);
-        $subjects = $track === 'neet'
-            ? ['Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics'];
+        $subjects = $track === 'neet' ? ['Physics', 'Chemistry', 'Biology']
+            : ($track === 'prime' ? ['Mathematics', 'Physics', 'Chemistry', 'Biology'] : ['Physics', 'Chemistry', 'Mathematics']);
         $data = $request->validate([
             'subject' => ['required', Rule::in($subjects)],
-            'grade' => 'required|integer|in:11,12',
+            'grade' => $track === 'prime' ? 'required|integer|in:6,7,8,9,10' : 'required|integer|in:11,12',
             'chapter' => 'nullable|string|max:200',
             'portion' => 'nullable|string|max:200',
             'difficulty' => 'nullable|string|max:40',
-            'kind' => ['required', Rule::in($track === 'neet' ? ['mcq'] : ['mcq', 'numerical'])],
+            'kind' => ['required', Rule::in(in_array($track, ['neet', 'prime'], true) ? ['mcq'] : ['mcq', 'numerical'])],
             'question' => 'required|string|max:10000',
             'option_a' => 'nullable|string|max:2000',
             'option_b' => 'nullable|string|max:2000',

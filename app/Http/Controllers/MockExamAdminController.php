@@ -33,6 +33,17 @@ class MockExamAdminController {
     public function previewNeet(Request $r,Tenant $tenant,int $mock,int $record){return $this->preview($r,$tenant,'neet',$mock,$record);}
     public function invalidJee(Request $r,Tenant $tenant,int $mock){return $this->invalid($r,$tenant,'jee',$mock);}
     public function invalidNeet(Request $r,Tenant $tenant,int $mock){return $this->invalid($r,$tenant,'neet',$mock);}
+    public function settingsPrime(Request $r,Tenant $tenant,int $mock){return $this->settings($r,$tenant,'prime',$mock);}
+    public function candidatePrime(Request $r,Tenant $tenant,int $mock){return $this->candidate($r,$tenant,'prime',$mock);}
+    public function solutionsPrime(Request $r,Tenant $tenant,int $mock){return $this->solutions($r,$tenant,'prime',$mock);}
+    public function totalPrime(Request $r,Tenant $tenant,int $mock){return $this->total($r,$tenant,'prime',$mock);}
+    public function totalCsvPrime(Request $r,Tenant $tenant,int $mock){return $this->totalCsv($r,$tenant,'prime',$mock);}
+    public function reportPdfPrime(Request $r,Tenant $tenant,int $mock){return $this->reportPdf($r,$tenant,'prime',$mock);}
+    public function previewPrime(Request $r,Tenant $tenant,int $mock,int $record){return $this->preview($r,$tenant,'prime',$mock,$record);}
+    public function setKeyPrime(Request $r,Tenant $tenant,int $mock,?string $set=null){return $this->setKey($r,$tenant,'prime',$mock,$set);}
+    public function livePrime(Request $r,Tenant $tenant,int $mock){return $this->live($r,$tenant,'prime',$mock);}
+    public function liveChangesPrime(Request $r,Tenant $tenant,int $mock,int $record){return $this->liveChanges($r,$tenant,'prime',$mock,$record);}
+    public function invalidPrime(Request $r,Tenant $tenant,int $mock){return $this->invalid($r,$tenant,'prime',$mock);}
     /** Tick/untick a question invalid: +4 to every student, reversible. */
     private function invalid(Request $r,Tenant $tenant,string $track,int $mock){
         $role=$r->attributes->get('tenantMembership')->role;
@@ -104,7 +115,7 @@ class MockExamAdminController {
     }
     private function setKey(Request $r,Tenant $tenant,string $track,int $mock,?string $set=null){
         $this->auth($r); $exam=$this->exam($tenant,$track,$mock);
-        if($track!=='jee') abort(404);
+        if(!in_array($track,['jee','prime'],true)) abort(404);
         if($set!==null && !in_array(strtoupper($set),['A','B','C','D','E'],true)) abort(404);
         return app(\App\Services\MockSetAnswerKey::class)->download($exam,$set?strtoupper($set):null);
     }
@@ -133,7 +144,7 @@ class MockExamAdminController {
      *  one grouped query per track. */
     private function examBlocks(Tenant $tenant,string $curTrack,int $curId): array{
         $out=[];
-        foreach(['jee','neet'] as $t){
+        foreach(['jee','neet','prime'] as $t){
             $rows=\Illuminate\Support\Facades\DB::table($t.'_mocks as m')
                 ->leftJoin($t.'_attempts as a',function($j)use($t){
                     $j->on('a.'.$t.'_mock_id','=','m.id')->whereNull('a.submitted_at');})
@@ -152,8 +163,8 @@ class MockExamAdminController {
         $student=DB::table('student_records')->find($record) ?? abort(404);
         $attempt=DB::table($track.'_attempts')->where($track.'_mock_id',$mock)
             ->where('student_record_id',$record)->first();
-        $reading=$track==='jee'?\App\Services\JeeMockPaper::READING:\App\Services\NeetMockPaper::READING;
-        $writing=$track==='jee'?\App\Services\JeeMockPaper::WRITING:\App\Services\NeetMockPaper::WRITING;
+        $reading=$track==='jee'?\App\Services\JeeMockPaper::READING:($track==='prime'?\App\Services\PrimeMockPaper::READING:\App\Services\NeetMockPaper::READING);
+        $writing=$track==='jee'?\App\Services\JeeMockPaper::WRITING:($track==='prime'?\App\Services\PrimeMockPaper::WRITING:\App\Services\NeetMockPaper::WRITING);
         $deadline=$attempt?(int)$attempt->started_at+$reading+$writing:null;
         $writingStart=$attempt?(int)$attempt->started_at+$reading:null;
         $changes=app(\App\Services\MockAnswerChangeLog::class)

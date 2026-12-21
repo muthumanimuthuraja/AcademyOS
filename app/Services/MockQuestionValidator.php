@@ -11,11 +11,11 @@ class MockQuestionValidator
 {
     public function errors(array $row, string $track): array
     {
-        $track = strtolower($track) === 'neet' ? 'neet' : 'jee';
+        $track = in_array(strtolower($track), ['neet', 'prime'], true) ? strtolower($track) : 'jee';
         $errors = [];
-        $subjects = $track === 'neet'
-            ? ['Physics', 'Chemistry', 'Biology']
-            : ['Physics', 'Chemistry', 'Mathematics'];
+        $subjects = $track === 'neet' ? ['Physics', 'Chemistry', 'Biology']
+            : ($track === 'prime' ? ['Mathematics', 'Physics', 'Chemistry', 'Biology']
+            : ['Physics', 'Chemistry', 'Mathematics']);
         $subject = trim((string) ($row['subject'] ?? ''));
         $kind = trim((string) ($row['kind'] ?? ''));
 
@@ -25,8 +25,8 @@ class MockQuestionValidator
         if (!in_array($kind, ['mcq', 'numerical'], true)) {
             $errors[] = 'Question type (kind) is missing or invalid.';
         }
-        if ($track === 'neet' && $kind === 'numerical') {
-            $errors[] = 'NEET questions must be multiple-choice.';
+        if (in_array($track, ['neet', 'prime'], true) && $kind === 'numerical') {
+            $errors[] = strtoupper($track).' questions must be multiple-choice.';
         }
 
         foreach (['question' => 'Question text', 'solution' => 'Solution'] as $field => $label) {

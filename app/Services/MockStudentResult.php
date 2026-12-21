@@ -5,8 +5,8 @@ namespace App\Services;
  * Total Results (competition ranking, ties share rank). */
 class MockStudentResult {
     public function data(string $track, object $exam, object $attempt): array {
-        $papers = app($track === 'jee' ? JeeMockPaper::class : NeetMockPaper::class);
-        $attempts = app($track === 'jee' ? JeeMockAttempts::class : NeetMockAttempts::class);
+        $papers = app($track === 'jee' ? JeeMockPaper::class : ($track === 'prime' ? PrimeMockPaper::class : NeetMockPaper::class));
+        $attempts = app($track === 'jee' ? JeeMockAttempts::class : ($track === 'prime' ? PrimeMockAttempts::class : NeetMockAttempts::class));
         $state = json_decode($attempt->state ?: '{}', true) ?: [];
         $paper = $attempts->paper($exam, $attempt);
         $result = $papers->results($paper, $state, app(MockExamSettings::class)->invalidQuestions($exam));

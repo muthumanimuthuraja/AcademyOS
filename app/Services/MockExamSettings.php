@@ -23,7 +23,8 @@ class MockExamSettings {
         return array_merge(['order'=>'original','result_mode'=>'immediate','result_posted'=>true,
             'solutions_path'=>null,'solutions_name'=>null,'result_publish_mode'=>null,
             'exam_date'=>null,'start_time'=>null,'end_time'=>null,'result_publish_at'=>null,
-            'entry_closed'=>false,'entry_batch_rules'=>null,'entry_roll_rules'=>null,'invalid_questions'=>[]],$s);
+            'entry_closed'=>false,'entry_batch_rules'=>null,'entry_roll_rules'=>null,'invalid_questions'=>[],
+            'reading_minutes'=>null,'writing_minutes'=>null,'correct_marks'=>null,'wrong_marks'=>null,'track'=>null],$s);
     }
     /** Safe defaults for a NEWLY published/imported exam: entry locked,
      * results post-later. Existing exams keep get() defaults untouched. */
@@ -235,6 +236,12 @@ class MockExamSettings {
         }
         ksort($out);
         return $out;
+    }
+    /** Timing/marks from settings; null = track defaults (JEE/NEET unchanged). */
+    public function timing(object $mock, int $defaultReading, int $defaultWriting): array {
+        $s=$this->get($mock);
+        return [isset($s['reading_minutes']) ? (int)$s['reading_minutes']*60 : $defaultReading,
+                isset($s['writing_minutes']) ? (int)$s['writing_minutes']*60 : $defaultWriting];
     }
     public function update(string $track,int $tenantId,int $mockId,array $patch): array {
         $mock=DB::table($track.'_mocks')->where('tenant_id',$tenantId)->find($mockId) ?? abort(404);

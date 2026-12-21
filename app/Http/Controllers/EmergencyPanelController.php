@@ -11,7 +11,7 @@ class EmergencyPanelController {
  }
  public function index(Request $request,Tenant $tenant,MockEmergencyPanel $panel) {
   $this->authorizeAdmin($request);
-  $openTrack=in_array($request->query('track'),['jee','neet'],true)
+  $openTrack=in_array($request->query('track'),['jee','neet','prime'],true)
    ? $request->query('track') : null;
   return response()->view('mock-tests.emergency-panel',[
    'tenant'=>$tenant,'counts'=>$panel->counts($tenant->id),
@@ -26,7 +26,7 @@ class EmergencyPanelController {
    'minutes'=>'nullable|integer|in:5,10,15',
    'limit'=>'nullable|integer|in:6,10,999999',
    'roll'=>'nullable|string|max:32',
-   'track'=>'nullable|string|in:jee,neet',
+   'track'=>'nullable|string|in:jee,neet,prime',
    'mock_id'=>'nullable|integer',
    'open'=>'nullable|boolean',
    'batch'=>'nullable|string|max:128',

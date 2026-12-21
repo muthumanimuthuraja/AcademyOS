@@ -20,6 +20,9 @@ class MockProofreadController
     public function errorNeet(Request $r, int $mock, int $record) { return $this->error($r, 'neet', $mock, $record); }
     public function changeJee(Request $r, int $mock, int $record) { return $this->change($r, 'jee', $mock, $record); }
     public function changeNeet(Request $r, int $mock, int $record) { return $this->change($r, 'neet', $mock, $record); }
+    public function donePrime(Request $r, int $mock, int $record) { return $this->done($r, 'prime', $mock, $record); }
+    public function errorPrime(Request $r, int $mock, int $record) { return $this->error($r, 'prime', $mock, $record); }
+    public function changePrime(Request $r, int $mock, int $record) { return $this->change($r, 'prime', $mock, $record); }
 
     private function done(Request $request, string $track, int $mock, int $record)
     {

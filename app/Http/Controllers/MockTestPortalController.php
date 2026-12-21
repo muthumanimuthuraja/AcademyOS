@@ -39,9 +39,9 @@ class MockTestPortalController
         }
         $requestedTrack = $request->query('track');
         $track = $requestedTrack ?? 'jee';
-        abort_unless(is_string($track) && in_array(strtolower($track), ['jee', 'neet'], true), 404);
+        abort_unless(is_string($track) && in_array(strtolower($track), ['jee', 'neet', 'prime'], true), 404);
         $track = strtolower($track);
-        $mockTable = $track === 'jee' ? 'jee_mocks' : 'neet_mocks';
+        $mockTable = $track.'_mocks';
         // JEE shows A - JEE(2026-27) and Simplify JEE; NEET shows A - NEET.
         // The A label covers assigned candidates from any original batch
         // (12JEE/12NEET, CVM, or the A batch itself); Simplify JEE is its
@@ -49,9 +49,9 @@ class MockTestPortalController
         // actually has assigned candidates for this track.
         $labels = $track === 'jee'
             ? ['A - JEE(2026-27)', MockClassEligibility::SIMPLIFY_JEE_BATCH]
-            : ['A - NEET(2026-27)'];
+            : ($track === 'prime' ? array_values(MockClassEligibility::SPF_BATCHES) : ['A - NEET(2026-27)']);
         $classes = collect();
-        $mocks = DB::table($mockTable)->where('grade', 12)->get(['tenant_id', 'candidates']);
+        $mocks = DB::table($mockTable)->when($track !== 'prime', fn ($q) => $q->where('grade', 12))->get(['tenant_id', 'candidates']);
         $tenantIds = $mocks->pluck('tenant_id')->unique();
         foreach ($tenantIds as $tenantId) {
             $assignedIds = $mocks->where('tenant_id', $tenantId)
@@ -72,8 +72,9 @@ class MockTestPortalController
                 // A label is the display label for any batch with assigned
                 // candidates on this track (12/CVM/A originals all enter
                 // via it, as before); Simplify JEE is its own label.
-                $label = $first->name === MockClassEligibility::SIMPLIFY_JEE_BATCH
-                    ? MockClassEligibility::SIMPLIFY_JEE_BATCH : $labels[0];
+                $label = $track === 'prime' ? $first->name
+                    : ($first->name === MockClassEligibility::SIMPLIFY_JEE_BATCH
+                    ? MockClassEligibility::SIMPLIFY_JEE_BATCH : $labels[0]);
                 if (in_array($label, $seenLabels, true)) continue;
                 $seenLabels[] = $label;
                 $classes->push((object) ['id' => $first->id, 'label' => $label]);
@@ -99,7 +100,7 @@ class MockTestPortalController
         if (Auth::check()) {
             return redirect()->to($this->authenticatedDestination($request, $knownTrack));
         }
-        $data = $request->validate(['track' => 'required|in:jee,neet', 'batch_id' => 'required|integer|min:1', 'roll' => 'required|string|max:40',
+        $data = $request->validate(['track' => 'required|in:jee,neet,prime', 'batch_id' => 'required|integer|min:1', 'roll' => 'required|string|max:40',
             'password' => 'required|string|max:72']);
         $batch = DB::table('academic_batches as batches')->join('branches as campuses', 'campuses.id', '=', 'batches.branch_id')
             ->join('tenants', 'tenants.id', '=', 'campuses.tenant_id')->where('batches.id', $data['batch_id'])
@@ -107,8 +108,9 @@ class MockTestPortalController
             ->first(['batches.id', 'batches.name', 'tenants.id as tenant_id']);
         $invalid = ['roll' => 'Check your class, roll number, password and mock assignment.'];
         if (!$batch) throw ValidationException::withMessages($invalid);
-        $table = $data['track'] === 'jee' ? 'jee_mocks' : 'neet_mocks';
-        $grade = 12;
+        $table = $data['track'].'_mocks';
+        $grade = $data['track'] === 'prime' ? $eligibility->spfGrade($batch->name) : 12;
+        if ($grade === null) throw ValidationException::withMessages($invalid);
         // Access by candidate assignment + roll + password, regardless of the
         // student's original batch name (12/CVM/A batches all enter via A batch).
         $candidates = DB::table('student_records as students')
@@ -118,18 +120,19 @@ class MockTestPortalController
             ->join('branches as sc', 'sc.id', '=', 'sb.branch_id')
             ->where('sc.tenant_id', $batch->tenant_id)->where('links.tenant_id', $batch->tenant_id)
             ->where('students.roll', trim($data['roll']))
-            ->get(['students.id', 'students.roll', 'users.id as user_id', 'users.password', 'users.must_change_password']);
+            ->get(['students.id', 'students.roll', 'sb.name as batch_name', 'users.id as user_id', 'users.password', 'users.must_change_password']);
         $student = null; $mocks = collect();
         foreach ($candidates as $cand) {
             if (!Hash::check($data['password'], $cand->password)) continue;
+            if ($data['track'] === 'prime' && $eligibility->spfGrade($cand->batch_name) !== $grade) continue;
             // Password Manager deactivation blocks portal entry too.
             if (DB::table('tenant_memberships')->where('tenant_id', $batch->tenant_id)
                 ->where('user_id', $cand->user_id)->where('active', false)->exists()) continue;
-            if (!app(MockClassEligibility::class)->matchesPublishedMock($cand->roll, strtoupper($data['track']), 12)) continue;
+            if (!app(MockClassEligibility::class)->matchesPublishedMock($cand->roll, strtoupper($data['track']), $grade)) continue;
             $assigned = DB::table($table)->where('tenant_id', $batch->tenant_id)->where('grade', $grade)
                 ->orderByDesc('id')->get()->filter(fn ($m) => in_array((int) $cand->id,
                     json_decode($m->candidates, true, flags: JSON_THROW_ON_ERROR), true));
-            if (app(MockExamSettings::class)::simplifyOnlyToday()) {
+            if ($data['track'] === 'jee' && app(MockExamSettings::class)::simplifyOnlyToday()) {
                 $assigned = $assigned->filter(fn ($m) => $m->title === \App\Services\MockSimplifyJee::MOCK_TITLE);
             }
             if ($assigned->isNotEmpty()) { $student = $cand; $mocks = $assigned; break; }
@@ -171,7 +174,7 @@ class MockTestPortalController
     private function knownStudentTrack(Request $request, MockClassEligibility $eligibility): ?string
     {
         $access = $request->session()->get('mock_test_access');
-        if (is_array($access) && in_array($access['track'] ?? null, ['jee', 'neet'], true)
+        if (is_array($access) && in_array($access['track'] ?? null, ['jee', 'neet', 'prime'], true)
             && (int) ($access['expires_at'] ?? 0) > now()->timestamp
             && (int) ($access['user_id'] ?? 0) > 0
             && (int) ($access['student_record_id'] ?? 0) > 0
@@ -186,7 +189,7 @@ class MockTestPortalController
 
         $selected = $request->session()->get('student_login_class');
         if (is_array($selected) && (int) ($selected['user_id'] ?? 0) === (int) Auth::id()
-            && in_array($selected['track'] ?? null, ['jee', 'neet'], true)) {
+            && in_array($selected['track'] ?? null, ['jee', 'neet', 'prime'], true)) {
             return $selected['track'];
         }
 
@@ -220,7 +223,7 @@ class MockTestPortalController
             // skip the chooser when assignments exist on one track.
             $assigned = [];
             foreach ($tracks as $track => $trackRows) {
-                $table = $track === 'jee' ? 'jee_mocks' : 'neet_mocks';
+                $table = $track.'_mocks';
                 foreach ($trackRows as $row) {
                     $hit = DB::table($table)->where('tenant_id', $row->tenant_id)
                         ->get(['candidates'])->contains(fn ($mock) => in_array((int) $row->id,
@@ -264,7 +267,7 @@ class MockTestPortalController
     private function authenticatedDestination(Request $request, ?string $knownTrack): string
     {
         $requested = strtolower((string) $request->input('track', $request->query('track', '')));
-        $track = in_array($requested, ['jee', 'neet'], true) ? $requested : ($knownTrack ?: 'jee');
+        $track = in_array($requested, ['jee', 'neet', 'prime'], true) ? $requested : ($knownTrack ?: 'jee');
         $memberships = $this->memberships($request);
         $admin = $memberships->first(fn ($m) => in_array($m->role,
             ['owner', 'org_admin', 'branch_admin'], true));

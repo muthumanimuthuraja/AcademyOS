@@ -60,7 +60,7 @@
   </style>
   @if(!$openTrack)
   <div class="emg-track-cards">
-   @foreach(['jee'=>'JEE','neet'=>'NEET'] as $track=>$label)
+   @foreach(['jee'=>'JEE','neet'=>'NEET','prime'=>'SPF Prime'] as $track=>$label)
    @php($d=$trackExams[$track])
    <a class="emg-track-card" href="{{ route('tenant.emergency.index',['tenant'=>$tenant,'track'=>$track]) }}#exam-entry">
     <h3>{{ $label }} →</h3>

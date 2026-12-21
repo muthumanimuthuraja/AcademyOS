@@ -8,13 +8,24 @@ class MockClassEligibility
     public const A_BATCHES = ['A - JEE(2026-27)', 'A - NEET(2026-27)'];
     public const SIMPLIFY_JEE_BATCH = 'Simplify JEE';
 
+    public const SPF_BATCHES = [6 => '6F (2026-2027)', 7 => '7F (2026-2027)',
+        8 => '8F (2026-2027)', 9 => '9F (2026-2027)', 10 => '10 F (2026-2027)'];
+
     public function trackForABatch(string $class): ?string
     {
         return match (trim($class)) {
             'A - JEE(2026-27)', 'Simplify JEE' => 'JEE',
             'A - NEET(2026-27)' => 'NEET',
-            default => null,
+            default => $this->spfGrade($class) !== null ? 'PRIME' : null,
         };
+    }
+
+    /** SPF Prime grade for exact F batches (6F..10F), else null. */
+    public function spfGrade(string $class): ?int
+    {
+        foreach (self::SPF_BATCHES as $g => $name) if (strcasecmp(trim($class), $name) === 0) return $g;
+        $grade = false;
+        return $grade === false ? null : (int) $grade;
     }
 
     public function eligible(string $class, string $roll, string $track, ?int $grade = null): bool
@@ -22,6 +33,10 @@ class MockClassEligibility
         $class = strtoupper($class);
         $roll = strtoupper(trim($roll));
         $track = strtoupper($track);
+        if ($track === 'PRIME') {
+            $spf = $this->spfGrade($class);
+            return $spf !== null && ($grade === null || $spf === $grade);
+        }
         if (!in_array($track, ['JEE', 'NEET'], true)) return false;
         if (preg_match('/\b(?:DEMO|NCRT|NCERT)\b/', $class)) return false;
         if ($encoded = $this->numberedRoll($roll)) {
@@ -92,6 +107,7 @@ class MockClassEligibility
 
     public function matchesPublishedMock(string $roll, string $track, int $grade): bool
     {
+        if (strtoupper($track) === 'PRIME') return in_array($grade, [6, 7, 8, 9, 10], true);
         $encoded = $this->numberedRoll($roll);
 
         return $encoded === null || ($encoded['track'] === $track && $encoded['grade'] === $grade);
