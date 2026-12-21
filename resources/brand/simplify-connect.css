@@ -905,3 +905,10 @@ html[data-theme] body.sc-workspace .sa nav.chips a[aria-current="true"]{backgrou
 :is(button,.button,.btn,.jee-btn,.entry-button,.sidebar nav a,.sidebar nav summary,.sa nav.chips a):hover{
   border-color:rgba(249,115,22,.28)!important;
   box-shadow:0 0 0 1px rgba(249,115,22,.22),0 0 18px rgba(249,115,22,.42),0 0 42px rgba(249,115,22,.24)!important}
+
+/* Login account-type inactive tab readable both modes 2026-12-22 */
+html[data-theme="dark"] body.sc-login .account-type input:not(:checked)+span{
+  background:rgba(255,255,255,.08)!important;color:#e2e8f0!important;border-color:rgba(255,255,255,.18)!important}
+html[data-theme="light"] body.sc-login .account-type input:not(:checked)+span{
+  background:rgba(255,255,255,.72)!important;color:#111827!important;border-color:rgba(15,23,42,.16)!important}
+body.sc-login .account-type input:checked+span{color:#ffffff!important}
