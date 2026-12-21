@@ -1,0 +1,15 @@
+<svg id="smiles-mxwoeaqnivu09ow7lac" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 139 57.75001836489717" style="width: 138.55960043840724px; height: 57.75001836489717px; overflow: visible;"><defs><linearGradient id="line-mxwoeaqnivu09ow7lac-1" gradientUnits="userSpaceOnUse" x1="69.27981082218402" y1="21" x2="96.55960043840727" y2="36.75001836489717"><stop stop-color="currentColor" offset="20%"></stop><stop stop-color="currentColor" offset="100%"></stop></linearGradient><linearGradient id="line-mxwoeaqnivu09ow7lac-3" gradientUnits="userSpaceOnUse" x1="42" y1="36.74998163509569" x2="69.27981082218402" y2="21"><stop stop-color="currentColor" offset="20%"></stop><stop stop-color="currentColor" offset="100%"></stop></linearGradient></defs><mask id="text-mask-mxwoeaqnivu09ow7lac"><rect x="0" y="0" width="100%" height="100%" fill="white"></rect><circle cx="96.55960043840727" cy="36.75001836489717" r="7.875" fill="black"></circle><circle cx="42" cy="36.74998163509569" r="7.875" fill="black"></circle></mask><style>
+                .element-mxwoeaqnivu09ow7lac {
+                    font: 14px Helvetica, Arial, sans-serif;
+                    alignment-baseline: 'middle';
+                }
+                .sub-mxwoeaqnivu09ow7lac {
+                    font: 8.4px Helvetica, Arial, sans-serif;
+                }
+            </style><g mask="url(#text-mask-mxwoeaqnivu09ow7lac)"><line x1="69.27981082218402" y1="21" x2="96.55960043840727" y2="36.75001836489717" style="stroke-linecap:round;stroke-dasharray:none;stroke-width:1.26" stroke="url('#line-mxwoeaqnivu09ow7lac-1')"></line><line x1="42" y1="36.74998163509569" x2="69.27981082218402" y2="21" style="stroke-linecap:round;stroke-dasharray:none;stroke-width:1.26" stroke="url('#line-mxwoeaqnivu09ow7lac-3')"></line></g><g><text x="92.62210043840727" y="42.00001836489717" class="element-mxwoeaqnivu09ow7lac" fill="currentColor" style="text-anchor: start; writing-mode: horizontal-tb; text-orientation: mixed; letter-spacing: normal; direction: ltr;"><tspan>N<tspan baseline-shift="super" class="sub-mxwoeaqnivu09ow7lac">+</tspan></tspan><tspan style="unicode-bidi: plaintext;">H</tspan></text><text x="96.55960043840727" y="36.75001836489717" class="debug" fill="#ff0000" style="
+                font: 5px Droid Sans, sans-serif;
+            "></text><text x="69.27981082218402" y="21" class="debug" fill="#ff0000" style="
+                font: 5px Droid Sans, sans-serif;
+            "></text><text x="47.25" y="41.99998163509569" class="element-mxwoeaqnivu09ow7lac" fill="currentColor" style="text-anchor: start; writing-mode: horizontal-tb; text-orientation: mixed; letter-spacing: normal; direction: rtl; unicode-bidi: bidi-override;"><tspan>F<tspan baseline-shift="super" class="sub-mxwoeaqnivu09ow7lac">18</tspan></tspan></text><text x="42" y="36.74998163509569" class="debug" fill="#ff0000" style="
+                font: 5px Droid Sans, sans-serif;
+            "></text></g></svg>

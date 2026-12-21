@@ -298,6 +298,51 @@ Artisan::command('academyos:about', function () {
 )->purpose('Publish JEE GT-13 entry locked, results post-later (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:publish-gt14 {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        // JEE GT-14 (Muthu 2026-12-21): entry LOCKED, results Post
+        // later/not posted, Sets A-E, candidates same as GT-12
+        // (A-JEE + Simplify JEE + faculty). No schedule/date/batch given yet — leave
+        // unscheduled locked until Muthu says. Other exams untouched.
+        $batchIds = function (string $name) use ($tenant) {
+            return \Illuminate\Support\Facades\DB::table('student_records as s')
+                ->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
+                ->join('branches as br', 'br.id', '=', 'b.branch_id')
+                ->where('br.tenant_id', $tenant->id)->where('b.name', $name)
+                ->orderBy('s.id')->pluck('s.id')->map(fn ($i) => (int) $i)->all();
+        };
+        $aJee = $batchIds('A - JEE(2026-27)');
+        $simplify = $batchIds(\App\Support\MockClassEligibility::SIMPLIFY_JEE_BATCH);
+        $faculty = \App\Services\MockFacultyDemo::demoRecordIds($tenant->id);
+        $candidates = array_values(array_unique(array_merge($aJee, $simplify, $faculty)));
+        $settings = ['order' => 'abcde_roll', 'entry_closed' => true,
+            'exam_date' => null, 'start_time' => null, 'end_time' => null,
+            'entry_batch_rules' => [],
+            'result_mode' => 'later', 'result_posted' => false,
+            'result_publish_mode' => null, 'result_publish_at' => null];
+        try {
+            $result = app(\App\Services\MockGtPaperPublisher::class)
+                ->publish($tenant->id, ['jee'], 'gt14', null, null, $dry, $settings, $candidates);
+        } catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        $this->info('JEE GT 14: '.($dry ? 'dry run, ' : '')
+            ."bank inserted {$result['inserted']['jee']}, updated {$result['updated']['jee']}, "
+            .'candidates '.count($candidates).' (A-JEE '.count($aJee)
+            .' + Simplify JEE '.count($simplify).' + faculty '.count($faculty).'), '
+            .($result['published']['jee'] ? 'mock #'.$result['published']['jee'] : 'mock not published')
+            .', entry LOCKED, results Post later/not posted, Sets A-E');
+        foreach ($result['warnings'] as $warning) $this->warn($warning);
+        $this->line('Other exams/attempts untouched; faculty proofread preview anytime.');
+        return 0;
+    }
+)->purpose('Publish JEE GT-14 entry locked, results post-later (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:gt13-schedule {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()
@@ -392,17 +437,25 @@ Artisan::command('academyos:about', function () {
             ->first();
         if (!$tenant) { $this->error('Tenant not found.'); return 1; }
         $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
         try { $r = app(\App\Services\MockGt02ResetSeven::class)->run($tenant->id, $dry); }
         catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
         foreach ($r['students'] as $st) {
             $this->info("{$st['roll']} {$st['name']} (record #{$st['record_id']}): {$st['status']}, answered {$st['answered']}");
         }
+        $sum = fn (array $s) => 'entry_closed='.(!empty($s['entry_closed']) ? 'yes' : 'no')
+            .' exam='.($s['exam_date'] ?? '-').' '.($s['start_time'] ?? '-')
+            .' result_mode='.($s['result_mode'] ?? '-')
+            .' batch_rules='.(empty($s['entry_batch_rules']) ? 'none' : implode(',', array_keys($s['entry_batch_rules'])))
+            .' roll_rules='.(empty($s['entry_roll_rules']['rolls']) ? 'none' : implode(',', $s['entry_roll_rules']['rolls']));
         $this->info('JEE GT 02 reset'.($dry ? ' (dry run)' : '')
             .": mock #{$r['mock_id']}, jee_attempts ".($dry ? 'to delete ' : 'deleted ').$r['attempts_to_delete']
             .', mock_answer_changes '.($dry ? 'to delete ' : 'deleted ').$r['answer_changes_to_delete']
             .", attempts remaining on mock {$r['attempts_remaining']} (faculty/others untouched)");
+        $this->line('Settings before: '.$sum($r['settings_before']));
+        $this->line('Settings after:  '.$sum($r['settings_after']));
         $this->line($dry ? 'Dry run only: nothing written.'
-            : 'Entry CLOSED (postponed) until rescheduled; questions/candidates/seed/rules/results preserved.');
+            : 'Entry CLOSED (postponed) until rescheduled; questions/candidates/seed/rules/results preserved; GT-13/GT-01 untouched.');
         return 0;
     }
 )->purpose('Reset JEE GT-02 rolls 13022-13028 attempts (exam postponed), close entry (idempotent)');
