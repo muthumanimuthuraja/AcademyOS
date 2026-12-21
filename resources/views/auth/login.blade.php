@@ -81,6 +81,18 @@
                         @foreach($classes as $class)
                             <option value="{{ $class->id }}" @selected((string) old('class_id') === (string) $class->id)>{{ $class->name }} ({{ $class->academic_year }}) · {{ $class->branch_name }} · {{ $class->institution_name }}</option>
                         @endforeach
+                        @if($spfClasses->isNotEmpty())
+                            <option value="spf" @selected(old('class_id') === 'spf')>SPF (Classes 6–10)</option>
+                        @endif
+                    </select>
+                </div>
+                <div class="field" id="spf-grade-field" @if(old('class_id') !== 'spf') hidden @endif>
+                    <label class="field-label" for="spf-class-id">SPF class</label>
+                    <select class="text-input" id="spf-class-id" name="spf_class_id">
+                        <option value="">Choose your SPF class</option>
+                        @foreach($spfClasses as $spfClass)
+                            <option value="{{ $spfClass->id }}" @selected((string) old('spf_class_id') === (string) $spfClass->id)>Class {{ $spfClass->grade }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="field" id="student-roll-field" @if(old('account_type') !== 'student') hidden @endif>
@@ -109,6 +121,8 @@
     const classInput = document.getElementById('class-id');
     const rollField = document.getElementById('student-roll-field');
     const rollInput = document.getElementById('roll');
+    const spfField = document.getElementById('spf-grade-field');
+    const spfInput = document.getElementById('spf-class-id');
     const sync = () => {
         const student = document.querySelector('input[name="account_type"]:checked')?.value === 'student';
         emailField.hidden = student;
@@ -116,16 +130,28 @@
         classField.hidden = !student;
         classInput.disabled = !student;
         classInput.required = student;
-        rollField.hidden = !student || !classInput.value;
-        rollInput.disabled = !student || !classInput.value;
-        rollInput.required = student && !!classInput.value;
+        const spf = student && classInput.value === 'spf';
+        spfField.hidden = !spf;
+        spfInput.disabled = !spf;
+        spfInput.required = spf;
+        const ready = student && !!classInput.value && (!spf || !!spfInput.value);
+        rollField.hidden = !ready;
+        rollInput.disabled = !ready;
+        rollInput.required = ready;
     };
     document.querySelectorAll('input[name="account_type"]').forEach(input => input.addEventListener('change', sync));
     classInput.addEventListener('change', () => {
         rollInput.value = '';
         document.getElementById('password').value = '';
         sync();
-        if (classInput.value) rollInput.focus();
+        if (classInput.value === 'spf') spfInput.focus();
+        else if (classInput.value) rollInput.focus();
+    });
+    spfInput.addEventListener('change', () => {
+        rollInput.value = '';
+        document.getElementById('password').value = '';
+        sync();
+        if (spfInput.value) rollInput.focus();
     });
     sync();
 })();
