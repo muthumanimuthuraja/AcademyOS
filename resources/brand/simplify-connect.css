@@ -912,3 +912,5 @@ html[data-theme="dark"] body.sc-login .account-type input:not(:checked)+span{
 html[data-theme="light"] body.sc-login .account-type input:not(:checked)+span{
   background:rgba(255,255,255,.72)!important;color:#111827!important;border-color:rgba(15,23,42,.16)!important}
 body.sc-login .account-type input:checked+span{color:#ffffff!important}
+html[data-theme="dark"] body.sc-login form fieldset.account-types label.account-type input:not(:checked)+span{background:rgba(30,41,59,.85)!important;color:#f1f5f9!important}
+html[data-theme="light"] body.sc-login form fieldset.account-types label.account-type input:not(:checked)+span{background:rgba(255,255,255,.85)!important;color:#111827!important}
