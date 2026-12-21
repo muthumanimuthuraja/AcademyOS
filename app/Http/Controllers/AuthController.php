@@ -30,7 +30,20 @@ class AuthController extends Controller
             ->orderByRaw('CASE WHEN batches.name = ? THEN 0 ELSE 1 END', [MockClassEligibility::A_BATCHES[0]])
             ->get(['batches.id', 'batches.name', 'batches.academic_year', 'branches.name as branch_name', 'tenants.name as institution_name']);
 
-        return view('auth.login', compact('classes'));
+        // SPF: one SPF entry in the class dropdown, then a second
+        // dropdown for Grade 6-10 (batches 6F-10F).
+        $eligibility = app(MockClassEligibility::class);
+        $spfClasses = DB::table('academic_batches as batches')
+            ->join('branches', 'branches.id', '=', 'batches.branch_id')
+            ->join('tenants', 'tenants.id', '=', 'branches.tenant_id')
+            ->where('branches.active', true)
+            ->whereIn('tenants.status', ['trial', 'active'])
+            ->whereIn('batches.name', array_values(MockClassEligibility::SPF_BATCHES))
+            ->get(['batches.id', 'batches.name', 'batches.academic_year'])
+            ->map(fn ($batch) => tap($batch, fn ($b) => $b->grade = $eligibility->spfGrade($b->name)))
+            ->sortBy('grade')->values();
+
+        return view('auth.login', compact('classes', 'spfClasses'));
     }
 
     public function login(Request $request)
@@ -41,10 +54,17 @@ class AuthController extends Controller
         $studentSelection = null;
         if ($accountType === 'student') {
             $data = $request->validate([
-                'class_id' => ['required', 'integer'],
+                'class_id' => ['required', 'string'],
+                'spf_class_id' => ['nullable', 'integer', 'required_if:class_id,spf'],
                 'roll' => ['required', 'string', 'max:40'],
                 'password' => ['required', 'string'],
             ]);
+            // SPF selected: the grade dropdown carries the real batch id.
+            if ($data['class_id'] === 'spf') $data['class_id'] = (string) $data['spf_class_id'];
+            if (!ctype_digit($data['class_id'])) {
+                throw ValidationException::withMessages(['class_id' => 'Choose your class.']);
+            }
+            $data['class_id'] = (int) $data['class_id'];
 
             // Only the two A classes may be selected. Students originally in
             // 12JEE/12NEET/CVM-JEE/CVM-NEET (or the A batches) log in through
@@ -59,7 +79,7 @@ class AuthController extends Controller
                 ->first(['batches.name', 'tenants.id as tenant_id']);
             $track = $selected ? $eligibility->trackForABatch($selected->name) : null;
             if (!$selected || $track === null) {
-                throw ValidationException::withMessages(['class_id' => 'Choose A - JEE(2026-27), A - NEET(2026-27) or Simplify JEE.']);
+                throw ValidationException::withMessages(['class_id' => 'Choose A - JEE(2026-27), A - NEET(2026-27), Simplify JEE or SPF with your grade.']);
             }
 
             $candidates = DB::table('student_account_links as links')
@@ -74,9 +94,13 @@ class AuthController extends Controller
                 ->where('campuses.active', true)
                 ->whereIn('tenants.status', ['trial', 'active'])
                 ->get(['users.id', 'users.password', 'students.roll', 'batches.name as batch_name'])
-                ->filter(fn ($candidate) => $candidate->batch_name === MockClassEligibility::SIMPLIFY_JEE_BATCH
-                    ? $track === 'JEE'
-                    : $eligibility->eligibleRestricted($candidate->batch_name, $candidate->roll, $track));
+                ->filter(fn ($candidate) => $track === 'PRIME'
+                    // SPF collision guard: roll must be in the exact
+                    // grade batch chosen (6F-10F rolls repeat elsewhere).
+                    ? $candidate->batch_name === $selected->name
+                    : ($candidate->batch_name === MockClassEligibility::SIMPLIFY_JEE_BATCH
+                        ? $track === 'JEE'
+                        : $eligibility->eligibleRestricted($candidate->batch_name, $candidate->roll, $track)));
 
             // Password Manager deactivation: inactive membership blocks login.
             $candidates = $candidates->reject(fn ($candidate) => DB::table('tenant_memberships')
