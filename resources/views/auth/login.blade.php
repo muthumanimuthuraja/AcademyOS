@@ -122,8 +122,8 @@
         classInput.required = student;
         const ready = student && !!classInput.value;
         rollHelp.textContent = classInput.value === 'prime'
-            ? 'Prime Foundation: your roll number starts with your grade (6, 7, 8, 9 or 10). Password is your roll number.'
-            : 'Use the roll number provided by your institute.';
+            ? 'Prime Foundation: enter your roll number like A-6001 or B-6001. Password is your roll number.'
+            : 'Simplify JEE: enter your roll number like A-12101, AA-11101, B-12101, BB-11101 or E-12101. Password is your roll number.';
         rollField.hidden = !ready;
         rollInput.disabled = !ready;
         rollInput.required = ready;

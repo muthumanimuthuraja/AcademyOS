@@ -39,7 +39,7 @@ class AuthController extends Controller
             ->join('tenants', 'tenants.id', '=', 'branches.tenant_id')
             ->where('branches.active', true)
             ->whereIn('tenants.status', ['trial', 'active'])
-            ->whereIn('batches.name', array_values(MockClassEligibility::SPF_BATCHES))
+            ->whereIn('batches.name', array_merge(array_values(MockClassEligibility::SPF_BATCHES), array_values(MockClassEligibility::PRIME_B_BATCHES)))
             ->get(['batches.id', 'batches.name', 'batches.academic_year'])
             ->map(fn ($batch) => tap($batch, fn ($b) => $b->grade = $eligibility->spfGrade($b->name)))
             ->sortBy('grade')->values();
@@ -55,25 +55,34 @@ class AuthController extends Controller
         $studentSelection = null;
         if ($accountType === 'student') {
             $data = $request->validate([
-                'class_id' => ['required', 'string'],
+                'class_id' => ['required'],
                 'spf_class_id' => ['nullable', 'integer'],
                 'roll' => ['required', 'string', 'max:40'],
                 'password' => ['required', 'string'],
             ]);
-            // Prime Foundation selected ('prime', legacy 'spf'): grade
-            // auto-detected from roll prefix, password = roll.
+            // Regroup 2026-12-22: two heads only. Prime Foundation
+            // roll A-6xxx (6F) / B-6xxx (GR.6 MVM-2) etc; Simplify JEE
+            // roll A-/AA-/B-/BB-/E-121xx routes to its batch. Password
+            // is the new roll with hyphen. Legacy plain rolls still
+            // work for un-regrouped records.
+            $eligibility = app(MockClassEligibility::class);
+            $data['roll'] = strtoupper(trim($data['roll']));
+            $regroup = null;
+            $data['class_id'] = (string) $data['class_id'];
             if (in_array($data['class_id'], ['prime', 'spf'], true)) {
-                $roll = trim($data['roll']);
-                $grade = preg_match('/\A10\d{2}\z/', $roll) ? 10
-                    : (preg_match('/\A([6-9])\d{3}\z/', $roll, $m) ? (int) $m[1] : null);
+                $roll = $data['roll'];
+                $regroup = $eligibility->regroupBatchForRoll('prime', $roll);
+                $grade = $regroup['grade'] ?? (preg_match('/\A10\d{2}\z/', $roll) ? 10
+                    : (preg_match('/\A([6-9])\d{3}\z/', $roll, $m) ? (int) $m[1] : null));
                 if ($grade === null) {
                     throw ValidationException::withMessages(['roll' =>
-                        'Prime Foundation roll number must start with your grade: 6, 7, 8 or 9 (e.g. 6001) or 10 (e.g. 1001). Check your roll number.']);
+                        'Prime Foundation roll number looks like A-6001 or B-6001 (grade 6, 7, 8, 9 or 10). Check your roll number.']);
                 }
+                $batchName = $regroup['batch'] ?? MockClassEligibility::SPF_BATCHES[$grade];
                 $batch = DB::table('academic_batches as batches')
                     ->join('branches', 'branches.id', '=', 'batches.branch_id')
                     ->join('tenants', 'tenants.id', '=', 'branches.tenant_id')
-                    ->where('batches.name', MockClassEligibility::SPF_BATCHES[$grade])
+                    ->where('batches.name', $batchName)
                     ->where('branches.active', true)
                     ->whereIn('tenants.status', ['trial', 'active'])
                     ->when(!empty($data['spf_class_id']), fn ($q) => $q->where('batches.id', $data['spf_class_id']))
@@ -83,6 +92,32 @@ class AuthController extends Controller
                         'Prime Foundation Grade '.$grade.' class not found for roll '.$roll.'. Check your roll number.']);
                 }
                 $data['class_id'] = (string) $batch->id;
+            } elseif (ctype_digit($data['class_id'])
+                && ($regroup = $eligibility->regroupBatchForRoll('simplify', $data['roll']))) {
+                // Simplify JEE head + prefixed roll: route to the
+                // student's own batch inside the same tenant.
+                $head = DB::table('academic_batches as batches')
+                    ->join('branches', 'branches.id', '=', 'batches.branch_id')
+                    ->join('tenants', 'tenants.id', '=', 'branches.tenant_id')
+                    ->where('batches.id', (int) $data['class_id'])
+                    ->where('branches.active', true)
+                    ->whereIn('tenants.status', ['trial', 'active'])
+                    ->first(['batches.name', 'tenants.id as tenant_id']);
+                if ($head && $head->name === MockClassEligibility::SIMPLIFY_JEE_BATCH) {
+                    $target = DB::table('academic_batches as batches')
+                        ->join('branches', 'branches.id', '=', 'batches.branch_id')
+                        ->where('branches.tenant_id', $head->tenant_id)
+                        ->where('batches.name', $regroup['batch'])
+                        ->where('branches.active', true)
+                        ->orderBy('batches.id')->first(['batches.id']);
+                    if (!$target) {
+                        throw ValidationException::withMessages(['roll' =>
+                            'Class for roll '.$data['roll'].' not found. Check your roll number.']);
+                    }
+                    $data['class_id'] = (string) $target->id;
+                } else {
+                    $regroup = null;
+                }
             }
             if (!ctype_digit($data['class_id'])) {
                 throw ValidationException::withMessages(['class_id' => 'Choose your class.']);
@@ -92,7 +127,6 @@ class AuthController extends Controller
             // Only the two A classes may be selected. Students originally in
             // 12JEE/12NEET/CVM-JEE/CVM-NEET (or the A batches) log in through
             // the A class for their track; other batch selections are rejected.
-            $eligibility = app(MockClassEligibility::class);
             $selected = DB::table('academic_batches as batches')
                 ->join('branches', 'branches.id', '=', 'batches.branch_id')
                 ->join('tenants', 'tenants.id', '=', 'branches.tenant_id')
@@ -101,7 +135,14 @@ class AuthController extends Controller
                 ->whereIn('tenants.status', ['trial', 'active'])
                 ->first(['batches.name', 'tenants.id as tenant_id']);
             $track = $selected ? $eligibility->trackForABatch($selected->name) : null;
-            if (!$selected || $track === null) {
+            // Direct selection: only the two heads (Simplify JEE batch,
+            // Prime grade batches) + legacy A batches. Regroup target
+            // batches are reached only via a prefixed roll above.
+            $selectable = $selected && (in_array($selected->name,
+                [MockClassEligibility::SIMPLIFY_JEE_BATCH,
+                 ...MockClassEligibility::A_BATCHES], true)
+                || $eligibility->spfGrade($selected->name) !== null);
+            if (!$selected || $track === null || (!$regroup && !$selectable)) {
                 throw ValidationException::withMessages(['class_id' => 'Choose Simplify JEE or Prime Foundation.']);
             }
 
@@ -117,13 +158,16 @@ class AuthController extends Controller
                 ->where('campuses.active', true)
                 ->whereIn('tenants.status', ['trial', 'active'])
                 ->get(['users.id', 'users.password', 'students.roll', 'batches.name as batch_name'])
-                ->filter(fn ($candidate) => $track === 'PRIME'
+                ->filter(fn ($candidate) => $regroup
+                    // Regroup roll: exact batch from its prefix.
+                    ? $candidate->batch_name === $selected->name
+                    : ($track === 'PRIME'
                     // Prime collision guard: roll must be in the exact
                     // grade batch from its prefix (rolls repeat elsewhere).
                     ? $candidate->batch_name === $selected->name
                     : ($candidate->batch_name === MockClassEligibility::SIMPLIFY_JEE_BATCH
                         ? $track === 'JEE'
-                        : $eligibility->eligibleRestricted($candidate->batch_name, $candidate->roll, $track)));
+                        : $eligibility->eligibleRestricted($candidate->batch_name, $candidate->roll, $track))));
 
             // Password Manager deactivation: inactive membership blocks login.
             $candidates = $candidates->reject(fn ($candidate) => DB::table('tenant_memberships')

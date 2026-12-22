@@ -1324,3 +1324,20 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('JSON export all student records: batch, roll, name (read-only)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:regroup-students {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        try {
+            $r = app(\App\Services\MockRegroupStudents::class)
+                ->run($tenant->id, (bool) $this->option('dry-run'));
+        } catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        $this->line(json_encode($r, JSON_UNESCAPED_UNICODE));
+        return 0;
+    }
+)->purpose('Regroup students under Simplify JEE + Prime Foundation heads with prefixed rolls (Excel 2026-12-22; backs up sqlite, audit-logged)');

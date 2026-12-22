@@ -11,19 +11,82 @@ class MockClassEligibility
     public const SPF_BATCHES = [6 => '6F (2026-2027)', 7 => '7F (2026-2027)',
         8 => '8F (2026-2027)', 9 => '9F (2026-2027)', 10 => '10 F (2026-2027)'];
 
+    /** Regroup 2026-12-22 (Muthu Excel): two login heads only.
+     *  Prime Foundation A- = 6F-10F, B- = GR.6-9 MVM-2.
+     *  Simplify JEE A- = A-JEE/NEET, AA- = 11-JEE/NEET,
+     *  B- = MVM-2 JEE/NEET, BB- = MVM-2 GR.11, E- = CVM JEE/NEET.
+     *  Batch name => [prefix, head, track]. */
+    public const REGROUP_BATCHES = [
+        '6F (2026-2027)' => ['A', 'prime', 'PRIME'],
+        '7F (2026-2027)' => ['A', 'prime', 'PRIME'],
+        '8F (2026-2027)' => ['A', 'prime', 'PRIME'],
+        '9F (2026-2027)' => ['A', 'prime', 'PRIME'],
+        '10 F (2026-2027)' => ['A', 'prime', 'PRIME'],
+        'GR.6-MVM-2 (2026-27)' => ['B', 'prime', 'PRIME'],
+        'GR.7-MVM-2 (2026-27)' => ['B', 'prime', 'PRIME'],
+        'GR.8-MVM-2 (2026-27)' => ['B', 'prime', 'PRIME'],
+        'GR.9-MVM-2 (2026-27)' => ['B', 'prime', 'PRIME'],
+        'A - JEE(2026-27)' => ['A', 'simplify', 'JEE'],
+        'A - NEET(2026-27)' => ['A', 'simplify', 'NEET'],
+        '11-JEE-(2026-2027)' => ['AA', 'simplify', 'JEE'],
+        '11-NEET-2026-2027' => ['AA', 'simplify', 'NEET'],
+        'MVM-2 -JEE-(2026-2027)' => ['B', 'simplify', 'JEE'],
+        'MVM-2-NEET (2026-2027)' => ['B', 'simplify', 'NEET'],
+        'MVM-2 GR.11 JEE (2026 - 27)' => ['BB', 'simplify', 'JEE'],
+        'MVM-2 GR.11 NEET (2026 - 27)' => ['BB', 'simplify', 'NEET'],
+        'CVM-JEE-(2026-2027)' => ['E', 'simplify', 'JEE'],
+        'CVM-NEET-(2026-2027)' => ['E', 'simplify', 'NEET'],
+    ];
+
+    public const PRIME_B_BATCHES = [6 => 'GR.6-MVM-2 (2026-27)',
+        7 => 'GR.7-MVM-2 (2026-27)', 8 => 'GR.8-MVM-2 (2026-27)',
+        9 => 'GR.9-MVM-2 (2026-27)'];
+
+    /** Resolve a regroup roll under a login head to its batch.
+     *  Returns ['batch'=>name,'track'=>JEE|NEET|PRIME,'grade'=>?int]
+     *  or null when the roll is not a regroup roll for that head. */
+    public function regroupBatchForRoll(string $head, string $roll): ?array
+    {
+        $roll = strtoupper(trim($roll));
+        if ($head === 'prime') {
+            if (!preg_match('/\A([AB])-(\d+)\z/', $roll, $m)) return null;
+            $digits = $m[2];
+            $grade = preg_match('/\A10\d{2}\z/', $digits) ? 10
+                : (preg_match('/\A([6-9])\d{3}\z/', $digits, $g) ? (int) $g[1] : null);
+            if ($grade === null) return null;
+            $batch = $m[1] === 'A' ? (self::SPF_BATCHES[$grade] ?? null)
+                : (self::PRIME_B_BATCHES[$grade] ?? null);
+            return $batch ? ['batch' => $batch, 'track' => 'PRIME', 'grade' => $grade] : null;
+        }
+        if ($head !== 'simplify') return null;
+        if (!preg_match('/\A(AA|BB|A|B|E)-(\d+)\z/', $roll, $m)) return null;
+        foreach (self::REGROUP_BATCHES as $batch => [$prefix, $h, $track]) {
+            if ($h !== 'simplify' || $prefix !== $m[1]) continue;
+            // 121xx/111xx = JEE side, 122xx/112xx = NEET side.
+            $isNeet = preg_match('/\A1[12]2\d{2}\z/', $m[2]) === 1;
+            $isJee = preg_match('/\A1[12]1\d{2}\z/', $m[2]) === 1;
+            if (($track === 'NEET' && $isNeet) || ($track === 'JEE' && $isJee)) {
+                return ['batch' => $batch, 'track' => $track,
+                    'grade' => str_starts_with($m[2], '11') ? 11 : 12];
+            }
+        }
+        return null;
+    }
+
     public function trackForABatch(string $class): ?string
     {
         return match (trim($class)) {
             'A - JEE(2026-27)', 'Simplify JEE' => 'JEE',
             'A - NEET(2026-27)' => 'NEET',
-            default => $this->spfGrade($class) !== null ? 'PRIME' : null,
+            default => self::REGROUP_BATCHES[trim($class)][2]
+                ?? ($this->spfGrade($class) !== null ? 'PRIME' : null),
         };
     }
 
     /** SPF Prime grade for exact F batches (6F..10F), else null. */
     public function spfGrade(string $class): ?int
     {
-        foreach (self::SPF_BATCHES as $g => $name) if (strcasecmp(trim($class), $name) === 0) return $g;
+        foreach ([self::SPF_BATCHES, self::PRIME_B_BATCHES] as $map) foreach ($map as $g => $name) if (strcasecmp(trim($class), $name) === 0) return $g;
         $grade = false;
         return $grade === false ? null : (int) $grade;
     }
@@ -115,7 +178,8 @@ class MockClassEligibility
 
     private function numberedRoll(string $roll): ?array
     {
-        if (!preg_match('/\A(11|12)([12])[0-9]{2}\z/', trim($roll), $parts)) return null;
+        $roll = preg_replace('/\A(?:AA|BB|A|B|E)-/', '', strtoupper(trim($roll)));
+        if (!preg_match('/\A(11|12)([12])[0-9]{2}\z/', $roll, $parts)) return null;
 
         return ['grade' => (int) $parts[1], 'track' => $parts[2] === '1' ? 'JEE' : 'NEET'];
     }

@@ -44,7 +44,7 @@ class PrimeMockTest extends TestCase
         $e = app(MockClassEligibility::class);
         $this->assertSame(6, $e->spfGrade('6F (2026-2027)'));
         $this->assertSame(10, $e->spfGrade('10 F (2026-2027)'));
-        $this->assertNull($e->spfGrade('GR.6-MVM-2 (2026-27)'));
+        $this->assertSame(6, $e->spfGrade('GR.6-MVM-2 (2026-27)'));
         $this->assertTrue($e->eligible('7F (2026-2027)', '7001', 'PRIME', 7));
         $this->assertFalse($e->eligible('7F (2026-2027)', '7001', 'PRIME', 8));
         $this->assertFalse($e->eligible('7F (2026-2027)', '7001', 'JEE', 12));

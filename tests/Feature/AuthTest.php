@@ -12,7 +12,7 @@ class AuthTest extends TestCase {
             'name' => 'Auth test academy', 'slug' => 'auth-test-academy', 'type' => 'academy', 'status' => 'active',
         ]);
         TenantMembership::create(['tenant_id' => $tenant, 'user_id' => $user->id, 'role' => 'org_admin', 'active' => true]);
-        $this->post('/login',['email'=>$user->email,'password'=>'correct-password'])->assertRedirect('/dashboard');
+        $this->post('/login',['email'=>$user->email,'password'=>'correct-password'])->assertRedirect('/t/auth-test-academy/jee-mocks');
         $this->assertAuthenticatedAs($user);
         $this->post('/logout')->assertRedirect('/login');
         $this->assertGuest();
@@ -62,7 +62,7 @@ class AuthTest extends TestCase {
         $this->assertGuest();
         // CVM student logs in through the A - JEE class.
         $this->post('/login', $credentials + ['roll' => '002', 'class_id' => $classes['A - JEE(2026-27)']])
-            ->assertRedirect('/dashboard');
+            ->assertRedirect('/jee');
         $this->assertAuthenticatedAs($users['002']);
         // Data retained: hidden batches/students still exist.
         $this->assertDatabaseCount('academic_batches', 4);
