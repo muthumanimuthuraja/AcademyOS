@@ -1263,3 +1263,15 @@ Artisan::command('academyos:about', function () {
         return $r['failed'] > 0 && $r['sent'] === 0 && $r['total'] > 0 ? 1 : 0;
     }
 )->purpose('Send a free Web Push alert to all subscribed students/faculty (dead subscriptions pruned)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:subject-time-report {tenant : Tenant slug or id} {mock : JEE mock title or id}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int)$this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found'); return 1; }
+        $r = app(\App\Services\MockSubjectTimeReport::class)->report($tenant, (string)$this->argument('mock'));
+        $this->line(json_encode($r, JSON_UNESCAPED_UNICODE));
+        return 0;
+    }
+)->purpose('JSON per-student time per subject estimated from answer-change timestamps');
