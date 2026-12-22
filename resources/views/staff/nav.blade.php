@@ -6,4 +6,6 @@
     <a class="button" href="{{ route('tenant.schedule.index', $tenant) }}" @if(request()->routeIs('tenant.schedule.index')) aria-current="page" @endif>🗓 Daily Schedule</a>
     <a class="button" href="{{ route('tenant.schedule.yearly', $tenant) }}" @if(request()->routeIs('tenant.schedule.yearly')) aria-current="page" @endif>📅 Yearly Teacher Timetable</a>
     <a class="button" href="{{ route('tenant.staff.index', [$tenant, 'proofreader' => 1]) }}">✅ Proofreaders ({{ $counts['proofreaders'] ?? '' }})</a>
+    <a class="button" href="{{ route('tenant.faculty-work.index', $tenant) }}" @if(request()->routeIs('tenant.faculty-work.*')) aria-current="page" @endif>📋 Faculty work log</a>
+    <a class="button" href="{{ route('tenant.staff-operations.index', $tenant) }}" @if(request()->routeIs('tenant.staff-operations.*')) aria-current="page" @endif>🧑‍💼 Staff operations</a>
 </nav>

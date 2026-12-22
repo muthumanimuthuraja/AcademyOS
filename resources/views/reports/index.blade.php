@@ -23,18 +23,10 @@
         <small>Performance</small><h2>Faculty results</h2>
         <p>Review student marks, subject performance, and result details for your workspace.</p><span>Open results →</span>
     </a>
-    <a class="panel report-card" href="{{ route('tenant.exams.index', $tenant) }}">
-        <small>Exams</small><h2>Exam intelligence</h2>
-        <p>Score exams, publish results, and open detailed question-level analysis.</p><span>Open exam reports →</span>
-    </a>
     @if($admin)
-    <a class="panel report-card" href="{{ route('tenant.faculty-work.index', $tenant) }}">
-        <small>Faculty operations</small><h2>Faculty work reports</h2>
-        <p>Filter daily teaching updates by date, campus, and faculty member.</p><span>Open faculty reports →</span>
-    </a>
-    <a class="panel report-card" href="{{ route('tenant.staff-operations.index', $tenant) }}">
-        <small>Staff operations</small><h2>Staff reports</h2>
-        <p>Review staff attendance and daily work submissions.</p><span>Open staff reports →</span>
+    <a class="panel report-card" href="{{ route('tenant.staff.index', $tenant) }}">
+        <small>Staff Management</small><h2>Staff &amp; faculty work reports</h2>
+        <p>Staff attendance, leave, faculty work log and daily work submissions in one place.</p><span>Open Staff Management →</span>
     </a>
     @endif
 </div>

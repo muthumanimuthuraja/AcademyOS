@@ -208,7 +208,7 @@ html[data-theme="dark"]{
 /* page background + cursor glow behind everything */
 body.sc-workspace{background:radial-gradient(700px 380px at 12% -5%,var(--g-glow),transparent 60%),var(--g-bg)!important;color:var(--g-ink)}
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .35s ease;
-  background:radial-gradient(340px circle at var(--gx,50%) var(--gy,50%),var(--g-glow),transparent 65%)}
+  background:radial-gradient(170px circle at var(--gx,50%) var(--gy,50%),var(--g-glow),transparent 65%)}
 body.g-cursor-glow::before{opacity:1}
 .shell,.entry-wrap,.mock-wrap{position:relative;z-index:1}
 
@@ -236,7 +236,7 @@ html[data-theme] .brand{color:var(--g-ink)}
 section,.panel,.card,.workspace-tile,.entry-preview,.visual-flow a,.visual-chart a{position:relative}
 section::after,.panel::after,.card::after,.workspace-tile::after{
   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease;
-  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),var(--g-glow),transparent 65%)}
+  background:radial-gradient(130px circle at var(--mx,50%) var(--my,50%),var(--g-glow),transparent 65%)}
 section:hover::after,.panel:hover::after,.card:hover::after,.workspace-tile:hover::after{opacity:1}
 
 /* ALL buttons: glass rectangle, little radius */

@@ -45,7 +45,7 @@ class WorkspacePortalTest extends TestCase
         $this->get(route('tenant.dashboard', $school))->assertOk()->assertDontSee('Quick actions')->assertDontSee('Set up your institution');
         $this->get(route('tenant.dashboard', $institute))->assertOk()
             ->assertSee('Quick actions')->assertSee('NEET paper builder')
-            ->assertSee(route('tenant.exam-registrations.index', $institute));
+            ->assertDontSee(route('tenant.exam-registrations.index', $institute));
     }
 
     public function test_institution_setup_progress_follows_real_batch_activity(): void
@@ -114,7 +114,7 @@ class WorkspacePortalTest extends TestCase
         $owner = User::factory()->create();
         $ownerTenant = $this->membership($owner, 'Owner School', 'school', 'owner');
         $ownerPage = $this->actingAs($owner)->get(route('tenant.dashboard', $ownerTenant))->assertOk();
-        $ownerPage->assertSee('Exam registrations')->assertSee('JEE mocks')->assertSee('NEET mocks')
+        $ownerPage->assertDontSee('Exam registrations')->assertDontSee('Exam intelligence')->assertSee('JEE mocks')->assertSee('NEET mocks')->assertSee('Staff Management')
             ->assertDontSee('Written reviews');
     }
 

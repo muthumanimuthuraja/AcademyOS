@@ -85,8 +85,6 @@ Student login is not touched by this page.</p>
 <div class="links" style="margin-top:14px">
 <a href="{{ route('tenant.jee.index',$tenant) }}">JEE mocks admin</a>
 <a href="{{ route('tenant.neet.index',$tenant) }}">NEET mocks admin</a>
-<a href="{{ route('tenant.exams.index',$tenant) }}">Exam intelligence</a>
-<a href="{{ route('tenant.exam-registrations.index',$tenant) }}">Exam registrations</a>
 </div></section>
 
 <div class="grid2">
@@ -103,7 +101,6 @@ by {{ $d['faculty']['proofread_faculty'] }} faculty across {{ $d['faculty']['pro
 <a href="{{ route('tenant.faculty-reviewers.index',$tenant) }}">Faculty accounts</a>
 <a href="{{ route('tenant.question-errors.index',$tenant) }}">Proofread progress &amp; errors</a>
 <a href="{{ route('tenant.password-manager.index',$tenant) }}">Password Manager</a>
-<a href="{{ route('tenant.faculty-work.index',$tenant) }}">Faculty work log</a>
 </div></section>
 
 <section id="people"><h2>Students &amp; staff</h2>
@@ -122,7 +119,6 @@ pending leave/permission: <strong>{{ $d['staff']['pending_leave'] }}</strong></l
 <a href="{{ route('tenant.staff.work-reports',$tenant) }}">Work reports</a>
 <a href="{{ route('tenant.schedule.index',$tenant) }}">Daily Schedule</a>
 <a href="{{ route('tenant.schedule.yearly',$tenant) }}">Yearly timetable</a>
-<a href="{{ route('tenant.staff-operations.index',$tenant) }}">Staff operations</a>
 </div></section>
 </div>
 
@@ -152,8 +148,6 @@ Pending publish: <strong>{{ count($d['pending_results']) }}</strong>.</p>
 <a href="{{ route('tenant.neet.index',$tenant) }}">NEET mocks</a>
 <a href="{{ route('tenant.jee.questions.index',$tenant) }}">JEE question editor</a>
 <a href="{{ route('tenant.neet.questions.index',$tenant) }}">NEET question editor</a>
-<a href="{{ route('tenant.exams.index',$tenant) }}">Exam intelligence</a>
-<a href="{{ route('tenant.exam-registrations.index',$tenant) }}">Exam registrations</a>
 <a href="{{ route('tenant.exam-results.index',$tenant) }}">Exam results</a>
 <a href="{{ route('tenant.certificates.index',$tenant) }}">Certificates</a>
 <a href="{{ route('tenant.reports.index',$tenant) }}">Reports</a>
@@ -168,8 +162,6 @@ Pending publish: <strong>{{ count($d['pending_results']) }}</strong>.</p>
 <a href="{{ route('tenant.staff.work-reports',$tenant) }}">Work reports</a>
 <a href="{{ route('tenant.schedule.index',$tenant) }}">Daily Schedule</a>
 <a href="{{ route('tenant.schedule.yearly',$tenant) }}">Yearly timetable</a>
-<a href="{{ route('tenant.faculty-work.index',$tenant) }}">Faculty work log</a>
-<a href="{{ route('tenant.staff-operations.index',$tenant) }}">Staff operations</a>
 <a href="{{ route('tenant.team.index',$tenant) }}">Team channels</a>
 <a href="{{ route('tenant.system-health.index',$tenant) }}">System health</a>
 <a href="{{ route('dashboard') }}">Institutions</a>
