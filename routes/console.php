@@ -1312,3 +1312,15 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('JSON per-student time per subject estimated from answer-change timestamps');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:export-students {tenant : Tenant slug or id}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int)$this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found'); return 1; }
+        $rows = app(\App\Services\MockExportStudents::class)->rows($tenant->id);
+        $this->line(json_encode(['count' => count($rows), 'rows' => $rows], JSON_UNESCAPED_UNICODE));
+        return 0;
+    }
+)->purpose('JSON export all student records: batch, roll, name (read-only)');
