@@ -4,8 +4,17 @@
 .exam-ctl-btn{background:#dbeafe;color:#1e3a5f;border:2px solid #93c5fd;border-radius:.5rem;padding:.45rem .8rem;cursor:pointer}
 .exam-ctl-btn.is-active{background:#15803d !important;color:#fff !important;border-color:#14532d;font-weight:800}
 .exam-ctl-status{margin-left:.6rem;font-weight:700}
+.exam-box{margin:.6rem 0;border-radius:16px;padding:0;overflow:hidden}
+.exam-box>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;gap:.45rem .7rem;align-items:center;min-height:56px;padding:.8rem 1rem;font-weight:700}
+.exam-box>summary::-webkit-details-marker{display:none}
+.exam-box>summary .exam-title{font-size:1.05rem;margin-right:auto}
+.exam-badge{border-radius:999px;padding:.18rem .6rem;font-size:.8rem;font-weight:800}
+.exam-badge.open{background:#15803d;color:#fff}.exam-badge.locked{background:#b91c1c;color:#fff}
+.exam-meta{opacity:.85;font-size:.9rem;font-weight:600}
+.exam-chevron{transition:transform .2s}.exam-box[open ] .exam-chevron{transform:rotate(180deg)}
+.exam-box-body{padding:0 1rem 1rem}
+@media(max-width:640px){.exam-box>summary{padding:.75rem}.exam-box>summary .exam-title{flex:1 1 100%}}
 </style>
-<h2>Exam controls</h2>
 <form method="get" action="{{ route("tenant.$track.index", $tenant) }}">
   <label>Search student by name or roll to add
     <input name="candidate_search" value="{{ $candidateSearch ?? '' }}" placeholder="Name or roll"></label>
@@ -15,8 +24,17 @@
 @php $ctl = $examControls[$mock->id] ?? ['settings'=>['order'=>'original','result_mode'=>'immediate','result_posted'=>true],'candidates'=>collect()]; $s=$ctl['settings'];
   $activeOrder=$s['order']??'original';
   $activeResult=app(\App\Services\MockExamSettings::class)->activeResultMode($s); @endphp
-<article class="panel exam-controls-card" id="exam-{{ $track }}-{{ $mock->id }}" style="margin:1rem 0">
-  <h3>{{ $mock->title }} · Class {{ $mock->grade }} · {{ $ctl['candidates']->count() }} candidates</h3>
+<details class="panel exam-controls-card exam-box" name="exam-accordion-{{ $track }}" id="exam-{{ $track }}-{{ $mock->id }}">
+  <summary>
+    <span class="exam-title">{{ $mock->title }} · Class {{ $mock->grade }}</span>
+    @if(!empty($s['entry_closed']))<span class="exam-badge locked">Locked</span>@else<span class="exam-badge open">Entry open</span>@endif
+    @if(!empty($s['exam_date']))<span class="exam-meta">{{ $s['exam_date'] }}</span>@endif
+    <span class="exam-meta">{{ $ctl['candidates']->count() }} candidates</span>
+    <span class="exam-meta">{{ ($ctl['standings'] ?? collect())->count() }} submitted</span>
+    <span class="exam-chevron" aria-hidden="true">▾</span>
+  </summary>
+  <div class="exam-box-body">
+  <p><a href="{{ route("tenant.$track.questions.index", [$tenant, 'source' => 'mock', 'mock_id' => $mock->id]) }}">Questions / proofread</a> · <a href="{{ route("tenant.$track.questions.index", [$tenant, 'source' => 'mock', 'mock_id' => $mock->id, 'status' => 'errors']) }}">Errored</a></p>
   <form method="post" class="exam-toggle-form" action="{{ route("tenant.$track.exam.settings", [$tenant, $mock->id]) }}">
     @csrf
     <fieldset><legend>Question order for new attempts</legend>
@@ -96,7 +114,7 @@
       </form>
     @empty <p>No student found for “{{ $candidateSearch }}”.</p> @endforelse
   @endif
-  <details open><summary>Results / standings (admin — visible immediately, {{ ($ctl['standings'] ?? collect())->count() }} submitted)</summary>
+  <details><summary>Results / standings (admin — visible immediately, {{ ($ctl['standings'] ?? collect())->count() }} submitted)</summary>
     <ol>@foreach(($ctl['standings'] ?? collect()) as $row)
       <li>{{ $row->name }} ({{ $row->roll }}) — <strong>{{ $row->score }}</strong>
         · <a href="{{ route("tenant.$track.exam.results.preview", [$tenant, $mock->id, $row->student_record_id]) }}">View as student</a></li>
@@ -118,7 +136,8 @@
         </form></li>
     @endforeach</ul>
   </details>
-</article>
+</div>
+</details>
 @endforeach
 <script>
 (function(){

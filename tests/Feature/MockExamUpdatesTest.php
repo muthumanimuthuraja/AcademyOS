@@ -102,7 +102,17 @@ class MockExamUpdatesTest extends TestCase {
   $this->post(route('tenant.jee.exam.candidate',[$tenant,$mock]),
     ['action'=>'remove','student_record_id'=>$new])->assertRedirect();
   $this->assertNotContains($new,json_decode(DB::table('jee_mocks')->where('id',$mock)->value('candidates'),true));
-  $this->get(route('tenant.jee.index',$tenant))->assertOk()->assertSee('Exam controls')->assertSee('Original order')->assertSee('Shuffle sets')->assertSee('Post result later');
+  $this->get(route('tenant.jee.index',$tenant))->assertOk()->assertSee('exam-box',false)->assertSee('candidates')->assertSee('Original order')->assertSee('Shuffle sets')->assertSee('Post result later');
+  // Admin mock pages (all tracks): import/publish/analytics sections hidden,
+  // exam list + controls kept. Routes/data untouched.
+  foreach(['jee','neet','prime'] as $track){
+    $this->get(route("tenant.$track.index",$tenant))->assertOk()
+      ->assertSee('Exams — tap one to open its controls')
+      ->assertDontSee('Publish a mock')->assertDontSee('Participation analytics')
+      ->assertDontSee('Available bank coverage')->assertDontSee('Import from PDF / DOCX')
+      ->assertDontSee('Question editor — rectify')->assertDontSee('Question bank file')
+      ->assertDontSee('Publishing health');
+  }
   // prev/next
   $this->get(route('tenant.jee.questions.edit',[$tenant,'mock',$mock,2]))
     ->assertOk()->assertSee('Previous question (Q1)')->assertSee('Next question (Q3)');
