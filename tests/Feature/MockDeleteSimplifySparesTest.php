@@ -83,7 +83,7 @@ class MockDeleteSimplifySparesTest extends TestCase
         $this->assertSame(0, $again['records_deleted']);
     }
 
-    public function test_refuses_when_spare_has_attempt(): void
+    public function test_refuses_when_spare_has_submitted_attempt(): void
     {
         $this->seedSpares();
         DB::table('jee_attempts')->insert([
@@ -107,5 +107,32 @@ class MockDeleteSimplifySparesTest extends TestCase
             ->update(['name' => 'REAL GIRL']);
         $this->expectException(\RuntimeException::class);
         app(MockDeleteSimplifySpares::class)->run($this->tenant, true);
+    }
+
+    public function test_deletes_unsubmitted_attempts_with_spares(): void
+    {
+        $this->seedSpares();
+        DB::table('jee_attempts')->insert([
+            'jee_mock_id' => $this->mock,
+            'student_record_id' => $this->ids['A-12169'],
+            'paper_set' => 'A', 'started_at' => 100, 'submitted_at' => null,
+            'score' => 0, 'state' => '{}']);
+        DB::table('mock_answer_changes')->insert([
+            'tenant_id' => $this->tenant, 'track' => 'jee',
+            'mock_id' => $this->mock,
+            'student_record_id' => $this->ids['A-12169'],
+            'question_number' => 1, 'paper_index' => 1,
+            'changed_at_ts' => 110, 'seconds_from_start' => 10,
+            'phase' => 'writing']);
+        $svc = app(MockDeleteSimplifySpares::class);
+        $dry = $svc->run($this->tenant, true);
+        $this->assertSame(1, $dry['unsubmitted_attempts_to_delete']);
+        $this->assertSame(0, $dry['submitted_attempts']);
+        $r = $svc->run($this->tenant);
+        $this->assertSame(1, $r['unsubmitted_attempts_deleted']);
+        $this->assertSame(20, $r['records_deleted']);
+        $this->assertSame(0, DB::table('jee_attempts')->count());
+        $this->assertSame(0, DB::table('mock_answer_changes')->count());
+        $this->assertSame(2, DB::table('student_records')->count());
     }
 }

@@ -7,8 +7,10 @@ use RuntimeException;
 /** Muthu 2026-12-22: delete extra SIMPLIFY spare logins in A-JEE /
  *  A-NEET (rolls A-12169..A-12178 and A-12233..A-12242, named
  *  SIMPLIFY - 1..10). Removes records, logins, mock candidates and
- *  roll-rule references. REFUSES (deletes nothing) if any spare has
- *  an exam attempt, so real results are never silently lost.
+ *  roll-rule references. Unsubmitted attempts (and their answer
+ *  changes) are deleted with the spares; REFUSES (deletes nothing)
+ *  only if any spare has a SUBMITTED attempt, so real results are
+ *  never silently lost.
  *  Idempotent: already-deleted spares are simply absent. */
 class MockDeleteSimplifySpares
 {
@@ -62,9 +64,11 @@ class MockDeleteSimplifySpares
                     'submitted' => !empty($a->submitted_at)];
             }
         }
-        if ($attempts)
-            throw new RuntimeException('Refusing: spare records have exam attempts: '
-                .json_encode($attempts).' — nothing deleted.');
+        $submitted = array_values(array_filter($attempts, fn ($a) => $a['submitted']));
+        $unsubmitted = array_values(array_filter($attempts, fn ($a) => !$a['submitted']));
+        if ($submitted)
+            throw new RuntimeException('Refusing: spare records have SUBMITTED exam attempts: '
+                .json_encode($submitted).' — nothing deleted.');
         $links = $ids ? DB::table('student_account_links')
             ->where('tenant_id', $tenantId)->whereIn('student_record_id', $ids)->count() : 0;
         $candidateRefs = 0; $mocks = [];
@@ -80,7 +84,10 @@ class MockDeleteSimplifySpares
             'records_before' => $records->count(),
             'spares_found' => count($targets),
             'spares' => array_map(fn ($t) => "{$t['roll']} {$t['name']} ({$t['batch']})", $targets),
-            'attempts_found' => 0,
+            'attempts_found' => count($attempts),
+            'submitted_attempts' => 0,
+            'unsubmitted_attempts_to_delete' => count($unsubmitted),
+            'unsubmitted_attempts' => $unsubmitted,
             'logins_linked' => $links,
             'candidate_refs_to_remove' => $candidateRefs,
             'mocks_with_candidates' => $mocks,
@@ -94,6 +101,7 @@ class MockDeleteSimplifySpares
         $ids = array_column($plan['targets'], 'id');
         $rolls = array_column($plan['targets'], 'roll');
         $stats = ['candidates_removed' => 0, 'mocks_updated' => 0,
+            'unsubmitted_attempts_deleted' => 0,
             'settings_updated' => 0, 'rows_deleted' => 0,
             'users_deleted' => 0, 'records_deleted' => 0];
         if (!$ids) return $plan['summary'] + $stats;
@@ -136,8 +144,15 @@ class MockDeleteSimplifySpares
             }
         }
 
-        // Non-attempt rows referencing the records (attempts already
-        // refused in plan): delete so FKs do not block record delete.
+        // Unsubmitted attempts first (submitted refused in plan), then
+        // other rows referencing the records (answer changes etc.):
+        // delete so FKs do not block record delete.
+        foreach (['jee_attempts', 'neet_attempts', 'prime_attempts'] as $table) {
+            if (!Schema::hasTable($table)) continue;
+            $stats['unsubmitted_attempts_deleted'] += DB::table($table)
+                ->whereIn('student_record_id', $ids)
+                ->whereNull('submitted_at')->delete();
+        }
         foreach ($this->tablesWithColumn('student_record_id') as $table) {
             if ($table === 'student_account_links') continue;
             try {
