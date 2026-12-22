@@ -914,3 +914,23 @@ html[data-theme="light"] body.sc-login .account-type input:not(:checked)+span{
 body.sc-login .account-type input:checked+span{color:#ffffff!important}
 html[data-theme="dark"] body.sc-login form fieldset.account-types label.account-type input:not(:checked)+span{background:rgba(30,41,59,.85)!important;color:#f1f5f9!important}
 html[data-theme="light"] body.sc-login form fieldset.account-types label.account-type input:not(:checked)+span{background:rgba(255,255,255,.85)!important;color:#111827!important}
+
+/* Front page workspace cards readable both modes 2026-12-22 */
+html[data-theme="light"] .entry-page a.sc-layer{
+  background:linear-gradient(155deg,hsl(var(--hue) 85% 96%),hsl(var(--hue) 70% 90%))!important;
+  border:1px solid hsl(var(--hue) 55% 55% / .55)!important;border-bottom:3px solid hsl(var(--hue) 60% 45%)!important;
+  color:#111827!important;box-shadow:0 6px 20px hsl(var(--hue) 60% 45% / .14)!important}
+html[data-theme="light"] .entry-page a.sc-layer .sc-layer-text strong{color:#111827!important}
+html[data-theme="light"] .entry-page a.sc-layer .sc-layer-text small{color:#334155!important}
+html[data-theme="light"] .entry-page a.sc-layer .entry-glyph{background:hsl(var(--hue) 70% 88%)!important;color:hsl(var(--hue) 65% 32%)!important;border-color:hsl(var(--hue) 55% 50% / .5)!important}
+html[data-theme="light"] .entry-page a.sc-layer .sc-layer-arrow{color:hsl(var(--hue) 65% 35%)!important}
+html[data-theme="light"] .entry-page .entry-hero h1 em{color:#0369a1!important;text-shadow:none!important}
+html[data-theme="light"] .entry-page .entry-hero .sc-eyebrow,html[data-theme="light"] .entry-page .mock-entry .sc-eyebrow{color:#4330b8!important}
+html[data-theme="light"] .entry-page .entry-header .entry-link{background:rgba(255,255,255,.85)!important;color:#111827!important;border-color:rgba(15,23,42,.2)!important}
+html[data-theme="dark"] .entry-page a.sc-layer{
+  background:linear-gradient(155deg,hsl(var(--hue) 55% 24%),hsl(var(--hue) 50% 15%))!important;
+  color:#ffffff!important}
+html[data-theme="dark"] .entry-page a.sc-layer .sc-layer-text strong{color:#ffffff!important}
+html[data-theme="dark"] .entry-page a.sc-layer .sc-layer-text small{color:#e2e8f0!important}
+html[data-theme="dark"] .entry-page .entry-hero h1 em{color:#7dd3fc!important}
+html[data-theme="dark"] .entry-page .entry-header .entry-link{color:#f8fafc!important}
