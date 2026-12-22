@@ -74,4 +74,13 @@ class PrimeMockTest extends TestCase
         }
         $this->assertFileDoesNotExist(resource_path('question-banks/prime-ot04/gr6-physics.json'));
     }
+
+    public function test_prime_lobby_uses_prime_track_and_marks(): void
+    {
+        $this->assertStringContainsString("'track' => 'prime'",
+            file_get_contents(resource_path('views/prime/lobby.blade.php')));
+        $lobby = file_get_contents(resource_path('views/mock-tests/lobby.blade.php'));
+        $this->assertStringContainsString('SPF Prime Foundation mock tests', $lobby);
+        $this->assertStringContainsString('50 questions · 50 marks', $lobby);
+    }
 }

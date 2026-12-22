@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Services\MockExamSettings;
 use App\Services\MockFacultyDemo;
 use App\Services\SingleSession;
 use App\Support\MockClassEligibility;
@@ -23,15 +22,17 @@ class AuthController extends Controller
             ->join('tenants', 'tenants.id', '=', 'branches.tenant_id')
             ->where('branches.active', true)
             ->whereIn('tenants.status', ['trial', 'active'])
-            // On the Simplify JEE day only that batch is shown at login;
-            // data is retained but hidden.
-            ->whereIn('batches.name', MockExamSettings::simplifyOnlyToday() ? [MockClassEligibility::SIMPLIFY_JEE_BATCH] : array_merge(MockClassEligibility::A_BATCHES, [MockClassEligibility::SIMPLIFY_JEE_BATCH]))
+            // Login shows only Simplify JEE + Prime Foundation
+            // (Muthu 2026-12-22); A-JEE/A-NEET data retained, hidden,
+            // and their class_id still works server-side (compat).
+            ->whereIn('batches.name', [MockClassEligibility::SIMPLIFY_JEE_BATCH])
             ->orderBy('tenants.name')->orderBy('branches.name')
             ->orderByRaw('CASE WHEN batches.name = ? THEN 0 ELSE 1 END', [MockClassEligibility::A_BATCHES[0]])
             ->get(['batches.id', 'batches.name', 'batches.academic_year', 'branches.name as branch_name', 'tenants.name as institution_name']);
 
-        // SPF: one SPF entry in the class dropdown, then a second
-        // dropdown for Grade 6-10 (batches 6F-10F).
+        // Prime Foundation: one entry in the class dropdown; grade is
+        // auto-detected from the roll prefix at login (6xxx=Gr6 ...
+        // 10xx=Gr10), no grade dropdown.
         $eligibility = app(MockClassEligibility::class);
         $spfClasses = DB::table('academic_batches as batches')
             ->join('branches', 'branches.id', '=', 'batches.branch_id')
@@ -55,12 +56,34 @@ class AuthController extends Controller
         if ($accountType === 'student') {
             $data = $request->validate([
                 'class_id' => ['required', 'string'],
-                'spf_class_id' => ['nullable', 'integer', 'required_if:class_id,spf'],
+                'spf_class_id' => ['nullable', 'integer'],
                 'roll' => ['required', 'string', 'max:40'],
                 'password' => ['required', 'string'],
             ]);
-            // SPF selected: the grade dropdown carries the real batch id.
-            if ($data['class_id'] === 'spf') $data['class_id'] = (string) $data['spf_class_id'];
+            // Prime Foundation selected ('prime', legacy 'spf'): grade
+            // auto-detected from roll prefix, password = roll.
+            if (in_array($data['class_id'], ['prime', 'spf'], true)) {
+                $roll = trim($data['roll']);
+                $grade = preg_match('/\A10\d{2}\z/', $roll) ? 10
+                    : (preg_match('/\A([6-9])\d{3}\z/', $roll, $m) ? (int) $m[1] : null);
+                if ($grade === null) {
+                    throw ValidationException::withMessages(['roll' =>
+                        'Prime Foundation roll number must start with your grade: 6, 7, 8 or 9 (e.g. 6001) or 10 (e.g. 1001). Check your roll number.']);
+                }
+                $batch = DB::table('academic_batches as batches')
+                    ->join('branches', 'branches.id', '=', 'batches.branch_id')
+                    ->join('tenants', 'tenants.id', '=', 'branches.tenant_id')
+                    ->where('batches.name', MockClassEligibility::SPF_BATCHES[$grade])
+                    ->where('branches.active', true)
+                    ->whereIn('tenants.status', ['trial', 'active'])
+                    ->when(!empty($data['spf_class_id']), fn ($q) => $q->where('batches.id', $data['spf_class_id']))
+                    ->orderBy('batches.id')->first(['batches.id']);
+                if (!$batch) {
+                    throw ValidationException::withMessages(['roll' =>
+                        'Prime Foundation Grade '.$grade.' class not found for roll '.$roll.'. Check your roll number.']);
+                }
+                $data['class_id'] = (string) $batch->id;
+            }
             if (!ctype_digit($data['class_id'])) {
                 throw ValidationException::withMessages(['class_id' => 'Choose your class.']);
             }
@@ -79,7 +102,7 @@ class AuthController extends Controller
                 ->first(['batches.name', 'tenants.id as tenant_id']);
             $track = $selected ? $eligibility->trackForABatch($selected->name) : null;
             if (!$selected || $track === null) {
-                throw ValidationException::withMessages(['class_id' => 'Choose A - JEE(2026-27), A - NEET(2026-27), Simplify JEE or SPF with your grade.']);
+                throw ValidationException::withMessages(['class_id' => 'Choose Simplify JEE or Prime Foundation.']);
             }
 
             $candidates = DB::table('student_account_links as links')
@@ -95,8 +118,8 @@ class AuthController extends Controller
                 ->whereIn('tenants.status', ['trial', 'active'])
                 ->get(['users.id', 'users.password', 'students.roll', 'batches.name as batch_name'])
                 ->filter(fn ($candidate) => $track === 'PRIME'
-                    // SPF collision guard: roll must be in the exact
-                    // grade batch chosen (6F-10F rolls repeat elsewhere).
+                    // Prime collision guard: roll must be in the exact
+                    // grade batch from its prefix (rolls repeat elsewhere).
                     ? $candidate->batch_name === $selected->name
                     : ($candidate->batch_name === MockClassEligibility::SIMPLIFY_JEE_BATCH
                         ? $track === 'JEE'

@@ -1,1 +1,1 @@
-@include('mock-tests.lobby', ['track' => 'jee'])
+@include('mock-tests.lobby', ['track' => 'prime'])

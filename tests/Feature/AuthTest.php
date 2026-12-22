@@ -50,9 +50,9 @@ class AuthTest extends TestCase {
             $classes[$name] = $class;
             $users[$roll] = $user;
         }
-        // Login shows only the two A classes.
+        // Login hides A-JEE/A-NEET (compat server-side below).
         $this->get('/login')->assertOk()->assertSee('Choose your class')
-            ->assertSee('A - JEE(2026-27)')->assertSee('A - NEET(2026-27)')
+            ->assertDontSee('A - JEE(2026-27)')->assertDontSee('A - NEET(2026-27)')
             ->assertDontSee('CVM-JEE')->assertDontSee('11-JEE');
         $credentials = ['account_type' => 'student', 'password' => 'student-password'];
         $this->post('/login', $credentials + ['roll' => '001'])->assertSessionHasErrors('class_id');
@@ -67,5 +67,60 @@ class AuthTest extends TestCase {
         // Data retained: hidden batches/students still exist.
         $this->assertDatabaseCount('academic_batches', 4);
         $this->assertDatabaseCount('student_records', 4);
+    }
+
+    public function test_prime_foundation_login_autodetects_grade_from_roll(): void
+    {
+        $db = app('db');
+        $tenant = $db->table('tenants')->insertGetId([
+            'name' => 'SPF academy', 'slug' => 'spf-academy', 'type' => 'academy', 'status' => 'active',
+        ]);
+        $branch = $db->table('branches')->insertGetId([
+            'tenant_id' => $tenant, 'code' => 'MAIN', 'name' => 'Main', 'active' => true,
+        ]);
+        // Simplify JEE shown, A batches hidden.
+        $db->table('academic_batches')->insert(['branch_id' => $branch,
+            'name' => 'Simplify JEE', 'academic_year' => '2026-2027']);
+        $db->table('academic_batches')->insert(['branch_id' => $branch,
+            'name' => 'A - JEE(2026-27)', 'academic_year' => '2026-2027']);
+        $prime = [];
+        foreach ([6 => '6F (2026-2027)', 7 => '7F (2026-2027)', 8 => '8F (2026-2027)',
+                  9 => '9F (2026-2027)', 10 => '10 F (2026-2027)'] as $grade => $name) {
+            $class = $db->table('academic_batches')->insertGetId([
+                'branch_id' => $branch, 'name' => $name, 'academic_year' => '2026-2027',
+            ]);
+            $roll = $grade === 10 ? '1001' : $grade.'001';
+            $student = $db->table('student_records')->insertGetId([
+                'academic_batch_id' => $class, 'roll' => $roll, 'name' => 'Prime '.$grade,
+            ]);
+            $user = User::factory()->create(['password' => $roll]);
+            $db->table('student_account_links')->insert([
+                'tenant_id' => $tenant, 'student_record_id' => $student,
+                'user_id' => $user->id, 'verified_at' => now(),
+            ]);
+            $prime[$grade] = [$roll, $user];
+        }
+        $this->get('/login')->assertOk()->assertSee('Prime Foundation')
+            ->assertSee('Simplify JEE')->assertDontSee('A - JEE(2026-27)')
+            ->assertDontSee('SPF class')->assertDontSee('6F (2026-2027)');
+        foreach ($prime as $grade => [$roll, $user]) {
+            $this->post('/login', ['account_type' => 'student', 'class_id' => 'prime',
+                'roll' => $roll, 'password' => $roll])->assertRedirect('/prime');
+            $this->assertAuthenticatedAs($user);
+            $this->assertSame('prime', session('student_login_class')['track']);
+            $this->post('/logout');
+        }
+        // Legacy 'spf' value still works.
+        $this->post('/login', ['account_type' => 'student', 'class_id' => 'spf',
+            'roll' => '6001', 'password' => '6001'])->assertRedirect('/prime');
+        $this->post('/logout');
+        // Wrong prefix: clear roll error.
+        $this->post('/login', ['account_type' => 'student', 'class_id' => 'prime',
+            'roll' => '5001', 'password' => '5001'])->assertSessionHasErrors('roll');
+        $this->assertGuest();
+        // Roll in wrong grade batch (7xxx not in Grade 7) rejected.
+        $this->post('/login', ['account_type' => 'student', 'class_id' => 'prime',
+            'roll' => '6999', 'password' => '6999'])->assertSessionHasErrors('password');
+        $this->assertGuest();
     }
 }
