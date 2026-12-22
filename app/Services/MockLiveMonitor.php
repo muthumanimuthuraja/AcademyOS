@@ -37,7 +37,7 @@ class MockLiveMonitor
             $a = $attempts[$id] ?? null;
             $row = ['id'=>(int)$id,'roll'=>$stu->roll,'name'=>$stu->name,'batch'=>$stu->batch,
                 'status'=>'not_started','phase'=>null,'set'=>null,'answered'=>0,'total'=>$total,
-                'current_question'=>null,'elapsed'=>null,'time_left'=>null,'violations'=>0,'violation_limit'=>3,'extension_minutes'=>0,
+                'current_question'=>null,'elapsed'=>null,'time_left'=>null,'violations'=>0,'violation_limit'=>MockExamEmergencyExtend::violationLimitFor([],$exam,(string)$stu->roll),'extension_minutes'=>0,
                 'last_activity'=>null,'started_at'=>null,'submitted_at'=>null,
                 'changes'=>$changes[$id]['changes'] ?? 0,
                 'last_change_at'=>$changes[$id]['last_change_at'] ?? null,
@@ -50,7 +50,7 @@ class MockLiveMonitor
                 $row['set'] = $a->paper_set;
                 $row['answered'] = count($answers);
                 $row['violations'] = (int)($state['violation_count'] ?? count($state['violations'] ?? []));
-                $row['violation_limit'] = MockExamEmergencyExtend::violationLimit($state);
+                $row['violation_limit'] = MockExamEmergencyExtend::violationLimitFor($state,$exam,(string)$stu->roll);
                 $row['extension_minutes'] = intdiv(MockExamEmergencyExtend::extensionSeconds($state),60);
                 $row['started_at'] = (int)$a->started_at;
                 $row['submitted_at'] = $a->submitted_at ? (int)$a->submitted_at : null;

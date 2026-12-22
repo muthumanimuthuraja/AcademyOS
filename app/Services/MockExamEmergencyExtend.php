@@ -22,6 +22,20 @@ class MockExamEmergencyExtend {
         }
     }
     public static function violationLimit(array $state): int { if(!empty($state['violation_limit_until']) && (int)$state['violation_limit_until'] < now()->timestamp) return 3; return max(3,(int)($state['violation_limit']??3)); }
+    /** Per-student total (Muthu 2026-12-22): settings.violation_roll_limits
+     *  = {roll: limit} raises that roll's auto-submit threshold on that
+     *  mock only; emergency relief in state can still raise it further.
+     *  Everyone else stays at the normal limit (3). */
+    public static function violationLimitFor(array $state, ?object $mock = null, ?string $roll = null): int {
+        $limit = self::violationLimit($state);
+        if ($mock && $roll !== null && $roll !== '') {
+            $settings = json_decode($mock->settings ?? '{}', true) ?: [];
+            $map = $settings['violation_roll_limits'] ?? null;
+            if (is_array($map) && isset($map[(string) $roll]))
+                $limit = max($limit, (int) $map[(string) $roll]);
+        }
+        return $limit;
+    }
     public function run(int $tenantId,int $minutes=5,int $violations=3,bool $dry=false): array {
         if($minutes<0||$violations<0||($minutes===0&&$violations===0)) throw new \InvalidArgumentException('Minutes/violations must be positive.');
         $today=now('Asia/Kolkata')->toDateString();

@@ -17,7 +17,11 @@ use RuntimeException;
  *  rolls 13031-13033 (entry_roll_rules AND Simplify JEE batch rule,
  *  date/time band cleared so entry is open now; this replaces the
  *  GT-02 postponed-seven roll rules, so 13022-13028 cannot enter);
- *  GT-05..GT-14 unchanged locked; result settings never touched
+ *  GT-05..GT-14 unchanged locked; result settings never touched.
+ *  Violation limit (Muthu 2026-12-22): rolls 13031-13033 get 10
+ *  violations total on GT-01..GT-04 only (settings
+ *  violation_roll_limits {roll:10}); everyone else stays 3.
+ *  GT-01 entry is NOT changed - only that one key is merged.
  *  (GT-02 immediate stays). Idempotent; refuses to rename a record
  *  that already holds
  *  a different real (non-SIMPLIFY-*) name. */
@@ -36,6 +40,9 @@ class MockAddSimplifyJeeThree {
     /** Papers opened only for the three named students. */
     public const OPEN_GT_NUMBERS = [2, 3, 4];
     public const OPEN_ROLLS = ['13031', '13032', '13033'];
+    /** Papers where the three get a higher violation total. */
+    public const VIOLATION_GT_NUMBERS = [1, 2, 3, 4];
+    public const VIOLATION_LIMIT = 10;
 
     public function run(int $tenantId, bool $dryRun = false): array {
         $work = function () use ($tenantId, $dryRun) {
@@ -54,7 +61,7 @@ class MockAddSimplifyJeeThree {
                 $mocks[$title] = $mock;
             }
             $students = []; $ids = [];
-            foreach (self::STUDENTS as $roll => $name) {
+            foreach (self::STUDENTS as $roll => $name) { $roll = (string) $roll; // numeric keys become int
                 $found = DB::table('student_records')
                     ->where('academic_batch_id', $batch->id)->where('roll', $roll)->get();
                 if ($found->count() > 1)
@@ -107,11 +114,14 @@ class MockAddSimplifyJeeThree {
         return $dryRun ? $work() : DB::transaction($work, 3);
     }
 
-    /** Open GT-02/03/04 only for rolls 13031-13033. Result keys are
+    /** Open GT-02/03/04 only for rolls 13031-13033 and give those
+     *  three 10 violations total on GT-01..GT-04 (GT-01: merge only
+     *  violation_roll_limits, entry untouched). Result keys are
      *  never in the patch, so result mode/posted/publish stay as-is. */
     private function applyGates(int $tenantId, array $mocks, array $namedIds, bool $dryRun): array {
         $settings = app(MockExamSettings::class);
-        $patch = [
+        $violationMap = array_fill_keys(self::OPEN_ROLLS, self::VIOLATION_LIMIT);
+        $entryPatch = [
             'entry_closed' => false,
             'exam_date' => null, 'start_time' => null, 'end_time' => null,
             'entry_batch_rules' => [MockClassEligibility::SIMPLIFY_JEE_BATCH => ['opens_at' => null]],
@@ -127,20 +137,39 @@ class MockAddSimplifyJeeThree {
             'end_time' => $s['end_time'] ?? null,
             'batch_rules' => $s['entry_batch_rules'] ?? null,
             'roll_rules_rolls' => $s['entry_roll_rules']['rolls'] ?? null,
+            'violation_roll_limits' => $s['violation_roll_limits'] ?? null,
             'result_mode' => $s['result_mode'] ?? null,
             'result_posted' => $s['result_posted'] ?? null,
             'result_publish_at' => $s['result_publish_at'] ?? null,
         ];
         $gates = [];
-        foreach (self::OPEN_GT_NUMBERS as $n) {
+        foreach (self::VIOLATION_GT_NUMBERS as $n) {
             $title = sprintf('JEE GT %02d', $n);
             $mock = $mocks[$title];
             $before = $settings->get($mock);
+            // Preserve any other rolls' limits already configured.
+            // Union, not array_merge: merge renumbers integer roll keys.
+            $mergedMap = $violationMap + (is_array($before['violation_roll_limits'] ?? null)
+                ? $before['violation_roll_limits'] : []);
+            $patch = in_array($n, self::OPEN_GT_NUMBERS, true)
+                ? $entryPatch + ['violation_roll_limits' => $mergedMap]
+                : ['violation_roll_limits' => $mergedMap];
             $after = array_merge($before, $patch);
             $changed = $summarise($before) !== $summarise($after)
-                || ($before['entry_roll_rules']['record_ids'] ?? null) !== $namedIds;
-            if (!$dryRun && $changed)
-                $settings->update('jee', $tenantId, (int) $mock->id, $patch);
+                || (in_array($n, self::OPEN_GT_NUMBERS, true)
+                    && ($before['entry_roll_rules']['record_ids'] ?? null) !== $namedIds);
+            if (!$dryRun && $changed) {
+                if (in_array($n, self::OPEN_GT_NUMBERS, true)) {
+                    $settings->update('jee', $tenantId, (int) $mock->id, $patch);
+                } else {
+                    // GT-01: merge ONLY violation_roll_limits into the raw
+                    // settings JSON; entry/result keys stay byte-same values.
+                    $raw = json_decode($mock->settings ?? '{}', true) ?: [];
+                    $raw['violation_roll_limits'] = $mergedMap;
+                    DB::table('jee_mocks')->where('id', $mock->id)->update([
+                        'settings' => json_encode($raw), 'updated_at' => now()]);
+                }
+            }
             $gates[] = ['title' => $title, 'mock_id' => (int) $mock->id,
                 'changed' => $changed,
                 'before' => $summarise($before), 'after' => $summarise($after)];

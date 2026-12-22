@@ -55,7 +55,7 @@ class JeeMockAttempts
             if ($now < $unlock) {
                 abort_if(array_diff(array_keys($command), ['violation']) !== [], 409, 'Answers unlock when reading time ends.');
                 if (isset($command['violation'])) {
-                    $autoSubmit = !$demo && $this->recordViolation($state, $command['violation'], $now);
+                    $autoSubmit = !$demo && $this->recordViolation($state, $command['violation'], $now, $mock, $record);
                     $update = ['state' => json_encode($state, JSON_THROW_ON_ERROR)];
                     if ($autoSubmit) {
                         $result = $this->papers->results($this->paper($mock, $attempt), $state,
@@ -109,7 +109,7 @@ class JeeMockAttempts
                 }
             }
             $autoSubmit = !$demo && isset($command['violation'])
-                && $this->recordViolation($state, $command['violation'], $now);
+                && $this->recordViolation($state, $command['violation'], $now, $mock, $record);
             $update = ['state' => json_encode($state, JSON_THROW_ON_ERROR)];
             if (!$active || $autoSubmit || ($command['finish'] ?? false)) {
                 $result = $this->papers->results($this->paper($mock, $attempt), $state,
@@ -124,7 +124,7 @@ class JeeMockAttempts
     }
 
     /** Record a CBT lock violation; returns true at the auto-submit threshold. */
-    private function recordViolation(array &$state, string $type, int $now): bool
+    private function recordViolation(array &$state, string $type, int $now, ?object $mock = null, ?int $record = null): bool
     {
         $state['violations'] ??= [];
         $last = end($state['violations']);
@@ -135,7 +135,8 @@ class JeeMockAttempts
         }
         $state['violations'][] = ['type' => $type, 'at' => $now];
         $state['violation_count'] = count($state['violations']);
-        if ($state['violation_count'] >= MockExamEmergencyExtend::violationLimit($state)) {
+        $roll = $record ? DB::table('student_records')->where('id', $record)->value('roll') : null;
+        if ($state['violation_count'] >= MockExamEmergencyExtend::violationLimitFor($state, $mock, $roll !== null ? (string) $roll : null)) {
             $state['auto_submitted_reason'] = 'cbt_lock_violations';
 
             return true;

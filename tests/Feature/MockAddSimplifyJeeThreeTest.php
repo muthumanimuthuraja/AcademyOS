@@ -2,6 +2,7 @@
 namespace Tests\Feature;
 use App\Models\Tenant;
 use App\Services\MockAddSimplifyJeeThree;
+use App\Services\MockExamEmergencyExtend;
 use App\Services\MockExamSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -51,15 +52,21 @@ class MockAddSimplifyJeeThreeTest extends TestCase
 
         // Dry run writes nothing but reports gate changes.
         $dryGate = app(MockAddSimplifyJeeThree::class)->run($tenant->id, true);
-        $this->assertSame(['JEE GT 02', 'JEE GT 03', 'JEE GT 04'],
+        $this->assertSame(['JEE GT 01', 'JEE GT 02', 'JEE GT 03', 'JEE GT 04'],
             array_column($dryGate['gates'], 'title'));
-        $this->assertSame([true, true, true], array_column($dryGate['gates'], 'changed'));
+        $this->assertSame([true, true, true, true], array_column($dryGate['gates'], 'changed'));
         $this->assertSame(['13022','13023','13024','13025','13026','13027','13028'],
-            $dryGate['gates'][0]['before']['roll_rules_rolls']);
+            $dryGate['gates'][1]['before']['roll_rules_rolls']);
         $this->assertSame(['13031', '13032', '13033'],
-            $dryGate['gates'][0]['after']['roll_rules_rolls']);
+            $dryGate['gates'][1]['after']['roll_rules_rolls']);
+        $this->assertFalse($dryGate['gates'][1]['after']['entry_closed']);
+        $this->assertNull($dryGate['gates'][1]['after']['exam_date']);
+        // GT-01 dry gate: entry unchanged, only violation map added.
+        $this->assertFalse($dryGate['gates'][0]['before']['entry_closed']);
         $this->assertFalse($dryGate['gates'][0]['after']['entry_closed']);
-        $this->assertNull($dryGate['gates'][0]['after']['exam_date']);
+        $this->assertNull($dryGate['gates'][0]['before']['violation_roll_limits']);
+        $this->assertSame([13031 => 10, 13032 => 10, 13033 => 10],
+            $dryGate['gates'][0]['after']['violation_roll_limits']);
         $this->assertSame($settingsBefore,
             DB::table('jee_mocks')->orderBy('id')->pluck('settings', 'id')->all());
         $dry = app(MockAddSimplifyJeeThree::class)->run($tenant->id, true);
@@ -122,8 +129,34 @@ class MockAddSimplifyJeeThreeTest extends TestCase
             $this->assertSame('later', $s['result_mode']);
             $this->assertFalse($s['result_posted']);
         }
-        // GT-01 and GT-05..14 settings byte-identical to before.
-        foreach ([1, 5, 14] as $n)
+        // Violation limit 10 total for the three on GT-01..04 only.
+        foreach ([1, 2, 3, 4] as $n) {
+            $mock = DB::table('jee_mocks')->find($mockIds[$n]);
+            $this->assertSame([13031 => 10, 13032 => 10, 13033 => 10],
+                $svc->get($mock)['violation_roll_limits'], "GT $n violation map");
+            foreach (['13031', '13032', '13033'] as $roll)
+                $this->assertSame(10, MockExamEmergencyExtend::violationLimitFor([], $mock, $roll));
+            $this->assertSame(3, MockExamEmergencyExtend::violationLimitFor([], $mock, '13001'));
+            $this->assertSame(3, MockExamEmergencyExtend::violationLimitFor([], $mock, '13034'));
+        }
+        foreach ([5, 14] as $n) {
+            $mock = DB::table('jee_mocks')->find($mockIds[$n]);
+            $this->assertArrayNotHasKey('violation_roll_limits', $svc->get($mock));
+            $this->assertSame(3, MockExamEmergencyExtend::violationLimitFor([], $mock, '13031'));
+        }
+        // Emergency relief above 10 still wins; expired relief falls back to 10.
+        $gt04 = DB::table('jee_mocks')->find($mockIds[4]);
+        $this->assertSame(999999, MockExamEmergencyExtend::violationLimitFor(
+            ['violation_limit' => 999999, 'violation_limit_until' => now()->timestamp + 3600], $gt04, '13031'));
+        $this->assertSame(10, MockExamEmergencyExtend::violationLimitFor(
+            ['violation_limit' => 999999, 'violation_limit_until' => now()->timestamp - 10], $gt04, '13031'));
+        // GT-01: only violation key merged, other raw keys identical.
+        $gt01Before = json_decode($settingsBefore[$mockIds[1]], true);
+        $gt01After = json_decode(DB::table('jee_mocks')->find($mockIds[1])->settings, true);
+        unset($gt01After['violation_roll_limits']);
+        $this->assertSame($gt01Before, $gt01After, 'GT 01 entry untouched');
+        // GT-05..14 settings byte-identical to before.
+        foreach ([5, 14] as $n)
             $this->assertSame($settingsBefore[$mockIds[$n]],
                 DB::table('jee_mocks')->find($mockIds[$n])->settings, "GT $n untouched");
 
@@ -131,9 +164,29 @@ class MockAddSimplifyJeeThreeTest extends TestCase
         $r2 = app(MockAddSimplifyJeeThree::class)->run($tenant->id);
         $this->assertSame(['existing'], array_unique(array_column($r2['students'], 'action')));
         $this->assertSame([0], array_unique(array_column($r2['papers'], 'candidates_added')));
-        $this->assertSame([false, false, false], array_column($r2['gates'], 'changed'));
+        $this->assertSame([false, false, false, false], array_column($r2['gates'], 'changed'));
         $this->assertSame(10, DB::table('student_records')
             ->where('academic_batch_id', $batch)->count());
+
+        // Auto-submit: 13031 survives 9 violations on GT-04, submits at 10;
+        // a normal student still auto-submits at 3.
+        $attempts = app(\App\Services\JeeMockAttempts::class);
+        $gt04mock = DB::table('jee_mocks')->find($mockIds[4]);
+        foreach ([[$namedIds[0], 10], [$existing, 3]] as [$recId, $limit]) {
+            DB::table('jee_attempts')->insert(['jee_mock_id' => $mockIds[4],
+                'student_record_id' => $recId, 'paper_set' => 'O',
+                'started_at' => now()->timestamp - 1000, 'submitted_at' => null,
+                'score' => 0, 'state' => '{}']);
+            for ($i = 1; $i <= $limit; $i++) {
+                $this->travel(3)->seconds();
+                $a = $attempts->update($gt04mock, $recId, ['violation' => 'tab_hidden']);
+                if ($i < $limit) $this->assertNull($a->submitted_at, "violation $i/$limit");
+                else $this->assertNotNull($a->submitted_at, "violation $i/$limit auto-submit");
+            }
+            $st = json_decode($a->state, true);
+            $this->assertSame($limit, $st['violation_count']);
+            $this->assertSame('cbt_lock_violations', $st['auto_submitted_reason']);
+        }
     }
 
     public function test_refuses_to_rename_existing_real_name(): void

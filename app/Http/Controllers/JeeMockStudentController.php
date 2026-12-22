@@ -129,7 +129,7 @@ class JeeMockStudentController
 
     public function save(Request $request, int $mock, int $record, JeeMockAttempts $attempts)
     {
-        [$exam] = $this->access($request, $mock, $record);
+        [$exam, $student] = $this->access($request, $mock, $record);
         $data = $request->validate([
             'question' => 'sometimes|required|integer|min:0|max:74',
             'answer' => 'sometimes|nullable|string|max:12',
@@ -152,7 +152,7 @@ class JeeMockStudentController
                 : $unlock + JeeMockPaper::WRITING + \App\Services\MockExamEmergencyExtend::extensionSeconds($state),
             'paused' => !empty($state['emergency_paused_at']),
             'violation_count' => (int) ($state['violation_count'] ?? count($state['violations'] ?? [])),
-            'violation_limit' => \App\Services\MockExamEmergencyExtend::violationLimit($state),
+            'violation_limit' => \App\Services\MockExamEmergencyExtend::violationLimitFor($state, $exam, (string) $student->roll),
         ])->header('Cache-Control', 'private, no-store');
     }
 

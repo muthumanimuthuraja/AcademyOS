@@ -231,7 +231,7 @@ html { scroll-behavior:smooth; }
     const prErrors = new Set(proofread ? proofread.errors : []);
     const prBase = {{ \Illuminate\Support\Js::from(url('/'.$module.'/'.$exam->id.'/'.$student->id.'/proofread')) }};
     let current = 0, active = false, ending = false, finished = false;
-    let violationLimit = {{ \App\Services\MockExamEmergencyExtend::violationLimit($state ?? []) }};
+    let violationLimit = {{ \App\Services\MockExamEmergencyExtend::violationLimitFor($state ?? [], $exam ?? null, isset($student) ? (string) $student->roll : null) }};
     document.querySelectorAll('.violation-limit').forEach(e=>e.textContent=violationLimit);
     let violationCount = {{ (int) ($state['violation_count'] ?? count($state['violations'] ?? [])) }};
     let enteredFullscreen = false, lastViolationAt = 0;

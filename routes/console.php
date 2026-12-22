@@ -439,15 +439,16 @@ Artisan::command('academyos:about', function () {
             $fmt = fn (array $x) => 'entry_closed='.($x['entry_closed'] ? 'yes' : 'no')
                 .' date='.($x['exam_date'] ?? '-').' '.($x['start_time'] ?? '-')
                 .' rolls='.($x['roll_rules_rolls'] ? implode(',', $x['roll_rules_rolls']) : 'none')
-                .' result='.($x['result_mode'] ?? '-');
+                .' result='.($x['result_mode'] ?? '-')
+                .' violation_limits='.($x['violation_roll_limits'] ? json_encode($x['violation_roll_limits']) : 'none');
             $this->info("{$g['title']} gate: ".$fmt($g['before']).' -> '.$fmt($g['after'])
                 .($g['changed'] ? '' : ' (already set)'));
         }
         $this->line($dry ? 'Dry run only: nothing written.'
-            : 'GT-01 unchanged open for all; GT-02/03/04 open only for 13031-13033; GT-05..GT-14 unchanged locked; results unchanged.');
+            : 'GT-01 entry unchanged open for all; GT-02/03/04 open only for 13031-13033; rolls 13031-13033 violation limit 10 total on GT-01..GT-04, others 3; GT-05..GT-14 unchanged locked; results unchanged.');
         return 0;
     }
-)->purpose('Add Simplify JEE 13031-13033 named + 13034-13038 spare seats, candidates JEE GT 01-14, GT-02/03/04 open only for 13031-13033 (idempotent)');
+)->purpose('Add Simplify JEE 13031-13033 named + 13034-13038 spare seats, candidates JEE GT 01-14, GT-02/03/04 open only for 13031-13033, violation limit 10 for them on GT-01..04 (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
     'mock:refresh-gt02 {tenant : Tenant slug or id} {--dry-run}',
