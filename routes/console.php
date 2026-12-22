@@ -416,6 +416,40 @@ Artisan::command('academyos:about', function () {
 )->purpose('Name rolls 13022-13028, JEE GT-02 Sun 2026-12-20 08:00 only those 7, results immediate (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:add-simplify-jee-three {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        try { $r = app(\App\Services\MockAddSimplifyJeeThree::class)->run($tenant->id, $dry); }
+        catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        foreach ($r['students'] as $st) {
+            $this->info("{$st['roll']} {$st['name']}"
+                .($st['record_id'] ? " (record #{$st['record_id']})" : '')
+                .": {$st['action']}, login {$st['login']}");
+        }
+        foreach ($r['papers'] as $p) {
+            $this->info("{$p['title']} mock #{$p['mock_id']}: candidates {$p['candidates']}"
+                .' ('.($dry ? 'would add ' : 'added ').$p['candidates_added'].')');
+        }
+        foreach ($r['gates'] as $g) {
+            $fmt = fn (array $x) => 'entry_closed='.($x['entry_closed'] ? 'yes' : 'no')
+                .' date='.($x['exam_date'] ?? '-').' '.($x['start_time'] ?? '-')
+                .' rolls='.($x['roll_rules_rolls'] ? implode(',', $x['roll_rules_rolls']) : 'none')
+                .' result='.($x['result_mode'] ?? '-');
+            $this->info("{$g['title']} gate: ".$fmt($g['before']).' -> '.$fmt($g['after'])
+                .($g['changed'] ? '' : ' (already set)'));
+        }
+        $this->line($dry ? 'Dry run only: nothing written.'
+            : 'GT-01 unchanged open for all; GT-02/03/04 open only for 13031-13033; GT-05..GT-14 unchanged locked; results unchanged.');
+        return 0;
+    }
+)->purpose('Add Simplify JEE 13031-13033 named + 13034-13038 spare seats, candidates JEE GT 01-14, GT-02/03/04 open only for 13031-13033 (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:refresh-gt02 {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()
