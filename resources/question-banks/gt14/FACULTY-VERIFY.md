@@ -12,9 +12,12 @@
    m = 2.75 molal, nearest integer — stored 3. Confirm.
 4. Q24 (Physics numerical): QP prints glycerine density
    12 g/cm3 (should be 1.2); solution uses 1.2, answer
-   6.25 x 10^-4 cm/s stored as 0.000625. Confirm QP typo fix.
-5. Q23 answer 3.684 (approx), Q73 52.25, Q74 62525 — confirm
-   rounding/acceptance for numerical entry.
+   6.25 x 10^-4 cm/s, ROUNDED to 0 per nearest-integer rule
+   2026-12-22. Confirm QP typo fix; faculty note answer 0.
+5. Decimal numerical answers ROUNDED to nearest integer per
+   Muthu rule 2026-12-22: Q22 0.25->0, Q23 3.684->4,
+   Q48 1.67->2, Q49 1.92->2, Q50 0.27->0, Q73 52.25->52.
+   Q74 62525 unchanged. Q25 conflict above unchanged (2 vs 4).
 6. Letter-only solutions: Q34 (c), Q38 (d, figure follows).
    Short solutions: Q1, Q8, Q27.
 7. Figure questions to visually proofread: Q3, Q7 (figure

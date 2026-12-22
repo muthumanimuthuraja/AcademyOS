@@ -379,6 +379,25 @@ Artisan::command('academyos:about', function () {
 )->purpose('Prime OT-08 candidates: keep only grade F-batch students, remove faculty/demo/other (idempotent)');
 
 
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:round-integer-answers {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        $r = app(\App\Services\MockRoundIntegerAnswers::class)->run($tenant->id, $dry);
+        foreach ($r['changes'] as $c) $this->info(strtoupper($c['track']).' '.$c['where']
+            .' Q'.($c['q'] ?? '?').': '.$c['from'].' -> '.$c['to'].($dry ? ' [dry run]' : ''));
+        $this->info(count($r['changes']).' numerical answers rounded to nearest integer'
+            .($dry ? ' (dry run, nothing written)' : ', '.$r['recalculated'].' submitted attempt scores recalculated').'.');
+        return 0;
+    }
+)->purpose('Round every decimal integer/numerical answer to nearest integer in live mocks+bank, recalc scores (idempotent)');
+
 \Illuminate\Support\Facades\Artisan::command(
     'mock:gt13-schedule {tenant : Tenant slug or id} {--dry-run}',
     function () {

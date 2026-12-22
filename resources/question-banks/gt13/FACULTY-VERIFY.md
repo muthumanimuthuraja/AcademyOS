@@ -8,7 +8,9 @@
 - Q2 Assertion/Reason: source answer B (A true, R false) remapped to
   fixed-option C by normalizer. Q29 source A stays A. Confirm.
 - Q12, Q13, Q28, Q29: TECH solution is letter-only (no derivation).
-- Q21/Q22/Q46/Q49 decimal numerical answers (0.05, 488.9, 40.5, 11.4);
+- Q21/Q22/Q46/Q49 decimal numerical answers (0.05, 488.9, 40.5, 11.4)
+  ROUNDED to nearest integer per Muthu rule 2026-12-22: stored
+  0, 489, 41, 11. Faculty note Q21 rounds to 0.
   Q23 ratio 2/1 stored as 2; Q24 7.5x10^6 kWh stored as 7500000.
 - Q12/Q40 option figures and Q1/Q6/Q8/Q15/Q16/Q18 stem figures:
   visually confirm rendering in faculty proofread.

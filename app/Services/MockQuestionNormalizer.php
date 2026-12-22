@@ -8,6 +8,10 @@ use Illuminate\Support\Facades\DB;
  * Standing exam-format rules (anytime/all time):
  * - Assertion/Reason questions always use the four fixed options below,
  *   with the answer remapped by the meaning of the old correct option.
+ * - Integer/numerical answers are always the nearest integer
+ *   (roundoff, half up), for every paper, before and hereafter
+ *   (Muthu rule 2026-12-22). Decimal answers are rounded on
+ *   import/publish/edit; live papers via mock:round-integer-answers.
  * - Match-the-following questions display as table boxes: LIST-I in one
  *   column, LIST-II in another. Their options are NOT fixed: keep exactly
  *   the options given in the question (only repair broken/truncated
@@ -63,8 +67,20 @@ class MockQuestionNormalizer
         return [$row, $changed];
     }
 
+    /** Nearest-integer roundoff for integer/numerical answers.
+     *  Returns rounded string, or null when not a decimal number. */
+    public static function roundNumericalAnswer(array $row): ?string
+    {
+        if (($row['kind'] ?? 'mcq') === 'mcq') return null;
+        $answer = trim((string) ($row['answer'] ?? ''));
+        if (!preg_match('/^-?\d+\.\d+$/', $answer)) return null;
+        return (string) (int) round((float) $answer);
+    }
+
     public function normalizeRow(array $row): array
     {
+        $rounded = self::roundNumericalAnswer($row);
+        if ($rounded !== null) $row['answer'] = $rounded;
         $original = $row;
         [$row] = $this->cleanTrailingBackslashesRow($row);
         // Clean pandoc display artifacts in stored text (stray "\ "

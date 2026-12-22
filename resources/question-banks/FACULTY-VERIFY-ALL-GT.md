@@ -28,3 +28,11 @@ Q146 C->A, Q150 B->D, Q174 C->A; JEE GT-13 Q2 B->C.
   solutions, figure checks).
 - gt09/README.md, gt10/README.md, gt11/README.md, gt12/README.md
   faculty-verify corrections recorded during conversion.
+
+## Nearest-integer rule (Muthu, 2026-12-22)
+All integer/numerical answers = nearest integer roundoff, before
+and hereafter. Decimal answers found only in JEE GT-13
+(Q21 0.05->0, Q22 488.9->489, Q46 40.5->41, Q49 11.4->11) and
+JEE GT-14 (Q22 0.25->0, Q23 3.684->4, Q24 0.000625->0,
+Q48 1.67->2, Q49 1.92->2, Q50 0.27->0, Q73 52.25->52).
+GT-14 Q25 conflict (stored 2 vs Kepler 4) unchanged, still open.
