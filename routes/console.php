@@ -360,6 +360,24 @@ Artisan::command('academyos:about', function () {
     }
 )->purpose('Publish SPF PRIME OT-08 Gr6-10 entry locked (idempotent)');
 
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:prime-clean-candidates {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        try { $rows = app(\App\Services\PrimeCleanCandidates::class)->run($tenant->id, $dry); }
+        catch (\Throwable $e) { $this->error($e->getMessage()); return 1; }
+        foreach ($rows as $r) $this->info($r['title'].' ('.$r['batch'].'): candidates '
+            .$r['before'].' -> '.$r['after'].' (removed '.$r['removed'].', added '.$r['added'].')'
+            .($dry ? ' [dry run]' : ''));
+        return 0;
+    }
+)->purpose('Prime OT-08 candidates: keep only grade F-batch students, remove faculty/demo/other (idempotent)');
+
 
 \Illuminate\Support\Facades\Artisan::command(
     'mock:gt13-schedule {tenant : Tenant slug or id} {--dry-run}',

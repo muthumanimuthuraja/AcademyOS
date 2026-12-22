@@ -99,6 +99,6 @@ class PrimeOt08Publisher
             ->join('branches as br', 'br.id', '=', 'b.branch_id')
             ->where('br.tenant_id', $tenantId)->where('b.name', $batch)
             ->orderBy('s.id')->pluck('s.id')->map(fn ($i) => (int) $i)->all();
-        return array_values(array_unique(array_merge($students, MockFacultyDemo::demoRecordIds($tenantId))));
+        return $students; // Muthu 2026-12-22: grade batch students only, no faculty/demo candidates
     }
 }
