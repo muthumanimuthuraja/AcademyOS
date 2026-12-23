@@ -40,6 +40,35 @@ class MockQuestionEditorController
         ])->header('Cache-Control', 'private, no-store');
     }
 
+    /** Edit Questions -> SAME student console, faculty proofread view. */
+    public function console(Request $request, Tenant $tenant, string $track, int $mock)
+    {
+        $this->authorizeAdmin($request);
+        $exam = DB::table($track.'_mocks')->where('tenant_id', $tenant->id)->find($mock) ?? abort(404);
+        $user = $request->user();
+        // Faculty's own linked FAC/demo record; owner/admin uses shared demo.
+        $recordId = DB::table('student_account_links')->where('tenant_id', $tenant->id)
+            ->where('user_id', $user->id)->value('student_record_id');
+        if (!$recordId || !\App\Services\MockFacultyDemo::isDemoRecord((int) $recordId)) {
+            $recordId = \App\Services\MockFacultyDemo::recordIdForTenant($tenant->id);
+        }
+        abort_unless($recordId, 403, 'No faculty record linked to your login.');
+        $record = DB::table('student_records')->find((int) $recordId) ?? abort(404);
+        $attempts = app(match ($track) {
+            'jee' => \App\Services\JeeMockAttempts::class,
+            'neet' => \App\Services\NeetMockAttempts::class,
+            default => \App\Services\PrimeMockAttempts::class,
+        });
+        $attempt = $attempts->get($exam, (int) $recordId);
+        if ($attempt && $attempt->submitted_at !== null) {
+            DB::table($track.'_attempts')->where($track.'_mock_id', $exam->id)
+                ->where('student_record_id', $recordId)->delete();
+            $attempt = null;
+        }
+        if (!$attempt) $attempts->start($exam, (int) $recordId, (string) $record->roll);
+        return redirect()->route($track.'.attempt', [$mock, (int) $recordId]);
+    }
+
     /** EmpID for audit: staff record first, then user emp_id/username. */
     public static function empId($user, int $tenantId): ?string
     {

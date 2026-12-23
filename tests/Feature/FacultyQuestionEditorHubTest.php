@@ -56,6 +56,19 @@ class FacultyQuestionEditorHubTest extends TestCase
             ->assertSee('Faculty One')->assertSee('SES014')->assertSee('JEE GT 14');
         $this->get(route('tenant.question-editor.index', $tenant))
             ->assertOk()->assertSee('Faculty Edit Activity');
+
+        // Edit Questions -> SAME student console proofread view, even when
+        // faculty record is NOT a candidate (Prime/new exams).
+        $branch = DB::table('branches')->insertGetId(['tenant_id' => $tenant->id, 'name' => 'Main', 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $batch = DB::table('academic_batches')->insertGetId(['branch_id' => $branch, 'academic_year' => '2026-2027', 'name' => 'Faculty Demo']);
+        $rec = DB::table('student_records')->insertGetId(['academic_batch_id' => $batch, 'roll' => 'FAC-SES014', 'name' => 'Faculty One']);
+        DB::table('student_account_links')->insert(['tenant_id' => $tenant->id, 'user_id' => $faculty->id, 'student_record_id' => $rec, 'created_at' => now(), 'updated_at' => now()]);
+        foreach (['jee' => $jeeId, 'neet' => DB::table('neet_mocks')->value('id'), 'prime' => $primeId] as $t => $mid) {
+            $this->actingAs($faculty)->get(route('tenant.question-editor.console', [$tenant, $t, $mid]))
+                ->assertRedirect(route($t.'.attempt', [$mid, $rec]));
+            $this->get(route($t.'.attempt', [$mid, $rec]))->assertOk()
+                ->assertSee('Proof read done')->assertSee('Mention error');
+        }
         // Student blocked.
         $student = User::factory()->create();
         $tenant->memberships()->create(['user_id' => $student->id, 'role' => 'student']);

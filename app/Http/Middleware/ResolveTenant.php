@@ -25,7 +25,7 @@ class ResolveTenant {
                     ->where('tenant_id',$tenant->id)->where('user_id',$request->user()->id)
                     ->where('status','active')->first() : null;
             $editor = $request->routeIs('tenant.jee.questions.*','tenant.neet.questions.*',
-                'tenant.prime.questions.*','tenant.question-editor.index',
+                'tenant.prime.questions.*','tenant.question-editor.index','tenant.question-editor.console',
                 'tenant.question-errors.index','tenant.question-errors.store')
                 && !$request->routeIs('tenant.jee.questions.invalid','tenant.neet.questions.invalid',
                     'tenant.prime.questions.invalid');

@@ -12,7 +12,7 @@
       <span><strong>{{ $exam['title'] }}</strong> · Grade {{ $exam['grade'] }} · {{ $exam['questions'] }} questions
         @if($exam['locked'])<span>🔒 Locked</span>@endif</span>
       <span>
-        <a class="button" href="{{ route('tenant.'.$track.'.questions.edit', [$tenant, 'mock', $exam['id'], 1]) }}?source=mock&mock_id={{ $exam['id'] }}">✎ Edit Questions</a>
+        <a class="button" href="{{ route('tenant.question-editor.console', [$tenant, $track, $exam['id']]) }}">✎ Edit Questions</a>
         <a class="button secondary" href="{{ route('tenant.'.$track.'.questions.index', $tenant) }}?source=mock&mock_id={{ $exam['id'] }}">All questions</a>
       </span>
     </div>

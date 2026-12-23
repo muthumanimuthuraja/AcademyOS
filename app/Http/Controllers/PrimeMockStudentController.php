@@ -168,8 +168,8 @@ class PrimeMockStudentController
         $student = $this->records($request)->where('s.id', $record)->first(['s.id', 's.roll', 's.name', 't.id as tenant_id', 't.timezone']) ?? abort(404);
         $exam = DB::table('prime_mocks')->where('tenant_id', $student->tenant_id)->find($mock) ?? abort(404);
         $candidates = json_decode($exam->candidates, true, flags: JSON_THROW_ON_ERROR);
-        abort_unless(in_array($record, $candidates, true)
-            && app(MockClassEligibility::class)->matchesPublishedMock($student->roll, 'PRIME', (int) $exam->grade), 404);
+        abort_unless(MockFacultyDemo::isDemoRecord($record) || (in_array($record, $candidates, true)
+            && app(MockClassEligibility::class)->matchesPublishedMock($student->roll, 'PRIME', (int) $exam->grade)), 404);
 
         return [$exam, $student];
     }
@@ -184,11 +184,16 @@ class PrimeMockStudentController
         }
         abort_unless($request->user(), 401);
         if (MockFacultyDemo::isDemoUser($request->user())) abort_unless(MockFacultyDemo::canProofread($request->user()), 403);
-        return DB::table('student_account_links as links')->join('student_records as s', 's.id', '=', 'links.student_record_id')
+        return DB::table('student_account_links as links')->join('users', 'users.id', '=', 'links.user_id')->join('student_records as s', 's.id', '=', 'links.student_record_id')
             ->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
             ->join('branches as campus', 'campus.id', '=', 'b.branch_id')
             ->join('tenants as t', 't.id', '=', 'campus.tenant_id')
-            ->where('links.user_id', $request->user()->id)->whereColumn('links.tenant_id', 't.id')
+            ->where(fn ($q) => $q->where('links.user_id', $request->user()->id)
+                ->orWhere(fn ($q2) => $q2->where('users.is_demo', true)
+                    ->whereExists(fn ($m) => $m->selectRaw('1')->from('tenant_memberships')
+                        ->whereColumn('tenant_memberships.tenant_id', 't.id')
+                        ->where('tenant_memberships.user_id', $request->user()->id)
+                        ->whereIn('tenant_memberships.role', ['owner', 'org_admin']))))->whereColumn('links.tenant_id', 't.id')
             ->where('campus.active', true)->whereIn('t.status', ['active', 'trial']);
     }
 }
