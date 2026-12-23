@@ -9,11 +9,12 @@ use RuntimeException;
  *  is EMPID in CAPS. The 36 = 35 staff faculty (SES001..SES035) +
  *  shared demo (studentadminsimplify, UNCHANGED). Sets each staff
  *  faculty login password to their EMPID in caps (SES001 etc).
- *  Covers both the staff login (staff_profiles.user_id) and the
- *  faculty proofread record login (FAC-SESxxx student_account_links)
- *  when they are different users. Refuses if any SES001..SES035
- *  profile/record/login is missing or ambiguous, or if the demo
- *  user would be touched. Idempotent. */
+ *  Live reality (2026-12-23): only SES014 has a staff_profiles row;
+ *  all 35 have FAC-SESxxx records + linked ses% logins. So the FAC
+ *  record + linked login is REQUIRED; a staff_profiles login is
+ *  optional and included when present (different user covered too).
+ *  Refuses if any SES001..SES035 FAC record/login is missing or
+ *  ambiguous, or if the demo user would be touched. Idempotent. */
 class MockFacultyPasswordEmpid
 {
     public function run(int $tenantId, bool $dryRun = false): array
@@ -47,21 +48,26 @@ class MockFacultyPasswordEmpid
             ->where('tenant_id', $tenantId)
             ->where('student_record_id', $demoRecord->id)->value('user_id') : null;
 
-        $targets = []; $missing = [];
+        $targets = []; $missing = []; $staffLogins = 0;
         foreach ($empids as $empid) {
             $profile = $profiles->get($empid);
             $record = $records->get('FAC-'.$empid);
-            if (!$profile || $profile->count() !== 1
-                || !$record || $record->count() !== 1) {
+            if (!$record || $record->count() !== 1) {
                 $missing[] = $empid; continue;
             }
-            $userIds = [(int) $profile->first()->user_id];
+            if ($profile && $profile->count() > 1) {
+                $missing[] = $empid.' (ambiguous staff profile)'; continue;
+            }
             $linkUserId = DB::table('student_account_links')
                 ->where('tenant_id', $tenantId)
                 ->where('student_record_id', $record->first()->id)
                 ->value('user_id');
             if (!$linkUserId) { $missing[] = $empid.' (no faculty login)'; continue; }
-            $userIds[] = (int) $linkUserId;
+            $userIds = [(int) $linkUserId];
+            // Staff login optional (live: only SES014 has a profile).
+            $staffUserId = ($profile && $profile->count() === 1)
+                ? (int) $profile->first()->user_id : 0;
+            if ($staffUserId) { $userIds[] = $staffUserId; $staffLogins++; }
             $userIds = array_values(array_unique($userIds));
             if ($demoUserId && in_array((int) $demoUserId, $userIds, true))
                 throw new RuntimeException("$empid login is the shared demo user; refusing.");
@@ -88,6 +94,7 @@ class MockFacultyPasswordEmpid
         }
         $summary = [
             'faculty_staff' => count($targets),
+            'staff_logins_included' => $staffLogins,
             'demo_unchanged' => true,
             'logins_total' => $already + $toSet,
             'passwords_already_empid_caps' => $already,
