@@ -94,7 +94,7 @@ class MockExamUpdatesTest extends TestCase {
     ->assertRedirect(route('tenant.jee.index',$tenant)."#exam-jee-$mock");
  }
  public function test_candidate_add_remove_and_editor_image_prev_next(): void {
-  [$tenant,$owner,$branch,$batch,,,,$mock]=$this->setupAll();
+  [$tenant,$owner,$branch,$batch,,,,$mock,$rows]=$this->setupAll();
   $new=DB::table('student_records')->insertGetId(['academic_batch_id'=>$batch,'roll'=>'12102','name'=>'New One']);
   $this->actingAs($owner)->post(route('tenant.jee.exam.candidate',[$tenant,$mock]),
     ['action'=>'add','student_record_id'=>$new])->assertRedirect();
@@ -105,14 +105,27 @@ class MockExamUpdatesTest extends TestCase {
   $this->get(route('tenant.jee.index',$tenant))->assertOk()->assertSee('exam-box',false)->assertSee('candidates')->assertSee('Original order')->assertSee('Shuffle sets')->assertSee('Post result later');
   // Admin mock pages (all tracks): import/publish/analytics sections hidden,
   // exam list + controls kept. Routes/data untouched.
-  foreach(['jee','neet','prime'] as $track){
+  $neetMock=DB::table('neet_mocks')->insertGetId(['tenant_id'=>$tenant->id,'title'=>'NEET GT 09','grade'=>12,'seed'=>'seed','questions'=>json_encode($rows),'candidates'=>'[]','created_at'=>now(),'updated_at'=>now()]);
+  $primeMock=DB::table('prime_mocks')->insertGetId(['tenant_id'=>$tenant->id,'title'=>'PRIME OT-08 Gr.6','grade'=>6,'seed'=>'seed','questions'=>json_encode($rows),'candidates'=>'[]','settings'=>json_encode(['entry_closed'=>true]),'created_at'=>now(),'updated_at'=>now()]);
+  $mockByTrack=['jee'=>$mock,'neet'=>$neetMock,'prime'=>$primeMock];
+  foreach(['jee'=>'JEE Question Paper Editor','neet'=>'NEET Question Paper Editor','prime'=>'Prime Foundation Question Paper Editor'] as $track=>$editorLabel){
     $this->get(route("tenant.$track.index",$tenant))->assertOk()
+      ->assertSee($editorLabel)
+      ->assertSee(route("tenant.$track.questions.index",$tenant),false)
+      // Simple ✎ Edit Questions box in the expanded exam, near the
+      // Locked/Entry-open badge, opening this exam at Q1.
+      ->assertSee('✎ Edit Questions')
+      ->assertSee(route("tenant.$track.questions.edit",[$tenant,'source'=>'mock','id'=>$mockByTrack[$track],'number'=>1]),false)
       ->assertSee('Exams — tap one to open its controls')
       ->assertDontSee('Publish a mock')->assertDontSee('Participation analytics')
       ->assertDontSee('Available bank coverage')->assertDontSee('Import from PDF / DOCX')
       ->assertDontSee('Question editor — rectify')->assertDontSee('Question bank file')
       ->assertDontSee('Publishing health');
   }
+  // Edit Questions opens student-view rendering + faculty Change/Save.
+  $this->get(route('tenant.jee.questions.edit',[$tenant,'mock',$mock,1]))
+    ->assertOk()->assertSee('Preview (as students see it)')
+    ->assertSee('✎ Change')->assertSee('Save rectified');
   // prev/next
   $this->get(route('tenant.jee.questions.edit',[$tenant,'mock',$mock,2]))
     ->assertOk()->assertSee('Previous question (Q1)')->assertSee('Next question (Q3)');

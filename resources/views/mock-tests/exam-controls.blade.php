@@ -13,6 +13,9 @@
 .exam-meta{opacity:.85;font-size:.9rem;font-weight:600}
 .exam-chevron{transition:transform .2s}.exam-box[open ] .exam-chevron{transform:rotate(180deg)}
 .exam-box-body{padding:0 1rem 1rem}
+.exam-edit-row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.2rem 0 .8rem}
+.exam-edit-btn{display:inline-flex;align-items:center;min-height:44px;padding:.55rem 1rem;border-radius:10px;background:#b45309;color:#fff;font-weight:800;text-decoration:none}
+.exam-edit-btn:hover,.exam-edit-btn:focus-visible{box-shadow:0 0 0 3px #f59e0b66,0 6px 18px #b4530955}
 @media(max-width:640px){.exam-box>summary{padding:.75rem}.exam-box>summary .exam-title{flex:1 1 100%}}
 </style>
 <form method="get" action="{{ route("tenant.$track.index", $tenant) }}">
@@ -34,7 +37,17 @@
     <span class="exam-chevron" aria-hidden="true">▾</span>
   </summary>
   <div class="exam-box-body">
-  <p><a href="{{ route("tenant.$track.questions.index", [$tenant, 'source' => 'mock', 'mock_id' => $mock->id]) }}">Questions / proofread</a> · <a href="{{ route("tenant.$track.questions.index", [$tenant, 'source' => 'mock', 'mock_id' => $mock->id, 'status' => 'errors']) }}">Errored</a></p>
+  {{-- Simple box right under the Locked/Entry-open badge: opens this
+       exam at Q1 in the editor — student-view preview + Change/Save. --}}
+  @php $examQuestions = json_decode($mock->questions ?? '[]', true) ?: [];
+    $editQuestionsUrl = $examQuestions
+      ? route("tenant.$track.questions.edit", [$tenant, 'source' => 'mock', 'id' => $mock->id, 'number' => 1]).'?'.http_build_query(['source' => 'mock', 'mock_id' => $mock->id])
+      : route("tenant.$track.questions.index", [$tenant, 'source' => 'mock', 'mock_id' => $mock->id]); @endphp
+  <p class="exam-edit-row">
+    @if(!empty($s['entry_closed']))<span class="exam-badge locked">Locked</span>@else<span class="exam-badge open">Entry open</span>@endif
+    <a class="exam-edit-btn" href="{{ $editQuestionsUrl }}">✎ Edit Questions</a>
+    <span><a href="{{ route("tenant.$track.questions.index", [$tenant, 'source' => 'mock', 'mock_id' => $mock->id]) }}">All questions / proofread</a> · <a href="{{ route("tenant.$track.questions.index", [$tenant, 'source' => 'mock', 'mock_id' => $mock->id, 'status' => 'errors']) }}">Errored</a></span>
+  </p>
   <form method="post" class="exam-toggle-form" action="{{ route("tenant.$track.exam.settings", [$tenant, $mock->id]) }}">
     @csrf
     <fieldset><legend>Question order for new attempts</legend>
