@@ -1374,4 +1374,4 @@ Artisan::command('academyos:about', function () {
         $this->line(json_encode($r, JSON_UNESCAPED_UNICODE));
         return 0;
     }
-)->purpose('Set 35 staff faculty (SES001..SES035) login passwords to EMPID in CAPS; shared demo unchanged (backs up sqlite, audit-logged)');
+)->purpose('Set 35 staff faculty (SES001..SES035) login passwords to EMPID in small letters (username also small); shared demo unchanged (backs up sqlite, audit-logged)');

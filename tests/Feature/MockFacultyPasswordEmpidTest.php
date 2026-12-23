@@ -20,14 +20,14 @@ class MockFacultyPasswordEmpidTest extends TestCase
             $empid = sprintf('SES%03d', $n);
             $user = User::create(['name' => "Faculty $n",
                 'email' => strtolower($empid).'@accounts.simplify.invalid',
-                'password' => Hash::make(strtolower($empid)),
+                'username' => strtoupper($empid), 'password' => Hash::make($empid),
                 'must_change_password' => false]);
             // Live reality: only SES014 has a staff_profiles row, and
             // its staff login is a different user from the FAC login.
             if ($empid === 'SES014') {
                 $staffUser = User::create(['name' => 'Faculty 14 Staff',
                     'email' => 'ses014-staff@accounts.simplify.invalid',
-                    'password' => Hash::make('ses014'),
+                    'username' => 'SES014', 'password' => Hash::make('SES014'),
                     'must_change_password' => false]);
                 DB::table('staff_profiles')->insert(['tenant_id' => $tenant->id,
                     'user_id' => $staffUser->id, 'employee_id' => $empid,
@@ -55,7 +55,7 @@ class MockFacultyPasswordEmpidTest extends TestCase
             'verified_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
         return [$users, $demo];
     }
-    public function test_sets_empid_caps_password_demo_unchanged_idempotent(): void
+    public function test_sets_empid_small_password_demo_unchanged_idempotent(): void
     {
         $tenant = Tenant::create(['name' => 'S', 'slug' => 's-'.uniqid(), 'type' => 'academy']);
         [$users, $demo] = $this->seedFaculty($tenant);
@@ -65,18 +65,19 @@ class MockFacultyPasswordEmpidTest extends TestCase
         $this->assertSame(1, $dry['staff_logins_included']);
         $this->assertSame(36, $dry['logins_total']);
         $this->assertSame(36, $dry['passwords_to_set']);
-        $this->assertTrue(Hash::check('ses001', $users['SES001']->fresh()->password));
+        $this->assertTrue(Hash::check('SES001', $users['SES001']->fresh()->password));
         $r = $svc->run($tenant->id);
         $this->assertSame(36, $r['passwords_set']);
-        $this->assertTrue(Hash::check('SES014', $users['SES014_STAFF']->fresh()->password));
+        $this->assertTrue(Hash::check('ses014', $users['SES014_STAFF']->fresh()->password));
         foreach (['SES001', 'SES014', 'SES035'] as $empid) {
-            $this->assertTrue(Hash::check($empid, $users[$empid]->fresh()->password));
-            $this->assertFalse(Hash::check(strtolower($empid), $users[$empid]->fresh()->password));
+            $this->assertTrue(Hash::check(strtolower($empid), $users[$empid]->fresh()->password));
+            $this->assertFalse(Hash::check($empid, $users[$empid]->fresh()->password));
+            $this->assertSame(strtolower($empid), $users[$empid]->fresh()->username);
         }
         $this->assertTrue(Hash::check('studentadminsimplify', $demo->fresh()->password));
         $again = $svc->run($tenant->id);
         $this->assertSame(0, $again['passwords_set']);
-        $this->assertSame(36, $again['passwords_already_empid_caps']);
+        $this->assertSame(36, $again['passwords_already_empid_small']);
     }
     public function test_refuses_when_faculty_missing(): void
     {

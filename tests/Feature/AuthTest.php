@@ -110,6 +110,15 @@ class AuthTest extends TestCase {
             $this->assertSame('prime', session('student_login_class')['track']);
             $this->post('/logout');
         }
+        // Student roll+password case-insensitive: a-6001 / A-6001 any mix.
+        $db->table('student_records')->where('roll','6001')->update(['roll'=>'A-6001']);
+        $prime[6][1]->update(['password'=>\Illuminate\Support\Facades\Hash::make('A-6001')]);
+        foreach ([['a-6001','a-6001'],['A-6001','A-6001'],['a-6001','A-6001']] as [$r,$pw]) {
+            $this->post('/login', ['account_type'=>'student','class_id'=>'prime','roll'=>$r,'password'=>$pw])->assertRedirect('/prime');
+            $this->post('/logout');
+        }
+        $db->table('student_records')->where('roll','A-6001')->update(['roll'=>'6001']);
+        $prime[6][1]->update(['password'=>\Illuminate\Support\Facades\Hash::make('6001')]);
         // Legacy 'spf' value still works.
         $this->post('/login', ['account_type' => 'student', 'class_id' => 'spf',
             'roll' => '6001', 'password' => '6001'])->assertRedirect('/prime');

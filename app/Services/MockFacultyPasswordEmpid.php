@@ -6,9 +6,9 @@ use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 /** Muthu 2026-12-23: faculty password for the 36 faculties — password
- *  is EMPID in CAPS. The 36 = 35 staff faculty (SES001..SES035) +
+ *  is EMPID in small letters. The 36 = 35 staff faculty (SES001..SES035) +
  *  shared demo (studentadminsimplify, UNCHANGED). Sets each staff
- *  faculty login password to their EMPID in caps (SES001 etc).
+ *  faculty login password to their EMPID in small letters (ses001 etc); username also small.
  *  Live reality (2026-12-23): only SES014 has a staff_profiles row;
  *  all 35 have FAC-SESxxx records + linked ses% logins. So the FAC
  *  record + linked login is REQUIRED; a staff_profiles login is
@@ -72,7 +72,7 @@ class MockFacultyPasswordEmpid
             if ($demoUserId && in_array((int) $demoUserId, $userIds, true))
                 throw new RuntimeException("$empid login is the shared demo user; refusing.");
             $targets[] = ['empid' => $empid, 'name' => $record->first()->name,
-                'user_ids' => $userIds];
+                'user_ids' => $userIds, 'password' => strtolower($empid)];
         }
         if ($missing)
             throw new RuntimeException('Missing/ambiguous faculty: '
@@ -88,8 +88,8 @@ class MockFacultyPasswordEmpid
         foreach ($targets as $t) foreach ($t['user_ids'] as $uid) {
             $user = DB::table('users')->where('id', $uid)->first();
             if (!$user) throw new RuntimeException("{$t['empid']} user $uid missing; refusing.");
-            if (empty($user->must_change_password)
-                && Hash::check($t['empid'], (string) $user->password)) $already++;
+            if (empty($user->must_change_password) && ($user->username ?? null) === $t['password']
+                && Hash::check($t['password'], (string) $user->password)) $already++;
             else $toSet++;
         }
         $summary = [
@@ -97,7 +97,7 @@ class MockFacultyPasswordEmpid
             'staff_logins_included' => $staffLogins,
             'demo_unchanged' => true,
             'logins_total' => $already + $toSet,
-            'passwords_already_empid_caps' => $already,
+            'passwords_already_empid_small' => $already,
             'passwords_to_set' => $toSet,
             'empids' => $empids,
         ];
@@ -110,11 +110,11 @@ class MockFacultyPasswordEmpid
         foreach ($plan['targets'] as $t) {
             foreach ($t['user_ids'] as $uid) {
                 $user = DB::table('users')->where('id', $uid)->first();
-                if (empty($user->must_change_password)
-                    && Hash::check($t['empid'], (string) $user->password)) continue;
+                if (empty($user->must_change_password) && ($user->username ?? null) === $t['password']
+                    && Hash::check($t['password'], (string) $user->password)) continue;
                 DB::table('users')->where('id', $uid)->update([
-                    'password' => Hash::make($t['empid']),
-                    'must_change_password' => false,
+                    'password' => Hash::make($t['password']),
+                    'must_change_password' => false, 'username' => $t['password'],
                     'updated_at' => now()]);
                 $set++;
             }
@@ -122,7 +122,7 @@ class MockFacultyPasswordEmpid
         if (Schema::hasTable('emergency_audit_logs')) {
             DB::table('emergency_audit_logs')->insert([
                 'tenant_id' => $tenantId, 'user_id' => null,
-                'action' => 'faculty_password_empid_caps',
+                'action' => 'faculty_password_empid_small',
                 'details' => json_encode($plan['summary']
                     + ['passwords_set' => $set]),
                 'created_at_ts' => now()->timestamp]);

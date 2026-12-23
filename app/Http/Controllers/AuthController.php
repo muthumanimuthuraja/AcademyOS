@@ -173,7 +173,11 @@ class AuthController extends Controller
             $candidates = $candidates->reject(fn ($candidate) => DB::table('tenant_memberships')
                 ->where('tenant_id', $selected->tenant_id)->where('user_id', $candidate->id)
                 ->where('active', false)->exists());
-            $matches = $candidates->unique('id')->filter(fn ($candidate) => Hash::check($data['password'], $candidate->password));
+            // Student roll+password case-insensitive (Muthu 2026-12-23):
+            // a-12101 / A-12101 any mix works. Roll already upper above;
+            // password stored as roll, so check case variants.
+            $pwVariants = array_unique([$data['password'], strtoupper($data['password']), strtolower($data['password'])]);
+            $matches = $candidates->unique('id')->filter(fn ($candidate) => collect($pwVariants)->contains(fn ($pw) => Hash::check($pw, $candidate->password)));
             if ($matches->count() !== 1) {
                 throw ValidationException::withMessages(['password' => 'Invalid or ambiguous student login. Check your class, roll number and password.']);
             }

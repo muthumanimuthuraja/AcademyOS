@@ -119,11 +119,11 @@ class MockTestPortalController
             ->join('academic_batches as sb', 'sb.id', '=', 'students.academic_batch_id')
             ->join('branches as sc', 'sc.id', '=', 'sb.branch_id')
             ->where('sc.tenant_id', $batch->tenant_id)->where('links.tenant_id', $batch->tenant_id)
-            ->where('students.roll', trim($data['roll']))
+            ->where('students.roll', strtoupper(trim($data['roll'])))
             ->get(['students.id', 'students.roll', 'sb.name as batch_name', 'users.id as user_id', 'users.password', 'users.must_change_password']);
         $student = null; $mocks = collect();
         foreach ($candidates as $cand) {
-            if (!Hash::check($data['password'], $cand->password)) continue;
+            if (!collect(array_unique([$data['password'], strtoupper($data['password']), strtolower($data['password'])]))->contains(fn ($pw) => Hash::check($pw, $cand->password))) continue; // student case-insensitive
             if ($data['track'] === 'prime' && $eligibility->spfGrade($cand->batch_name) !== $grade) continue;
             // Password Manager deactivation blocks portal entry too.
             if (DB::table('tenant_memberships')->where('tenant_id', $batch->tenant_id)
