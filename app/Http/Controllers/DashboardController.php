@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Branch;
 use App\Models\Tenant;
+use App\Services\MockFacultyDemo;
 use App\Support\PortalAccess;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -13,6 +14,15 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
+        // Faculty options dashboard (Muthu 2026-12-23): keep the
+        // option cards; JEE & NEET / Prime cards open the all-exams
+        // list, exam name opens the proofread console. No student
+        // essentials/results/certificates or 403 links for faculty.
+        $facultySlug = MockFacultyDemo::editorTenantSlug($request->user());
+        $facultyStaff = $facultySlug && \Illuminate\Support\Facades\Schema::hasTable('staff_members')
+            && DB::table('staff_members')->join('tenants','tenants.id','=','staff_members.tenant_id')
+                ->where('tenants.slug',$facultySlug)->where('staff_members.user_id',$request->user()->id)
+                ->where('staff_members.status','active')->exists();
         $memberships = $request->user()->memberships()->where('active', true)
             ->whereHas('tenant', fn ($query) => $query->whereIn('status', ['trial', 'active'])->where('slug', 'not like', 'demo-%'))
             ->with('tenant')->get()->sortBy('tenant.name');
@@ -32,7 +42,7 @@ class DashboardController extends Controller
         } else {
             $portal = null;
         }
-        return view('dashboard', compact('memberships', 'portal', 'availablePortals', 'hasStudentWorkspace'));
+        return view('dashboard', compact('memberships', 'portal', 'availablePortals', 'hasStudentWorkspace', 'facultySlug', 'facultyStaff'));
     }
 
     public function tenant(Request $request, Tenant $tenant)

@@ -272,10 +272,12 @@ class MockTestPortalController
         $admin = $memberships->first(fn ($m) => in_array($m->role,
             ['owner', 'org_admin', 'branch_admin'], true));
         if ($admin) return route('tenant.'.$track.'.index', $admin->slug);
+        if ($slug = MockFacultyDemo::editorTenantSlug(Auth::user())) {
+            return route('dashboard');
+        }
         $staff = $this->staffRow($request);
         if ($staff) {
-            $full = !empty($staff->is_owner) || !empty($staff->is_administrator)
-                || !empty($staff->is_hod);
+            $full = !empty($staff->is_owner) || !empty($staff->is_administrator);
             return route($full ? 'tenant.staff.index' : 'tenant.my-staff.index', $staff->slug);
         }
         if (MockFacultyDemo::isDemoUser(Auth::user())

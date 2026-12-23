@@ -255,13 +255,23 @@ class AuthController extends Controller
         if ($admin && !$studentSelection) {
             return redirect()->intended(route('tenant.'.$track.'.index', $admin->slug));
         }
+        // Faculty (ses001..35) land on the options dashboard (Muthu
+        // 2026-12-23: options showing are correct) -- JEE & NEET mock
+        // card -> all exams -> exam name -> proofread console. Never
+        // Staff Management (403 for HODs).
+        if (!$studentSelection && ($editorSlug = MockFacultyDemo::editorTenantSlug(Auth::user()))) {
+            $intended = (string) $request->session()->pull('url.intended', '');
+            $path = (string) parse_url($intended, PHP_URL_PATH);
+            $allowed = $path === '/dashboard' || preg_match('#^/t/[^/]+/(question-editor|question-errors|my-staff|schedule)(/|$)#', $path)
+                || preg_match('#^/t/[^/]+/(jee|neet|prime)-mocks/questions(/|$)#', $path);
+            return redirect($allowed ? $intended : route('dashboard'));
+        }
         $staff = \Illuminate\Support\Facades\Schema::hasTable('staff_members')
             ? DB::table('staff_members as s')->join('tenants as t','t.id','=','s.tenant_id')
                 ->where('s.user_id', Auth::id())->where('s.status','active')
                 ->first(['s.is_owner', 's.is_administrator', 's.is_hod', 't.slug']) : null;
         if ($staff && !$studentSelection) {
-            $full = !empty($staff->is_owner) || !empty($staff->is_administrator)
-                || !empty($staff->is_hod);
+            $full = !empty($staff->is_owner) || !empty($staff->is_administrator);
             return redirect()->intended(route(
                 $full ? 'tenant.staff.index' : 'tenant.my-staff.index', $staff->slug));
         }

@@ -17,17 +17,25 @@
 .notice-list{display:grid;gap:.7rem;margin:0;padding:0;list-style:none}.notice-list a{display:flex;justify-content:space-between;gap:1rem;padding:.8rem 1rem;border-radius:12px;background:#ffffff0a;color:#e8f1ff;text-decoration:none}.notice-list a:hover{background:#ffffff18}.notice-list small{color:#b6c9e9}.student-card.results:before{background:linear-gradient(90deg,#33d6a0,#57b7ff)}.student-card.certificates:before{background:linear-gradient(90deg,#ffb35a,#ff6d9f)}
 </style>
 <div class="student-hero">
-    <div class="hero-kicker">Simplify Connect · Student portal</div>
-    <h1>{{ $portal === null ? 'Your learning world, connected.' : $portalLabels[$portal].' workspaces' }}</h1>
-    <p>Choose an institution, jump into your next mock, and keep every result and certificate in one clear place.</p>
+    <div class="hero-kicker">Simplify Connect · {{ !empty($facultySlug) ? 'Faculty portal' : 'Student portal' }}</div>
+    <h1>{{ !empty($facultySlug) ? 'Faculty options' : ($portal === null ? 'Your learning world, connected.' : $portalLabels[$portal].' workspaces') }}</h1>
+    <p>{{ !empty($facultySlug) ? 'Click JEE & NEET mock tests or Prime Foundation, select the exam, then proofread in the student console.' : 'Choose an institution, jump into your next mock, and keep every result and certificate in one clear place.' }}</p>
 </div>
-<nav class="workspace-filters" aria-label="Filter workspaces">
+@if(!empty($facultySlug))
+    <div class="student-section"><h2>Faculty options</h2><div class="student-grid">
+    <a class="student-card mock" href="{{ route('tenant.question-editor.index', $facultySlug) }}#jee"><h2>JEE & NEET mock tests</h2><p>All JEE and NEET exams. Click an exam name to open the proofread session console.</p><span>Open all exams →</span></a>
+    <a class="student-card mock" href="{{ route('tenant.question-editor.index', $facultySlug) }}#prime"><h2>Prime Foundation mock tests</h2><p>All Prime Foundation exams. Click an exam name to open the proofread session console.</p><span>Open all exams →</span></a>
+    <a class="student-card" href="{{ route('tenant.question-errors.index', $facultySlug) }}"><h2>Error reports</h2><p>Questions reported with errors.</p><span>View error reports →</span></a>
+    @if(!empty($facultyStaff))<a class="student-card" href="{{ route('tenant.my-staff.index', $facultySlug) }}"><h2>My Staff</h2><p>Attendance, leave and your staff details.</p><span>Open My Staff →</span></a>@endif
+    </div></div>
+@endif
+@if(empty($facultySlug))<nav class="workspace-filters" aria-label="Filter workspaces">
     <a href="{{ route('dashboard') }}" @if($portal === null) aria-current="page" @endif>All</a>
     @foreach($availablePortals as $key => $label)
         <a href="{{ route('dashboard', ['portal' => $key]) }}" @if($portal === $key) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
-</nav>
-@if($hasStudentWorkspace && ($portal === 'student' || $portal === null))
+</nav>@endif
+@if(empty($facultySlug) && $hasStudentWorkspace && ($portal === 'student' || $portal === null))
     <div class="student-section"><h2>Student essentials</h2><div class="student-grid">
     <a class="student-card mock" href="{{ route('mock.tests.index') }}"><h2>JEE & NEET mock tests</h2><p>Open your assigned JEE and NEET practice directly.</p><span>Open mock tests →</span></a>
     @if($portal === 'student' || $memberships->contains('role', 'student'))
@@ -46,7 +54,7 @@
         </section>
     </div>
 @endif
-<div class="student-section"><h2>{{ $portal === 'student' ? 'Assigned institutions' : 'Your workspaces' }}</h2><div class="grid workspace-tiles">
+@if(empty($facultySlug))<div class="student-section"><h2>{{ $portal === 'student' ? 'Assigned institutions' : 'Your workspaces' }}</h2><div class="grid workspace-tiles">
     @forelse($memberships as $membership)
         <a class="panel tile workspace-tile" href="{{ route('tenant.dashboard', $membership->tenant) }}">
             <small>{{ \App\Support\PortalAccess::roleLabel($membership->role) }}</small>
@@ -65,5 +73,5 @@
             @endif
         </section>
     @endforelse
-</div></div>
+</div></div>@endif
 @endsection

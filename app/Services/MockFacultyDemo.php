@@ -34,6 +34,20 @@ class MockFacultyDemo
         return $user && !empty($user->is_demo);
     }
 
+    /** Tenant slug where a faculty (is_demo, faculty_demo membership,
+     *  ses001..35 FAC-linked) login lands: the Question Paper Editor
+     *  hub. Null for admins/students/real staff-only logins. */
+    public static function editorTenantSlug($user): ?string
+    {
+        if (!self::isDemoUser($user)) return null;
+        $roles = DB::table('tenant_memberships as m')->join('tenants as t','t.id','=','m.tenant_id')
+            ->where('m.user_id',$user->id)->where('m.active',true)
+            ->whereIn('t.status',['trial','active'])->where('t.slug','not like','demo-%')
+            ->get(['m.role','t.slug']);
+        if ($roles->contains(fn ($m) => in_array($m->role,['owner','org_admin','branch_admin'],true))) return null;
+        return $roles->firstWhere('role', self::ROLE)?->slug;
+    }
+
     /** Linked staff logins keep exam/editor access only while proofreaders;
      *  unlinked faculty/demo accounts keep their existing access. */
     public static function canProofread($user): bool

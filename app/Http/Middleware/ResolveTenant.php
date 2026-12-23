@@ -29,6 +29,15 @@ class ResolveTenant {
                 'tenant.question-errors.index','tenant.question-errors.store')
                 && !$request->routeIs('tenant.jee.questions.invalid','tenant.neet.questions.invalid',
                     'tenant.prime.questions.invalid');
+            // Old bookmarks / Overview / Staff Management links land
+            // faculty on the editor (or My Staff) instead of a 403.
+            if ($request->routeIs('tenant.dashboard')) {
+                return redirect()->route('dashboard');
+            }
+            if ($request->routeIs('tenant.staff.index')
+                && !($staff && (!empty($staff->is_owner) || !empty($staff->is_administrator)))) {
+                return redirect()->route($staff ? 'tenant.my-staff.index' : 'tenant.question-editor.index', $tenant);
+            }
             $selfService = $request->routeIs('tenant.my-staff.*','tenant.schedule.*','tenant.staff.*');
             if (!(($editor && (!$staff || $staff)) || ($selfService && $staff))) { // all active faculty staff may proofread/edit (Muthu 2026-12-23)
                 abort(403,'Faculty demo access is limited to the question editor, error reports and linked staff pages.');
