@@ -1358,3 +1358,20 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Delete SIMPLIFY - 1..10 spare logins A-12169..178 + A-12233..242 (refuses if attempts exist; backs up sqlite, audit-logged)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:faculty-password-empid {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        try {
+            $r = app(\App\Services\MockFacultyPasswordEmpid::class)
+                ->run($tenant->id, (bool) $this->option('dry-run'));
+        } catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        $this->line(json_encode($r, JSON_UNESCAPED_UNICODE));
+        return 0;
+    }
+)->purpose('Set 35 staff faculty (SES001..SES035) login passwords to EMPID in CAPS; shared demo unchanged (backs up sqlite, audit-logged)');
