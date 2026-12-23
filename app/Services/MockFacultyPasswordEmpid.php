@@ -88,7 +88,7 @@ class MockFacultyPasswordEmpid
         foreach ($targets as $t) foreach ($t['user_ids'] as $uid) {
             $user = DB::table('users')->where('id', $uid)->first();
             if (!$user) throw new RuntimeException("{$t['empid']} user $uid missing; refusing.");
-            if (empty($user->must_change_password) && ($user->username ?? null) === $t['password']
+            if (empty($user->must_change_password) && (($user->username ?? null) === $t['password'] || DB::table('users')->where('username', $t['password'])->where('id', '!=', $uid)->exists())
                 && Hash::check($t['password'], (string) $user->password)) $already++;
             else $toSet++;
         }
@@ -110,11 +110,11 @@ class MockFacultyPasswordEmpid
         foreach ($plan['targets'] as $t) {
             foreach ($t['user_ids'] as $uid) {
                 $user = DB::table('users')->where('id', $uid)->first();
-                if (empty($user->must_change_password) && ($user->username ?? null) === $t['password']
+                if (empty($user->must_change_password) && (($user->username ?? null) === $t['password'] || DB::table('users')->where('username', $t['password'])->where('id', '!=', $uid)->exists())
                     && Hash::check($t['password'], (string) $user->password)) continue;
                 DB::table('users')->where('id', $uid)->update([
                     'password' => Hash::make($t['password']),
-                    'must_change_password' => false, 'username' => $t['password'],
+                    'must_change_password' => false,] + (DB::table('users')->where('username', $t['password'])->where('id', '!=', $uid)->exists() ? [] : ['username' => $t['password']]) + [
                     'updated_at' => now()]);
                 $set++;
             }

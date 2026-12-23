@@ -27,7 +27,7 @@ class MockFacultyPasswordEmpidTest extends TestCase
             if ($empid === 'SES014') {
                 $staffUser = User::create(['name' => 'Faculty 14 Staff',
                     'email' => 'ses014-staff@accounts.simplify.invalid',
-                    'username' => 'SES014', 'password' => Hash::make('SES014'),
+                    'username' => 'SES014-staff', 'password' => Hash::make('SES014'),
                     'must_change_password' => false]);
                 DB::table('staff_profiles')->insert(['tenant_id' => $tenant->id,
                     'user_id' => $staffUser->id, 'employee_id' => $empid,
@@ -69,6 +69,7 @@ class MockFacultyPasswordEmpidTest extends TestCase
         $r = $svc->run($tenant->id);
         $this->assertSame(36, $r['passwords_set']);
         $this->assertTrue(Hash::check('ses014', $users['SES014_STAFF']->fresh()->password));
+        $this->assertSame('SES014-staff', $users['SES014_STAFF']->fresh()->username);
         foreach (['SES001', 'SES014', 'SES035'] as $empid) {
             $this->assertTrue(Hash::check(strtolower($empid), $users[$empid]->fresh()->password));
             $this->assertFalse(Hash::check($empid, $users[$empid]->fresh()->password));
