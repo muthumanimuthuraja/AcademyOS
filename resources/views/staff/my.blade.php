@@ -12,6 +12,9 @@
            @if($staff->is_hod ?? false) · 🎓 HOD — {{ $staff->hod_department ?: $staff->department }} @endif</p></div>
     @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
     @if($errors->any())<section class="error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></section>@endif
+    <section aria-label="Question Paper Editor"><h2>✎ Question Paper Editor</h2>
+        <p>Exam select pannunga (JEE / NEET / Prime Foundation) → question edit → Save rectified.</p>
+        <a class="button" href="{{ route('tenant.question-editor.index', $tenant) }}">✎ Open Question Paper Editor</a></section>
     @unless($todayReport)
         <section class="error" role="alert"><strong>⏰ Reminder:</strong> today's Work Done Report is not submitted yet. Please fill it below.</section>
     @endunless

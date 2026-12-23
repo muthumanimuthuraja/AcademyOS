@@ -17,6 +17,41 @@ use Illuminate\Validation\ValidationException;
  */
 class MockQuestionEditorController
 {
+
+    /** Faculty landing: Question Paper Editor -> select exam -> edit. */
+    public function hub(Request $request, Tenant $tenant)
+    {
+        $this->authorizeAdmin($request);
+        $exams = [];
+        foreach (['jee' => 'JEE', 'neet' => 'NEET', 'prime' => 'Prime Foundation'] as $track => $label) {
+            foreach (DB::table($track.'_mocks')->where('tenant_id', $tenant->id)
+                    ->orderByDesc('id')->get() as $m) {
+                $settings = json_decode($m->settings ?? '', true) ?: [];
+                $exams[] = ['track' => $track, 'label' => $label, 'id' => (int) $m->id,
+                    'title' => $m->title, 'grade' => $m->grade,
+                    'questions' => count(json_decode($m->questions, true) ?: []),
+                    'locked' => !empty($settings['entry_closed'])];
+            }
+        }
+        return response()->view('mock-tests.question-editor-hub', [
+            'tenant' => $tenant, 'exams' => $exams,
+            'isAdmin' => in_array($request->attributes->get('tenantMembership')->role,
+                ['owner', 'org_admin'], true),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    /** EmpID for audit: staff record first, then user emp_id/username. */
+    public static function empId($user, int $tenantId): ?string
+    {
+        if (!$user) return null;
+        if (\Illuminate\Support\Facades\Schema::hasTable('staff_members')) {
+            $emp = DB::table('staff_members')->where('tenant_id', $tenantId)
+                ->where('user_id', $user->id)->value('emp_id');
+            if ($emp) return strtoupper($emp);
+        }
+        return strtoupper((string) ($user->emp_id ?? $user->username ?? '')) ?: null;
+    }
+
     public function indexJee(Request $request, Tenant $tenant)
     {
         return $this->index($request, $tenant, 'jee');
@@ -189,7 +224,7 @@ class MockQuestionEditorController
                 'metadata' => json_encode(['track' => $track, 'source' => $source,
                     'mock_id' => $source === 'mock' ? $id : null,
                     'question_number' => $number, 'exam_title' => $before['label'],
-                    'faculty' => $request->user()?->name, 'changes' => $changes,
+                    'faculty' => $request->user()?->name, 'emp_id' => self::empId($request->user(), $tenant->id), 'changes' => $changes,
                     'note' => $note, 'synced' => $summary]),
                 'ip_address' => $request->ip(), 'created_at' => now(), 'updated_at' => now()]);
         }
@@ -214,7 +249,11 @@ class MockQuestionEditorController
         $role = $request->attributes->get('tenantMembership')->role;
         // Faculty demo may rectify questions here and nowhere else
         // (ResolveTenant already blocks all other tenant routes for demo).
-        abort_unless(in_array($role, ['owner', 'org_admin'], true)
+        $tenant = $request->route('tenant');
+        $staffFaculty = $tenant && \Illuminate\Support\Facades\Schema::hasTable('staff_members')
+            && DB::table('staff_members')->where('tenant_id', $tenant->id)
+                ->where('user_id', $request->user()?->id)->where('status', 'active')->exists();
+        abort_unless(in_array($role, ['owner', 'org_admin'], true) || $staffFaculty
             || ($role === \App\Services\MockFacultyDemo::ROLE
                 && \App\Services\MockFacultyDemo::isDemoUser($request->user())), 403);
     }

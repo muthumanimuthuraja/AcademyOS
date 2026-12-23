@@ -112,7 +112,7 @@ class MockProofreadController
             'entity_id' => (string) $mock,
             'metadata' => json_encode(['track' => $track, 'mock_id' => $mock,
                 'question_number' => $number, 'exam_title' => $exam->title,
-                'faculty' => $request->user()->name, 'real_attempts' => $realAttempts,
+                'faculty' => $request->user()->name, 'emp_id' => MockQuestionEditorController::empId($request->user(), $tenantId), 'real_attempts' => $realAttempts,
                 'changes' => MockProofread::fieldChanges($old, $edit),
                 'synced' => $summary]),
             'ip_address' => $request->ip(), 'created_at' => now(), 'updated_at' => now()]);

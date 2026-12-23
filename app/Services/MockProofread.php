@@ -208,7 +208,7 @@ class MockProofread
                     'label' => $r->action === 'mock.question.proofread_change'
                         ? 'Changed (proofread)' : 'Changed (editor)',
                     'faculty' => $meta['faculty'] ?? ($users[$r->actor_user_id] ?? 'User #'.$r->actor_user_id),
-                    'faculty_id' => (int) $r->actor_user_id, 'track' => $track,
+                    'faculty_id' => (int) $r->actor_user_id, 'emp_id' => $meta['emp_id'] ?? null, 'track' => $track,
                     'exam_title' => $meta['exam_title'] ?? ($titles[$track.':'.$mockId] ?? '—'),
                     'question_number' => isset($meta['question_number']) ? (int) $meta['question_number'] : null,
                     'detail' => $changes
@@ -224,9 +224,13 @@ class MockProofread
     /** Faculty accounts for the activity filter (demo + reviewers). */
     public function facultyAccounts(int $tenantId): array
     {
-        return DB::table('tenant_memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')
+        $demo = DB::table('tenant_memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')
             ->where('m.tenant_id', $tenantId)->where('m.role', MockFacultyDemo::ROLE)
-            ->orderBy('u.name')->get(['u.id', 'u.name', 'u.username'])
+            ->get(['u.id', 'u.name', 'u.username']);
+        $staff = DB::table('staff_members as s')->join('users as u', 'u.id', '=', 's.user_id')
+            ->where('s.tenant_id', $tenantId)->where('s.status', 'active')
+            ->get(['u.id', 's.name', 's.emp_id as username']);
+        return $demo->concat($staff)->unique('id')->sortBy('name')->values()
             ->map(fn ($u) => ['id' => (int) $u->id, 'name' => $u->name, 'username' => $u->username])
             ->all();
     }

@@ -70,7 +70,7 @@
         </tbody>
     </table>
 
-    <h2>Faculty activity</h2>
+    <h2>Faculty activity — who edited what</h2>
     <p>Every proofread tick, error mention and question change by faculty — who, which exam, which question, what changed, when (IST).</p>
     <form method="get" action="{{ route('tenant.question-errors.index', $tenant) }}">
         <label>Faculty
@@ -93,7 +93,7 @@
         @forelse($facultyActivity ?? [] as $item)
             <tr>
                 <td>{{ \Illuminate\Support\Carbon::parse($item['at'])->setTimezone('Asia/Kolkata')->format('d M Y, h:i A') }}</td>
-                <td>{{ $item['faculty'] }}</td>
+                <td>{{ $item['faculty'] }}@if(!empty($item['emp_id'])) ({{ $item['emp_id'] }})@endif</td>
                 <td>{{ $item['icon'] }} {{ $item['label'] }}</td>
                 <td>{{ strtoupper($item['track']) }} · {{ $item['exam_title'] }}</td>
                 <td>{{ $item['question_number'] ? 'Q'.$item['question_number'] : '—' }}</td>

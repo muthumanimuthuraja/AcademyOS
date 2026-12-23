@@ -41,7 +41,7 @@ class MockFacultyDemo
         if (!self::isDemoUser($user) || !Schema::hasTable('staff_members')) return self::isDemoUser($user);
         $linked = DB::table('staff_members')->where('user_id', $user->id)->where('status','active');
         if (!(clone $linked)->exists()) return true;
-        return (clone $linked)->where('is_proofreader', true)->exists();
+        return (clone $linked)->exists(); // all active faculty staff may proofread/edit (Muthu 2026-12-23)
     }
 
     /** @return int[] ALL faculty reviewer/demo student_record ids for a

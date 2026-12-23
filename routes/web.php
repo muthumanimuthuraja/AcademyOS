@@ -137,6 +137,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         Route::get('/certificates', [MockResultsCertificatesController::class, 'certificates'])->name('certificates.index');
         Route::get('/certificates/{track}/{mock}/{record}', [MockResultsCertificatesController::class, 'certificate'])->whereIn('track', ['jee','neet','prime'])->whereNumber(['mock','record'])->name('certificates.show');
         Route::get('/question-errors', [MockQuestionErrorReportController::class, 'index'])->name('question-errors.index');
+        Route::get('/question-editor', [MockQuestionEditorController::class, 'hub'])->name('question-editor.index');
         Route::post('/question-errors', [MockQuestionErrorReportController::class, 'store'])->middleware('throttle:30,1')->name('question-errors.store');
         Route::post('/question-errors/{report}/fixed', [MockQuestionErrorReportController::class, 'fixed'])->whereNumber('report')->name('question-errors.fixed');
         Route::post('/question-errors/{report}/reopen', [MockQuestionErrorReportController::class, 'reopen'])->whereNumber('report')->name('question-errors.reopen');
