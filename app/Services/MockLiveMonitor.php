@@ -64,11 +64,17 @@ class MockLiveMonitor
                 $row['current_question'] = $cur !== null ? (int)$cur + 1 : null;
                 if ($withMarks) {
                     $set = $a->paper_set ?: 'O';
-                    $papersBySet[$set] ??= ($track === 'jee' ? app(JeeMockPaper::class) : ($track === 'prime' ? app(PrimeMockPaper::class) : app(NeetMockPaper::class)))
-                        ->forSet($questions, $set, $exam->seed);
+                    // Prime attempts pre-dating the Maths20/Science30 shuffle
+                    // keep legacy order (no marker in state).
+                    $legacy = $track === 'prime' && ($state['shuffle'] ?? null) !== PrimeMockPaper::SHUFFLE_V2;
+                    $paperKey = $set.($legacy ? ':legacy' : '');
+                    $papersBySet[$paperKey] ??= $track === 'prime'
+                        ? app(PrimeMockPaper::class)->forSet($questions, $set, $exam->seed, $legacy)
+                        : ($track === 'jee' ? app(JeeMockPaper::class) : app(NeetMockPaper::class))
+                            ->forSet($questions, $set, $exam->seed);
                     $correct = $wrong = $invalid = 0;
                     $invalidModes = app(MockExamSettings::class)->invalidQuestions($exam);
-                    foreach ($papersBySet[$set] as $i => $q) {
+                    foreach ($papersBySet[$paperKey] as $i => $q) {
                         $im = $invalidModes[(int) ($q['_original_index'] ?? $i)] ?? null;
                         if ($im === 'all' || ($im === 'attempted' && isset($answers[$i]))) { $invalid++; continue; }
                         if (!isset($answers[$i])) continue;

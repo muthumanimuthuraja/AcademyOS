@@ -20,7 +20,10 @@ class PrimeMockAttempts
         DB::table('prime_attempts')->insertOrIgnore([
             'prime_mock_id' => $mock->id, 'student_record_id' => $record, 'started_at' => now()->timestamp,
             // Faculty/demo always see the ORIGINAL unshuffled paper (Muthu 2026-12-17).
-            'paper_set' => MockFacultyDemo::isDemoRecord($record) ? 'O' : app(MockExamSettings::class)->paperSet($mock, $roll, $record), 'state' => '{}',
+            'paper_set' => MockFacultyDemo::isDemoRecord($record) ? 'O' : app(MockExamSettings::class)->paperSet($mock, $roll, $record),
+            // New attempts use Maths20/Science30 shuffle; marker pins the
+            // order for this attempt's whole life (answers are index-based).
+            'state' => json_encode(['shuffle' => PrimeMockPaper::SHUFFLE_V2], JSON_THROW_ON_ERROR),
         ]);
     }
 
@@ -28,7 +31,11 @@ class PrimeMockAttempts
     {
         // Existing faculty attempts created under a shuffled set also render original.
         $set = MockFacultyDemo::isDemoRecord((int) $attempt->student_record_id) ? 'O' : $attempt->paper_set;
-        return $this->papers->forSet(json_decode($mock->questions, true, flags: JSON_THROW_ON_ERROR), $set, $mock->seed);
+        // Attempts started before the Maths20/Science30 shuffle have no
+        // marker: keep their legacy per-subject order untouched.
+        $state = json_decode($attempt->state ?? '{}', true) ?: [];
+        $legacy = ($state['shuffle'] ?? null) !== PrimeMockPaper::SHUFFLE_V2;
+        return $this->papers->forSet(json_decode($mock->questions, true, flags: JSON_THROW_ON_ERROR), $set, $mock->seed, $legacy);
     }
 
     public function update(object $mock, int $record, array $command = []): object

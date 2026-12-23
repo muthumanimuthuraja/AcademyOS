@@ -19,7 +19,8 @@ class PrimeMockTest extends TestCase
             for ($i = 1; $i <= $count; $i++) {
                 $paper[] = ['subject' => $subject, 'grade' => 6, 'chapter' => 'PRIME OT-08',
                     'portion' => 'Q'.$i, 'kind' => 'mcq', 'question' => $subject.' '.$i,
-                    'option_a' => 'a', 'option_b' => 'b', 'option_c' => 'c', 'option_d' => 'd',
+                    'option_a' => 'correct-'.$subject.'-'.$i, 'option_b' => 'b-'.$subject.'-'.$i,
+                    'option_c' => 'c-'.$subject.'-'.$i, 'option_d' => 'd-'.$subject.'-'.$i,
                     'answer' => 'A', 'solution' => 'pending'];
             }
         }
@@ -30,13 +31,55 @@ class PrimeMockTest extends TestCase
         $answers = array_fill(0, 50, 'A');
         $result = app(PrimeMockPaper::class)->results($paper, ['answers' => $answers]);
         $this->assertSame(50, $result['totals']['marks']);
-        // Sets A-E shuffle stays subject-grouped.
+        // Sets A-E (Muthu 2026-12-23): Maths 20 shuffled within Maths first,
+        // then Science 30 (Physics+Chemistry+Biology combined) shuffled
+        // together within Science. Deterministic per set/seed.
+        $orders = [];
+        $scienceInterleaved = false;
         foreach (['A', 'B', 'C', 'D', 'E'] as $set) {
             $shuffled = app(PrimeMockPaper::class)->forSet($paper, $set, 'seed');
-            $this->assertSame('Mathematics', $shuffled[0]['subject']);
-            $this->assertSame('Biology', $shuffled[49]['subject']);
             $this->assertCount(50, $shuffled);
+            $this->assertSame(array_fill(0, 20, 'Mathematics'),
+                array_column(array_slice($shuffled, 0, 20), 'subject'), 'set '.$set.' maths block');
+            $science = array_slice($shuffled, 20);
+            foreach (PrimeMockPaper::SCIENCE as $subject) {
+                $this->assertSame(10, count(array_filter($science,
+                    fn ($q) => $q['subject'] === $subject)), 'set '.$set.' '.$subject);
+            }
+            for ($i = 1; $i < 30; $i++) {
+                if ($science[$i]['subject'] !== $science[$i - 1]['subject']
+                    && !($science[$i - 1]['subject'] === 'Physics' && $science[$i]['subject'] === 'Chemistry')
+                    && !($science[$i - 1]['subject'] === 'Chemistry' && $science[$i]['subject'] === 'Biology')) {
+                    $scienceInterleaved = true;
+                }
+            }
+            // Every question exactly once; answer letter still points at the
+            // original correct option after option shuffle.
+            $this->assertSame(range(0, 49),
+                collect($shuffled)->pluck('_original_index')->sort()->values()->all());
+            foreach ($shuffled as $q) {
+                $this->assertSame('correct-'.$q['subject'].'-'.substr($q['portion'], 1),
+                    $q['options'][$q['answer']]);
+            }
+            // Same set+seed = same order every render.
+            $this->assertSame(array_column($shuffled, '_original_index'),
+                array_column(app(PrimeMockPaper::class)->forSet($paper, $set, 'seed'), '_original_index'));
+            $orders[$set] = array_column($shuffled, '_original_index');
+            // Legacy (pre-marker attempts): per-subject blocks unchanged.
+            $legacy = app(PrimeMockPaper::class)->forSet($paper, $set, 'seed', true);
+            $this->assertSame(array_fill(0, 10, 'Physics'),
+                array_column(array_slice($legacy, 20, 10), 'subject'), 'legacy set '.$set);
+            $this->assertSame(array_fill(0, 10, 'Chemistry'),
+                array_column(array_slice($legacy, 30, 10), 'subject'), 'legacy set '.$set);
+            $this->assertSame(array_fill(0, 10, 'Biology'),
+                array_column(array_slice($legacy, 40, 10), 'subject'), 'legacy set '.$set);
+            // Maths block identical in both versions (same seed).
+            $this->assertSame(array_slice($orders[$set], 0, 20),
+                array_column(array_slice($legacy, 0, 20), '_original_index'));
         }
+        $this->assertTrue($scienceInterleaved, 'science subjects intermix, not three blocks');
+        $this->assertGreaterThan(1, count(array_unique(array_map('json_encode', $orders))),
+            'sets A-E differ');
     }
 
     public function test_spf_eligibility(): void

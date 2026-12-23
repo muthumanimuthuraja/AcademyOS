@@ -9,6 +9,12 @@ use Illuminate\Validation\ValidationException;
 class PrimeMockPaper
 {
     public const SUBJECTS = ['Mathematics', 'Physics', 'Chemistry', 'Biology'];
+    public const SCIENCE = ['Physics', 'Chemistry', 'Biology'];
+    // Shuffle v2 (Muthu 2026-12-23): Maths 20 shuffled within Maths, then
+    // Science 30 (Physics+Chemistry+Biology combined) shuffled within Science.
+    // Attempts started before this carry no marker and keep the legacy
+    // per-subject-block order, so their saved answers never remap.
+    public const SHUFFLE_V2 = 'maths20-science30';
     public const DISTRIBUTION = ['Mathematics' => 20, 'Physics' => 10, 'Chemistry' => 10, 'Biology' => 10];
     public const BATCHES = [6 => '6F (2026-2027)', 7 => '7F (2026-2027)', 8 => '8F (2026-2027)', 9 => '9F (2026-2027)', 10 => '10 F (2026-2027)'];
     public const READING = 5 * 60;
@@ -85,7 +91,7 @@ class PrimeMockPaper
         return $paper;
     }
 
-    public function forSet(array $paper, string $set, string $seed): array
+    public function forSet(array $paper, string $set, string $seed, bool $legacy = false): array
     {
         foreach ($paper as $oi => &$oq) $oq['_original_index'] = $oi; unset($oq);
         if ($set === 'O') { // Original order given: questions and options unchanged.
@@ -93,8 +99,18 @@ class PrimeMockPaper
         $items = [];
         $groups = [];
         foreach ($paper as $q) $groups[$q['subject']][] = $q;
-        foreach (self::SUBJECTS as $subject) {
-            if (!empty($groups[$subject])) array_push($items, ...$this->permutation($groups[$subject], "$seed:$set:$subject:mcq"));
+        if ($legacy) {
+            // Pre-2026-12-23 attempts: each subject block shuffled separately.
+            foreach (self::SUBJECTS as $subject) {
+                if (!empty($groups[$subject])) array_push($items, ...$this->permutation($groups[$subject], "$seed:$set:$subject:mcq"));
+            }
+        } else {
+            // Maths 20 within Maths (same seed as before), then Science 30
+            // (Physics+Chemistry+Biology combined, original relative order
+            // as the permutation base) shuffled together within Science.
+            if (!empty($groups['Mathematics'])) array_push($items, ...$this->permutation($groups['Mathematics'], "$seed:$set:Mathematics:mcq"));
+            $science = array_values(array_filter($paper, fn ($q) => in_array($q['subject'], self::SCIENCE, true)));
+            if ($science) array_push($items, ...$this->permutation($science, "$seed:$set:Science:mcq"));
         }
         foreach ($groups as $subject => $group) {
             if (!in_array($subject, self::SUBJECTS, true)) array_push($items, ...$this->permutation($group, "$seed:$set:$subject:mcq"));
