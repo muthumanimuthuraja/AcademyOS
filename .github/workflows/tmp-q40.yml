@@ -46,7 +46,7 @@ jobs:
           fi
           echo "MAIN_HEAD $(git rev-parse HEAD)"
           git show --stat --oneline HEAD | head -20
-      - name: Deploy, refresh GT14 dry and real, verify Q40 and entry
+      - name: Deploy, refresh GT14 dry and real, verify Q40 entry answers cache
         env:
           SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
           SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
@@ -68,10 +68,64 @@ jobs:
           tar -tzf /tmp/pkg-q40.tgz | while IFS= read -r f; do case "$f" in *.php) php -l "$f" ;; *.json) python3 -m json.tool "$f" > /dev/null && echo "JSON_OK $f" ;; esac; done
           php artisan migrate --force
           php artisan optimize:clear
+          cat > /tmp/q40-answers.php <<'PHP'
+          <?php
+          require getcwd() . '/vendor/autoload.php';
+          $app = require getcwd() . '/bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          use Illuminate\Support\Facades\DB;
+          use Illuminate\Support\Facades\Schema;
+          $mode = $argv[1] ?? 'before';
+          $ids = DB::table('jee_mocks')->where('title', 'JEE GT 14')->where('grade', 12)->pluck('id')->all();
+          echo 'MOCK_IDS ' . json_encode($ids) . PHP_EOL;
+          $all = collect(DB::select('SHOW TABLES'))->map(fn($r) => array_values((array) $r)[0]);
+          $cands = $all->filter(fn($t) => preg_match('/attempt|answer|response|submission/', $t));
+          $snap = ['time' => time(), 'tables' => []];
+          foreach ($cands as $t) {
+              $cols = Schema::getColumnListing($t);
+              $fk = collect(['jee_mock_id', 'mock_id', 'exam_id', 'jee_mocks_id', 'mock_exam_id'])->first(fn($c) => in_array($c, $cols));
+              echo "CANDIDATE $t fk=" . ($fk ?? '-') . ' cols=' . implode(',', $cols) . PHP_EOL;
+              if (!$fk && !preg_match('/mock|jee/', $t)) continue;
+              $q = DB::table($t);
+              if ($fk) $q->whereIn($fk, $ids);
+              $map = [];
+              foreach ($q->get() as $r) {
+                  $a = (array) $r;
+                  $map[$a['id'] ?? md5(json_encode($a))] = ['hash' => md5(json_encode($a)), 'updated_at' => $a['updated_at'] ?? null];
+              }
+              $snap['tables'][$t] = $map;
+              echo "ANSWERS_TABLE $t count=" . count($map) . PHP_EOL;
+          }
+          if ($mode === 'before') {
+              file_put_contents('/tmp/q40-answers-before.json', json_encode($snap));
+              echo "ANSWERS_BEFORE_SAVED\n";
+              exit(0);
+          }
+          $before = json_decode(file_get_contents('/tmp/q40-answers-before.json'), true);
+          $fail = 0;
+          foreach ($before['tables'] as $t => $map) {
+              $after = $snap['tables'][$t] ?? [];
+              echo "ANSWERS_CHECK $t before=" . count($map) . ' after=' . count($after) . PHP_EOL;
+              if (count($after) < count($map)) { echo "FAIL count decreased $t\n"; $fail = 1; }
+              foreach ($map as $id => $info) {
+                  if (!isset($after[$id])) { echo "FAIL row deleted $t $id\n"; $fail = 1; continue; }
+                  if ($after[$id]['hash'] !== $info['hash']) {
+                      if (($after[$id]['updated_at'] ?? null) !== ($info['updated_at'] ?? null)) {
+                          echo "NOTE row changed with updated_at (student activity) $t $id " . $after[$id]['updated_at'] . PHP_EOL;
+                      } else {
+                          echo "FAIL row modified without updated_at change $t $id\n"; $fail = 1;
+                      }
+                  }
+              }
+          }
+          echo $fail ? "ANSWERS_TOUCHED\n" : "ANSWERS_UNTOUCHED\n";
+          exit($fail);
+          PHP
           php artisan tinker --execute="foreach (DB::table('jee_mocks')->where('title','JEE GT 14')->where('grade',12)->orderBy('id')->get() as \$r) { echo \$r->id.'|'.\$r->tenant_id.'|'.\$r->seed.'|'.\$r->settings.PHP_EOL; }" > /tmp/q40-entry-before.txt
           echo "ENTRY_BEFORE:"
           cat /tmp/q40-entry-before.txt
           test -s /tmp/q40-entry-before.txt
+          php /tmp/q40-answers.php before
           echo "=== DRY RUN ==="
           php artisan mock:refresh-all-gt simplify --only=jee-gt14 --dry-run | tee /tmp/q40-dry.txt
           grep -q "jee-gt14" /tmp/q40-dry.txt
@@ -79,6 +133,7 @@ jobs:
           php artisan mock:refresh-all-gt simplify --only=jee-gt14 | tee /tmp/q40-real.txt
           grep -q "jee-gt14" /tmp/q40-real.txt
           php artisan optimize:clear
+          php /tmp/q40-answers.php after
           php artisan tinker --execute="foreach (DB::table('jee_mocks')->where('title','JEE GT 14')->where('grade',12)->orderBy('id')->get() as \$r) { echo \$r->id.'|'.\$r->tenant_id.'|'.\$r->seed.'|'.\$r->settings.PHP_EOL; }" > /tmp/q40-entry-after.txt
           echo "ENTRY_AFTER:"
           cat /tmp/q40-entry-after.txt
@@ -111,7 +166,14 @@ jobs:
               *) url="https://simplifyconnect.in/mock-assets/gt14/jee/$base" ;;
             esac
             echo "IMAGE_URL $url"
-            curl -fsSI "$url" | head -5
+            curl -fsSI "$url" | tee /tmp/q40-img-headers.txt
+            grep -iE '^(cache-control|etag|last-modified|expires|age|x-cache|content-type|content-length):' /tmp/q40-img-headers.txt || true
+            curl -fsS "$url" -o /tmp/q40-img-plain.png
+            curl -fsS "$url?cb=$(date +%s)" -o /tmp/q40-img-cb.png
+            md5sum "$found" /tmp/q40-img-plain.png /tmp/q40-img-cb.png
+            test "$(md5sum "$found" | cut -d' ' -f1)" = "$(md5sum /tmp/q40-img-plain.png | cut -d' ' -f1)"
+            test "$(md5sum /tmp/q40-img-cb.png | cut -d' ' -f1)" = "$(md5sum /tmp/q40-img-plain.png | cut -d' ' -f1)"
+            echo "IMAGE_SERVES_FRESH_NO_STALE_CACHE $base"
           done < /tmp/q40-images.txt
           curl -fsS -o /dev/null -w "SITE_HTTP %{http_code}\n" https://simplifyconnect.in/
           echo "Q40_DONE"
