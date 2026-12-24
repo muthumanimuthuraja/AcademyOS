@@ -104,7 +104,7 @@ class PrimeMockStudentController
         $proofread = $demo && $request->user()
             ? app(\App\Services\MockProofread::class)->payload((int) $exam->tenant_id, 'prime', $exam, (int) $request->user()->id, $paper)
             : null;
-        return response()->view('prime.console', compact('exam', 'student', 'attempt', 'questions', 'state', 'now', 'unlock', 'deadline', 'demo', 'proofread'))
+        return response()->view('prime.console', compact('exam', 'student', 'attempt', 'questions', 'state', 'now', 'unlock', 'deadline', 'demo', 'proofread') + ['contentVersion' => \App\Services\MockContentSync::version($exam)])
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -128,14 +128,17 @@ class PrimeMockStudentController
             'focus' => 'sometimes|required|integer|min:0|max:49',
             'finish' => 'sometimes|required|boolean',
             'violation' => 'sometimes|required|in:tab_hidden,window_blur,fullscreen_exit',
+            'content_version' => 'sometimes|nullable|string|max:64',
         ]);
+        $clientVersion = $data['content_version'] ?? null;
+        unset($data['content_version']);
         $attempt = $attempts->update($exam, $record, $data);
 
         $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
 
         $demo = MockFacultyDemo::isDemoRecord($record);
         $unlock = $demo ? (int) $attempt->started_at : $attempt->started_at + PrimeMockPaper::READING;
-        return response()->json([
+        return response()->json(array_merge([
             'submitted' => $attempt->submitted_at !== null,
             'server_now' => now()->timestamp,
             'unlock' => $unlock,
@@ -144,7 +147,9 @@ class PrimeMockStudentController
             'paused' => !empty($state['emergency_paused_at']),
             'violation_count' => (int) ($state['violation_count'] ?? count($state['violations'] ?? [])),
             'violation_limit' => \App\Services\MockExamEmergencyExtend::violationLimit($state),
-        ])->header('Cache-Control', 'private, no-store');
+        ], $attempt->submitted_at === null
+            ? \App\Services\MockContentSync::stalePayload($exam, $clientVersion, $attempts->paper($exam, $attempt))
+            : []))->header('Cache-Control', 'private, no-store');
     }
 
     /** Faculty demo only: delete own attempt so faculty can re-enter fresh. */

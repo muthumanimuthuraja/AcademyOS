@@ -218,6 +218,7 @@ html { scroll-behavior:smooth; }
     let deadlineCheck = false;
     const demo = {{ !empty($demo) ? 'true' : 'false' }}; // faculty demo: no timer, no CBT lock
     const saveUrl = {{ \Illuminate\Support\Js::from(route($module.'.save', [$exam->id, $student->id])) }};
+    let contentVersion = {{ \Illuminate\Support\Js::from($contentVersion ?? null) }}; // realtime question sync
     const token = {{ \Illuminate\Support\Js::from(csrf_token()) }};
     const message = document.getElementById('jee-save');
     const finish = document.getElementById('jee-finish');
@@ -294,7 +295,7 @@ html { scroll-behavior:smooth; }
             try {
                 let response;
                 try {
-                    response = await fetch(saveUrl, {method:'POST', headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token}, body:JSON.stringify(payload)});
+                    response = await fetch(saveUrl, {method:'POST', headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token}, body:JSON.stringify({...payload, content_version:contentVersion})});
                 } catch {
                     response = null;
                 }
@@ -329,6 +330,22 @@ html { scroll-behavior:smooth; }
                             lockCount.textContent = warning.textContent;
                         }
                     }
+                    if (Array.isArray(data.questions) && data.questions.length === panes.length) {
+                        // Question corrected mid-exam: swap HTML in place.
+                        // Inputs/checked answers, timer, focus untouched.
+                        data.questions.forEach((q, i) => {
+                            const copy = panes[i].querySelector('.jee-question-copy');
+                            if (copy) { copy.innerHTML = q.question_html || ''; if (!q.question_html) copy.textContent = q.question || ''; delete copy.dataset.mathRendered; }
+                            panes[i].querySelectorAll('.jee-option').forEach(label => {
+                                const letter = label.querySelector('input[type=radio]')?.value;
+                                const opt = label.querySelector('.jee-option-copy');
+                                if (opt && letter && q.options) { opt.innerHTML = (q.options_html && q.options_html[letter]) || ''; if (!(q.options_html && q.options_html[letter])) opt.textContent = q.options[letter] || ''; delete opt.dataset.mathRendered; }
+                            });
+                        });
+                        if (window.typesetMath) window.typesetMath(root);
+                        message.textContent = 'Question updated by faculty — your answers are safe.';
+                    }
+                    if (typeof data.content_version === 'string') contentVersion = data.content_version;
                     if (data.submitted) {
                         finished = true;
                         window.location.reload();
@@ -443,7 +460,9 @@ html { scroll-behavior:smooth; }
         });
         submit.disabled = true;
     });
-    // Heartbeat 30s (was 5s): answer clicks still save immediately;
+    // Heartbeat 10s: answer clicks save immediately; this also
+    // polls question-content version so faculty corrections reach
+    // writing students realtime (HTML swap, answers untouched).
     // this only retries pending saves and pings focus, so 1000-student
     // load drops ~6x without changing exam behaviour.
     setInterval(() => {
@@ -455,7 +474,7 @@ html { scroll-behavior:smooth; }
         } else if (active && pending.size) {
             retryPending();
         }
-    }, 30000);
+    }, 10000);
 
     // ---- Exam panel shortcuts (students + faculty, this console only) ----
     // Ctrl+Enter = Save & next question (faculty proofread mode: the
@@ -552,7 +571,7 @@ html { scroll-behavior:smooth; }
     async function prPost(path, payload) {
         const response = await fetch(prBase + path, {method:'POST',
             headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token},
-            body:JSON.stringify(payload)});
+            body:JSON.stringify({...payload, content_version:contentVersion})});
         const data = await response.json().catch(() => ({}));
         return {ok: response.ok, status: response.status, data};
     }
