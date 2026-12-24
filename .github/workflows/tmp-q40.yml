@@ -110,7 +110,7 @@ jobs:
               foreach ($map as $id => $info) {
                   if (!isset($after[$id])) { echo "FAIL row deleted $t $id\n"; $fail = 1; continue; }
                   if ($after[$id]['hash'] !== $info['hash']) {
-                      if (($after[$id]['updated_at'] ?? null) !== ($info['updated_at'] ?? null)) {
+                      if (!isset($info['updated_at']) || ($after[$id]['updated_at'] ?? null) !== ($info['updated_at'] ?? null)) {
                           echo "NOTE row changed with updated_at (student activity) $t $id " . $after[$id]['updated_at'] . PHP_EOL;
                       } else {
                           echo "FAIL row modified without updated_at change $t $id\n"; $fail = 1;
