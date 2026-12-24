@@ -1,0 +1,118 @@
+name: tmp-q40
+on:
+  push:
+    branches: [tmp-q40]
+    paths: ['.github/workflows/tmp-q40.yml']
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      - name: Publish q40 (3 files) to main
+        run: |
+          set -euo pipefail
+          test -f q40.zip
+          unzip -Z1 q40.zip | grep -v '/$' | sort > /tmp/q40-files.txt
+          echo "ZIP_FILES:"
+          cat /tmp/q40-files.txt
+          test "$(wc -l < /tmp/q40-files.txt)" -eq 3
+          cp q40.zip /tmp/q40.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          unzip -o /tmp/q40.zip
+          while IFS= read -r f; do
+            case "$f" in
+              *.php) php -l "$f" ;;
+              *.json) python3 -m json.tool "$f" > /dev/null && echo "JSON_OK $f" ;;
+            esac
+            git add -- "$f"
+          done < /tmp/q40-files.txt
+          git status --porcelain
+          if git diff --cached --quiet; then
+            echo "NO_CHANGES_ON_MAIN"
+          else
+            git commit -m "Publish q40 (3 files) to main"
+            git push origin main
+          fi
+          echo "MAIN_HEAD $(git rev-parse HEAD)"
+          git show --stat --oneline HEAD | head -20
+      - name: Deploy, refresh GT14 dry and real, verify Q40 and entry
+        env:
+          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          tar -czf /tmp/pkg-q40.tgz -T /tmp/q40-files.txt
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          for i in 1 2 3 4 5; do scp -P "$SSH_PORT" -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no /tmp/pkg-q40.tgz "$SSH_USER@$SSH_HOST:/tmp/pkg-q40.tgz" && break || sleep 10; done
+          ssh -p "$SSH_PORT" -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          cd "$HOME/domains/simplifyconnect.in/academyos-current"
+          pwd
+          tar -xzf /tmp/pkg-q40.tgz
+          tar -tzf /tmp/pkg-q40.tgz | while IFS= read -r f; do case "$f" in *.php) php -l "$f" ;; *.json) python3 -m json.tool "$f" > /dev/null && echo "JSON_OK $f" ;; esac; done
+          php artisan migrate --force
+          php artisan optimize:clear
+          php artisan tinker --execute="foreach (DB::table('jee_mocks')->where('title','JEE GT 14')->where('grade',12)->orderBy('id')->get() as \$r) { echo \$r->id.'|'.\$r->tenant_id.'|'.\$r->seed.'|'.\$r->settings.PHP_EOL; }" > /tmp/q40-entry-before.txt
+          echo "ENTRY_BEFORE:"
+          cat /tmp/q40-entry-before.txt
+          test -s /tmp/q40-entry-before.txt
+          echo "=== DRY RUN ==="
+          php artisan mock:refresh-all-gt simplify --only=jee-gt14 --dry-run | tee /tmp/q40-dry.txt
+          grep -q "jee-gt14" /tmp/q40-dry.txt
+          echo "=== REAL RUN ==="
+          php artisan mock:refresh-all-gt simplify --only=jee-gt14 | tee /tmp/q40-real.txt
+          grep -q "jee-gt14" /tmp/q40-real.txt
+          php artisan optimize:clear
+          php artisan tinker --execute="foreach (DB::table('jee_mocks')->where('title','JEE GT 14')->where('grade',12)->orderBy('id')->get() as \$r) { echo \$r->id.'|'.\$r->tenant_id.'|'.\$r->seed.'|'.\$r->settings.PHP_EOL; }" > /tmp/q40-entry-after.txt
+          echo "ENTRY_AFTER:"
+          cat /tmp/q40-entry-after.txt
+          diff /tmp/q40-entry-before.txt /tmp/q40-entry-after.txt
+          echo "ENTRY_UNCHANGED"
+          python3 - <<'PY'
+          import json, re, sys
+          rows = json.load(open('resources/question-banks/gt14/jee-gt14.json'))
+          print('BUNDLED_COUNT', len(rows))
+          q = rows[39]
+          print('BUNDLED_Q40', json.dumps(q, ensure_ascii=False)[:4000])
+          imgs = sorted(set(re.findall(r'[A-Za-z0-9_./-]+\.(?:png|jpe?g|webp|svg|gif)', json.dumps(q))))
+          print('BUNDLED_Q40_IMAGES', imgs)
+          open('/tmp/q40-images.txt', 'w').write(('\n'.join(imgs) + '\n') if imgs else '')
+          sys.exit(0 if imgs else 1)
+          PY
+          test -s /tmp/q40-images.txt
+          php artisan tinker --execute="foreach (DB::table('jee_mocks')->where('title','JEE GT 14')->where('grade',12)->orderBy('id')->get() as \$r) { \$q = json_decode(\$r->questions, true); echo 'DB_ROW '.\$r->id.' TENANT '.\$r->tenant_id.' COUNT '.count(\$q).PHP_EOL; echo 'DB_Q40 '.json_encode(\$q[39] ?? null, JSON_UNESCAPED_SLASHES).PHP_EOL; }" > /tmp/q40-db.txt
+          cat /tmp/q40-db.txt
+          while IFS= read -r img; do
+            base=$(basename "$img")
+            echo "Q40_IMAGE $img"
+            found=$(find resources/question-banks/gt14/media -name "$base" -print -quit)
+            test -n "$found"
+            ls -l "$found"
+            grep -q "$base" /tmp/q40-db.txt
+            echo "DB_Q40_IMAGE_OK $base"
+            case "$img" in
+              /*) url="https://simplifyconnect.in$img" ;;
+              *) url="https://simplifyconnect.in/mock-assets/gt14/jee/$base" ;;
+            esac
+            echo "IMAGE_URL $url"
+            curl -fsSI "$url" | head -5
+          done < /tmp/q40-images.txt
+          curl -fsS -o /dev/null -w "SITE_HTTP %{http_code}\n" https://simplifyconnect.in/
+          echo "Q40_DONE"
+          REMOTE
