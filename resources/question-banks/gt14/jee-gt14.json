@@ -630,7 +630,7 @@
   "portion": "Question 40",
   "difficulty": "medium",
   "kind": "mcq",
-  "question": "What will be the final product in the following reaction sequence -\\\n$${CH}_{3}{CH}_{2}CN\\overset{\\phantom{H^{+}/H_{2}O\\ }}{\\rightarrow}\\text{ }A\\underset{\\phantom{\\Delta\\ }}{\\overset{\\phantom{{NH}_{3}\\ }}{\\rightarrow}}\\text{ }B\\overset{\\phantom{NaOBr\\ }}{\\rightarrow}C\n$$",
+  "question": "[[image:/mock-assets/gt14/jee/qp-5822177f71bc46a3eb15f6103e801a5eb8d59495.png]]",
   "answer": "C",
   "solution": "\\(c\\)\n${CH}_{3}{CH}_{2}CN\\overset{\\phantom{{II}^{+}/H_{2}O\\ }}{\\rightarrow}{CH}_{3}{CH}_{2}COOH\\underset{\\phantom{A\\ }}{\\overset{\\phantom{NH\\ }}{\\rightarrow}}$\\\n$${CH}_{3}{Cl}_{2}{CONH}_{2}\\overset{\\phantom{\\text{~Horman bromide reaction~}\\ }}{\\rightarrow}{CH}_{3}{CH}_{2}{NH}_{2}$$",
   "source_number": 40,

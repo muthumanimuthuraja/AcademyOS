@@ -567,7 +567,7 @@ Artisan::command('academyos:about', function () {
         // are preserved by the publisher. Missing mocks are reported and
         // skipped, never created (creating one could open a locked paper).
         $papers = [];
-        foreach (range(1, 13) as $n) { $papers[] = ['jee', sprintf('gt%02d', $n)]; }
+        foreach (range(1, 14) as $n) { $papers[] = ['jee', sprintf('gt%02d', $n)]; }
         foreach (range(1, 12) as $n) { $papers[] = ['neet', sprintf('gt%02d', $n)]; }
         $failures = 0;
         foreach ($papers as [$track, $gt]) {
