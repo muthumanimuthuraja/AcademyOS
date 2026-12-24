@@ -78,7 +78,7 @@ jobs:
           $mode = $argv[1] ?? 'before';
           $ids = DB::table('jee_mocks')->where('title', 'JEE GT 14')->where('grade', 12)->pluck('id')->all();
           echo 'MOCK_IDS ' . json_encode($ids) . PHP_EOL;
-          $all = collect(DB::select('SHOW TABLES'))->map(fn($r) => array_values((array) $r)[0]);
+          $all = collect(DB::select("SELECT name FROM sqlite_master WHERE type = 'table'"))->pluck('name');
           $cands = $all->filter(fn($t) => preg_match('/attempt|answer|response|submission/', $t));
           $snap = ['time' => time(), 'tables' => []];
           foreach ($cands as $t) {
@@ -128,10 +128,10 @@ jobs:
           php /tmp/q40-answers.php before
           echo "=== DRY RUN ==="
           php artisan mock:refresh-all-gt simplify --only=jee-gt14 --dry-run | tee /tmp/q40-dry.txt
-          grep -q "jee-gt14" /tmp/q40-dry.txt
+          grep -q "JEE GT 14 refresh" /tmp/q40-dry.txt
           echo "=== REAL RUN ==="
           php artisan mock:refresh-all-gt simplify --only=jee-gt14 | tee /tmp/q40-real.txt
-          grep -q "jee-gt14" /tmp/q40-real.txt
+          grep -q "JEE GT 14 refresh" /tmp/q40-real.txt
           php artisan optimize:clear
           php /tmp/q40-answers.php after
           php artisan tinker --execute="foreach (DB::table('jee_mocks')->where('title','JEE GT 14')->where('grade',12)->orderBy('id')->get() as \$r) { echo \$r->id.'|'.\$r->tenant_id.'|'.\$r->seed.'|'.\$r->settings.PHP_EOL; }" > /tmp/q40-entry-after.txt
