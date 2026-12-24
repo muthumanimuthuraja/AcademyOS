@@ -48,6 +48,12 @@ html { scroll-behavior:smooth; }
 .jee-exam-shell .jee-option.is-answer-key .jee-option-letter { border-color:#2e9e6b; background:#1e7a4f; color:#fff; }
 .pr-answer-badge { margin-left:auto; flex:0 0 auto; padding:.22rem .6rem; border:1px solid #2e9e6b; border-radius:99px; background:#14532d; color:#b1f0da; font-size:.75rem; font-weight:800; white-space:nowrap; }
 .pr-numeric-answer { display:inline-flex; align-items:center; gap:.45rem; margin-top:.7rem; padding:.5rem .85rem; border:1px solid #2e9e6b; border-radius:.65rem; background:linear-gradient(145deg,#17352c,#12291f); color:#b1f0da; font-weight:800; }
+.pr-solution { margin-top:1rem; padding:1rem; border:1px solid #2e9e6b; border-radius:.8rem; background:linear-gradient(160deg,#12291f,#101a2d); color:#edf3ff; }
+.pr-solution h3 { margin:0 0 .5rem; color:#b1f0da; font-size:1rem; }
+.pr-solution .pr-solution-body { line-height:1.65; overflow-wrap:anywhere; }
+.pr-solution img { max-width:100%; height:auto; border-radius:.5rem; }
+.pr-solution table { border-collapse:collapse; max-width:100%; }
+.pr-solution td, .pr-solution th { border:1px solid #435473; padding:.35rem .55rem; }
 @endif
 </style>
 <div class="jee-surface jee-exam-shell" id="jee-console">
@@ -133,6 +139,12 @@ html { scroll-behavior:smooth; }
                                 </button>
                             </div>
                         </fieldset>
+                        @if(!empty($demo) && !empty($proofread))
+                        <section class="pr-solution" aria-label="Faculty answer and solution">
+                            <h3>✓ Answer key: {{ $proofread['rows'][$index]['display_answer'] ?? '' }} · Worked solution (faculty only)</h3>
+                            <div class="pr-solution-body jee-math">@if(!empty($proofread['rows'][$index]['solution_html'])){!! $proofread['rows'][$index]['solution_html'] !!}@elseif(!empty($proofread['rows'][$index]['solution'])){{ $proofread['rows'][$index]['solution'] }}@else<em>Solution not added yet — use Change to add it.</em>@endif</div>
+                        </section>
+                        @endif
                     </article>
                 @endforeach
                 <div class="jee-question-navigation">

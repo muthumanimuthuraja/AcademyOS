@@ -38,11 +38,16 @@ class MockProofread
         $originals = [];
         foreach (json_decode($exam->questions, true) ?: [] as $i => $row) {
             $n = (int) ($row['source_number'] ?? $i + 1);
+            // Faculty proofread shows student-identical rendering PLUS
+            // answer + full solution: build sanitized solution_html
+            // (images/tables/KaTeX) exactly like question_html.
+            $rich = MockRichContent::buildHtml($row);
             $originals[$n] = [
                 'question' => $row['question'] ?? '',
                 'option_a' => $row['option_a'] ?? '', 'option_b' => $row['option_b'] ?? '',
                 'option_c' => $row['option_c'] ?? '', 'option_d' => $row['option_d'] ?? '',
                 'answer' => $row['answer'] ?? '', 'solution' => $row['solution'] ?? '',
+                'solution_html' => $rich['solution_html'] ?? null,
                 'kind' => $row['kind'] ?? 'mcq',
             ];
         }
