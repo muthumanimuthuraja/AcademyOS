@@ -42,11 +42,11 @@
         @endif
     </p>
     @endif
-    @if(!empty($demo))
+    @if(!empty($demo) || in_array($track, ['jee','neet'], true))
     <nav class="mock-track" aria-label="Choose exam track">
         <a href="{{ route('jee.index') }}" @if($track === 'jee') aria-current="page" @endif>JEE</a>
         <a href="{{ route('neet.index') }}" @if($track === 'neet') aria-current="page" @endif>NEET</a>
-        <a href="{{ route('prime.index') }}" @if($track === 'prime') aria-current="page" @endif>Prime Foundation</a>
+        @if(!empty($demo))<a href="{{ route('prime.index') }}" @if($track === 'prime') aria-current="page" @endif>Prime Foundation</a>@endif
     </nav>
     @else
     <p><small><a href="{{ route('mock.tests.index', ['change' => 1]) }}">Change class</a></small></p>

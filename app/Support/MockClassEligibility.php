@@ -173,7 +173,10 @@ class MockClassEligibility
         if (strtoupper($track) === 'PRIME') return in_array($grade, [6, 7, 8, 9, 10], true);
         $encoded = $this->numberedRoll($roll);
 
-        return $encoded === null || ($encoded['track'] === $track && $encoded['grade'] === $grade);
+        // Cross-track (2026-12-24): NEET-side students may write JEE exams
+        // and vice versa. Candidate assignment + entry batch rule govern;
+        // roll only encodes grade here, not track.
+        return $encoded === null || $encoded['grade'] === $grade;
     }
 
     private function numberedRoll(string $roll): ?array
