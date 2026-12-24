@@ -32,8 +32,14 @@ class MockContentSyncTest extends TestCase {
   // Current version: no questions payload resent.
   $this->postJson(route('jee.save',[$mock,$rec]),['focus'=>0,'content_version'=>MockContentSync::version($exam)])
        ->assertOk()->assertJsonMissingPath('questions');
-  // Console ships the poll/swap JS + initial version.
+  // Refresh button force-fetch: even with current version, questions return.
+  $forced=$this->postJson(route('jee.save',[$mock,$rec]),
+       ['focus'=>0,'content_version'=>MockContentSync::version($exam),'content_refresh'=>true])->assertOk();
+  $this->assertCount(75,$forced->json('questions'));
+  // Console ships poll/swap JS, initial version + Refresh button/toast.
   $this->get(route('jee.attempt',[$mock,$rec]))->assertOk()
-       ->assertSee('contentVersion',false)->assertSee('Question updated by faculty',false);
+       ->assertSee('contentVersion',false)->assertSee('Question updated by faculty',false)
+       ->assertSee('jee-refresh-questions',false)->assertSee('Refresh questions',false)
+       ->assertSee('Already up to date',false)->assertSee('content_refresh:true',false);
  }
 }

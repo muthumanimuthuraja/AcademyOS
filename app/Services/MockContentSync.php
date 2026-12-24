@@ -30,10 +30,10 @@ class MockContentSync
      * Extra save-response fields when the client's version is stale.
      * $paper is the attempt's shuffled paper from the track service.
      */
-    public static function stalePayload(object $mock, ?string $clientVersion, array $paper): array
+    public static function stalePayload(object $mock, ?string $clientVersion, array $paper, bool $force = false): array
     {
         $version = self::version($mock);
-        if ($clientVersion === null || hash_equals($version, $clientVersion)) {
+        if (!$force && ($clientVersion === null || hash_equals($version, $clientVersion))) {
             return ['content_version' => $version];
         }
 

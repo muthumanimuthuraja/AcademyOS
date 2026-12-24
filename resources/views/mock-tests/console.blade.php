@@ -15,6 +15,12 @@
 #cbt-lock-overlay button { padding:.8rem 1.4rem; border-radius:.7rem; border:0; font:inherit; font-weight:700; cursor:pointer; }
 #cbt-warning { margin:.6rem 0; padding:.6rem .9rem; border:1px solid #f0b35b; border-radius:.6rem; background:#fff8e8; color:#6b4a00; }
 #cbt-warning[hidden] { display:none; }
+.jee-progress-row { grid-template-columns:auto auto minmax(60px,1fr) auto; }
+#jee-refresh-questions { min-height:40px; padding:.45rem .9rem; border-radius:10px; border:1px solid #4dc6a1; background:#14532d; color:#eafff4; font:inherit; font-weight:700; cursor:pointer; white-space:nowrap; }
+#jee-refresh-questions:hover:not(:disabled) { background:#1e7a4f; }
+#jee-refresh-questions:disabled { opacity:.55; cursor:wait; }
+#jee-toast { position:fixed; left:50%; bottom:1.2rem; transform:translateX(-50%); z-index:70; max-width:min(92vw,34rem); padding:.75rem 1.1rem; border-radius:.7rem; background:#14532d; color:#eafff4; font-weight:700; text-align:center; box-shadow:0 12px 40px #03071488; }
+#jee-toast[hidden] { display:none; }
 .jee-shortcuts-help { margin:.6rem 0 0; color:inherit; opacity:.72; font-size:.78rem; text-align:center; }
 html { scroll-behavior:smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
@@ -79,7 +85,9 @@ html { scroll-behavior:smooth; }
             <div class="jee-progress-track" role="progressbar" aria-label="Answered questions" aria-valuemin="0" aria-valuemax="{{ $total }}" aria-valuenow="0">
                 <span id="jee-progress-bar"></span>
             </div>
+            <button type="button" id="jee-refresh-questions" title="Get the latest question corrections now — your answers and timer stay safe">↻ Refresh questions</button>
         </div>
+        <div id="jee-toast" role="status" aria-live="polite" hidden></div>
         <div class="jee-console">
             <section class="jee-stage" aria-label="Exam question">
                 <nav class="jee-tabs" aria-label="Subjects">
@@ -284,6 +292,30 @@ html { scroll-behavior:smooth; }
         progress.setAttribute('aria-valuenow', String(answered));
         document.getElementById('jee-progress-bar').style.width = (answered / panes.length * 100) + '%';
     }
+    let toastTimer = null;
+    function showToast(text) {
+        const toast = document.getElementById('jee-toast');
+        toast.textContent = text;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 4000);
+    }
+    // Swap question/option HTML in place; inputs (checked answers,
+    // numerical values), timer, focus and fullscreen untouched.
+    function applyQuestions(data) {
+        if (!Array.isArray(data.questions) || data.questions.length !== panes.length) return false;
+        data.questions.forEach((q, i) => {
+            const copy = panes[i].querySelector('.jee-question-copy');
+            if (copy) { copy.innerHTML = q.question_html || ''; if (!q.question_html) copy.textContent = q.question || ''; delete copy.dataset.mathRendered; }
+            panes[i].querySelectorAll('.jee-option').forEach(label => {
+                const letter = label.querySelector('input[type=radio]')?.value;
+                const opt = label.querySelector('.jee-option-copy');
+                if (opt && letter && q.options) { opt.innerHTML = (q.options_html && q.options_html[letter]) || ''; if (!(q.options_html && q.options_html[letter])) opt.textContent = q.options[letter] || ''; delete opt.dataset.mathRendered; }
+            });
+        });
+        if (window.typesetMath) window.typesetMath(root);
+        return true;
+    }
     function save(payload, quiet = false) {
         const key = 'question' in payload ? payload.question : null;
         if (key !== null) {
@@ -330,20 +362,9 @@ html { scroll-behavior:smooth; }
                             lockCount.textContent = warning.textContent;
                         }
                     }
-                    if (Array.isArray(data.questions) && data.questions.length === panes.length) {
-                        // Question corrected mid-exam: swap HTML in place.
-                        // Inputs/checked answers, timer, focus untouched.
-                        data.questions.forEach((q, i) => {
-                            const copy = panes[i].querySelector('.jee-question-copy');
-                            if (copy) { copy.innerHTML = q.question_html || ''; if (!q.question_html) copy.textContent = q.question || ''; delete copy.dataset.mathRendered; }
-                            panes[i].querySelectorAll('.jee-option').forEach(label => {
-                                const letter = label.querySelector('input[type=radio]')?.value;
-                                const opt = label.querySelector('.jee-option-copy');
-                                if (opt && letter && q.options) { opt.innerHTML = (q.options_html && q.options_html[letter]) || ''; if (!(q.options_html && q.options_html[letter])) opt.textContent = q.options[letter] || ''; delete opt.dataset.mathRendered; }
-                            });
-                        });
-                        if (window.typesetMath) window.typesetMath(root);
+                    if (applyQuestions(data)) {
                         message.textContent = 'Question updated by faculty — your answers are safe.';
+                        showToast('Question updated by faculty — your answers are safe.');
                     }
                     if (typeof data.content_version === 'string') contentVersion = data.content_version;
                     if (data.submitted) {
@@ -475,6 +496,41 @@ html { scroll-behavior:smooth; }
             retryPending();
         }
     }, 10000);
+
+    // Refresh questions button: force-fetch latest corrections now
+    // (same sync as heartbeat, immediate). Answers/timer untouched.
+    document.getElementById('jee-refresh-questions').addEventListener('click', async event => {
+        const button = event.currentTarget;
+        if (finished || button.disabled) return;
+        button.disabled = true;
+        const label = button.textContent;
+        button.textContent = 'Refreshing…';
+        try {
+            await queue; // let any in-flight answer save land first
+            const previousVersion = contentVersion;
+            const response = await fetch(saveUrl, {method:'POST',
+                headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token},
+                body:JSON.stringify({focus:current, content_version:contentVersion, content_refresh:true})});
+            if (!response.ok) throw new Error('refresh failed');
+            const data = await response.json();
+            const applied = applyQuestions(data);
+            if (typeof data.content_version === 'string') contentVersion = data.content_version;
+            if (applied && data.content_version !== previousVersion) {
+                message.textContent = 'Questions updated — your answers are safe.';
+                showToast('✓ Questions updated — your answers are safe.');
+            } else {
+                message.textContent = 'Already up to date — no question changes.';
+                showToast('✓ Already up to date — no question changes.');
+            }
+            if (data.submitted) { finished = true; window.location.reload(); }
+        } catch {
+            message.textContent = 'Could not refresh questions. Check connection and tap Refresh again — answers are safe.';
+            showToast('Could not refresh. Check connection and tap Refresh again.');
+        } finally {
+            button.disabled = false;
+            button.textContent = label;
+        }
+    });
 
     // ---- Exam panel shortcuts (students + faculty, this console only) ----
     // Ctrl+Enter = Save & next question (faculty proofread mode: the

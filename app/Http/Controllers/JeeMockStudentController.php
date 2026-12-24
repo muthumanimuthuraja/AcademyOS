@@ -138,9 +138,11 @@ class JeeMockStudentController
             'finish' => 'sometimes|required|boolean',
             'violation' => 'sometimes|required|in:tab_hidden,window_blur,fullscreen_exit',
             'content_version' => 'sometimes|nullable|string|max:64',
+            'content_refresh' => 'sometimes|boolean',
         ]);
         $clientVersion = $data['content_version'] ?? null;
-        unset($data['content_version']);
+        $forceRefresh = !empty($data['content_refresh']);
+        unset($data['content_version'], $data['content_refresh']);
         $attempt = $attempts->update($exam, $record, $data);
 
         $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
@@ -157,7 +159,7 @@ class JeeMockStudentController
             'violation_count' => (int) ($state['violation_count'] ?? count($state['violations'] ?? [])),
             'violation_limit' => \App\Services\MockExamEmergencyExtend::violationLimitFor($state, $exam, (string) $student->roll),
         ], $attempt->submitted_at === null
-            ? \App\Services\MockContentSync::stalePayload($exam, $clientVersion, $attempts->paper($exam, $attempt))
+            ? \App\Services\MockContentSync::stalePayload($exam, $clientVersion, $attempts->paper($exam, $attempt), $forceRefresh)
             : []))->header('Cache-Control', 'private, no-store');
     }
 
