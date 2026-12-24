@@ -48,10 +48,10 @@ jobs:
           git show --stat --oneline HEAD | head -20
       - name: Deploy, refresh GT14 dry and real, verify Q40 entry answers cache
         env:
-          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
-          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
-          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
-          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
         run: |
           set -euo pipefail
           tar -czf /tmp/pkg-q40.tgz -T /tmp/q40-files.txt
