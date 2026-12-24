@@ -499,7 +499,7 @@
     "portion": "Question 30",
     "difficulty": "medium",
     "kind": "mcq",
-    "question": "Match the items in Column I with their corresponding speed/value in\nColumn II:\n\n| Column I | Column II |\n|---|---|\n| P. Speed of sound in air | 1. $5500\\text{~m/s}$ |\n| Q. Speed of sound in glass | 2. $1435\\text{~/s}$ |\n| R. Speed of sound in water | 3. $330\\text{~m/s}$ |\n| S. Pain threshold level of sound | 4. Above $120\\text{~decibels}$ |",
+    "question": "Match the items in Column I with their corresponding speed/value in\nColumn II:\n\n| Column I | Column II |\n|---|---|\n| P. Speed of sound in air | 1. $5500\\text{~m/s}$ |\n| Q. Speed of sound in glass | 2. $1435\\text{~m/s}$ |\n| R. Speed of sound in water | 3. $330\\text{~m/s}$ |\n| S. Pain threshold level of sound | 4. Above $120\\text{~decibels}$ |",
     "option_a": "P-1, Q-2, R-3, S-4",
     "option_b": "P-3, Q-1, R-2, S-4",
     "option_c": "P-3, Q-2, R-1, S-4",

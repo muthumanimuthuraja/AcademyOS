@@ -41,8 +41,9 @@ removed/set false. Entry is LOCKED by the publisher.
 4. **Gr10 paper header** prints "OBJECTIVE TEST -07" and date
    21.10.2026 (others OT-08, 05.11.2026); filename and Muthu's
    instruction say OT-08, stored as PRIME OT-08. Confirm.
-5. Wording preserved as printed, incl. likely typos: Gr8 Q45
-   "Body becomes curviers", Gr6 Q30 Column II "1435 /s" (missing
-   m), Gr7 Q2 option "$Multipleof4$". Faculty to confirm/fix.
+5. Spelling/LaTeX audit 2026-12-24: "curviers"→"curvier",
+   "1435 /s"→"1435 m/s", "$Multipleof4$"→"Multiple of 4",
+   Gr8 trig options sinA/cosA→\sin A/\cos A etc., Gr9 Q36
+   H2SO4 subscripted. KaTeX re-validated 708 segments, 0 errors.
 6. Full visual proofread of every question/options in faculty view
    before opening (figures: none; tables above especially).
