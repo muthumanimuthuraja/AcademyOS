@@ -479,4 +479,47 @@ class MockFacultyDemoTest extends TestCase
         $this->get('/jee')->assertOk()->assertSee('JEE GT 10');
         $this->get('/t/school-demo/faculty-reviewers')->assertForbidden();
     }
+    public function test_student_tab_both_classes_all_exams_no_locks_answers_visible(): void
+    {
+        [$tenant, $student, $jeeMock, $jeeRecord, $neetMock] = $this->setupAll();
+        $this->assertSame(0, Artisan::call('mock:create-faculty-demo', ['tenant' => 'school-demo']));
+        $demoRecord = MockFacultyDemo::recordIdForTenant($tenant->id);
+        // Not a candidate anywhere + every exam entry-locked: still open.
+        foreach (['jee', 'neet'] as $track) {
+            DB::table($track.'_mocks')->update(['candidates' => json_encode([])]);
+        }
+        $settings = json_encode(['order' => 'original', 'result_mode' => 'later', 'result_posted' => false,
+            'entry_closed' => true, 'exam_date' => '2026-12-12', 'start_time' => '08:00']);
+        $primeMock = DB::table('prime_mocks')->insertGetId(['tenant_id' => $tenant->id, 'title' => 'PRIME OT-08 Gr.6',
+            'grade' => 6, 'seed' => 'seed', 'questions' => json_encode($this->questions()),
+            'candidates' => json_encode([]), 'settings' => $settings, 'created_at' => now(), 'updated_at' => now()]);
+        $simplifyBatch = DB::table('academic_batches')->insertGetId(['branch_id' =>
+            DB::table('branches')->where('tenant_id', $tenant->id)->value('id'),
+            'academic_year' => '2026-2027', 'name' => 'Simplify JEE']);
+
+        // Student tab + Prime Foundation class.
+        $this->post('/login', ['account_type' => 'student', 'class_id' => 'prime',
+            'roll' => 'studentadminsimplify', 'password' => 'studentadminsimplify'])
+            ->assertRedirect(route('prime.index'));
+        $this->get('/prime')->assertOk()->assertSee('PRIME OT-08 Gr.6')
+            ->assertSee('JEE')->assertSee('NEET')->assertSee('Prime Foundation')
+            ->assertDontSee('Entry closed');
+        $this->get('/jee')->assertOk()->assertSee('JEE GT 10')->assertDontSee('Entry closed');
+        $this->get('/neet')->assertOk()->assertSee('NEET GT 10')->assertDontSee('Entry closed');
+        // Locked Prime exam starts; exact student console + answer/solution.
+        $this->post("/prime/$primeMock/$demoRecord/start")->assertRedirect(route('prime.attempt', [$primeMock, $demoRecord]));
+        $this->get("/prime/$primeMock/$demoRecord")->assertOk()
+            ->assertSee('Answer key: B')->assertSee('Sol 1');
+        $this->post('/logout');
+
+        // Student tab + Simplify JEE class.
+        $this->post('/login', ['account_type' => 'student', 'class_id' => (string) $simplifyBatch,
+            'roll' => 'studentadminsimplify', 'password' => 'studentadminsimplify'])
+            ->assertRedirect(route('jee.index'));
+        $this->post("/jee/$jeeMock/$demoRecord/start")->assertRedirect(route('jee.attempt', [$jeeMock, $demoRecord]));
+        $this->get("/jee/$jeeMock/$demoRecord")->assertOk()
+            ->assertSee('Answer key: B')->assertSee('Sol 1');
+        $this->post("/neet/$neetMock/$demoRecord/start")->assertRedirect(route('neet.attempt', [$neetMock, $demoRecord]));
+        $this->get("/neet/$neetMock/$demoRecord")->assertOk()->assertSee('Answer key: B');
+    }
 }

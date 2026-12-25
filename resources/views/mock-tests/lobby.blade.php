@@ -72,7 +72,7 @@
             <li @if(preg_match('/GT[-\s]*(\d+)\b/i', $mock->title, $gm) && (int) $gm[1] === $featuredGt) class="featured" @endif>@if($entryClosed)<div class="mock-card" aria-disabled="true">@else<a href="{{ route($track.'.attempt', [$mock->id, $student->id]) }}">@endif
                 @if(preg_match('/GT[-\s]*(\d+)\b/i', $mock->title, $gm) && (int) $gm[1] === $featuredGt)<span class="featured-badge">⭐ NEXT EXAM · GT-{{ $featuredGt }}</span>@endif
                 <strong>{{ $mock->title }}</strong>
-                @php $sched = app(\App\Services\MockExamSettings::class)->scheduleLabel($mock); @endphp
+                @php $sched = empty($demo) ? app(\App\Services\MockExamSettings::class)->scheduleLabel($mock) : 'Entry open for faculty demo'; @endphp
                 @if($sched)<small>{{ $sched }}</small>@endif
                 @include('mock-tests.entry-countdown', ['mock' => $mock, 'variant' => 'card', 'recordId' => $student->id])
                 <small>Class {{ $studentClass }} · {{ $student->institution }} · {{ $student->name }}</small>

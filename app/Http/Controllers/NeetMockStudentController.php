@@ -23,18 +23,20 @@ class NeetMockStudentController
         $mocks = $mockQuery->get(
             ['id', 'tenant_id', 'title', 'grade', 'candidates', 'settings']);
         $eligibility = app(MockClassEligibility::class);
+        $demo = MockFacultyDemo::isDemoUser($request->user());
+        $demoRecordIds = $demo ? MockFacultyDemo::demoRecordIds() : [];
         $available = [];
         foreach ($mocks as $mock) {
             $candidates = json_decode($mock->candidates, true, flags: JSON_THROW_ON_ERROR);
             foreach ($records as $record) {
-                if ((int) $mock->tenant_id === (int) $record->tenant_id && in_array((int) $record->id, $candidates, true)
-                    && $eligibility->matchesPublishedMock($record->roll, 'NEET', (int) $mock->grade)) {
+                if ((int) $mock->tenant_id === (int) $record->tenant_id && (in_array((int) $record->id, $demoRecordIds, true)
+                    || (in_array((int) $record->id, $candidates, true)
+                    && $eligibility->matchesPublishedMock($record->roll, 'NEET', (int) $mock->grade)))) {
                     $available[] = [$mock, $record, $eligibility->grade('', $record->roll)];
                 }
             }
         }
 
-        $demo = MockFacultyDemo::isDemoUser($request->user());
         // Sat 2026-12-12 only: no NEET mock is available; only Simplify JEE
         // (faculty demo always sees every mock).
         if (!$demo && app(\App\Services\MockExamSettings::class)::simplifyOnlyToday()) $available = [];

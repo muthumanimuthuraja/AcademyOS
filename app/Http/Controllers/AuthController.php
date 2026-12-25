@@ -60,6 +60,32 @@ class AuthController extends Controller
                 'roll' => ['required', 'string', 'max:40'],
                 'password' => ['required', 'string'],
             ]);
+            // Shared demo as a student (Muthu 2026-12-25): roll AND
+            // password studentadminsimplify works on the Student tab
+            // under EITHER class (Simplify JEE or Prime Foundation).
+            // It then runs like a student account across JEE/NEET/Prime
+            // with no entry locks (faculty-demo bypass in controllers).
+            if (strtolower(trim($data['roll'])) === MockFacultyDemo::USERNAME) {
+                if (!in_array((string) $data['class_id'], ['prime', 'spf'], true)
+                    && !ctype_digit((string) $data['class_id'])) {
+                    throw ValidationException::withMessages(['class_id' => 'Choose Simplify JEE or Prime Foundation.']);
+                }
+                $demo = User::where('username', MockFacultyDemo::USERNAME)
+                    ->where('is_demo', true)->first();
+                $activeMembership = $demo && DB::table('tenant_memberships')
+                    ->where('user_id', $demo->id)->where('active', true)->exists();
+                $pwVariants = array_unique([$data['password'], strtolower($data['password'])]);
+                if (!$demo || !$activeMembership
+                    || !collect($pwVariants)->contains(fn ($pw) => Hash::check($pw, $demo->password))) {
+                    throw ValidationException::withMessages(['password' => 'Invalid student login. Check your class, roll number and password.']);
+                }
+                Auth::loginUsingId($demo->id, false);
+                $studentSelection = ['user_id' => (int) $demo->id,
+                    'track' => in_array((string) $data['class_id'], ['prime', 'spf'], true) ? 'prime' : 'jee',
+                    'class_id' => ctype_digit((string) $data['class_id']) ? (int) $data['class_id'] : 0,
+                    'class_name' => 'Faculty Demo'];
+                goto student_login_done;
+            }
             // Regroup 2026-12-22: two heads only. Prime Foundation
             // roll A-6xxx (6F) / B-6xxx (GR.6 MVM-2) etc; Simplify JEE
             // roll A-/AA-/B-/BB-/E-121xx routes to its batch. Password
@@ -188,6 +214,7 @@ class AuthController extends Controller
             $studentSelection = ['user_id' => (int) $matches->first()->id,
                 'track' => strtolower($track), 'class_id' => (int) $data['class_id'],
                 'class_name' => $selected->name];
+            student_login_done: ;
         } elseif (!str_contains(trim((string) $request->input('email')), '@')) {
             // Faculty reviewer/demo login by username (shared demo:
             // username + password both "studentadminsimplify"). Only
@@ -259,6 +286,15 @@ class AuthController extends Controller
         // 2026-12-23: options showing are correct) -- JEE & NEET mock
         // card -> all exams -> exam name -> proofread console. Never
         // Staff Management (403 for HODs).
+        // Shared demo always lands in the student exam lobby (JEE tab,
+        // with NEET + Prime Foundation switches), whichever login tab
+        // was used; ses faculty keep the options dashboard below.
+        if (!$studentSelection && Auth::user()?->username === MockFacultyDemo::USERNAME
+            && MockFacultyDemo::isDemoUser(Auth::user())) {
+            $intended = (string) $request->session()->pull('url.intended', '');
+            $path = (string) parse_url($intended, PHP_URL_PATH);
+            return redirect(preg_match('#^/(jee|neet|prime)(/|$)#', $path) ? $intended : route('jee.index'));
+        }
         if (!$studentSelection && ($editorSlug = MockFacultyDemo::editorTenantSlug(Auth::user()))) {
             $intended = (string) $request->session()->pull('url.intended', '');
             $path = (string) parse_url($intended, PHP_URL_PATH);

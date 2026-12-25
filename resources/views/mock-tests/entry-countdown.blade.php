@@ -4,6 +4,10 @@
      from the offset. Variant: banner (under logo/header) or card. --}}
 @php
     $entryState = app(\App\Services\MockExamSettings::class)->entryStateForRecord($mock, $recordId ?? null);
+    // Faculty demo: no locks on any exam, always open (2026-12-25).
+    if (!empty($recordId) && \App\Services\MockFacultyDemo::isDemoRecord((int) $recordId)) {
+        $entryState['state'] = 'open'; $entryState['target'] = null;
+    }
     $variant = $variant ?? 'banner';
     $remaining = $entryState['target'] ? max(0, $entryState['target'] - $entryState['server_now']) : 0;
     $hhmmss = sprintf('%02d:%02d:%02d', intdiv($remaining, 3600), intdiv($remaining % 3600, 60), $remaining % 60);

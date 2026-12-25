@@ -23,18 +23,20 @@ class PrimeMockStudentController
         $mocks = $mockQuery->get(
             ['id', 'tenant_id', 'title', 'grade', 'candidates', 'settings']);
         $eligibility = app(MockClassEligibility::class);
+        $demo = MockFacultyDemo::isDemoUser($request->user());
+        $demoRecordIds = $demo ? MockFacultyDemo::demoRecordIds() : [];
         $available = [];
         foreach ($mocks as $mock) {
             $candidates = json_decode($mock->candidates, true, flags: JSON_THROW_ON_ERROR);
             foreach ($records as $record) {
-                if ((int) $mock->tenant_id === (int) $record->tenant_id && in_array((int) $record->id, $candidates, true)
-                    && $eligibility->matchesPublishedMock($record->roll, 'PRIME', (int) $mock->grade)) {
+                if ((int) $mock->tenant_id === (int) $record->tenant_id && (in_array((int) $record->id, $demoRecordIds, true)
+                    || (in_array((int) $record->id, $candidates, true)
+                    && $eligibility->matchesPublishedMock($record->roll, 'PRIME', (int) $mock->grade)))) {
                     $available[] = [$mock, $record, (int) $mock->grade];
                 }
             }
         }
 
-        $demo = MockFacultyDemo::isDemoUser($request->user());
         $tenantSlug = $demo ? DB::table('tenants')->whereIn('id', $records->pluck('tenant_id'))->value('slug') : null;
         // Per-student lobby: hide GTs this student already submitted
         // (results stay in My Results); in-progress shows Resume;
