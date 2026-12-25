@@ -999,6 +999,18 @@ Artisan::command('academyos:about', function () {
 )->purpose('Create/update faculty demo account (student view, editor-only admin, candidate in every mock; idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:create-principal {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $r = app(\App\Services\PrincipalDashboard::class)->seed($tenant->id, (bool) $this->option('dry-run'));
+        $this->info('Principal view-only account mvmprincipal '.($r['created'] ? 'created' : 'exists').' (#'.($r['user_id'] ?? 'new').'). Login Faculty/Admin tab, username and password both mvmprincipal.');
+        return 0;
+    }
+)->purpose('Create/update MVM principal view-only dashboard account (A school + Prime A only)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:create-faculty-reviewer {tenant : Tenant slug or id} {--username= : Login username} {--password= : Login password} {--name= : Faculty name} {--subject= : Physics, Chemistry, Mathematics or Biology} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))

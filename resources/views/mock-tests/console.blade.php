@@ -91,6 +91,7 @@ html { scroll-behavior:smooth; }
             <div class="jee-progress-track" role="progressbar" aria-label="Answered questions" aria-valuemin="0" aria-valuemax="{{ $total }}" aria-valuenow="0">
                 <span id="jee-progress-bar"></span>
             </div>
+            @if(!empty($demo))<button type="button" id="jee-skip-reading" title="Demo only: skip reading time and start answering">⏭ Skip reading time</button>@endif
             <button type="button" id="jee-refresh-questions" title="Get the latest question corrections now — your answers and timer stay safe">↻ Refresh questions</button>
         </div>
         <div id="jee-toast" role="status" aria-live="polite" hidden></div>
@@ -434,6 +435,7 @@ html { scroll-behavior:smooth; }
     }
     function clock() {
         const time = now();
+        const skipBtn=document.getElementById('jee-skip-reading'); if(skipBtn) skipBtn.hidden = time>=unlock;
         const writable = time >= unlock && time < deadline && !ending && !paused;
         if (writable !== active) {
             active = writable;
@@ -442,8 +444,8 @@ html { scroll-behavior:smooth; }
             if (active) save({focus:current}, true);
         }
         const left = Math.max(0, Math.ceil((time < unlock ? unlock : deadline) - time));
-        document.getElementById('jee-clock').textContent = demo ? 'No time limit' : [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map(value => String(value).padStart(2, '0')).join(':');
-        document.getElementById('jee-phase').textContent = demo ? 'Faculty demo · student view' : (paused ? 'Paused by admin · answers locked' : (time < unlock ? 'Reading time · answers locked' : (time < deadline ? 'Active exam' : 'Time ended · submitting')));
+        document.getElementById('jee-clock').textContent = (demo && time >= unlock) ? 'No time limit' : [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map(value => String(value).padStart(2, '0')).join(':');
+        document.getElementById('jee-phase').textContent = demo ? (time < unlock ? 'Reading time · answers locked (demo)' : 'Faculty demo · student view') : (paused ? 'Paused by admin · answers locked' : (time < unlock ? 'Reading time · answers locked' : (time < deadline ? 'Active exam' : 'Time ended · submitting')));
         if (time >= deadline && !ending && !finished && !paused) {
             // Re-check server deadline first (emergency extend may have moved it).
             ending = true; deadlineCheck = true;
@@ -509,6 +511,11 @@ html { scroll-behavior:smooth; }
         }
     }, 10000);
 
+    const skipReading=document.getElementById('jee-skip-reading');
+    if(skipReading) skipReading.addEventListener('click', async()=>{ skipReading.disabled=true;
+      try{ const r=await fetch(saveUrl,{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token},body:JSON.stringify({skip_reading:true})});
+        const d=await r.json(); if(typeof d.unlock==='number') unlock=d.unlock; skipReading.hidden=true; showToast("Reading skipped"); clock();
+      }catch{ skipReading.disabled=false; } });
     // Refresh questions button: force-fetch latest corrections now
     // (same sync as heartbeat, immediate). Answers/timer untouched.
     document.getElementById('jee-refresh-questions').addEventListener('click', async event => {

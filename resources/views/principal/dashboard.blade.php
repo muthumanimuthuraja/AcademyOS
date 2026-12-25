@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MVM Principal Dashboard</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0b142b;color:#eef3ff;padding:20px}
+h1{font-size:clamp(26px,5vw,42px);margin:0}.sub{opacity:.85}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin:18px 0;perspective:900px}
+.card{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);border-radius:18px;padding:18px;backdrop-filter:blur(14px);transform:rotateX(2deg) rotateY(-2deg);box-shadow:0 18px 40px rgba(0,0,0,.35);transition:transform .35s}
+.card:hover{transform:rotateX(0) rotateY(0) translateY(-4px)}.card b{font-size:34px;display:block}
+section{margin:26px 0}table{width:100%;border-collapse:collapse;background:rgba(255,255,255,.06);border-radius:14px;overflow:hidden}
+th,td{padding:10px;text-align:left;border-bottom:1px solid rgba(255,255,255,.14);font-size:14px}.wrap{overflow:auto}
+.pill{border:1px solid #4dc6a1;border-radius:999px;padding:2px 9px;color:#b1f0da}
+@media(prefers-reduced-motion:reduce){.card{transition:none;transform:none}}
+</style></head><body>
+<h1>MVM Principal Dashboard</h1><p class="sub">View only · A school + Prime Foundation · Live exams, approach, subject time, results &amp; certificates · Refresh page for latest</p>
+<div class="grid">
+ <div class="card"><b>{{ $students }}</b>Students in scope</div>
+ <div class="card"><b>{{ count($live) }}</b>Writing / reading now</div>
+ <div class="card"><b>{{ count($exams) }}</b>Exams with attempts</div>
+ <div class="card"><b>{{ count($certificates) }}</b>Rank-1 certificates</div>
+</div>
+<section><h2>Live now — how exams are going</h2><div class="wrap"><table><tr><th>Exam</th><th>Student</th><th>Batch</th><th>Status</th><th>Answered</th><th>First subject</th><th>Changes</th><th>Review</th><th>Violations</th></tr>
+@forelse($live as $r)<tr><td>{{ $r['track'] }} {{ $r['exam'] }}</td><td>{{ $r['roll'] }} {{ $r['name'] }}</td><td>{{ $r['batch'] }}</td><td><span class="pill">{{ $r['status'] }}</span></td><td>{{ $r['answered'] }}/{{ $r['total'] }}</td><td>{{ $r['first_subject'] ?? '—' }}</td><td>{{ $r['changes'] }}</td><td>{{ $r['review'] }}</td><td>{{ $r['violations'] }}</td></tr>
+@empty<tr><td colspan="9">No student is writing right now.</td></tr>@endforelse</table></div></section>
+<section><h2>Subject time — where time goes</h2><div class="grid">
+@forelse($subject_time as $s)<div class="card"><b>{{ $s['avg_minutes'] }} min</b>{{ $s['subject'] }} average</div>
+@empty<div class="card">Subject time appears after answer changes are recorded.</div>@endforelse</div></section>
+<section><h2>Results by exam</h2>@foreach($exams as $e)<div class="card" style="margin-bottom:14px">
+<h3>{{ $e['track'] }} · {{ $e['title'] }}</h3><p>Submitted {{ $e['submitted'] }} · Writing {{ $e['writing'] }} · Reading {{ $e['reading'] }} · Average {{ $e['average'] ?? '—' }}
+@if($e['top'])· Top: {{ $e['top']['roll'] }} {{ $e['top']['name'] }} ({{ $e['top']['score'] ?? '—' }})@endif</p>
+<div class="wrap"><table><tr><th>Roll</th><th>Name</th><th>Status</th><th>Score</th><th>Answered</th><th>Subject time</th><th>Approach</th></tr>
+@foreach($e['rows'] as $r)<tr><td>{{ $r['roll'] }}</td><td>{{ $r['name'] }}</td><td>{{ $r['status'] }}</td><td>{{ $r['score'] ?? '—' }}</td><td>{{ $r['answered'] }}/{{ $r['total'] }}</td>
+<td>@foreach($r['subject_seconds'] as $s=>$sec){{ $s }} {{ round($sec/60) }}m @endforeach</td>
+<td>First {{ $r['first_subject'] ?? '—' }} · {{ $r['changes'] }} changes · {{ $r['review'] }} review</td></tr>@endforeach</table></div></div>@endforeach</section>
+<section><h2>Certificates — Rank 1</h2><div class="grid">@forelse($certificates as $c)
+<div class="card"><b>{{ $c['score'] ?? '—' }}</b>{{ $c['track'] }} {{ $c['exam'] }}<br>{{ $c['roll'] }} {{ $c['name'] }}</div>
+@empty<div class="card">No submitted exam yet.</div>@endforelse</div></section>
+<section><h2>Research insights — improve students</h2><div class="grid">
+@foreach($suggestions as $s)<div class="card">{{ $s }}</div>@endforeach</div></section>
+<form method="post" action="{{ route('logout') }}">@csrf<button>Sign out</button></form>
+</body></html>

@@ -225,7 +225,7 @@ class AuthController extends Controller
                 'password' => ['required', 'string'],
             ]);
             $demo = User::where('username', strtolower(trim($data['email'])))
-                ->where('is_demo', true)->first();
+                ->where(fn($q)=>$q->where('is_demo', true)->orWhere('username', \App\Services\PrincipalDashboard::USERNAME))->first();
             $activeMembership = $demo && DB::table('tenant_memberships')
                 ->where('user_id', $demo->id)->where('active', true)->exists();
             if (!$demo || !$activeMembership || !Hash::check($data['password'], $demo->password)) {
@@ -289,6 +289,10 @@ class AuthController extends Controller
         // Shared demo always lands in the student exam lobby (JEE tab,
         // with NEET + Prime Foundation switches), whichever login tab
         // was used; ses faculty keep the options dashboard below.
+        if (!$studentSelection && Auth::user()?->username === \App\Services\PrincipalDashboard::USERNAME) {
+            $slug = $memberships->firstWhere('role', \App\Services\PrincipalDashboard::ROLE)?->slug;
+            if ($slug) return redirect()->route('tenant.principal.index', $slug);
+        }
         if (!$studentSelection && Auth::user()?->username === MockFacultyDemo::USERNAME
             && MockFacultyDemo::isDemoUser(Auth::user())) {
             $intended = (string) $request->session()->pull('url.intended', '');

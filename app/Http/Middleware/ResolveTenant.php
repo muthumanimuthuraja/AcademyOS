@@ -43,6 +43,10 @@ class ResolveTenant {
                 abort(403,'Faculty demo access is limited to the question editor, error reports and linked staff pages.');
             }
         }
+        if ($membership->role === \App\Services\PrincipalDashboard::ROLE
+            && !$request->routeIs('tenant.principal.index')) {
+            abort(403,'Principal access is view-only dashboard.');
+        }
         $request->attributes->set('tenantMembership',$membership);
         return $next($request);
     }

@@ -82,7 +82,7 @@ class NeetMockStudentController
         }
         $now = now()->timestamp;
         // Faculty demo: answers unlocked immediately, no deadline.
-        $unlock = $demo ? (int) $attempt->started_at : $attempt->started_at + NeetMockPaper::READING;
+        $unlock = ($demo && !empty($state0['reading_skipped_at'] ?? $state['reading_skipped_at'] ?? null)) ? (int) ($state0['reading_skipped_at'] ?? $state['reading_skipped_at']) : $attempt->started_at + NeetMockPaper::READING;
         $state0 = json_decode($attempt->state, true) ?: [];
         $deadline = $demo ? $now + 10 * 365 * 86400 : $unlock + NeetMockPaper::WRITING + \App\Services\MockExamEmergencyExtend::extensionSeconds($state0);
         if ($attempt->submitted_at === null && $now >= $deadline) {
@@ -138,6 +138,7 @@ class NeetMockStudentController
             'violation' => 'sometimes|required|in:tab_hidden,window_blur,fullscreen_exit',
             'content_version' => 'sometimes|nullable|string|max:64',
             'content_refresh' => 'sometimes|boolean',
+            'skip_reading' => 'sometimes|boolean',
         ]);
         $clientVersion = $data['content_version'] ?? null;
         $forceRefresh = !empty($data['content_refresh']);
@@ -147,7 +148,7 @@ class NeetMockStudentController
         $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
 
         $demo = MockFacultyDemo::isDemoRecord($record);
-        $unlock = $demo ? (int) $attempt->started_at : $attempt->started_at + NeetMockPaper::READING;
+        $unlock = ($demo && !empty($state0['reading_skipped_at'] ?? $state['reading_skipped_at'] ?? null)) ? (int) ($state0['reading_skipped_at'] ?? $state['reading_skipped_at']) : $attempt->started_at + NeetMockPaper::READING;
         return response()->json(array_merge([
             'submitted' => $attempt->submitted_at !== null,
             'server_now' => now()->timestamp,

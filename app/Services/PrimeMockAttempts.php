@@ -51,7 +51,9 @@ class PrimeMockAttempts
             $now = now()->timestamp;
             // Faculty demo: no reading lock, no deadline, no auto-submit.
             $demo = MockFacultyDemo::isDemoRecord($record);
-            $unlock = $demo ? (int) $attempt->started_at : $attempt->started_at + PrimeMockPaper::READING;
+            $statePre = json_decode($attempt->state, true) ?: [];
+            // Demo sees exact student reading phase; only Skip button unlocks early.
+            $unlock = ($demo && !empty($statePre['reading_skipped_at'])) ? (int) $statePre['reading_skipped_at'] : $attempt->started_at + PrimeMockPaper::READING;
             $state0 = json_decode($attempt->state, true) ?: [];
             $end = $demo ? $now + 10 * 365 * 86400 : $unlock + PrimeMockPaper::WRITING + MockExamEmergencyExtend::extensionSeconds($state0);
             $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
@@ -60,6 +62,7 @@ class PrimeMockAttempts
                 return $attempt;
             }
             if ($now < $unlock) {
+                if ($demo && !empty($command['skip_reading'])) { $st=json_decode($attempt->state,true)?:[]; $st['reading_skipped_at']=$now; $query->update(['state'=>json_encode($st,JSON_THROW_ON_ERROR)]); return $query->first(); }
                 abort_if(array_diff(array_keys($command), ['violation']) !== [], 409, 'Answers unlock when reading time ends.');
                 if (isset($command['violation'])) {
                     $autoSubmit = !$demo && $this->recordViolation($state, $command['violation'], $now);
