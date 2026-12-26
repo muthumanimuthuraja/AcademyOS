@@ -153,8 +153,8 @@
   "answer": "A",
   "solution": "(a\\) : $R$ is independent of frequency. Current becomes maximum at\n resonance.\n\n$\\begin{matrix}\n & X_{L} = \\omega L = 2\\pi vL \\\\\n & X_{C} = \\frac{1}{\\omega C} = \\frac{1}{2\\pi vC}\n\\end{matrix}$",
   "source_number": 10,
-  "question": "In a series LCR circuit, different physical quantities vary with\n frequency $v$. Which of the following curves represent correct\n frequency variation of the corresponding quantity?",
-  "option_a": "[[image:/mock-assets/gt15/jee/qp-779b37709a88c031994a330b0a83d3a16d1e4250.jpg]]Curve I for $R$ and curve III for\n $X_{L}$",
+  "question": "In a series LCR circuit, different physical quantities vary with\n frequency $v$. Which of the following curves represent correct\n frequency variation of the corresponding quantity?\n\n[[image:/mock-assets/gt15/jee/qp-779b37709a88c031994a330b0a83d3a16d1e4250.jpg]]",
+  "option_a": "Curve I for $R$ and curve III for\n $X_{L}$",
   "option_b": "Curve II for current I",
   "option_c": "Curve III for $X_{L}$ and curve IV for $R$",
   "option_d": "Curve IV for $X_{C}$"
