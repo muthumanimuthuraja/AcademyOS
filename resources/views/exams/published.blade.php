@@ -11,7 +11,7 @@
 @if(!empty($mockResults))
 <div class="workspace-hero">
     <h2>Mock test results</h2>
-    <p>Your JEE and NEET mock results appear here once they are published.</p><p><a class="button" href="{{ route('student.certificates.index') }}">🏆 My certificates</a></p>
+    <p>Every JEE, NEET and Prime exam you submitted appears here with your score.</p><p><a class="button" href="{{ route('student.certificates.index') }}">🏆 My certificates</a></p>
 </div>
 <div class="grid workspace-tiles">
 @foreach($mockResults as $result)
@@ -19,7 +19,7 @@
         <small>{{ $result['track'] }} · {{ $result['batch'] }}</small>
         <h2>{{ $result['title'] }}</h2>
         <p>Submitted {{ $result['submitted_label'] }}</p>
-        <p>Score: {{ $result['score'] }} / {{ $result['max'] }} · Rank {{ $result['rank'] }} of {{ $result['cohort'] }}</p>
+        <p>Score: {{ $result['score'] }} / {{ $result['max'] }}@if(!empty($result['published'])) · Rank {{ $result['rank'] }} of {{ $result['cohort'] }}@else · Rank and solutions after result is published @endif</p>
         @if($result['subject_label'])<p>{{ $result['subject_label'] }}</p>@endif
         @if($result['certificate_url'])<p>🏆 Rank 1 certificate available</p>@endif
         <span>Open result <span aria-hidden="true">→</span></span>
@@ -37,7 +37,7 @@
     </a>
 @empty
     @if(empty($mockResults))
-    <section>There are no published results linked to your account.</section>
+    <section>No submitted exam results linked to your account yet.</section>
     @endif
 @endforelse
 </div>

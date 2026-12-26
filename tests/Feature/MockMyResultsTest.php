@@ -47,7 +47,7 @@ class MockMyResultsTest extends TestCase
                 'user_id' => $student->id, 'verified_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
         }
 
-        $settings = json_encode(['order' => 'original', 'result_mode' => 'later', 'result_publish_mode' => 'same_day_16',
+        $settings = json_encode(['order' => 'original', 'result_mode' => 'later', 'result_posted' => false, 'result_publish_mode' => 'same_day_16',
             'exam_date' => '2026-12-12', 'start_time' => '08:00', 'end_time' => null, 'result_publish_at' => null]);
         $jeeMock = DB::table('jee_mocks')->insertGetId(['tenant_id' => $tenant->id, 'title' => 'JEE GT-10 — Simplify JEE',
             'grade' => 12, 'seed' => 'seed', 'questions' => json_encode($this->questions(4, 'Physics')),
@@ -67,18 +67,21 @@ class MockMyResultsTest extends TestCase
         return [$tenant, $student, $jeeMock, $jeeRecord, $neetMock, $neetRecord];
     }
 
-    public function test_submitted_mock_not_listed_before_16_00_and_direct_url_shows_waiting_view(): void
+    public function test_all_submitted_listed_before_publish_own_score_only_no_rank_solutions(): void
     {
         [, $student, $jeeMock, $jeeRecord] = $this->setupAll();
         Carbon::setTestNow(Carbon::create(2026, 12, 12, 15, 0, 0, 'Asia/Kolkata'));
 
         $this->actingAs($student)->get('/my-results')->assertOk()
-            ->assertDontSee('JEE GT-10 — Simplify JEE')
-            ->assertDontSee('NEET GT-10 — Simplify NEET');
-        // Direct result URL must still show the waiting view, not the result.
+            ->assertSee('JEE GT-10 — Simplify JEE')
+            ->assertSee('NEET GT-10 — Simplify NEET')
+            ->assertSee('Score: 16 / 16')
+            ->assertSee('Rank and solutions after result is published')
+            ->assertDontSee('Rank 1 of');
+        // Direct URL: own score only — no answers/solutions/rank pre-publish.
         $this->actingAs($student)->get(route('jee.attempt', [$jeeMock, $jeeRecord]))->assertOk()
-            ->assertSee('Exam submitted')
-            ->assertDontSee('Scorecard');
+            ->assertSee('Exam submitted')->assertSee('Your score: 16 / 300')
+            ->assertDontSee('Scorecard')->assertDontSee('Worked solution');
         Carbon::setTestNow();
     }
 
@@ -123,7 +126,7 @@ class MockMyResultsTest extends TestCase
         $this->actingAs($other)->get('/my-results')->assertOk()
             ->assertDontSee('JEE GT-10 — Simplify JEE')
             ->assertDontSee('NEET GT-10 — Simplify NEET')
-            ->assertSee('There are no published results linked to your account.');
+            ->assertSee('No submitted exam results linked to your account yet.');
         Carbon::setTestNow();
     }
 
@@ -135,7 +138,7 @@ class MockMyResultsTest extends TestCase
             'batch' => 'A - JEE(2026-27)', 'fingerprint' => 'fp1', 'report' => json_encode([]),
             'created_at' => now(), 'updated_at' => now()]);
         DB::table('exam_result_publications')->insert(['exam_run_id' => $run, 'student_record_id' => $record->id,
-            'result_index' => 0, 'published_at' => now()]);
+            'result_index' => 0, 'published_at' => Carbon::create(2026, 12, 12, 16, 30, 0, 'Asia/Kolkata')]);
         Carbon::setTestNow(Carbon::create(2026, 12, 12, 17, 0, 0, 'Asia/Kolkata'));
 
         $this->actingAs($student)->get('/my-results')->assertOk()

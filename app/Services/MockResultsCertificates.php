@@ -148,23 +148,28 @@ class MockResultsCertificates
                         'submitted_at' => (int) $attempt->submitted_at,
                         'submitted_label' => Carbon::createFromTimestamp((int) $attempt->submitted_at, 'Asia/Kolkata')->format('D d M Y, h:i A'),
                         'score' => $attempt->score, 'max' => $exam['kpi']['max'], 'rank' => '—',
-                        'cohort' => count($exam['finished']), 'subject_label' => '',
+                        'cohort' => count($exam['finished']), 'published' => true, 'subject_label' => '',
                         'url' => route($exam['track'].'.attempt', [$exam['mock_id'], (int) $link->student_record_id]),
                         'certificate_url' => null];
                     continue;
                 }
                 if (!$row || $row['status'] !== 'finished') continue;
-                if (!MockFacultyDemo::isDemoUser($user)
-                    && !$settings->resultVisibleFor($exam['mock'], (int) $row['submitted_at'])) continue;
-                $isTopper = $row['rank'] === 1;
+                // Muthu 2026-12-26: student sees EVERY exam they submitted
+                // (own score/subjects) immediately. Rank/cohort/certificate
+                // and answers/solutions stay behind the publish gate so
+                // nothing leaks while others are still writing.
+                $published = MockFacultyDemo::isDemoUser($user)
+                    || $settings->resultVisibleFor($exam['mock'], (int) $row['submitted_at']);
+                $isTopper = $published && $row['rank'] === 1;
                 $out[] = [
                     'track' => $exam['track_label'], 'track_key' => $exam['track'],
                     'title' => $exam['title'], 'batch' => $row['batch'],
                     'submitted_at' => (int) $row['submitted_at'],
                     'submitted_label' => Carbon::createFromTimestamp((int) $row['submitted_at'], 'Asia/Kolkata')
                         ->format('D d M Y, h:i A'),
-                    'score' => $row['score'], 'max' => $row['max'], 'rank' => $row['rank'],
-                    'cohort' => count($exam['finished']), 'subject_label' => $row['subject_label'],
+                    'score' => $row['score'], 'max' => $row['max'], 'published' => $published,
+                    'rank' => $published ? $row['rank'] : null,
+                    'cohort' => $published ? count($exam['finished']) : null, 'subject_label' => $row['subject_label'],
                     'url' => route($exam['track'].'.attempt', [$exam['mock_id'], (int) $row['id']]),
                     'certificate_url' => $isTopper
                         ? route('student.certificates.top', [$exam['track'], $exam['mock_id'], (int) $row['id']]) : null,

@@ -86,7 +86,8 @@ class PrimeMockStudentController
         $paper = $attempts->paper($exam, $attempt);
         if ($attempt->submitted_at !== null) {
             if (!$demo && !app(\App\Services\MockExamSettings::class)->resultVisibleFor($exam, (int) $attempt->submitted_at)) {
-                return response()->view('mock-tests.submitted', compact('exam'))->header('Cache-Control', 'private, no-store');
+                $own = app(\App\Services\MockStudentResult::class)->data('prime', $exam, $attempt)['result']['totals'];
+                return response()->view('mock-tests.submitted', ['exam' => $exam, 'ownScore' => $own['marks'], 'ownMax' => 50])->header('Cache-Control', 'private, no-store');
             }
             ['result' => $result, 'rank' => $rank, 'percentile' => $percentile, 'cohort' => $cohort]
                 = app(\App\Services\MockStudentResult::class)->data('prime', $exam, $attempt);
