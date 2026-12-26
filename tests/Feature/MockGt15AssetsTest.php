@@ -51,5 +51,6 @@ class MockGt15AssetsTest extends TestCase
             }
         }
         $this->assertStringNotContainsString('MATHEMATIGS', $rows[50]['question']);
+        $this->assertStringNotContainsString('|', $rows[15]['solution']); // Q16 no stray pipes
     }
 }

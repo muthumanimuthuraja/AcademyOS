@@ -1433,3 +1433,19 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Set 35 staff faculty (SES001..SES035) login passwords to EMPID in small letters (username also small); shared demo unchanged (backs up sqlite, audit-logged)');
+
+\Illuminate\Support\Facades\Artisan::command(
+    'mock:restrict-gt05 {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        try { $r = app(\App\Services\MockGt05RestrictCandidates::class)
+            ->run($tenant->id, (bool) $this->option('dry-run')); }
+        catch (\Throwable $e) { $this->error($e->getMessage()); return 1; }
+        $this->info('JEE GT 05 candidates '.$r['before'].' -> '.$r['after']
+            .' (E-12102/E-12109/E-12204 + faculty '.$r['faculty'].'), removed '.$r['removed']
+            .', attempts preserved '.$r['attempts_preserved'].($r['dry_run'] ? ' [dry run]' : ''));
+        return 0;
+    }
+)->purpose('Restrict JEE GT-05 candidates to E-12102/E-12109/E-12204 + faculty, attempts untouched');

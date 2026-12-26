@@ -247,7 +247,7 @@
   "difficulty": "medium",
   "kind": "mcq",
   "answer": "D",
-  "solution": "(d) : $Y = (A + B) \\cdot C$\n\n[[image:/mock-assets/gt15/jee/sol-f57281774d2bb88e2c27e5b8ea4a0a985ea6d887.jpg]]\n\n| $A$ | $B$ | $C$ | $A + B$ | $Y = (A + B) \\cdot C$ |\n|---|---|---|---|---|\n| 0 | 1 | 0 | 1 | 0 |\n| 0 | 0 | 1 | 0 | 0 |\n| 1 | 0 | 0 | 1 | 0 |\n| 1 | 0 | 1 | 1 | 1 |",
+  "solution": "(d) : $Y = (A + B) \\cdot C$\n\n[[image:/mock-assets/gt15/jee/sol-f57281774d2bb88e2c27e5b8ea4a0a985ea6d887.jpg]]\n\n$A = 0,\\ B = 1,\\ C = 0 \\Rightarrow Y = (0 + 1) \\cdot 0 = 0$\n\n$A = 0,\\ B = 0,\\ C = 1 \\Rightarrow Y = (0 + 0) \\cdot 1 = 0$\n\n$A = 1,\\ B = 0,\\ C = 0 \\Rightarrow Y = (1 + 0) \\cdot 0 = 0$\n\n$A = 1,\\ B = 0,\\ C = 1 \\Rightarrow Y = (1 + 0) \\cdot 1 = 1$",
   "source_number": 16,
   "question": "To get an output $Y = 1$ from circuit of figure, the inputs must be\n\n[[image:/mock-assets/gt15/jee/qp-f815523d92eed3e55bb9c6ac4b5ebb0f4959c912.jpg]]",
   "option_a": "$A = 0,\\ B = 1,\\ C = 0$",
