@@ -43,9 +43,12 @@ class ResolveTenant {
                 abort(403,'Faculty demo access is limited to the question editor, error reports and linked staff pages.');
             }
         }
+        // Principal is view-only: send any other tenant page to its
+        // dashboard instead of a 403 page (PrincipalViewOnly does the
+        // same globally; this is the tenant-level backstop).
         if ($membership->role === \App\Services\PrincipalDashboard::ROLE
             && !$request->routeIs('tenant.principal.index')) {
-            abort(403,'Principal access is view-only dashboard.');
+            return redirect()->route('tenant.principal.index', $tenant);
         }
         $request->attributes->set('tenantMembership',$membership);
         return $next($request);

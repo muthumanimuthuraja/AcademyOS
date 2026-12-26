@@ -17,7 +17,14 @@ class PrincipalDashboardTest extends TestCase{use RefreshDatabase;
   $this->assertSame(0,Artisan::call('mock:create-principal',['tenant'=>'simplify']));
   $this->post('/login',['account_type'=>'staff','email'=>'mvmprincipal','password'=>'mvmprincipal'])->assertRedirect('/t/simplify/principal');
   $this->get('/t/simplify/principal')->assertOk()->assertSee('Asha')->assertDontSee('Bala')->assertSee('Certificates');
-  $this->get('/t/simplify/super-admin')->assertForbidden();
+  // Any non-principal route redirects to the dashboard, never a 403
+  // page; writes are blocked the same way. Logout stays allowed.
+  foreach(['/t/simplify/super-admin','/t/simplify/dashboard','/dashboard','/login','/jee','/my-results'] as $url)
+   $this->get($url)->assertRedirect('/t/simplify/principal');
+  $this->post('/t/simplify/emergency/action',['action'=>'open_all'])->assertRedirect('/t/simplify/principal');
+  $this->get('/t/simplify/principal')->assertOk();
+  $this->post('/logout')->assertRedirect('/login');
+  $this->get('/t/simplify/principal')->assertRedirect('/login');
   // demo skip reading
   Artisan::call('mock:create-faculty-demo',['tenant'=>'simplify']);
   $demoRec=MockFacultyDemo::recordIdForTenant($t->id);
