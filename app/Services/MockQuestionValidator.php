@@ -142,7 +142,7 @@ class MockQuestionValidator
             }
             if (preg_match_all('/<img[^>]+src="([^"]+)"/i', $html, $matches)) {
                 foreach ($matches[1] as $src) {
-                    if (preg_match('#\A/mock-assets/(gt01|gt02|gt03|gt04|gt05|gt06|gt07|gt08|gt09|gt10|gt11|gt12|gt13|gt14)/(jee|neet)/([A-Za-z0-9_.-]+)(?:\?v=\d+)?\z#', $src, $asset)) {
+                    if (preg_match('#\A/mock-assets/(gt01|gt02|gt03|gt04|gt05|gt06|gt07|gt08|gt09|gt10|gt11|gt12|gt13|gt14|gt15)/(jee|neet)/([A-Za-z0-9_.-]+)(?:\?v=\d+)?\z#', $src, $asset)) {
                         // Bundled GT figure must exist on disk, otherwise
                         // students see a broken-image error (GT-11 shipped
                         // 18 referenced figures that were never copied).

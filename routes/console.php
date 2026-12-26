@@ -343,6 +343,52 @@ Artisan::command('academyos:about', function () {
 )->purpose('Publish JEE GT-14 entry locked, results post-later (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:publish-gt15 {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        // JEE GT-15 (Muthu 2026-12-26): A batch only (A-JEE + A-NEET,
+        // 100 students) + faculty, Sets A-E, results Post later/not
+        // posted. Entry date-gated: locked until 2026-12-27 09:00 IST,
+        // then open to candidates automatically. Other exams untouched
+        // here; close them separately per Muthu order.
+        $batchIds = function (string $name) use ($tenant) {
+            return \Illuminate\Support\Facades\DB::table('student_records as s')
+                ->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
+                ->join('branches as br', 'br.id', '=', 'b.branch_id')
+                ->where('br.tenant_id', $tenant->id)->where('b.name', $name)
+                ->orderBy('s.id')->pluck('s.id')->map(fn ($i) => (int) $i)->all();
+        };
+        $aJee = $batchIds('A - JEE(2026-27)');
+        $aNeet = $batchIds('A - NEET(2026-27)');
+        $faculty = \App\Services\MockFacultyDemo::demoRecordIds($tenant->id);
+        $candidates = array_values(array_unique(array_merge($aJee, $aNeet, $faculty)));
+        $settings = ['order' => 'abcde_roll', 'entry_closed' => false,
+            'exam_date' => '2026-12-27', 'start_time' => '09:00', 'end_time' => null,
+            'entry_batch_rules' => [],
+            'result_mode' => 'later', 'result_posted' => false,
+            'result_publish_mode' => null, 'result_publish_at' => null];
+        try {
+            $result = app(\App\Services\MockGtPaperPublisher::class)
+                ->publish($tenant->id, ['jee'], 'gt15', null, null, $dry, $settings, $candidates);
+        } catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        $this->info('JEE GT 15: '.($dry ? 'dry run, ' : '')
+            ."bank inserted {$result['inserted']['jee']}, updated {$result['updated']['jee']}, "
+            .'candidates '.count($candidates).' (A-JEE '.count($aJee)
+            .' + A-NEET '.count($aNeet).' + faculty '.count($faculty).'), '
+            .($result['published']['jee'] ? 'mock #'.$result['published']['jee'] : 'mock not published')
+            .', entry 2026-12-27 09:00 IST (locked before), results Post later/not posted, Sets A-E');
+        foreach ($result['warnings'] as $warning) $this->warn($warning);
+        $this->line('Other exams/attempts untouched; faculty proofread preview anytime.');
+        return 0;
+    }
+)->purpose('Publish JEE GT-15 A batch, entry 2026-12-27 09:00 IST (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:publish-prime-ot08 {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()
@@ -567,7 +613,7 @@ Artisan::command('academyos:about', function () {
         // are preserved by the publisher. Missing mocks are reported and
         // skipped, never created (creating one could open a locked paper).
         $papers = [];
-        foreach (range(1, 14) as $n) { $papers[] = ['jee', sprintf('gt%02d', $n)]; }
+        foreach (range(1, 15) as $n) { $papers[] = ['jee', sprintf('gt%02d', $n)]; }
         foreach (range(1, 12) as $n) { $papers[] = ['neet', sprintf('gt%02d', $n)]; }
         $failures = 0;
         foreach ($papers as [$track, $gt]) {
