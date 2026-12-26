@@ -10,3 +10,7 @@
 6. Figure questions/options to visually proofread in console
    (48 bundled figures, all referenced, none missing).
 7. Source header typo "PHINENICS"/"MATHEMATIGS" in solutions/QP not carried over.
+8. Q28 match + Q16 truth-table: raw grid tables rebuilt as clean
+   tables (2026-12-26). Logic checked: Q28 A+3/B+6/C+2/D+8/3,
+   answer B stands; Q16 Y=(A+B).C, only A=1,B=0,C=1 gives Y=1,
+   answer D stands.

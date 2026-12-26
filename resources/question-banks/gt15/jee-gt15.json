@@ -247,13 +247,13 @@
   "difficulty": "medium",
   "kind": "mcq",
   "answer": "D",
-  "solution": "(d\\) :\n\n[[image:/mock-assets/gt15/jee/sol-f57281774d2bb88e2c27e5b8ea4a0a985ea6d887.jpg]]\n\n -------------------------------------------------------------\n $$A$$ $$B$$ $$C$$ $$A + B$$ $$Y = (A + B) \\cdot C$$\n ------- ------- ------- ----------- -------------------------\n 0 1 0 1 0\n\n 0 0 1 0 0\n\n 1 0 0 1 0\n\n 1 0 1 1 1\n -------------------------------------------------------------",
+  "solution": "(d) : $Y = (A + B) \\cdot C$\n\n[[image:/mock-assets/gt15/jee/sol-f57281774d2bb88e2c27e5b8ea4a0a985ea6d887.jpg]]\n\n| $A$ | $B$ | $C$ | $A + B$ | $Y = (A + B) \\cdot C$ |\n|---|---|---|---|---|\n| 0 | 1 | 0 | 1 | 0 |\n| 0 | 0 | 1 | 0 | 0 |\n| 1 | 0 | 0 | 1 | 0 |\n| 1 | 0 | 1 | 1 | 1 |",
   "source_number": 16,
-  "question": "To get an output $Y = 1$ from circuit of figure, the inputs must be\n\n[[image:/mock-assets/gt15/jee/qp-f815523d92eed3e55bb9c6ac4b5ebb0f4959c912.jpg]]\n\n+---------+---------+-----+---------+\n| | > $$A$$ | > B | > $$C$$ |\n+=========+=========+=====+=========+\n| >",
-  "option_a": "| > 0 | > 1 | > 0 |\n+---------+---------+-----+---------+\n| >",
-  "option_b": "| > 0 | > 0 | > 1 |\n+---------+---------+-----+---------+\n| >",
-  "option_c": "| > 1 | > 0 | > 0 |\n+---------+---------+-----+---------+\n| >",
-  "option_d": "| > 1 | > 0 | > 1 |\n+---------+---------+-----+---------+"
+  "question": "To get an output $Y = 1$ from circuit of figure, the inputs must be\n\n[[image:/mock-assets/gt15/jee/qp-f815523d92eed3e55bb9c6ac4b5ebb0f4959c912.jpg]]",
+  "option_a": "$A = 0,\\ B = 1,\\ C = 0$",
+  "option_b": "$A = 0,\\ B = 0,\\ C = 1$",
+  "option_c": "$A = 1,\\ B = 0,\\ C = 0$",
+  "option_d": "$A = 1,\\ B = 0,\\ C = 1$"
  },
  {
   "subject": "Physics",
@@ -419,13 +419,13 @@
   "difficulty": "medium",
   "kind": "mcq",
   "answer": "B",
-  "solution": "(b\\) :\n $K_{3}\\left[ Fe(OH)_{6} \\right]: + 3 + x - 6 = 0 \\Rightarrow x = + 3$\n\n$\\begin{matrix}\n & K_{2}\\left[ {FeO}_{4} \\right]: + 2 + x - 8 = 0 \\Rightarrow x = + 6 \\\\\n & {FeSO}_{4} \\cdot \\left( {NH}_{4} \\right)_{2}{SO}_{4} \\cdot 6H_{2}O,\\text{ in }{FeSO}_{4}:x - 2 = 0 \\\\\n & \\Rightarrow x = + 2 \\\\\n & {Fe}_{3}O_{4} = FeO + {Fe}_{2}O_{3}:x - 2 + 2x - 6 = 0 \\\\\n & \\Rightarrow 3x = + 8 \\Rightarrow x = + 8/3\n\\end{matrix}$",
+  "solution": "(b) :\n$K_{3}\\left[ Fe(OH)_{6} \\right]: +3 + x - 6 = 0 \\Rightarrow x = +3$\n\n$K_{2}\\left[ FeO_{4} \\right]: +2 + x - 8 = 0 \\Rightarrow x = +6$\n\n$FeSO_{4} \\cdot (NH_{4})_{2}SO_{4} \\cdot 6H_{2}O$, in $FeSO_{4}: x - 2 = 0 \\Rightarrow x = +2$\n\n$Fe_{3}O_{4} = FeO + Fe_{2}O_{3}: 3x - 8 = 0 \\Rightarrow x = +8/3$",
   "source_number": 28,
-  "question": "Match the column I with column II and mark the appropriate choice.\n\n+-----------------------------------------------------------------+-----------------+\n| > Column I (Compound) | > Column II |\n| | > (Oxidation |\n| | > state of Fe) |\n+==========+======================================================+========+========+\n| > A | > $$K_{3}\\left[ Fe(OH)_{6} \\right]$$ | > i | > +8/3 |\n+----------+------------------------------------------------------+--------+--------+\n| > B | > $$K_{2}\\left[ {FeO}_{4} \\right]$$ | > ii | > +2 |\n+----------+------------------------------------------------------+--------+--------+\n| > C | > $$\\begin{matrix} | > iii | > +3 |\n| | > & {FeSO}_{4} \\cdot \\left( {NH}_{4} \\right)_{2} \\ | | |\n| | > & {SO}_{4} \\cdot 6H_{2}O | | |\n| | > \\end{matrix}$$ | | |\n+----------+------------------------------------------------------+--------+--------+\n| > D | > $${Fe}_{3}O_{4}$$ | > iv | > +6 |\n+----------+------------------------------------------------------+--------+--------+",
-  "option_a": "(A\\) - (iii), (B) - (i), (C) - (ii), (D) - (iv)",
-  "option_b": "(A\\) - (iii), (B) - (iv), (C) - (ii), (D) - (i)",
-  "option_c": "(A\\) - (i), (B) - (iii), (C) - (ii), (D) - (iv)",
-  "option_d": "(A\\) - (iv), (B) - (ii), (C) - (i), (D) - (iii)"
+  "question": "Match Column I with Column II and mark the appropriate choice.\n\n| Column I (Compound) | Column II (Oxidation state of Fe) |\n|---|---|\n| (A) $K_{3}\\left[ Fe(OH)_{6} \\right]$ | (i) $+8/3$ |\n| (B) $K_{2}\\left[ FeO_{4} \\right]$ | (ii) $+2$ |\n| (C) $FeSO_{4} \\cdot (NH_{4})_{2}SO_{4} \\cdot 6H_{2}O$ | (iii) $+3$ |\n| (D) $Fe_{3}O_{4}$ | (iv) $+6$ |",
+  "option_a": "(A) - (iii), (B) - (i), (C) - (ii), (D) - (iv)",
+  "option_b": "(A) - (iii), (B) - (iv), (C) - (ii), (D) - (i)",
+  "option_c": "(A) - (i), (B) - (iii), (C) - (ii), (D) - (iv)",
+  "option_d": "(A) - (iv), (B) - (ii), (C) - (i), (D) - (iii)"
  },
  {
   "subject": "Chemistry",
