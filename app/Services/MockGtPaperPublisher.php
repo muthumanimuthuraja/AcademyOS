@@ -45,10 +45,11 @@ class MockGtPaperPublisher
      */
     public function publish(int $tenantId, array $tracks = ['jee', 'neet'], string $gt = 'gt09',
         ?array $batchIds = null, ?array $papers = null, bool $dryRun = false,
-        ?array $settings = null, ?array $candidateOverride = null): array
+        ?array $settings = null, ?array $candidateOverride = null,
+        int $grade = 12, ?string $titleOverride = null): array
     {
         $label = 'GT '.substr($gt, 2); // gt09 -> GT 09
-        $papers ??= collect($tracks)->mapWithKeys(fn ($track) => [$track => $this->rows($track, $gt)])->all();
+        $papers ??= collect($tracks)->mapWithKeys(fn ($track) => [$track => $this->rows($track, $gt, $grade)])->all();
         $normalizer = app(MockQuestionNormalizer::class);
         foreach ($papers as $track => $rows) {
             $papers[$track] = array_map(fn ($row) => $normalizer->normalizeRow($row), $rows);
@@ -60,9 +61,12 @@ class MockGtPaperPublisher
             ] : ($gt === 'gt11' ? [
                 'JEE GT-11 answer key DOCX was blank; answers came from solutions (NEET answers match the NEET key).',
                 'Faculty-verify GT-11 corrections: JEE Q22/Q25, NEET Q42/Q58/Q90/Q97/Q108/Q147/Q171/Q178 (see gt11 README).',
-            ] : [])];
+            ] : ($gt === 'fpot1' ? [
+                'FP OT 1 is 75 MCQ (25 per subject, no numerical section); Chemistry solutions are letter-only.',
+                'Faculty-verify FP OT 1: Q2/Q74/Q75 solutions mismatched in source (answers derived), Q58 defective options, Q70 option C (see fpot1 FACULTY-VERIFY.md).',
+            ] : []))];
 
-        $work = function () use ($tenantId, $tracks, $papers, $label, $batchIds, $dryRun, $settings, $candidateOverride, &$result) {
+        $work = function () use ($tenantId, $tracks, $papers, $label, $batchIds, $dryRun, $settings, $candidateOverride, $grade, $titleOverride, &$result) {
             foreach ($tracks as $track) {
                 $rows = $papers[$track];
                 // All faculty reviewers (shared demo + faculty1-50 +
@@ -86,12 +90,12 @@ class MockGtPaperPublisher
                 $result['updated'][$track] = 0;
                 if ($dryRun) {
                     $existing = DB::table($track.'_mocks')->where('tenant_id', $tenantId)
-                        ->where('title', strtoupper($track).' '.$label)->where('grade', 12)->value('id');
+                        ->where('title', $titleOverride ?? strtoupper($track).' '.$label)->where('grade', $grade)->value('id');
                     $result['published'][$track] = $existing ? (int) $existing : null;
                     continue;
                 }
                 foreach ($rows as $row) {
-                    $bankId = $this->findBankRow($tenantId, $track, $row);
+                    $bankId = $this->findBankRow($tenantId, $track, $row, $grade);
                     if ($bankId) {
                         // Collision guard: (tenant_id, grade, fingerprint)
                         // is unique. If a DIFFERENT bank row already holds
@@ -105,14 +109,14 @@ class MockGtPaperPublisher
                         // metadata; mock questions JSON, not bank ids, is
                         // what exams/attempts reference).
                         $holderId = DB::table($track.'_questions')
-                            ->where('tenant_id', $tenantId)->where('grade', 12)
+                            ->where('tenant_id', $tenantId)->where('grade', $grade)
                             ->where('fingerprint', MockQuestionEditor::fingerprint($row))
                             ->where('id', '!=', $bankId)->value('id');
                         if ($holderId) {
                             $bankId = (int) $holderId;
                         }
                         DB::table($track.'_questions')->where('id', $bankId)->update([
-                            'grade' => 12, 'subject' => $row['subject'], 'kind' => $row['kind'],
+                            'grade' => $grade, 'subject' => $row['subject'], 'kind' => $row['kind'],
                             'chapter' => $row['chapter'], 'portion' => $row['portion'],
                             'difficulty' => $row['difficulty'],
                             'fingerprint' => MockQuestionEditor::fingerprint($row),
@@ -121,7 +125,7 @@ class MockGtPaperPublisher
                         $result['updated'][$track]++;
                     } else {
                         $result['inserted'][$track] += DB::table($track.'_questions')->insertOrIgnore([
-                            'tenant_id' => $tenantId, 'grade' => 12, 'subject' => $row['subject'],
+                            'tenant_id' => $tenantId, 'grade' => $grade, 'subject' => $row['subject'],
                             'kind' => $row['kind'], 'chapter' => $row['chapter'], 'portion' => $row['portion'],
                             'difficulty' => $row['difficulty'],
                             'fingerprint' => MockQuestionEditor::fingerprint($row),
@@ -137,9 +141,9 @@ class MockGtPaperPublisher
                         .'); bank updated, mock not published.';
                     continue;
                 }
-                $title = strtoupper($track).' '.$label;
+                $title = $titleOverride ?? strtoupper($track).' '.$label;
                 $existing = DB::table($track.'_mocks')->where('tenant_id', $tenantId)
-                    ->where('title', $title)->where('grade', 12)->orderBy('id')->first();
+                    ->where('title', $title)->where('grade', $grade)->orderBy('id')->first();
                 if ($existing) {
                     // Idempotent re-run: refresh questions/candidates in place,
                     // preserve seed, mock id and all attempts.
@@ -155,7 +159,7 @@ class MockGtPaperPublisher
                     $result['published'][$track] = (int) $existing->id;
                 } else {
                     $result['published'][$track] = DB::table($track.'_mocks')->insertGetId([
-                        'tenant_id' => $tenantId, 'title' => $title, 'grade' => 12,
+                        'tenant_id' => $tenantId, 'title' => $title, 'grade' => $grade,
                         'settings' => json_encode($settings ?? MockExamSettings::newExamSettings(), JSON_THROW_ON_ERROR),
                         'seed' => Str::random(32),
                         'questions' => json_encode($rows, JSON_THROW_ON_ERROR),
@@ -175,10 +179,10 @@ class MockGtPaperPublisher
         return $result;
     }
 
-    private function findBankRow(int $tenantId, string $track, array $row): ?int
+    private function findBankRow(int $tenantId, string $track, array $row, int $grade = 12): ?int
     {
         $bank = DB::table($track.'_questions')->where('tenant_id', $tenantId)
-            ->where('grade', 12)->get(['id', 'content', 'fingerprint']);
+            ->where('grade', $grade)->get(['id', 'content', 'fingerprint']);
         // Phase 1: exact fingerprint. A repeated stem (same subject +
         // question text in another paper, or duplicate bank rows) means
         // some row already holds the target fingerprint; that row must
