@@ -1,0 +1,64 @@
+name: simplifyconnect-deploy
+on:
+  push:
+    branches: [tmp-fpot1q58]
+    paths: ['.github/workflows/simplifyconnect-deploy.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Inspect fpot1q58.zip only
+        run: |
+          set -eu
+          ls -lh fpot1q58.zip
+          sha256sum fpot1q58.zip
+          unzip -l fpot1q58.zip
+          rm -rf /tmp/pkg && mkdir -p /tmp/pkg
+          unzip -o fpot1q58.zip -d /tmp/pkg >/dev/null
+          echo '== FILES =='
+          (cd /tmp/pkg && find . -type f -printf '%s %p\n' | sort -k2)
+          echo '== DIFFS VS CURRENT BRANCH (main base) =='
+          cd /tmp/pkg
+          find . -type f -print0 | sort -z | while IFS= read -r -d '' p; do
+            f="${p#./}"
+            echo "--- $f"
+            if [ -f "$GITHUB_WORKSPACE/$f" ]; then
+              diff -u "$GITHUB_WORKSPACE/$f" "/tmp/pkg/$f" | head -n 400 || true
+            else
+              echo 'NEW FILE'
+            fi
+            if grep -Iq . "/tmp/pkg/$f"; then echo "== CONTENT $f =="; head -c 12000 "/tmp/pkg/$f"; echo; fi
+          done
+          echo '== SYNTAX =='
+          find /tmp/pkg -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          find /tmp/pkg -name '*.json' -print0 | while IFS= read -r -d '' f; do echo "JSON $f"; python3 -m json.tool "$f" >/dev/null && echo OK; done
+          echo '== Q58 JSON BEFORE AFTER =='
+          python3 - <<'PY'
+          import json, os, glob
+          def walk(x, path=''):
+              if isinstance(x, dict):
+                  vals={str(k).lower(): v for k,v in x.items()}
+                  if any(vals.get(k)==58 for k in ('position','order','number','question_number','qno','q_no')):
+                      print(path, json.dumps(x)[:4000])
+                  for k,v in x.items(): walk(v, path+'/'+str(k))
+              elif isinstance(x, list):
+                  for i,v in enumerate(x): walk(v, f'{path}[{i}]')
+          for f in sorted(glob.glob('/tmp/pkg/**/*.json', recursive=True)):
+              rel=os.path.relpath(f,'/tmp/pkg')
+              print('PKG', rel)
+              try: walk(json.load(open(f)))
+              except Exception as e: print(e)
+              cur=os.path.join(os.environ['GITHUB_WORKSPACE'], rel)
+              if os.path.exists(cur):
+                  print('CURRENT', rel)
+                  try: walk(json.load(open(cur)))
+                  except Exception as e: print(e)
+          PY
+          echo INSPECT_OK
