@@ -1,0 +1,68 @@
+name: simplifyconnect-deploy
+on:
+  push:
+    branches: [tmp-fpot1aa]
+    paths: ['.github/workflows/simplifyconnect-deploy.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Validate and publish fpot1aa package to main
+        run: |
+          set -euo pipefail
+          git fetch origin tmp-fpot1aa
+          git show origin/tmp-fpot1aa:fpot1aa.zip > /tmp/fpot1aa.zip
+          sha256sum /tmp/fpot1aa.zip
+          unzip -l /tmp/fpot1aa.zip
+          rm -rf /tmp/pkg && mkdir -p /tmp/pkg
+          unzip -q /tmp/fpot1aa.zip -d /tmp/pkg
+          rm -rf /tmp/pkg/__MACOSX
+          find /tmp/pkg -name .DS_Store -delete
+          if [ ! -d /tmp/pkg/app ] && [ ! -d /tmp/pkg/resources ] && [ ! -d /tmp/pkg/tests ]; then
+            count=$(find /tmp/pkg -mindepth 1 -maxdepth 1 | wc -l)
+            if [ "$count" = "1" ]; then
+              inner=$(find /tmp/pkg -mindepth 1 -maxdepth 1 -type d)
+              if [ -n "$inner" ]; then mv "$inner" /tmp/pkg-inner; rm -rf /tmp/pkg; mv /tmp/pkg-inner /tmp/pkg; fi
+            fi
+          fi
+          echo '=== package files ==='
+          (cd /tmp/pkg && find . -type f -printf '%s %p\n' | sort -k2)
+          python3 - <<'PY'
+          import os, sys
+          os.chdir('/tmp/pkg')
+          files=[]
+          for root, dirs, fs in os.walk('.'):
+            for f in fs:
+              files.append(os.path.relpath(os.path.join(root, f), '.'))
+          files.sort()
+          print('\n'.join(files))
+          allowed=('app/','resources/','tests/','database/','routes/','config/','public/','docs/','deploy/','tools/','bootstrap/')
+          bad=[p for p in files if p.startswith('/') or '..' in p.split('/') or p.startswith('.github/') or os.path.basename(p).startswith('.env') or not p.startswith(allowed)]
+          if bad:
+            print('REJECTED paths:', bad)
+            sys.exit(1)
+          if not files:
+            sys.exit('empty package')
+          print('paths-ok', len(files))
+          PY
+          grep -R -F -n 'mock:restrict-fpot1-aa' /tmp/pkg
+          find /tmp/pkg -name '*.php' -print0 | while IFS= read -r -d '' f; do php -l "$f" > /dev/null; done
+          echo php-lint-ok
+          python3 -c "import json,glob; [json.load(open(f)) for f in glob.glob('/tmp/pkg/**/*.json', recursive=True)]; print('json-ok')"
+          rsync -a /tmp/pkg/ ./
+          rm -f fpot1aa.zip .github/workflows/simplifyconnect-deploy.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --porcelain
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo 'No changes to publish'; exit 0; fi
+          git commit -m 'Publish FP OT 1 AA restrict (fpot1aa)'
+          git push origin HEAD:main
+          git log -1 --oneline
