@@ -21,8 +21,6 @@ jobs:
           sha256sum /tmp/fpot1.zip
           rm -rf /tmp/pkg && mkdir -p /tmp/pkg
           unzip -q /tmp/fpot1.zip -d /tmp/pkg
-          echo "== package files =="
-          (cd /tmp/pkg && find . -type f | sed 's|^\./||' | sort)
           test "$(find /tmp/pkg -type f | wc -l)" = "59"
           nonmedia=$(cd /tmp/pkg && find . -type f | sed 's|^\./||' | grep -v '/media/' | sort)
           echo "$nonmedia"
@@ -48,10 +46,10 @@ jobs:
           git log -1 --oneline
       - name: Deploy to simplifyconnect and run mock publish
         env:
-          HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
-          PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
-          USER_SSH: ${{ secrets.HOSTINGER_SSH_USER }}
-          APP_DIR: ${{ secrets.HOSTINGER_APP_DIR }}
+          HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          USER_SSH: ${{ vars.HOSTINGER_SSH_USER }}
+          APP_DIR: domains/simplifyconnect.in/academyos-current
           SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
         run: |
           set -euo pipefail
@@ -61,6 +59,7 @@ jobs:
           exec ssh -i ~/.ssh/key -p "$PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$USER_SSH@$HOST" "$@"
           EOS
           chmod +x /tmp/ssh.sh
+          export HOST PORT USER_SSH
           /tmp/ssh.sh "APP_DIR='$APP_DIR' MAIN_SHA='$MAIN_SHA' bash -s" <<'REMOTE'
           set -euo pipefail
           cd "$APP_DIR"
