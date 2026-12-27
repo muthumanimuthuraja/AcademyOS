@@ -26,7 +26,7 @@ jobs:
           test "$(find /tmp/pkg -type f | wc -l)" = "59"
           nonmedia=$(cd /tmp/pkg && find . -type f | sed 's|^\./||' | grep -v '/media/' | sort)
           echo "$nonmedia"
-          expected=$(printf '%s\n' 'app/Http/Controllers/Api/ExamController.php' 'app/Http/Controllers/Api/TeacherExamController.php' 'app/Http/Controllers/MockAssetController.php' 'app/Services/MockFacultyDemo.php' 'app/Services/MockGtPaperPublisher.php' 'app/Services/MockStartGate.php' 'resources/question-banks/fpot1/FACULTY.md' 'resources/question-banks/fpot1/README.md' 'resources/question-banks/fpot1/jee-fpot1.json' 'routes/console.php' 'routes/web.php' 'tests/Feature/MockFpot1Test.php' 'tests/Feature/MockStartGateTest.php')
+          expected=$(printf '%s\n' 'app/Http/Controllers/MockAssetController.php' 'app/Services/MockGtPaperPublisher.php' 'app/Services/MockQuestionFormattingRepair.php' 'app/Services/MockQuestionValidator.php' 'app/Services/MockRichContent.php' 'app/Services/MockSetAnswerKey.php' 'app/Services/MockSolutionPdf.php' 'resources/question-banks/fpot1/FACULTY-VERIFY.md' 'resources/question-banks/fpot1/README.md' 'resources/question-banks/fpot1/jee-fpot1.json' 'routes/console.php' 'routes/web.php' 'tests/Feature/MockFpot1Test.php')
           test "$nonmedia" = "$expected"
           find /tmp/pkg -name '*.php' -print0 | while IFS= read -r -d '' f; do php -l "$f"; done
           python3 -m json.tool /tmp/pkg/resources/question-banks/fpot1/jee-fpot1.json > /dev/null && echo 'jee-fpot1.json valid'
@@ -78,7 +78,7 @@ jobs:
           echo "HEAD=$(git rev-parse HEAD) MAIN_SHA=$MAIN_SHA"
           test "$(git rev-parse HEAD)" = "$MAIN_SHA"
           git log -1 --oneline
-          for f in app/Http/Controllers/Api/ExamController.php app/Http/Controllers/Api/TeacherExamController.php app/Http/Controllers/MockAssetController.php app/Services/MockFacultyDemo.php app/Services/MockGtPaperPublisher.php app/Services/MockStartGate.php routes/console.php routes/web.php tests/Feature/MockFpot1Test.php tests/Feature/MockStartGateTest.php; do php -l "$f"; done
+          for f in app/Http/Controllers/MockAssetController.php app/Services/MockGtPaperPublisher.php app/Services/MockQuestionFormattingRepair.php app/Services/MockQuestionValidator.php app/Services/MockRichContent.php app/Services/MockSetAnswerKey.php app/Services/MockSolutionPdf.php routes/console.php routes/web.php tests/Feature/MockFpot1Test.php; do php -l "$f"; done
           php artisan optimize:clear
           php artisan migrate --force
           php artisan list --raw | grep -F 'mock:publish-fpot1'
