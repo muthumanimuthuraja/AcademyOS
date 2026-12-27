@@ -21,3 +21,27 @@ posted, all other JEE/NEET/Prime exams entry-closed.
 Idempotent re-run refreshes in place.
 
 See FACULTY-VERIFY.md before exam opens.
+
+# FP OT 1 bundled paper (NEET, Class 11)
+
+Source: GR-11-NEET-FP-OT-1_-_FINAL.docx (QP) +
+GR-11-NEET-FP-OT-1_-_solutions.docx, uploaded 2026-12-27.
+Pandoc OMML conversion.
+
+180Q: Physics 45 / Chemistry 45 / Biology 90, all MCQ.
+Answers 180/180: Physics full solutions (Q26/Q27 derived,
+source solutions mismatched), Chemistry letter-only table,
+Biology short solutions.
+Figures: 5 bundled in media/neet, served /mock-assets/fpot1/neet/
+(Q29 rods, Q31 P-V I/II, Q32 P-V cycle stems; Q9/Q12 solutions).
+KaTeX sweep: 768 math segments, 0 parse errors.
+
+Publish: `mock:publish-neet-fpot1 simplify [--dry-run]` — title
+"NEET FP OT 1", grade 11, candidates AA NEET
+(11-NEET-2026-2027, 35) + faculty/demo (36) = 71, Sets A-E by
+roll, entry date-gated locked until 2026-12-28 08:00 IST then
+open, results Post later/not posted, all other NEET/JEE/Prime
+exams entry-closed EXCEPT JEE FP OT 1 preserved open.
+Idempotent re-run refreshes in place.
+
+See FACULTY-VERIFY.md (NEET section) before exam opens.
