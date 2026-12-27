@@ -3,37 +3,171 @@ on:
   push:
     branches: ["tmp-gt06maths"]
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
+env:
+  HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+  USER_SSH: ${{ vars.HOSTINGER_SSH_USER }}
+  PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+  APP_PATH: domains/simplifyconnect.in/academyos-current
 jobs:
-  inspect:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect gt06maths package
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Publish gt06maths package to main
         run: |
           set -euo pipefail
-          ls -lh gt06maths.zip
-          sha256sum gt06maths.zip
-          echo "== zip listing =="
-          unzip -l gt06maths.zip
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main tmp-gt06maths
+          git show origin/tmp-gt06maths:gt06maths.zip > /tmp/gt06maths.zip
+          sha256sum /tmp/gt06maths.zip
+          unzip -l /tmp/gt06maths.zip
           rm -rf /tmp/pkg && mkdir -p /tmp/pkg
-          unzip -q gt06maths.zip -d /tmp/pkg
-          echo "== files =="
-          find /tmp/pkg -type f -printf '%P %s bytes\n' | sort
-          echo "== php lint =="
+          unzip -q /tmp/gt06maths.zip -d /tmp/pkg
+          files=$(find /tmp/pkg -type f -printf '%P\n' | sort)
+          echo "$files"
+          expected=$(printf '%s\n' 'app/Services/MockGt06MathsKeyFix.php' 'resources/question-banks/gt06/jee-gt06.json' 'routes/console.php' 'tests/Feature/MockGt06MathsKeyFixTest.php')
+          test "$files" = "$expected"
           find /tmp/pkg -name '*.php' -print0 | while IFS= read -r -d '' f; do php -l "$f"; done
-          echo "== existing command in repo =="
-          grep -RIn "mock:fix-gt06-maths-keys" app routes config database tests 2>/dev/null || true
-          echo "== command files in package =="
-          grep -RIl "mock:fix-gt06-maths-keys" /tmp/pkg || true
-          for f in $(grep -RIl "mock:fix-gt06-maths-keys" /tmp/pkg || true); do echo "--- $f"; sed -n '1,320p' "$f"; done
-          echo "== key lines in package =="
-          set +o pipefail
-          grep -RInE "protected .signature|protected .description|dry-run|dry_run|GT06|marks|score" /tmp/pkg | head -n 300
-          set -o pipefail
-          echo "== overlay diff against current branch tree =="
+          python3 -m json.tool /tmp/pkg/resources/question-banks/gt06/jee-gt06.json > /dev/null && echo 'jee-gt06.json valid'
+          grep -q 'mock:fix-gt06-maths-keys' /tmp/pkg/routes/console.php
+          grep -q 'MockGt06MathsKeyFix' /tmp/pkg/app/Services/MockGt06MathsKeyFix.php
+          git checkout -B publish-main origin/main
           cp -a /tmp/pkg/. ./
           git status --short
           git diff --stat
-          echo "== changed/new paths =="
-          git status --porcelain
+          git add app/Services/MockGt06MathsKeyFix.php resources/question-banks/gt06/jee-gt06.json routes/console.php tests/Feature/MockGt06MathsKeyFixTest.php
+          git diff --cached --stat
+          if git diff --cached --quiet; then
+            echo 'Package already published on main; no new commit.'
+          else
+            git commit -m 'Publish GT-06 maths key fix (Q54/Q57)'
+            git push origin HEAD:main
+          fi
+          echo "MAIN_SHA=$(git rev-parse HEAD)"
+          git log -1 --oneline
+      - name: Set up SSH and verification helper
+        env:
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && printf '%s\n' "$SSH_KEY" > ~/.ssh/key && chmod 600 ~/.ssh/key
+          cat > /tmp/ssh.sh <<'EOS'
+          #!/bin/bash
+          exec ssh -i ~/.ssh/key -p "$PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$USER_SSH@$HOST" "$@"
+          EOS
+          cat > /tmp/scp.sh <<'EOS'
+          #!/bin/bash
+          exec scp -i ~/.ssh/key -P "$PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$@"
+          EOS
+          chmod +x /tmp/ssh.sh /tmp/scp.sh
+          cat > /tmp/helper.php <<'PHP'
+          <?php
+          use Illuminate\Support\Facades\DB;
+          require getcwd().'/vendor/autoload.php';
+          $app = require getcwd().'/bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          $tenant = DB::table('tenants')->where('slug', 'simplify')->first();
+          if (!$tenant) { fwrite(STDERR, "simplify tenant not found\n"); exit(2); }
+          $mock = DB::table('jee_mocks')->where('tenant_id', $tenant->id)->where('title', 'JEE GT 06')->orderByDesc('id')->first();
+          if (!$mock) { fwrite(STDERR, "JEE GT 06 mock not found\n"); exit(2); }
+          $q = json_decode($mock->questions, true);
+          $cand = $mock->candidates ?? null;
+          if (is_string($cand)) { $decoded = json_decode($cand, true); $cand = is_array($decoded) ? count($decoded) : $cand; }
+          $bank = [];
+          foreach (DB::table('jee_questions')->where('tenant_id', $tenant->id)->where('chapter', 'GT 06')->get() as $row) {
+              $content = json_decode($row->content, true);
+              $source = (int) ($content['source_number'] ?? 0);
+              if (in_array($source, [54, 57], true)) {
+                  $bank[] = ['id' => (int) $row->id, 'source_number' => $source, 'answer' => $content['answer'] ?? null];
+              }
+          }
+          $rows = DB::table('jee_attempts as a')
+              ->join('student_records as s', 's.id', '=', 'a.student_record_id')
+              ->where('a.jee_mock_id', $mock->id)->whereNotNull('a.submitted_at')
+              ->orderBy('a.paper_set')->orderBy('s.roll')
+              ->get(['a.id as attempt_id', 'a.paper_set', 'a.score', 's.roll', 's.name']);
+          $all = []; $bySet = []; $setE = []; $rollE = [];
+          foreach ($rows as $r) {
+              $item = ['attempt_id' => (int) $r->attempt_id, 'roll' => $r->roll, 'name' => $r->name, 'paper_set' => $r->paper_set, 'score' => (int) $r->score];
+              $all[] = $item;
+              $bySet[$r->paper_set][] = $item;
+              if ($r->paper_set === 'E') { $setE[] = $item; }
+              if (str_starts_with((string) $r->roll, 'E-')) { $rollE[] = $item; }
+          }
+          $audit = DB::table('audit_logs')->where('action', 'mock.gt06_maths_key_fix')->orderByDesc('id')->first();
+          $out = [
+              'tenant_id' => (int) $tenant->id, 'mock_id' => (int) $mock->id, 'title' => $mock->title,
+              'candidates' => $cand, 'questions_count' => is_array($q) ? count($q) : null,
+              'q54' => ['answer' => $q[53]['answer'] ?? null, 'option_b' => $q[53]['option_b'] ?? null, 'solution_start' => substr((string) ($q[53]['solution'] ?? ''), 0, 40)],
+              'q57' => ['answer' => $q[56]['answer'] ?? null, 'option_b' => $q[56]['option_b'] ?? null, 'solution_start' => substr((string) ($q[56]['solution'] ?? ''), 0, 40)],
+              'bank' => $bank, 'submitted_count' => count($all), 'by_set' => $bySet,
+              'set_e' => $setE, 'roll_e' => $rollE, 'all_scores' => $all,
+              'audit_count' => DB::table('audit_logs')->where('action', 'mock.gt06_maths_key_fix')->count(),
+              'audit_latest' => $audit ? ['id' => (int) $audit->id, 'created_at' => $audit->created_at ?? null] : null,
+          ];
+          echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n";
+          PHP
+          php -l /tmp/helper.php
+          /tmp/scp.sh /tmp/helper.php "$USER_SSH@$HOST:/tmp/gt06-helper.php"
+      - name: Capture before state
+        run: |
+          set -euo pipefail
+          /tmp/ssh.sh "cd $APP_PATH && php /tmp/gt06-helper.php" > /tmp/before.raw
+          sed -n '/^{/,$p' /tmp/before.raw > /tmp/before.json
+          cat /tmp/before.json
+      - name: Deploy package to simplifyconnect
+        run: |
+          set -euo pipefail
+          tar czf /tmp/release.tgz -C /tmp/pkg .
+          tar tzf /tmp/release.tgz
+          /tmp/scp.sh /tmp/release.tgz "$USER_SSH@$HOST:/tmp/gt06-release.tgz"
+          /tmp/ssh.sh "cd $APP_PATH && tar xzf /tmp/gt06-release.tgz && (command -v composer >/dev/null && composer dump-autoload -o || true) && php artisan optimize:clear && php artisan list --raw | grep -F 'mock:fix-gt06-maths-keys'"
+      - name: Dry run GT-06 maths key fix
+        run: |
+          set -euo pipefail
+          /tmp/ssh.sh "cd $APP_PATH && php artisan mock:fix-gt06-maths-keys simplify --dry-run" | tee /tmp/dry.txt
+          /tmp/ssh.sh "cd $APP_PATH && php /tmp/gt06-helper.php" > /tmp/after-dry.raw
+          sed -n '/^{/,$p' /tmp/after-dry.raw > /tmp/after-dry.json
+          echo '== diff before vs after dry-run (empty means dry changed nothing) =='
+          diff -u /tmp/before.json /tmp/after-dry.json || true
+      - name: Real run GT-06 maths key fix
+        run: |
+          set -euo pipefail
+          /tmp/ssh.sh "cd $APP_PATH && php artisan mock:fix-gt06-maths-keys simplify" | tee /tmp/real.txt
+      - name: Verify E marks and return scores
+        run: |
+          set -euo pipefail
+          /tmp/ssh.sh "cd $APP_PATH && php /tmp/gt06-helper.php" > /tmp/after.raw
+          sed -n '/^{/,$p' /tmp/after.raw > /tmp/after.json
+          cat /tmp/after.json
+          python3 <<'PY'
+          import json
+          before = json.load(open('/tmp/before.json'))
+          after = json.load(open('/tmp/after.json'))
+          assert after['q54']['answer'] == 'B', after['q54']
+          assert after['q57']['answer'] == 'B', after['q57']
+          assert len(after['bank']) >= 2 and all(x['answer'] == 'B' for x in after['bank']), after['bank']
+          print('KEYS_OK q54=B q57=B bank=' + json.dumps(after['bank']))
+          print('BEFORE_KEYS q54=' + str(before['q54']['answer']) + ' q57=' + str(before['q57']['answer']))
+          print('SET_E=' + json.dumps(after['set_e']))
+          print('ROLL_E=' + json.dumps(after['roll_e']))
+          before_scores = {x['attempt_id']: x for x in before['all_scores']}
+          changes = []
+          for item in after['all_scores']:
+              old = before_scores.get(item['attempt_id'])
+              if old and old['score'] != item['score']:
+                  changes.append({**item, 'from': old['score'], 'to': item['score']})
+          print('SCORE_CHANGES=' + json.dumps(changes))
+          print('ALL_SCORES=' + json.dumps(after['all_scores']))
+          print('BY_SET_COUNTS=' + json.dumps({k: len(v) for k, v in after['by_set'].items()}))
+          print('AUDIT_COUNT=' + str(after['audit_count']) + ' AUDIT_LATEST=' + json.dumps(after['audit_latest']))
+          print('SUBMITTED_COUNT=' + str(after['submitted_count']) + ' MOCK_ID=' + str(after['mock_id']))
+          PY
