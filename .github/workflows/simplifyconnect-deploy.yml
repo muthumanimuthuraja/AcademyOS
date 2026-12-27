@@ -1,0 +1,23 @@
+name: simplifyconnect-deploy
+on:
+  push:
+    branches: [tmp-fpot1]
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect fpot1 package
+        run: |
+          set -euo pipefail
+          unzip -l fpot1.zip
+          rm -rf /tmp/pkg && mkdir -p /tmp/pkg
+          unzip -q fpot1.zip -d /tmp/pkg
+          echo "== FILES =="
+          find /tmp/pkg -type f | sort
+          echo "== GREP publish-fpot1 / FPOT / candidates / schedule =="
+          grep -RInE 'publish-fpot1|FPOT|fpot|candidate|140|08:00|2026-12-28|28 Dec|simplify' /tmp/pkg | head -n 300 || true
+          echo "== TEXT FILES HEAD =="
+          find /tmp/pkg -type f \( -name '*.md' -o -name '*.txt' -o -name '*.json' -o -name '*.php' \) -print0 | sort -z | while IFS= read -r -d '' f; do echo "--- $f"; head -n 120 "$f"; done
