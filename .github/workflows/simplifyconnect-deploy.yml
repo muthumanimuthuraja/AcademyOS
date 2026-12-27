@@ -3,22 +3,95 @@ on:
   push:
     branches: [tmp-fpot1]
 jobs:
-  inspect:
+  publish-deploy:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect fpot1 publisher and test
+        with:
+          fetch-depth: 0
+      - name: Publish fpot1 package to main
         run: |
           set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main tmp-fpot1
+          git show origin/tmp-fpot1:fpot1.zip > /tmp/fpot1.zip
+          sha256sum /tmp/fpot1.zip
           rm -rf /tmp/pkg && mkdir -p /tmp/pkg
-          unzip -q fpot1.zip -d /tmp/pkg
-          echo "== NON-MEDIA =="
-          find /tmp/pkg -type f | grep -v '/media/' | sort
-          echo "== TEST =="
-          cat /tmp/pkg/tests/Feature/MockFpot1Test.php
-          echo "== PUBLISHER KEY LINES =="
-          grep -nE 'function publish|dry|jee_mocks|settings|candidates|entry_closed|exam_date|start_time|title|slug|updateOrInsert|insert|update\(' /tmp/pkg/app/Services/MockGtPaperPublisher.php | head -n 200
-          echo "== SETTINGS SERVICE =="
-          cat /tmp/pkg/app/Services/MockExamSettings.php
+          unzip -q /tmp/fpot1.zip -d /tmp/pkg
+          echo "== package files =="
+          (cd /tmp/pkg && find . -type f | sed 's|^\./||' | sort)
+          test "$(find /tmp/pkg -type f | wc -l)" = "59"
+          nonmedia=$(cd /tmp/pkg && find . -type f | sed 's|^\./||' | grep -v '/media/' | sort)
+          echo "$nonmedia"
+          expected=$(printf '%s\n' 'app/Http/Controllers/Api/ExamController.php' 'app/Http/Controllers/Api/TeacherExamController.php' 'app/Http/Controllers/MockAssetController.php' 'app/Services/MockFacultyDemo.php' 'app/Services/MockGtPaperPublisher.php' 'app/Services/MockStartGate.php' 'resources/question-banks/fpot1/FACULTY.md' 'resources/question-banks/fpot1/README.md' 'resources/question-banks/fpot1/jee-fpot1.json' 'routes/console.php' 'routes/web.php' 'tests/Feature/MockFpot1Test.php' 'tests/Feature/MockStartGateTest.php')
+          test "$nonmedia" = "$expected"
+          find /tmp/pkg -name '*.php' -print0 | while IFS= read -r -d '' f; do php -l "$f"; done
+          python3 -m json.tool /tmp/pkg/resources/question-banks/fpot1/jee-fpot1.json > /dev/null && echo 'jee-fpot1.json valid'
+          grep -q 'mock:publish-fpot1' /tmp/pkg/routes/console.php
+          grep -q '2026-12-28' /tmp/pkg/routes/console.php
+          grep -q '08:00' /tmp/pkg/routes/console.php
+          git checkout -B publish-main origin/main
+          cp -a /tmp/pkg/. ./
+          git status --short
+          git add -A
+          git diff --cached --stat
+          if git diff --cached --quiet; then
+            echo 'Package already published on main; no new commit.'
+          else
+            git commit -m 'Publish FP OT 1 (fpot1)'
+            git push origin HEAD:main
+          fi
+          echo "MAIN_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git log -1 --oneline
+      - name: Deploy to simplifyconnect and run mock publish
+        env:
+          HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          USER_SSH: ${{ secrets.HOSTINGER_SSH_USER }}
+          APP_DIR: ${{ secrets.HOSTINGER_APP_DIR }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && printf '%s\n' "$SSH_KEY" > ~/.ssh/key && chmod 600 ~/.ssh/key
+          cat > /tmp/ssh.sh <<'EOS'
+          #!/bin/bash
+          exec ssh -i ~/.ssh/key -p "$PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$USER_SSH@$HOST" "$@"
+          EOS
+          chmod +x /tmp/ssh.sh
+          /tmp/ssh.sh "APP_DIR='$APP_DIR' MAIN_SHA='$MAIN_SHA' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$APP_DIR"
+          pwd
+          git status --porcelain || true
+          stamp=$(date +%Y%m%d%H%M%S)
+          mkdir -p "/tmp/fpot1-backup-$stamp"
+          for f in routes/console.php routes/web.php app/Services/MockGtPaperPublisher.php app/Http/Controllers/MockAssetController.php resources/question-banks/fpot1/jee-fpot1.json; do
+            if [ -f "$f" ]; then mkdir -p "/tmp/fpot1-backup-$stamp/$(dirname "$f")"; cp -a "$f" "/tmp/fpot1-backup-$stamp/$f"; fi
+          done
+          echo "backup: /tmp/fpot1-backup-$stamp"
+          git fetch origin main
+          git checkout main
+          git pull --ff-only origin main
+          echo "HEAD=$(git rev-parse HEAD) MAIN_SHA=$MAIN_SHA"
+          test "$(git rev-parse HEAD)" = "$MAIN_SHA"
+          git log -1 --oneline
+          for f in app/Http/Controllers/Api/ExamController.php app/Http/Controllers/Api/TeacherExamController.php app/Http/Controllers/MockAssetController.php app/Services/MockFacultyDemo.php app/Services/MockGtPaperPublisher.php app/Services/MockStartGate.php routes/console.php routes/web.php tests/Feature/MockFpot1Test.php tests/Feature/MockStartGateTest.php; do php -l "$f"; done
+          php artisan optimize:clear
+          php artisan migrate --force
+          php artisan list --raw | grep -F 'mock:publish-fpot1'
+          echo '== DRY RUN =='
+          php artisan mock:publish-fpot1 simplify --dry-run | tee /tmp/fpot1-dry.log
+          grep -E 'candidates 140 \(AA [0-9]+ \+ BB [0-9]+ \+ faculty [0-9]+\)' /tmp/fpot1-dry.log
+          grep -F '2026-12-28 08:00' /tmp/fpot1-dry.log
+          echo '== REAL RUN =='
+          php artisan mock:publish-fpot1 simplify | tee /tmp/fpot1-real.log
+          grep -E 'candidates 140 \(AA [0-9]+ \+ BB [0-9]+ \+ faculty [0-9]+\)' /tmp/fpot1-real.log
+          grep -E 'mock #[0-9]+' /tmp/fpot1-real.log
+          grep -F '2026-12-28 08:00' /tmp/fpot1-real.log
+          echo '== VERIFY DB =='
+          php artisan tinker --execute='$t=\App\Models\Tenant::where("slug","simplify")->firstOrFail();$rows=\Illuminate\Support\Facades\DB::table("jee_mocks")->where("tenant_id",$t->id)->orderBy("id")->get();$fpot=null;$open=[];foreach($rows as $r){$s=json_decode($r->settings??"{}",true)?:[];$c=json_decode($r->candidates??"[]",true)?:[];$closed=!empty($s["entry_closed"]);echo "JEE #".$r->id." | ".$r->title." | ".($r->exam_date??"")." ".($r->start_time??"")." | entry_closed=".($closed?"true":"false")." | candidates=".count($c).PHP_EOL;if(str_contains($r->title,"FP OT 1")){$fpot=[$r,$s,$c];}elseif(!$closed){$open[]=$r->id;}}if(\Illuminate\Support\Facades\Schema::hasTable("neet_mocks")){$nrows=\Illuminate\Support\Facades\DB::table("neet_mocks")->where("tenant_id",$t->id)->orderBy("id")->get();foreach($nrows as $r){$s=json_decode($r->settings??"{}",true)?:[];$c=json_decode($r->candidates??"[]",true)?:[];echo "NEET #".$r->id." | ".$r->title." | ".($r->exam_date??"")." ".($r->start_time??"")." | entry_closed=".(!empty($s["entry_closed"])?"true":"false")." | candidates=".count($c).PHP_EOL;}}if(!$fpot){throw new \Exception("FP OT 1 mock not found");}$r=$fpot[0];$s=$fpot[1];$c=$fpot[2];if(!str_starts_with((string)$r->exam_date,"2026-12-28")){throw new \Exception("FP OT 1 exam_date mismatch: ".$r->exam_date);}if(!str_starts_with((string)$r->start_time,"08:00")){throw new \Exception("FP OT 1 start_time mismatch: ".$r->start_time);}if(!empty($s["entry_closed"])){throw new \Exception("FP OT 1 entry_closed is true");}if(count($c)!==140){throw new \Exception("FP OT 1 candidates mismatch: ".count($c));}if($open){throw new \Exception("Other JEE exams not closed: ".implode(",",$open));}echo "VERIFY_OK fpot_id=".$r->id." candidates=140 exam=2026-12-28 08:00 other_jee_closed=".(count($rows)-1).PHP_EOL;'
+          echo '== DONE =='
+          REMOTE
