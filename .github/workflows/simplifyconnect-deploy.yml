@@ -1,0 +1,39 @@
+name: simplifyconnect-deploy
+on:
+  push:
+    branches: ["tmp-gt06maths"]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect gt06maths package
+        run: |
+          set -euo pipefail
+          ls -lh gt06maths.zip
+          sha256sum gt06maths.zip
+          echo "== zip listing =="
+          unzip -l gt06maths.zip
+          rm -rf /tmp/pkg && mkdir -p /tmp/pkg
+          unzip -q gt06maths.zip -d /tmp/pkg
+          echo "== files =="
+          find /tmp/pkg -type f -printf '%P %s bytes\n' | sort
+          echo "== php lint =="
+          find /tmp/pkg -name '*.php' -print0 | while IFS= read -r -d '' f; do php -l "$f"; done
+          echo "== existing command in repo =="
+          grep -RIn "mock:fix-gt06-maths-keys" app routes config database tests 2>/dev/null || true
+          echo "== command files in package =="
+          grep -RIl "mock:fix-gt06-maths-keys" /tmp/pkg || true
+          for f in $(grep -RIl "mock:fix-gt06-maths-keys" /tmp/pkg || true); do echo "--- $f"; sed -n '1,320p' "$f"; done
+          echo "== key lines in package =="
+          set +o pipefail
+          grep -RInE "protected .signature|protected .description|dry-run|dry_run|GT06|marks|score" /tmp/pkg | head -n 300
+          set -o pipefail
+          echo "== overlay diff against current branch tree =="
+          cp -a /tmp/pkg/. ./
+          git status --short
+          git diff --stat
+          echo "== changed/new paths =="
+          git status --porcelain
