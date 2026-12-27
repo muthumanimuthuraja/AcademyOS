@@ -53,6 +53,9 @@ class MockFpot1Test extends TestCase
         $this->assertSame('B', $rows[1]['answer']);   // Q2 automobile 160 m
         $this->assertSame('B', $rows[73]['answer']);  // Q74 flags 1956
         $this->assertSame('C', $rows[74]['answer']);  // Q75 26 terms
+        $this->assertSame('A', $rows[57]['answer']);  // Q58 circle
+        $this->assertSame('$3x^{2} + 3y^{2} - 13y = 0$', $rows[57]['option_a']);
+        $this->assertStringContainsString('13}{6}', $rows[57]['solution']);
         // Stem figures in stems, not options (Q3 graph, Q7 disc, Q23 strings).
         $this->assertStringContainsString('[[image:/mock-assets/fpot1/jee/', $rows[2]['question']);
         $this->assertStringContainsString('[[image:/mock-assets/fpot1/jee/', $rows[6]['question']);

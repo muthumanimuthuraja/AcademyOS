@@ -919,10 +919,10 @@
     "difficulty": "medium",
     "kind": "mcq",
     "answer": "A",
-    "solution": "(a)  [[image:/mock-assets/fpot1/jee/sol-fc9c3e2d6a12ac50c7014c2b5a2fe0aa5d0f75d7.png]]\n [[image:/mock-assets/fpot1/jee/sol-2b524769c6db5b9475dcb747b9f6bb0b68aaa2b5.png]]",
+    "solution": "(a) Let the centre be $(0,k)$ since it lies on the $y$-axis. The circle passes through the origin, so its radius is $|k|$. It also passes through $(2,3)$, hence $2^{2}+(3-k)^{2}=k^{2}$, giving $13-6k=0$ and $k=\\frac{13}{6}$. Therefore the equation is $x^{2}+\\left(y-\\frac{13}{6}\\right)^{2}=\\left(\\frac{13}{6}\\right)^{2}$, i.e. $x^{2}+y^{2}-\\frac{13}{3}y=0$, or $\\boxed{3x^{2}+3y^{2}-13y=0}$.",
     "source_number": 58,
     "question": "Equation of the circle with centre on the y-axis and passing through\n the origin and the point (2, 3) is",
-    "option_a": "$x^{2} + y^{2} - 13y = 0$",
+    "option_a": "$3x^{2} + 3y^{2} - 13y = 0$",
     "option_b": "$3x^{2} + 3y^{2} + 13x + 3 = 0$",
     "option_c": "$6x^{2} + 6y^{2} - 13x = 0$",
     "option_d": "$x^{2} + y^{2} + 13x + 3 = 0$"

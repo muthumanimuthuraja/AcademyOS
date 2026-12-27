@@ -13,10 +13,9 @@ Source defects found and handled — faculty confirm each:
 3. **Q75 (Maths)**: Solutions Q75 is a binomial-coefficient sum
    (= 0) — not in QP. QP Q75 (terms in (x+a)^51-(x-a)^51)
    answer derived **C (26)**.
-4. **Q58 (Maths) DEFECTIVE OPTIONS**: derived equation
-   3x^2+3y^2-13y=0 is not among the options. Solutions say
-   (a); stored answer **A** per solutions. Faculty fix option
-   A or award marks.
+4. **Q58 (Maths) FIXED 2026-12-27**: option A corrected to
+   3x^2+3y^2-13y=0 (centre (0,13/6)); answer **A**, solution
+   rewritten with derivation.
 5. **Q70 (Maths)**: option C "2 < f(x) < 1" is impossible as
    printed (kept as source). Answer D stands.
 6. **Chemistry Q26-50**: solutions are letter-only; answers
