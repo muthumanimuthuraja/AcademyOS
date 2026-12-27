@@ -36,7 +36,7 @@ jobs:
           php -l /tmp/pkg/tests/Feature/MockFpot1Test.php
           python3 -m json.tool /tmp/pkg/resources/question-banks/fpot1/jee-fpot1.json >/dev/null
           grep -F 'Q58 (Maths) FIXED' /tmp/pkg/resources/question-banks/fpot1/FACULTY-VERIFY.md
-          grep -F '3x^2+3y^2-13y=0' /tmp/pkg/tests/Feature/MockFpot1Test.php
+          grep -F '3x^{2} + 3y^{2} - 13y = 0' /tmp/pkg/tests/Feature/MockFpot1Test.php
           python3 - <<'PY'
           import json
           old=json.load(open('resources/question-banks/fpot1/jee-fpot1.json'))
@@ -47,8 +47,9 @@ jobs:
           assert changed in ([],[57]), changed
           q=new[57]
           print(json.dumps(q,indent=2)[:3000])
-          assert q['option_a']==r'\(3x^2+3y^2-13y=0\)', q['option_a']
-          assert r'\boxed{3x^2+3y^2-13y=0}' in q['solution']
+          assert q['option_a']=='$3x^{2} + 3y^{2} - 13y = 0$', q['option_a']
+          assert q.get('answer')=='A', q.get('answer')
+          assert r'\boxed{3x^{2}+3y^{2}-13y=0}' in q['solution']
           if changed:
               keys=[k for k in q if old[57].get(k)!=q.get(k)]
               print('changed Q58 keys',keys)
@@ -111,8 +112,8 @@ jobs:
             $check(($settings['entry_closed']??null)===false,'FP OT 1 entry_closed=false (gate open/preserved)');
             if(array_key_exists('result_posted',$settings)) $check($settings['result_posted']===false,'result_posted=false');
             if($mode==='after'){
-              $check(($q58['option_a']??null)==='\\(3x^2+3y^2-13y=0\\)','Q58 live option_a fixed');
-              $check(str_contains((string)($q58['solution']??''),'\\boxed{3x^2+3y^2-13y=0}'),'Q58 live solution fixed');
+              $check(($q58['option_a']??null)==='$3x^{2} + 3y^{2} - 13y = 0$','Q58 live option_a fixed');
+              $check(str_contains((string)($q58['solution']??''),'\\boxed{3x^{2}+3y^{2}-13y=0}'),'Q58 live solution fixed');
               $correct=$q58['correct_option']??$q58['correct']??$q58['answer']??null;
               echo 'Q58 correct='.json_encode($correct).PHP_EOL;
               $check($correct==='A','Q58 correct=A');
@@ -147,7 +148,7 @@ jobs:
           php /tmp/verify-fpot1q58.php before
           tar -xzf /tmp/fpot1q58.tgz
           rm -f /tmp/fpot1q58.tgz
-          grep -F '3x^2+3y^2-13y=0' resources/question-banks/fpot1/jee-fpot1.json >/dev/null
+          grep -F '3x^{2} + 3y^{2} - 13y = 0' resources/question-banks/fpot1/jee-fpot1.json >/dev/null
           echo Q58_FILE_DEPLOYED
           echo '== DRY RUN =='
           php artisan mock:publish-fpot1 simplify --dry-run
