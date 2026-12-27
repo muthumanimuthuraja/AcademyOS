@@ -7,11 +7,11 @@ on:
 permissions:
   contents: write
 env:
-  HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
-  HOSTINGER_SSH_USERNAME: ${{ secrets.HOSTINGER_SSH_USERNAME }}
-  HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
-  HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
-  HOSTINGER_APP_PATH: ${{ vars.HOSTINGER_APP_PATH }}
+  HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+  USER_SSH: ${{ vars.HOSTINGER_SSH_USER }}
+  PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+  SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+  APP_PATH: domains/simplifyconnect.in/academyos-current
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -35,7 +35,7 @@ jobs:
           if [ "$actual" != "$expected" ]; then echo 'UNEXPECTED PACKAGE FILES'; exit 1; fi
           php -l /tmp/pkg/tests/Feature/MockFpot1Test.php
           python3 -m json.tool /tmp/pkg/resources/question-banks/fpot1/jee-fpot1.json >/dev/null
-          grep -F 'Q58 FIXED' /tmp/pkg/resources/question-banks/fpot1/FACULTY-VERIFY.md
+          grep -F 'Q58 (Maths) FIXED' /tmp/pkg/resources/question-banks/fpot1/FACULTY-VERIFY.md
           grep -F '3x^2+3y^2-13y=0' /tmp/pkg/tests/Feature/MockFpot1Test.php
           python3 - <<'PY'
           import json
@@ -77,11 +77,11 @@ jobs:
       - name: Deploy, rerun publish command and verify live
         run: |
           set -euo pipefail
-          for v in HOSTINGER_SSH_HOST HOSTINGER_SSH_USERNAME HOSTINGER_SSH_PORT HOSTINGER_SSH_KEY HOSTINGER_APP_PATH; do test -n "${!v}"; done
+          for v in HOST USER_SSH PORT SSH_KEY APP_PATH; do test -n "${!v}"; done
           mkdir -p ~/.ssh
-          printf '%s\n' "$HOSTINGER_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -p "$HOSTINGER_SSH_PORT" -H "$HOSTINGER_SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
           cat > /tmp/verify-fpot1q58.php <<'PHP'
           <?php
           $mode=$argv[1]??'after';
@@ -135,14 +135,16 @@ jobs:
           PHP
           php -l /tmp/verify-fpot1q58.php
           tar -czf /tmp/fpot1q58.tgz -C /tmp/pkg .
-          scp -P "$HOSTINGER_SSH_PORT" -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new /tmp/fpot1q58.tgz /tmp/verify-fpot1q58.php "$HOSTINGER_SSH_USERNAME@$HOSTINGER_SSH_HOST:/tmp/"
-          ssh -p "$HOSTINGER_SSH_PORT" -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new "$HOSTINGER_SSH_USERNAME@$HOSTINGER_SSH_HOST" "APP_PATH='$HOSTINGER_APP_PATH' bash -s" <<'EOS'
+          scp -P "$PORT" -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new /tmp/fpot1q58.tgz /tmp/verify-fpot1q58.php "$USER_SSH@$HOST:/tmp/"
+          ssh -p "$PORT" -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new "$USER_SSH@$HOST" "APP_PATH='$APP_PATH' bash -s" <<'EOS'
           set -euo pipefail
-          cd "$APP_PATH"
+          cd "$HOME/$APP_PATH"
           test -f artisan
           pwd
+          APP_PATH="$PWD"
+          export APP_PATH
           echo '== GATE BEFORE =='
-          APP_PATH="$APP_PATH" php /tmp/verify-fpot1q58.php before
+          php /tmp/verify-fpot1q58.php before
           tar -xzf /tmp/fpot1q58.tgz
           rm -f /tmp/fpot1q58.tgz
           grep -F '3x^2+3y^2-13y=0' resources/question-banks/fpot1/jee-fpot1.json >/dev/null
@@ -153,7 +155,7 @@ jobs:
           php artisan mock:publish-fpot1 simplify
           php artisan optimize:clear || true
           echo '== VERIFY AFTER =='
-          APP_PATH="$APP_PATH" php /tmp/verify-fpot1q58.php after
+          php /tmp/verify-fpot1q58.php after
           rm -f /tmp/verify-fpot1q58.php
           echo DEPLOY_RERUN_VERIFY_OK
           EOS
