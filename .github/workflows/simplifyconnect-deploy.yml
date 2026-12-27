@@ -9,19 +9,27 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect fpot1 package targeted
+      - name: Inspect fpot1 readme and command
         run: |
           set -euo pipefail
           rm -rf /tmp/pkg && mkdir -p /tmp/pkg
           unzip -q fpot1.zip -d /tmp/pkg
-          echo "== NON-MEDIA FILES =="
-          find /tmp/pkg -type f | grep -vE '/media/|\.(png|jpe?g|gif|webp|svg)$' | sort
-          echo "== COUNTS =="
-          find /tmp/pkg -type f | wc -l
-          find /tmp/pkg -type f | sed 's/.*\.//' | sort | uniq -c | sort -nr
-          echo "== README / MD =="
-          find /tmp/pkg -maxdepth 3 -type f \( -iname 'readme*' -o -name '*.md' \) -print -exec cat {} \;
-          echo "== COMMAND SIGNATURES =="
-          grep -RInE 'signature|mock:|publish' /tmp/pkg --include='*.php' --include='*.md' | head -n 200 || true
-          echo "== PHP FILES =="
-          find /tmp/pkg -name '*.php' | sort
+          echo "== README =="
+          cat /tmp/pkg/resources/question-banks/fpot1/README.md
+          echo "== CONSOLE 390-465 =="
+          sed -n '390,465p' /tmp/pkg/routes/console.php
+          echo "== TEST =="
+          cat /tmp/pkg/tests/Feature/MockFpot1PublishTest.php
+          echo "== JSON TOP KEYS / COUNTS =="
+          python3 - <<'PY'
+          import json, collections
+          p='/tmp/pkg/resources/question-banks/fpot1/jee-fpot1.json'
+          d=json.load(open(p))
+          print(type(d), list(d.keys()) if isinstance(d,dict) else len(d))
+          def walk(x,path=''):
+              if isinstance(x,dict):
+                  for k,v in x.items():
+                      if isinstance(v,(dict,list)): print(path+'/'+k, type(v).__name__, len(v))
+                      if isinstance(v,dict): walk(v,path+'/'+k)
+          walk(d)
+          PY
