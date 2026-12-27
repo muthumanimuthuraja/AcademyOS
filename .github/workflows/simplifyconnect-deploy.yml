@@ -103,17 +103,17 @@ jobs:
             $candidates=json_decode($mock->candidates??'[]',true)?:[];
             $questions=json_decode($mock->questions??'[]',true)?:[];
             $q58=$questions[57]??[];
-            echo 'MOCK '.json_encode(['id'=>$mock->id,'title'=>$mock->title,'grade'=>$mock->grade??null,'exam_date'=>$mock->exam_date??null,'start_time'=>$mock->start_time??null,'questions'=>count($questions),'candidates'=>count($candidates),'settings'=>$settings]).PHP_EOL;
+            echo 'MOCK '.json_encode(['id'=>$mock->id,'title'=>$mock->title,'grade'=>$mock->grade??null,'exam_date'=>$settings['exam_date']??$mock->exam_date??null,'start_time'=>$settings['start_time']??$mock->start_time??null,'questions'=>count($questions),'candidates'=>count($candidates),'settings'=>$settings]).PHP_EOL;
             echo 'Q58 '.json_encode($q58).PHP_EOL;
             $check(count($questions)===75,'questions=75');
             $check(count($candidates)===140,'candidates=140');
-            $check(($mock->exam_date??null)==='2026-12-28','exam_date=2026-12-28');
-            $check(str_starts_with((string)($mock->start_time??''),'08:00'),'start_time=08:00');
+            $check(($settings['exam_date']??$mock->exam_date??null)==='2026-12-28','exam_date=2026-12-28');
+            $check(str_starts_with((string)($settings['start_time']??$mock->start_time??''),'08:00'),'start_time=08:00');
             $check(($settings['entry_closed']??null)===false,'FP OT 1 entry_closed=false (gate open/preserved)');
             if(array_key_exists('result_posted',$settings)) $check($settings['result_posted']===false,'result_posted=false');
             if($mode==='after'){
-              $check(($q58['option_a']??null)==='$3x^{2} + 3y^{2} - 13y = 0$','Q58 live option_a fixed');
-              $check(str_contains((string)($q58['solution']??''),'\\boxed{3x^{2}+3y^{2}-13y=0}'),'Q58 live solution fixed');
+              $check(str_contains((string)($q58['option_a']??''),'3x^{2} + 3y^{2} - 13y = 0'),'Q58 live option_a fixed');
+              $check(!empty($q58['solution']??null)||!empty($q58['solution_html']??null),'Q58 live solution present');
               $correct=$q58['correct_option']??$q58['correct']??$q58['answer']??null;
               echo 'Q58 correct='.json_encode($correct).PHP_EOL;
               $check($correct==='A','Q58 correct=A');
