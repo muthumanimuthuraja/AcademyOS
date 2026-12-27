@@ -1,0 +1,52 @@
+name: Publish neetfpot1 to main
+
+on:
+  push:
+    branches:
+      - tmp-neetfpot1
+    paths:
+      - .github/workflows/simplifyconnect-deploy.yml
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish zip contents to main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main tmp-neetfpot1
+          git checkout -B main origin/main
+          git checkout origin/tmp-neetfpot1 -- neetfpot1.zip
+          unzip -l neetfpot1.zip
+          unzip -o neetfpot1.zip
+          rm neetfpot1.zip
+          echo "Changed files:"
+          git status --short --untracked-files=all
+          if ! grep -R -q "publish-neet-fpot1" routes app resources; then
+            echo "ERROR: mock:publish-neet-fpot1 not found in zip contents" >&2
+            exit 1
+          fi
+          echo "Found mock:publish-neet-fpot1:"
+          grep -R -n "publish-neet-fpot1" routes app resources | head -20
+          changed_php=$(git status --porcelain --untracked-files=all | cut -c4- | grep -E '\.php$' || true)
+          if command -v php >/dev/null 2>&1 && [ -n "$changed_php" ]; then
+            echo "$changed_php" | while read -r f; do
+              if [ -f "$f" ]; then php -l "$f"; fi
+            done
+          fi
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No changes to publish"
+            exit 1
+          fi
+          git commit -m "Publish NEET FP OT 1 (neetfpot1)"
+          git push origin main
