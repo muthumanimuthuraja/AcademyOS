@@ -890,8 +890,8 @@
         "option_b": "5",
         "option_c": "7",
         "option_d": "11",
-        "answer": "C",
-        "solution": "(c)Let \\(M = \\begin{bmatrix} a_{1} & a_{2} & a_{3} \\\\ {\\text{ }b}_{1} & {\\text{ }b}_{2} & {\\text{ }b}_{3} \\\\ c_{1} & c_{2} & c_{3} \\end{bmatrix}\\) then \\(M\\begin{pmatrix} 1 \\\\ 0 \\\\ 0 \\end{pmatrix} = \\begin{pmatrix} 1 \\\\ 2 \\\\ 3 \\end{pmatrix} \\Rightarrow a_{1} = 1,{\\text{ }b}_{1} = 2,c_{1} = 3\\) \\[{M\\begin{pmatrix} 0 \\\\ 1 \\\\ 0 \\end{pmatrix} = \\begin{pmatrix} 0 \\\\ 1 \\\\ 2 \\end{pmatrix} \\Rightarrow a_{2} = 0,{\\text{ }b}_{2} = 1,c_{2} = 2 }{\\& M\\begin{pmatrix} 0 \\\\ 0 \\\\ 1 \\end{pmatrix} = \\begin{pmatrix} - 1 \\\\ 1 \\\\ 1 \\end{pmatrix} \\Rightarrow a_{3} = - 1,{\\text{ }b}_{3} = 1,c_{3} = 1 }\\]Now \\(M\\begin{pmatrix} x \\\\ y \\\\ z \\end{pmatrix} = \\begin{pmatrix} 1 \\\\ 7 \\\\ 11 \\end{pmatrix}\\) \\[\\Rightarrow x + 0y - z = 12x + y + z = 73x + 2y + z = 11\\] on solving \\(x = 2,y = 2,z = 1\\) \\[\\therefore x + y + z = 5\\]",
+        "answer": "B",
+        "solution": "(b)Let \\(M = \\begin{bmatrix} a_{1} & a_{2} & a_{3} \\\\ {\\text{ }b}_{1} & {\\text{ }b}_{2} & {\\text{ }b}_{3} \\\\ c_{1} & c_{2} & c_{3} \\end{bmatrix}\\) then \\(M\\begin{pmatrix} 1 \\\\ 0 \\\\ 0 \\end{pmatrix} = \\begin{pmatrix} 1 \\\\ 2 \\\\ 3 \\end{pmatrix} \\Rightarrow a_{1} = 1,{\\text{ }b}_{1} = 2,c_{1} = 3\\) \\[{M\\begin{pmatrix} 0 \\\\ 1 \\\\ 0 \\end{pmatrix} = \\begin{pmatrix} 0 \\\\ 1 \\\\ 2 \\end{pmatrix} \\Rightarrow a_{2} = 0,{\\text{ }b}_{2} = 1,c_{2} = 2 }{\\& M\\begin{pmatrix} 0 \\\\ 0 \\\\ 1 \\end{pmatrix} = \\begin{pmatrix} - 1 \\\\ 1 \\\\ 1 \\end{pmatrix} \\Rightarrow a_{3} = - 1,{\\text{ }b}_{3} = 1,c_{3} = 1 }\\]Now \\(M\\begin{pmatrix} x \\\\ y \\\\ z \\end{pmatrix} = \\begin{pmatrix} 1 \\\\ 7 \\\\ 11 \\end{pmatrix}\\) \\[\\Rightarrow x + 0y - z = 12x + y + z = 73x + 2y + z = 11\\] on solving \\(x = 2,y = 2,z = 1\\) \\[\\therefore x + y + z = 5\\]",
         "source_number": 54
     },
     {
@@ -938,8 +938,8 @@
         "option_b": "3360",
         "option_c": "3480",
         "option_d": "3600",
-        "answer": "C",
-        "solution": "(c) \\(T_{r + 1} = \\ ^{10}C_{r}\\left( 2x^{2} \\right)^{10 - r}(1\/x)^{r}\\) \\[{= \\ ^{10}C_{r}2^{10 - r}x^{20 - 2r - r} }{= \\ ^{10}C_{r}2^{10 - r}x^{20 - 3r} }{\\Rightarrow 20 - 3r = 2 }{r = 6 }\\]So required coefficient is \\(\\ ^{10}C_{6}2^{4}\\)",
+        "answer": "B",
+        "solution": "(b) \\(T_{r + 1} = \\ ^{10}C_{r}\\left( 2x^{2} \\right)^{10 - r}(1\/x)^{r}\\) \\[{= \\ ^{10}C_{r}2^{10 - r}x^{20 - 2r - r} }{= \\ ^{10}C_{r}2^{10 - r}x^{20 - 3r} }{\\Rightarrow 20 - 3r = 2 }{r = 6 }\\]So required coefficient is \\(\\ ^{10}C_{6}2^{4}\\)",
         "source_number": 57
     },
     {

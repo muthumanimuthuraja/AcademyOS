@@ -682,6 +682,31 @@ Artisan::command('academyos:about', function () {
 )->purpose('Fix GT-12 JEE Q27 option C = A-III, B-IV, C-I, D-II, answer C (idempotent, audited)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:fix-gt06-maths-keys {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        if (!$dry) $this->warn('Take an external production DB backup before running for real.');
+        try {
+            $r = app(\App\Services\MockGt06MathsKeyFix::class)->run($tenant->id, $dry);
+        } catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        $this->info('JEE GT 06 maths keys Q54/Q57'.($dry ? ' (dry run)' : '')
+            .": mock #{$r['mock_id']} ".($r['mock_changed'] ? 'answers C->B applied' : 'already fixed')
+            .", bank rows changed {$r['bank_changed']}"
+            .", submitted attempts rescored {$r['rescored']}"
+            .'. Candidates/settings/answers/other questions untouched.');
+        foreach ($r['score_changes'] as $change) {
+            $this->line("  attempt #{$change['attempt_id']}: {$change['from']} -> {$change['to']}");
+        }
+        return 0;
+    }
+)->purpose('Fix GT-06 JEE maths Q54 (x+y+z=5) and Q57 (coeff 3360) keys to B and rescore submitted attempts (idempotent, audited)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:publish-gt-library {tenant : Tenant slug or id} {--papers= : Comma list e.g. jee-gt01,neet-gt03; default all GT01-08 both tracks} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()
