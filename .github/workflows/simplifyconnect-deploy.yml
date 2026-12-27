@@ -9,27 +9,16 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect fpot1 readme and command
+      - name: Inspect fpot1 publisher and test
         run: |
           set -euo pipefail
           rm -rf /tmp/pkg && mkdir -p /tmp/pkg
           unzip -q fpot1.zip -d /tmp/pkg
-          echo "== README =="
-          cat /tmp/pkg/resources/question-banks/fpot1/README.md
-          echo "== CONSOLE 390-465 =="
-          sed -n '390,465p' /tmp/pkg/routes/console.php
+          echo "== NON-MEDIA =="
+          find /tmp/pkg -type f | grep -v '/media/' | sort
           echo "== TEST =="
-          cat /tmp/pkg/tests/Feature/MockFpot1PublishTest.php
-          echo "== JSON TOP KEYS / COUNTS =="
-          python3 - <<'PY'
-          import json, collections
-          p='/tmp/pkg/resources/question-banks/fpot1/jee-fpot1.json'
-          d=json.load(open(p))
-          print(type(d), list(d.keys()) if isinstance(d,dict) else len(d))
-          def walk(x,path=''):
-              if isinstance(x,dict):
-                  for k,v in x.items():
-                      if isinstance(v,(dict,list)): print(path+'/'+k, type(v).__name__, len(v))
-                      if isinstance(v,dict): walk(v,path+'/'+k)
-          walk(d)
-          PY
+          cat /tmp/pkg/tests/Feature/MockFpot1Test.php
+          echo "== PUBLISHER KEY LINES =="
+          grep -nE 'function publish|dry|jee_mocks|settings|candidates|entry_closed|exam_date|start_time|title|slug|updateOrInsert|insert|update\(' /tmp/pkg/app/Services/MockGtPaperPublisher.php | head -n 200
+          echo "== SETTINGS SERVICE =="
+          cat /tmp/pkg/app/Services/MockExamSettings.php
