@@ -85,7 +85,7 @@ jobs:
           echo "backup: /tmp/fpot1-backup-$stamp"
           tar -xzf /tmp/fpot1-deploy.tgz -C .
           for f in app/Http/Controllers/MockAssetController.php app/Services/MockGtPaperPublisher.php app/Services/MockQuestionFormattingRepair.php app/Services/MockQuestionValidator.php app/Services/MockRichContent.php app/Services/MockSetAnswerKey.php app/Services/MockSolutionPdf.php routes/console.php routes/web.php tests/Feature/MockFpot1Test.php; do php -l "$f"; done
-          composer dump-autoload --no-interaction
+          composer dump-autoload --no-interaction --no-scripts
           php artisan optimize:clear
           php artisan list --raw | grep -F 'mock:publish-fpot1'
           echo 'deployed fpot1'
