@@ -2,14 +2,23 @@ name: simplifyconnect-deploy
 on:
   push:
     branches: [tmp-fpot1]
+permissions:
+  contents: write
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
+env:
+  HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+  USER_SSH: ${{ vars.HOSTINGER_SSH_USER }}
+  PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+  APP_PATH: domains/simplifyconnect.in/academyos-current
 jobs:
-  publish-deploy:
+  deploy:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
       - name: Publish fpot1 package to main
         run: |
@@ -42,14 +51,9 @@ jobs:
             git commit -m 'Publish FP OT 1 (fpot1)'
             git push origin HEAD:main
           fi
-          echo "MAIN_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           git log -1 --oneline
-      - name: Deploy to simplifyconnect and run mock publish
+      - name: Set up SSH helpers
         env:
-          HOST: ${{ vars.HOSTINGER_SSH_HOST }}
-          PORT: ${{ vars.HOSTINGER_SSH_PORT }}
-          USER_SSH: ${{ vars.HOSTINGER_SSH_USER }}
-          APP_DIR: domains/simplifyconnect.in/academyos-current
           SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
         run: |
           set -euo pipefail
@@ -58,29 +62,40 @@ jobs:
           #!/bin/bash
           exec ssh -i ~/.ssh/key -p "$PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$USER_SSH@$HOST" "$@"
           EOS
-          chmod +x /tmp/ssh.sh
-          export HOST PORT USER_SSH
-          /tmp/ssh.sh "APP_DIR='$APP_DIR' MAIN_SHA='$MAIN_SHA' bash -s" <<'REMOTE'
+          cat > /tmp/scp.sh <<'EOS'
+          #!/bin/bash
+          exec scp -i ~/.ssh/key -P "$PORT" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$@"
+          EOS
+          chmod +x /tmp/ssh.sh /tmp/scp.sh
+      - name: Deploy to simplifyconnect
+        run: |
           set -euo pipefail
-          cd "$APP_DIR"
+          tar -czf /tmp/fpot1-deploy.tgz -C /tmp/pkg .
+          ls -lh /tmp/fpot1-deploy.tgz
+          /tmp/scp.sh /tmp/fpot1-deploy.tgz "$USER_SSH@$HOST:/tmp/fpot1-deploy.tgz"
+          /tmp/ssh.sh "APP_PATH='$APP_PATH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$APP_PATH"
           pwd
-          git status --porcelain || true
           stamp=$(date +%Y%m%d%H%M%S)
           mkdir -p "/tmp/fpot1-backup-$stamp"
           for f in routes/console.php routes/web.php app/Services/MockGtPaperPublisher.php app/Http/Controllers/MockAssetController.php resources/question-banks/fpot1/jee-fpot1.json; do
             if [ -f "$f" ]; then mkdir -p "/tmp/fpot1-backup-$stamp/$(dirname "$f")"; cp -a "$f" "/tmp/fpot1-backup-$stamp/$f"; fi
           done
           echo "backup: /tmp/fpot1-backup-$stamp"
-          git fetch origin main
-          git checkout main
-          git pull --ff-only origin main
-          echo "HEAD=$(git rev-parse HEAD) MAIN_SHA=$MAIN_SHA"
-          test "$(git rev-parse HEAD)" = "$MAIN_SHA"
-          git log -1 --oneline
+          tar -xzf /tmp/fpot1-deploy.tgz -C .
           for f in app/Http/Controllers/MockAssetController.php app/Services/MockGtPaperPublisher.php app/Services/MockQuestionFormattingRepair.php app/Services/MockQuestionValidator.php app/Services/MockRichContent.php app/Services/MockSetAnswerKey.php app/Services/MockSolutionPdf.php routes/console.php routes/web.php tests/Feature/MockFpot1Test.php; do php -l "$f"; done
+          composer dump-autoload --no-interaction
           php artisan optimize:clear
-          php artisan migrate --force
           php artisan list --raw | grep -F 'mock:publish-fpot1'
+          echo 'deployed fpot1'
+          REMOTE
+      - name: Run mock publish dry and real, verify
+        run: |
+          set -euo pipefail
+          /tmp/ssh.sh "APP_PATH='$APP_PATH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$APP_PATH"
           echo '== DRY RUN =='
           php artisan mock:publish-fpot1 simplify --dry-run | tee /tmp/fpot1-dry.log
           grep -E 'candidates 140 \(AA [0-9]+ \+ BB [0-9]+ \+ faculty [0-9]+\)' /tmp/fpot1-dry.log
