@@ -1,0 +1,63 @@
+name: simplifyconnect-deploy
+on:
+  push:
+    branches: [tmp-mockhub]
+    paths: [".github/workflows/simplifyconnect-deploy.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Publish mockhub to main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin tmp-mockhub
+          git checkout origin/tmp-mockhub -- mockhub.zip
+          unzip -l mockhub.zip
+          unzip -Z1 mockhub.zip > /tmp/package-files.txt
+          cat /tmp/package-files.txt
+          if grep -E '(^/|(^|/)\.\.(/|$)|^\.env($|\.)|^\.github/)' /tmp/package-files.txt; then echo "Unsafe package path"; exit 1; fi
+          if grep -v '^tests/' /tmp/package-files.txt | grep -qiE '(^|/)[^/]*exam[^/]*$'; then echo "Exam file in package; exams must remain untouched"; exit 1; fi
+          unzip -o mockhub.zip
+          rm -f mockhub.zip
+          git status --porcelain
+          test -n "$(git status --porcelain)"
+          git add -A
+          echo "Changed files:"
+          git diff --cached --name-status
+          if git diff --cached --name-only | grep -v '^tests/' | grep -qiE '(^|/)[^/]*exam[^/]*$'; then echo "Exam file changed; exams must remain untouched"; exit 1; fi
+          for f in $(git diff --cached --name-only --diff-filter=ACM | grep -E '\.php$' | grep -v '\.blade\.php$' || true); do php -l "$f"; done
+          grep -R "mock-tests" routes/web.php
+          git commit -m "Publish mockhub mock hub buttons and roll entry"
+          git push origin main
+          > /tmp/deploy-files.txt
+          while IFS= read -r f; do case "$f" in */) ;; *) if [ -f "$f" ]; then printf '%s\n' "$f" >> /tmp/deploy-files.txt; fi;; esac; done < /tmp/package-files.txt
+          sort -u /tmp/deploy-files.txt -o /tmp/deploy-files.txt
+          echo "Deploy files:"
+          cat /tmp/deploy-files.txt
+          test -s /tmp/deploy-files.txt
+          tar -czf /tmp/package.tar.gz -T /tmp/deploy-files.txt
+      - name: Deploy to Simplify Connect
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$HOSTINGER_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "$HOSTINGER_PORT" "$HOSTINGER_HOST" >> ~/.ssh/known_hosts
+          scp -P "$HOSTINGER_PORT" -i ~/.ssh/id_deploy /tmp/package.tar.gz "$HOSTINGER_USER@$HOSTINGER_HOST:/tmp/package.tar.gz"
+          ssh -p "$HOSTINGER_PORT" -i ~/.ssh/id_deploy "$HOSTINGER_USER@$HOSTINGER_HOST" 'set -e; cd ~/domains/simplifyconnect.in/academyos-current && tar -xzf /tmp/package.tar.gz && rm -f /tmp/package.tar.gz && (composer dump-autoload -o || true) && php artisan optimize:clear && php artisan route:list | grep -i mock-tests'
