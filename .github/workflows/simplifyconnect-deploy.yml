@@ -1,0 +1,101 @@
+name: simplifyconnect-deploy
+
+on:
+  push:
+    branches:
+      - tmp-noreading
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, curl, zip, sqlite3, pdo_sqlite, gd, intl, bcmath
+          coverage: none
+
+      - name: Publish noreading to main
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp noreading.zip /tmp/noreading.zip
+          git fetch origin main
+          git checkout -B publish-main origin/main
+          unzip -l /tmp/noreading.zip
+          unzip -o /tmp/noreading.zip -d .
+          rm -f noreading.zip .github/workflows/simplifyconnect-deploy.yml
+          for p in *.patch *.diff; do
+            [ -e "$p" ] || continue
+            echo "Applying $p"
+            git apply "$p"
+            rm -f "$p"
+          done
+          grep -R "mock:no-reading-fpot1" routes app --include="*.php" | head -20
+          find . -path ./vendor -prune -o -name "*.php" -print0 | xargs -0 -n1 php -l
+          git status --short
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to publish"
+          else
+            git diff --cached --stat
+            git commit -m "Publish noreading"
+            git push origin HEAD:main
+          fi
+
+      - name: Deploy to simplifyconnect and run no-reading command
+        env:
+          SSH_HOST: ${{ secrets.SIMPLIFY_SSH_HOST }}
+          SSH_USER: ${{ secrets.SIMPLIFY_SSH_USER }}
+          SSH_PORT: ${{ secrets.SIMPLIFY_SSH_PORT }}
+          SSH_KEY: ${{ secrets.SIMPLIFY_SSH_KEY }}
+        run: |
+          set -e
+          mkdir -p ~/.ssh
+          printf "%s\n" "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh -i ~/.ssh/deploy_key -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          cd ~/simplifyconnect.in
+          git fetch origin main
+          git reset --hard origin/main
+          php -v | head -1
+          composer dump-autoload -o --no-interaction
+          php artisan migrate --force
+          php artisan optimize:clear
+          php artisan view:cache
+          php artisan list --raw | grep -i "no-reading"
+          php artisan mock:no-reading-fpot1 --help
+          verify() {
+            php artisan tinker --execute='foreach (["jee_mocks","neet_mocks"] as $t) { foreach (DB::table($t)->where("title","like","%FP OT 1%")->get() as $m) { echo $t." #".$m->id." ".$m->title." status=".$m->status." settings=".$m->settings_json.PHP_EOL; } } foreach ([["jee_mock_candidates","jee_mock_id","jee_mocks"],["neet_mock_candidates","neet_mock_id","neet_mocks"]] as $x) { $rows=DB::table($x[0])->whereIn($x[1], DB::table($x[2])->select("id")->where("title","like","%FP OT 1%"))->selectRaw("batch_code, count(*) as c")->groupBy("batch_code")->get(); echo $x[0]." ".json_encode($rows).PHP_EOL; }'
+          }
+          echo "=== BEFORE ==="
+          verify
+          if php artisan mock:no-reading-fpot1 --help 2>/dev/null | grep -q -- "--dry-run"; then
+            DRY="--dry-run"
+          elif php artisan mock:no-reading-fpot1 --help 2>/dev/null | grep -q -- "--dry"; then
+            DRY="--dry"
+          else
+            echo "No dry-run option found in command help"
+            exit 1
+          fi
+          echo "=== DRY RUN ($DRY) ==="
+          php artisan mock:no-reading-fpot1 simplify $DRY
+          echo "=== REAL RUN ==="
+          php artisan mock:no-reading-fpot1 simplify
+          php artisan optimize:clear
+          echo "=== AFTER / VERIFY ==="
+          verify
+          echo "Deployed simplifyconnect no-reading OK"
+          EOS
