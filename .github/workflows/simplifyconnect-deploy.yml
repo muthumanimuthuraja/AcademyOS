@@ -31,16 +31,13 @@ jobs:
           rm -rf /tmp/extract /tmp/main
           mkdir -p /tmp/extract
           unzip -Z1 openfpot1.zip > /tmp/entries.txt
-          echo '--- zip entries ---'
           cat /tmp/entries.txt
           if grep -Eq '(^/|(^|/)\.\.(/|$)|^\.git/|(^|/)\.env$|(^|/)vendor/|(^|/)node_modules/)' /tmp/entries.txt; then
             echo 'Unsafe zip entry found' >&2
             exit 1
           fi
           unzip -q openfpot1.zip -d /tmp/extract
-          echo '--- open / countdown / start references ---'
           grep -RInE 'open-fpot1|countdown|NEET|neet' /tmp/extract --exclude='*.zip' | head -200 || true
-          echo '--- files ---'
           (cd /tmp/extract && find . -type f -printf '%P\n' | sort | tee /tmp/files.txt)
           git clone --depth 1 --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/main
           rsync -a --exclude='.git/' --exclude='.github/workflows/simplifyconnect-deploy.yml' --exclude='openfpot1.zip' /tmp/extract/ /tmp/main/
@@ -48,7 +45,6 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
-          echo '--- staged for main ---'
           git diff --cached --name-status
           if git diff --cached --quiet; then
             echo 'No changes to publish to main.'
@@ -56,66 +52,64 @@ jobs:
             git commit -m 'Publish openfpot1'
             git push origin HEAD:main
           fi
-          git rev-parse HEAD > /tmp/main-sha.txt
-          echo "main_sha=$(cat /tmp/main-sha.txt)"
+          echo "main_sha=$(git rev-parse HEAD)"
           grep -Ev '^(\.github/workflows/simplifyconnect-deploy\.yml|openfpot1\.zip)$' /tmp/files.txt > /tmp/deploy-files.txt || true
           if [ -f resources/views/neet/start.blade.php ]; then
             echo 'resources/views/neet/start.blade.php' >> /tmp/deploy-files.txt
           fi
           sort -u /tmp/deploy-files.txt -o /tmp/deploy-files.txt
-          echo '--- deploy files ---'
           cat /tmp/deploy-files.txt
           test -s /tmp/deploy-files.txt
-          tar -czf /tmp/academyos-hotfix.tgz -T /tmp/deploy-files.txt
-          tar -tzf /tmp/academyos-hotfix.tgz
-          sha256sum /tmp/academyos-hotfix.tgz
+          tar -czf /tmp/openfpot1.tar.gz -T /tmp/deploy-files.txt
+          tar -tzf /tmp/openfpot1.tar.gz
+          sha256sum /tmp/openfpot1.tar.gz
 
       - name: Deploy to simplifyconnect, open FPOT1 now, verify NEET start
         env:
-          SSH_HOST: ${{ secrets.SIMPLIFY_SSH_HOST }}
-          SSH_USER: ${{ secrets.SIMPLIFY_SSH_USER }}
-          SSH_KEY: ${{ secrets.SIMPLIFY_SSH_KEY }}
-          SSH_PORT: ${{ secrets.SIMPLIFY_SSH_PORT }}
-          APP_PATH: ${{ secrets.SIMPLIFY_APP_PATH }}
+          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+          SSH_KEY_B64: ${{ secrets.HOSTINGER_SSH_KEY_B64 }}
+          APP_PATH: ${{ vars.HOSTINGER_APP_PATH }}
         shell: bash
         run: |
           set -euo pipefail
-          : "${SSH_HOST:?missing SIMPLIFY_SSH_HOST}"
-          : "${SSH_USER:?missing SIMPLIFY_SSH_USER}"
-          : "${SSH_KEY:?missing SIMPLIFY_SSH_KEY}"
+          : "${SSH_HOST:?missing HOSTINGER_SSH_HOST}"
+          : "${SSH_USER:?missing HOSTINGER_SSH_USER}"
+          : "${SSH_KEY_B64:?missing HOSTINGER_SSH_KEY_B64}"
+          : "${APP_PATH:?missing HOSTINGER_APP_PATH}"
           SSH_PORT="${SSH_PORT:-65002}"
-          APP_PATH="${APP_PATH:-domains/simplifyconnect.in/academyos}"
           mkdir -p ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          printf '%s' "$SSH_KEY_B64" | base64 -d > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
           ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
           SSH_OPTS=(-i ~/.ssh/id_deploy -p "$SSH_PORT" -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new)
           SCP_OPTS=(-i ~/.ssh/id_deploy -P "$SSH_PORT" -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new)
           echo "Deploying to ${SSH_USER}@${SSH_HOST}:${SSH_PORT} app=${APP_PATH}"
-          scp "${SCP_OPTS[@]}" /tmp/academyos-hotfix.tgz "${SSH_USER}@${SSH_HOST}:academyos-hotfix.tgz"
+          scp "${SCP_OPTS[@]}" /tmp/openfpot1.tar.gz "${SSH_USER}@${SSH_HOST}:/tmp/openfpot1.tar.gz"
           ssh "${SSH_OPTS[@]}" "${SSH_USER}@${SSH_HOST}" "APP_PATH='$APP_PATH' bash -s" <<'REMOTE'
           set -euo pipefail
-          cd "$HOME/$APP_PATH"
+          cd "$APP_PATH"
           pwd
           test -f artisan
-          tar -xzf "$HOME/academyos-hotfix.tgz"
-          rm -f "$HOME/academyos-hotfix.tgz"
+          tar -xzf /tmp/openfpot1.tar.gz
+          rm -f /tmp/openfpot1.tar.gz
           php artisan optimize:clear
-          php artisan list --raw | grep -E '^mock:' || true
+          php artisan migrate --force
+          php artisan view:cache
+          php artisan list --raw | grep -E '^mock:open-fpot1-now'
           php artisan mock:open-fpot1-now simplify --dry-run
           php artisan mock:open-fpot1-now simplify
           php artisan optimize:clear
           echo '--- verify NEET start: settings + countdown ---'
           date '+remote_time=%F %T %Z'
-          php artisan tinker --execute="foreach (['exam_date','entry_time','entry_grace_minutes','reading_minutes','writing_minutes','total_minutes'] as \$k) { echo \$k.'='.json_encode(\\App\\Models\\Setting::get(\$k)).PHP_EOL; }"
+          php artisan tinker --execute='foreach (["reading","writing","entry_time","entry_date","grace_minutes"] as $k) { echo $k."=".json_encode(\App\Models\Setting::get($k)).PHP_EOL; }'
           if [ -f resources/views/neet/start.blade.php ]; then
             echo '--- start.blade.php countdown/start lines ---'
             grep -inE 'countdown|start' resources/views/neet/start.blade.php | head -50 || echo 'no countdown/start text in start.blade.php'
           fi
           REMOTE
-          for url in https://exam.simplifyconnect.in/ https://simplifyconnect.in/; do
-            code=$(curl -L -o /dev/null -s -w '%{http_code}' --max-time 30 "$url" || true)
-            echo "$url -> $code"
-            case "$code" in 200|301|302|303|307|308) ;; *) echo "Unexpected HTTP status for $url" >&2; exit 1;; esac
-          done
+          code=$(curl -L -o /dev/null -s -w '%{http_code}' --max-time 30 https://exam.simplifyconnect.in/ || true)
+          echo "https://exam.simplifyconnect.in/ -> $code"
+          case "$code" in 200|301|302|303|307|308) ;; *) echo 'Unexpected HTTP status' >&2; exit 1;; esac
           echo 'openfpot1 deployed, mock:open-fpot1-now simplify dry+real done.'
