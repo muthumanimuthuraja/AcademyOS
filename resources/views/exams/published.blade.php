@@ -14,9 +14,8 @@
     <h2>Mock test results</h2>
     <p>Every JEE, NEET and Prime exam you submitted appears here with your score.</p><p><a class="button" href="{{ route('student.certificates.index') }}">🏆 My certificates</a></p>
 </div>
-<div class="grid workspace-tiles">
-@foreach($mockResults as $result)
-    <a class="panel tile workspace-tile visual-link-card" href="{{ $result['url'] }}">
+<section class="panel">@foreach($mockResults as $result)
+    <a class="g11-row" style="display:flex;text-decoration:none;color:inherit" href="{{ $result['url'] }}">
         <small>{{ $result['track'] }} · {{ $result['batch'] }}</small>
         <h2>{{ $result['title'] }}</h2>
         <p>Submitted {{ $result['submitted_label'] }}</p>
@@ -26,7 +25,7 @@
         <span>Open result <span aria-hidden="true">→</span></span>
     </a>
 @endforeach
-</div>
+</section>
 @endif
 <div class="grid workspace-tiles">
 @forelse($publications as $publication)
