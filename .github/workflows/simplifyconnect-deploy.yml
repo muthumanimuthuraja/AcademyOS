@@ -1,4 +1,4 @@
-name: Publish noreading-hotfix and deploy simplifyconnect
+name: Publish openfpot1 and deploy simplifyconnect
 
 on:
   push:
@@ -20,135 +20,102 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Inspect hotfix, publish to main, package files
+      - name: Inspect openfpot1, publish to main, package files
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          test -f noreading-hotfix.zip
-          unzip -l noreading-hotfix.zip
+          test -f openfpot1.zip
+          unzip -l openfpot1.zip
           rm -rf /tmp/extract /tmp/main
           mkdir -p /tmp/extract
-          unzip -Z1 noreading-hotfix.zip > /tmp/entries.txt
+          unzip -Z1 openfpot1.zip > /tmp/entries.txt
           echo '--- zip entries ---'
           cat /tmp/entries.txt
           if grep -Eq '(^/|(^|/)\.\.(/|$)|^\.git/|(^|/)\.env$|(^|/)vendor/|(^|/)node_modules/)' /tmp/entries.txt; then
-            echo 'Unsafe zip entry found, aborting before publish.'
+            echo 'Unsafe zip entry found' >&2
             exit 1
           fi
-          unzip -q noreading-hotfix.zip -d /tmp/extract
-          rm -rf /tmp/extract/__MACOSX
-          shopt -s dotglob nullglob
-          items=(/tmp/extract/*)
-          if [ "${#items[@]}" -eq 1 ] && [ -d "${items[0]}" ]; then
-            base="$(basename "${items[0]}")"
-            case "$base" in
-              app|bootstrap|config|database|public|resources|routes|storage|tests|deploy|docs|tools|.github) ;;
-              *)
-                echo "Stripping single top-level folder: $base"
-                mkdir -p /tmp/extract2
-                mv "${items[0]}"/* /tmp/extract2/ 2>/dev/null || true
-                rm -rf /tmp/extract
-                mv /tmp/extract2 /tmp/extract
-                ;;
-            esac
-          fi
-          shopt -u dotglob nullglob
-          (cd /tmp/extract && find . -type f | sed 's|^\./||' | sort) > /tmp/files.txt
-          echo '--- hotfix files ---'
-          cat /tmp/files.txt
-          test -s /tmp/files.txt
-          if grep -RInE '\{\{[A-Z][A-Z0-9_]*\}\}' /tmp/extract --include='*.php'; then
-            echo 'Unreplaced placeholder in PHP file, aborting before publish.'
-            exit 1
-          fi
-          find /tmp/extract -name '*.php' -type f -print0 | while IFS= read -r -d '' f; do php -l "$f"; done
-          echo '--- timer / reading references in hotfix ---'
-          grep -RInE '10800|180|duration|timer|reading_minutes|writing_minutes|no.?reading' /tmp/extract | head -n 200 || true
-          git clone --branch main --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/main
-          rsync -a --exclude='.github/workflows/simplifyconnect-deploy.yml' --exclude='noreading-hotfix.zip' /tmp/extract/ /tmp/main/
+          unzip -q openfpot1.zip -d /tmp/extract
+          echo '--- open / countdown / start references ---'
+          grep -RInE 'open-fpot1|countdown|NEET|neet' /tmp/extract --exclude='*.zip' | head -200 || true
+          echo '--- files ---'
+          (cd /tmp/extract && find . -type f -printf '%P\n' | sort | tee /tmp/files.txt)
+          git clone --depth 1 --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/main
+          rsync -a --exclude='.git/' --exclude='.github/workflows/simplifyconnect-deploy.yml' --exclude='openfpot1.zip' /tmp/extract/ /tmp/main/
           cd /tmp/main
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
-          git status --short
-          git diff --cached --stat || true
+          echo '--- staged for main ---'
+          git diff --cached --name-status
           if git diff --cached --quiet; then
-            echo 'No changes to publish to main (hotfix already present).'
+            echo 'No changes to publish to main.'
           else
-            git commit -m 'Publish noreading-hotfix'
-            git push origin main
+            git commit -m 'Publish openfpot1'
+            git push origin HEAD:main
           fi
-          echo "MAIN_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-          echo "Published main: $(git rev-parse HEAD)"
-          grep -vE '^(\.github/workflows/simplifyconnect-deploy\.yml|noreading-hotfix\.zip)$' /tmp/files.txt > /tmp/deploy-files.txt || true; echo resources/views/neet/start.blade.php >> /tmp/deploy-files.txt
+          git rev-parse HEAD > /tmp/main-sha.txt
+          echo "main_sha=$(cat /tmp/main-sha.txt)"
+          grep -Ev '^(\.github/workflows/simplifyconnect-deploy\.yml|openfpot1\.zip)$' /tmp/files.txt > /tmp/deploy-files.txt || true
+          if [ -f resources/views/neet/start.blade.php ]; then
+            echo 'resources/views/neet/start.blade.php' >> /tmp/deploy-files.txt
+          fi
+          sort -u /tmp/deploy-files.txt -o /tmp/deploy-files.txt
           echo '--- deploy files ---'
           cat /tmp/deploy-files.txt
           test -s /tmp/deploy-files.txt
-          tar -czf /tmp/hotfix.tar.gz -C /tmp/main -T /tmp/deploy-files.txt
-          tar -tzf /tmp/hotfix.tar.gz
+          tar -czf /tmp/academyos-hotfix.tgz -T /tmp/deploy-files.txt
+          tar -tzf /tmp/academyos-hotfix.tgz
+          sha256sum /tmp/academyos-hotfix.tgz
 
-      - name: Deploy to simplifyconnect and rerun mock command
+      - name: Deploy to simplifyconnect, open FPOT1 now, verify NEET start
         env:
-          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
-          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
-          SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
-          SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
-          APP_PATH: domains/simplifyconnect.in/academyos-current
+          SSH_HOST: ${{ secrets.SIMPLIFY_SSH_HOST }}
+          SSH_USER: ${{ secrets.SIMPLIFY_SSH_USER }}
+          SSH_KEY: ${{ secrets.SIMPLIFY_SSH_KEY }}
+          SSH_PORT: ${{ secrets.SIMPLIFY_SSH_PORT }}
+          APP_PATH: ${{ secrets.SIMPLIFY_APP_PATH }}
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$SSH_KEY"
-          test -n "$SSH_HOST"
-          test -n "$SSH_USER"
-          test -n "$APP_PATH"
-          SSH_PORT="${SSH_PORT:-22}"
+          : "${SSH_HOST:?missing SIMPLIFY_SSH_HOST}"
+          : "${SSH_USER:?missing SIMPLIFY_SSH_USER}"
+          : "${SSH_KEY:?missing SIMPLIFY_SSH_KEY}"
+          SSH_PORT="${SSH_PORT:-65002}"
+          APP_PATH="${APP_PATH:-domains/simplifyconnect.in/academyos}"
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
           ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
-          scp -P "$SSH_PORT" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no -o ConnectTimeout=30 /tmp/hotfix.tar.gz "$SSH_USER@$SSH_HOST:/tmp/noreading-hotfix.tar.gz"
-          ssh -p "$SSH_PORT" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no -o ConnectTimeout=30 "$SSH_USER@$SSH_HOST" "APP_PATH='$APP_PATH' bash -s" <<'REMOTE'
+          SSH_OPTS=(-i ~/.ssh/id_deploy -p "$SSH_PORT" -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new)
+          SCP_OPTS=(-i ~/.ssh/id_deploy -P "$SSH_PORT" -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new)
+          echo "Deploying to ${SSH_USER}@${SSH_HOST}:${SSH_PORT} app=${APP_PATH}"
+          scp "${SCP_OPTS[@]}" /tmp/academyos-hotfix.tgz "${SSH_USER}@${SSH_HOST}:academyos-hotfix.tgz"
+          ssh "${SSH_OPTS[@]}" "${SSH_USER}@${SSH_HOST}" "APP_PATH='$APP_PATH' bash -s" <<'REMOTE'
           set -euo pipefail
-          APP_PATH="$HOME/$APP_PATH"; cd "$APP_PATH"
-          echo "Deploying to $APP_PATH"
-          TS=$(date +%Y%m%d%H%M%S)
-          mkdir -p "$HOME/backups"
-          tar -tzf /tmp/noreading-hotfix.tar.gz > /tmp/noreading-hotfix-files.txt
-          echo '--- files to deploy ---'
-          cat /tmp/noreading-hotfix-files.txt
-          : > /tmp/noreading-hotfix-existing.txt
-          while IFS= read -r f; do
-            if [ -f "$APP_PATH/$f" ]; then echo "$f" >> /tmp/noreading-hotfix-existing.txt; fi
-          done < /tmp/noreading-hotfix-files.txt
-          if [ -s /tmp/noreading-hotfix-existing.txt ]; then
-            tar -czf "$HOME/backups/noreading-hotfix-before-$TS.tar.gz" -C "$APP_PATH" -T /tmp/noreading-hotfix-existing.txt
-            echo "Backup: $HOME/backups/noreading-hotfix-before-$TS.tar.gz"
-          fi
-          tar -xzf /tmp/noreading-hotfix.tar.gz -C "$APP_PATH"
-          while IFS= read -r f; do
-            case "$f" in
-              *.php) php -l "$APP_PATH/$f" ;;
-            esac
-          done < /tmp/noreading-hotfix-files.txt
-          if grep -qx 'composer.json' /tmp/noreading-hotfix-files.txt || grep -qx 'composer.lock' /tmp/noreading-hotfix-files.txt; then
-            composer install --no-dev --optimize-autoloader --no-interaction
-          fi
-          php artisan migrate --force
+          cd "$HOME/$APP_PATH"
+          pwd
+          test -f artisan
+          tar -xzf "$HOME/academyos-hotfix.tgz"
+          rm -f "$HOME/academyos-hotfix.tgz"
           php artisan optimize:clear
-          php artisan view:cache
-          php artisan list --raw | grep -E '^mock:no-reading-fpot1' || { echo 'mock:no-reading-fpot1 command not found'; exit 1; }
-          echo '--- dry-run mock:no-reading-fpot1 simplify ---'
-          php artisan mock:no-reading-fpot1 simplify --dry-run
-          echo '--- rerun mock:no-reading-fpot1 simplify ---'
-          php artisan mock:no-reading-fpot1 simplify
+          php artisan list --raw | grep -E '^mock:' || true
+          php artisan mock:open-fpot1-now simplify --dry-run
+          php artisan mock:open-fpot1-now simplify
           php artisan optimize:clear
-          php artisan view:cache
-          echo '--- verify settings / timer ---'
-          php artisan tinker --execute='foreach (["reading_minutes","writing_minutes","entry_time","entry_date","grace_minutes","allow_no_reading_mode","allow_HOSTINGER_mode"] as $k) { echo $k."=".\App\Models\Setting::get($k,"MISSING").PHP_EOL; } $total=(int)\App\Models\Setting::get("reading_minutes",0)+(int)\App\Models\Setting::get("writing_minutes",0); echo "total_minutes=".$total.PHP_EOL; echo "timer=".sprintf("%02d:%02d:00", intdiv($total,60), $total%60).PHP_EOL; if ($total !== 180) { echo "TIMER_NOT_180".PHP_EOL; exit(2); }'
-          echo '--- console HTTP checks ---'
-          curl -sS -o /dev/null -w 'exam.simplifyconnect.in %{http_code} -> %{redirect_url}\n' https://exam.simplifyconnect.in/ || true
-          curl -sS -o /dev/null -w 'simplifyconnect.in %{http_code} -> %{redirect_url}\n' https://simplifyconnect.in/ || true
-          echo 'DEPLOY_OK'
+          echo '--- verify NEET start: settings + countdown ---'
+          date '+remote_time=%F %T %Z'
+          php artisan tinker --execute="foreach (['exam_date','entry_time','entry_grace_minutes','reading_minutes','writing_minutes','total_minutes'] as \$k) { echo \$k.'='.json_encode(\\App\\Models\\Setting::get(\$k)).PHP_EOL; }"
+          if [ -f resources/views/neet/start.blade.php ]; then
+            echo '--- start.blade.php countdown/start lines ---'
+            grep -inE 'countdown|start' resources/views/neet/start.blade.php | head -50 || echo 'no countdown/start text in start.blade.php'
+          fi
           REMOTE
+          for url in https://exam.simplifyconnect.in/ https://simplifyconnect.in/; do
+            code=$(curl -L -o /dev/null -s -w '%{http_code}' --max-time 30 "$url" || true)
+            echo "$url -> $code"
+            case "$code" in 200|301|302|303|307|308) ;; *) echo "Unexpected HTTP status for $url" >&2; exit 1;; esac
+          done
+          echo 'openfpot1 deployed, mock:open-fpot1-now simplify dry+real done.'
