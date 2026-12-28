@@ -30,6 +30,7 @@ jobs:
           if grep -v '^tests/' /tmp/package-files.txt | grep -qiE '(^|/)[^/]*exam[^/]*$'; then echo "Exam file in package; exams must remain untouched"; exit 1; fi
           unzip -o mockhub.zip
           rm -f mockhub.zip
+          git reset -q HEAD mockhub.zip || true
           git status --porcelain
           if [ -n "$(git status --porcelain)" ]; then
             git add -A
