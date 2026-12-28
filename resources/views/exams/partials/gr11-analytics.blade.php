@@ -92,6 +92,7 @@ User-set targets: @foreach($gr11['targets'] as $t) {{ $t['target'] }}+ need {{ $
 @foreach($cells as $c)<span class="g11-heat" title="{{ $c['label'] }} {{ $c['percent']??'AB' }}%" style="width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:10px;color:#fff;background:linear-gradient(135deg,rgba(255,255,255,.30),rgba(255,255,255,.04) 45%),hsl(209 80% {{ $c['percent']===null?18:max(20,min(62,$c['percent']*.7)) }}%/.62)">{{ $c['percent']===null?'AB':round($c['percent']) }}</span>@endforeach</div>@endforeach
 <h3>Target ladder</h3>
 @foreach($gr11['targets'] as $t)<p>{{ $t['target'] }}+ target — need {{ $t['need']??'—' }} more marks</p><p><small>Charts use only Excel marks matched by AA roll. Accuracy/time columns Excel-la illa, adhanala kaatala.</small></p></section>
+@endforeach</section>
 @endif
 @if(!empty($gr11['parent_easy']))
 <section class="panel g11"><h2>OBJECTIVE — Parents Easy-a Puriyum Metrics</h2>
