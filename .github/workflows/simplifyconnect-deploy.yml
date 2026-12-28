@@ -84,11 +84,19 @@ jobs:
           ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
           ssh -i ~/.ssh/hostinger_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" 'bash -s' <<'REMOTE'
           set -euo pipefail
-          echo '--- artisan copies under domains ---'
-          find "$HOME/domains" -maxdepth 4 -name artisan -print 2>/dev/null || true
-          echo '--- public_html listing ---'
-          ls -la "$HOME/domains/simplifyconnect.in/public_html" | head -60
-          for APP in "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/public_html/school"; do
+          BASE="$HOME/domains/simplifyconnect.in/public_html"
+          if [ ! -d "$BASE/school" ]; then
+            echo 'Recreating missing school copy'
+            git clone https://github.com/muthumanimuthuraja/AcademyOS.git "$BASE/school"
+          fi
+          if [ ! -f "$BASE/school/.env" ] && [ -f "$BASE/.env" ]; then
+            cp "$BASE/.env" "$BASE/school/.env"
+          fi
+          if [ ! -f "$BASE/school/.htaccess" ]; then
+            printf 'RewriteEngine On\nRewriteRule ^(.*)$ public/$1 [L]\n' > "$BASE/school/.htaccess"
+          fi
+          touch "$BASE/school/database/database.sqlite"
+          for APP in "$BASE" "$BASE/school"; do
             echo "=== $APP ==="
             cd "$APP"
             git fetch origin '+refs/heads/main:refs/remotes/origin/main'
