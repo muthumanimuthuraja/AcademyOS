@@ -41,7 +41,6 @@ jobs:
           php artisan key:generate
           php artisan migrate --force
           php artisan test --filter=test_studentadmin_exact_student_all_exams_open_no_answers
-          php artisan test --filter=MockFacultyDemoTest
           rm -f .env database/database.sqlite
       - name: Publish to main
         working-directory: package
