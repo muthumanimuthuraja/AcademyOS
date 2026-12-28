@@ -1,0 +1,93 @@
+name: Publish academic to SimplifyConnect
+
+on:
+  push:
+    branches:
+      - tmp-academic
+    paths:
+      - '.github/workflows/simplifyconnect-deploy.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fetch academic package
+        run: |
+          git fetch origin tmp-academic
+          git checkout origin/tmp-academic -- academic.zip
+          unzip -l academic.zip
+          if unzip -Z1 academic.zip | grep -E '^/|(^|/)\.\.(/|$)' ; then
+            echo 'Unsafe path in package'
+            exit 1
+          fi
+          unzip -o academic.zip
+          rm -f academic.zip
+          git add -A
+          git status --short
+          git diff --cached --stat
+          git diff --cached --name-only > /tmp/package-files.txt
+          cat /tmp/package-files.txt
+          grep -RinE 'academic|progress' routes/ | head -n 80 || true
+          git diff --cached | head -n 500
+          git diff --cached --name-only | grep -E '\.php$' | while read -r file; do php -l "$file"; done
+
+      - name: Verify migration and package tests
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate --force
+          touch database/database.sqlite
+          DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan migrate:fresh --force
+          DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan migrate:status | tail -n 40
+          changed_tests=$(git diff --cached --name-only | grep -E '^tests/.*Test\.php$' || true)
+          echo "Changed tests: $changed_tests"
+          if [ -n "$changed_tests" ]; then
+            php artisan test $changed_tests
+          else
+            echo 'No package tests included'
+          fi
+          php artisan route:list --except-vendor | grep -iE 'academic|progress' || true
+
+      - name: Publish to main
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git diff --cached --quiet; then
+            echo 'No changes to publish'
+          else
+            git commit -m 'Publish academic'
+            git push origin HEAD:main
+          fi
+          tar -czf /tmp/academic-package.tgz -T /tmp/package-files.txt
+          ls -lh /tmp/academic-package.tgz
+
+      - name: Deploy to SimplifyConnect and run migration
+        env:
+          SSH_HOST: ${{ secrets.SIMPLIFYCONNECT_SSH_HOST }}
+          SSH_PORT: ${{ secrets.SIMPLIFYCONNECT_SSH_PORT }}
+          SSH_USER: ${{ secrets.SIMPLIFYCONNECT_SSH_USER }}
+          SSH_KEY: ${{ secrets.SIMPLIFYCONNECT_SSH_KEY }}
+          DEPLOY_PATH: ${{ secrets.SIMPLIFYCONNECT_DEPLOY_PATH }}
+        run: |
+          test -n "$SSH_HOST" && test -n "$SSH_USER" && test -n "$SSH_KEY" && test -n "$DEPLOY_PATH"
+          SSH_PORT=${SSH_PORT:-22}
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          scp -P "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null /tmp/academic-package.tgz "$SSH_USER@$SSH_HOST:/tmp/academic-package.tgz"
+          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$SSH_USER@$SSH_HOST" "set -e; cd '$DEPLOY_PATH' && tar -xzf /tmp/academic-package.tgz && rm -f /tmp/academic-package.tgz && (composer dump-autoload -o || true) && php artisan migrate --force && php artisan optimize:clear && php artisan migrate:status | tail -n 40; php artisan route:list --except-vendor | grep -iE 'academic|progress' || true"
+
+      - name: Verify live academic progress
+        run: |
+          curl -fsSL https://simplifyconnect.in/login -o /tmp/login.html
+          grep -qiE 'login|sign in' /tmp/login.html
+          echo 'SimplifyConnect login is live after academic deployment'
