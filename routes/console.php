@@ -1668,3 +1668,10 @@ Artisan::command('mock:open-fpot1-now {tenant} {--dry-run}', function () {
  foreach(app(\App\Services\MockOpenFpot1Now::class)->run((int)$tenant->id,(bool)$this->option('dry-run')) as $r)
   $this->info("{$r['title']} #{$r['id']}: batch_rules {$r['before']} -> {$r['after']}, entry open now, candidates {$r['candidates']}".($this->option('dry-run')?' (dry)':''));
 })->purpose('Urgent: clear FP OT 1 batch opens_at gates, open writing now');
+
+Artisan::command('mock:fix-neet-fpot1-q42 {tenant} {--dry-run}', function () {
+ $t=$this->argument('tenant'); $tenant=is_numeric($t)?DB::table('tenants')->find((int)$t):DB::table('tenants')->where('slug',$t)->first();
+ if(!$tenant){$this->error('Tenant not found');return 1;}
+ $r=app(\App\Services\MockNeetFpot1Q42Fix::class)->run((int)$tenant->id,(bool)$this->option('dry-run'));
+ $this->info("NEET FP OT 1 #{$r['mock_id']} Q42: mock_changed=".($r['mock_changed']?'yes':'no')." bank_changed={$r['bank_changed']} answer B".($this->option('dry-run')?' (dry)':''));
+})->purpose('Live fix NEET FP OT 1 Q42 match wording, answer B, attempts untouched');
