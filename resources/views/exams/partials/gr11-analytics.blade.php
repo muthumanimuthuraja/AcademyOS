@@ -56,6 +56,11 @@
 .g11-matrix{overflow-x:auto}.g11-matrix table{width:100%;border-collapse:collapse;font-size:13px}
 .g11-matrix th,.g11-matrix td{padding:9px 8px;text-align:center;white-space:nowrap}
 .g11-matrix td:first-child,.g11-matrix th:first-child{text-align:left;font-weight:800}
+
+.g11-easy{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:14px 0}
+.g11-easy>div{padding:20px;border-radius:24px;color:#fff;border:1px solid rgba(255,255,255,.42);background:linear-gradient(135deg,rgba(255,255,255,.20),rgba(255,255,255,.05));-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 16px 38px rgba(0,0,0,.20)}
+.g11-easy small{opacity:.9}.g11-easy b{display:block;font-size:36px;margin:6px 0}
+.g11-easy table{width:100%;border-collapse:collapse}.g11-easy td,.g11-easy th{padding:8px 4px;text-align:left}
 @media(max-width:640px){.g11-nums b{font-size:23px}.g11-row{flex-direction:column;gap:2px}.g11-row b{text-align:left}}
 </style>
 
@@ -91,6 +96,17 @@
 <section class="panel g11-tabpanel" data-g11panel="visuals">
  <h2>Academic Intelligence — Visuals</h2>
  <p><small>{{ $vis['unsupported_note'] }}</small></p>
+
+ {{-- NEW ADD ONLY: Easy parent view. Old visuals below untouched. --}}
+ <div class="g11-easy" aria-label="Easy student metrics">
+  <div><small>School · Quarterly</small><b>{{ $gr11['board_percent']??'—' }}%</b><small>{{ $gr11['band'] }}</small></div>
+  <div><small>{{ $gr11['track'] }} Objective</small><b>{{ $gr11['ot_percent']??'—' }}%</b><small>Class {{ $gr11['class_obj_mean']??'—' }}% · {{ $gr11['obj_present'] }}/20 present</small></div>
+  <div><small>Strong / Focus</small><b style="font-size:26px">{{ $gr11['strong'] }} / {{ $gr11['weak'] }}</b><small>Growth {{ ($gr11['improvement']??0)>=0?'+':'' }}{{ $gr11['improvement']??'—' }}%</small></div>
+  <div style="grid-column:1/-1"><small>Subject matrix — You vs Class</small>
+   <table><thead><tr><th>Subject</th><th>You</th><th>Class</th><th>Gap</th></tr></thead><tbody>
+   @foreach($vis['subject_matrix'] as $m)<tr><td>{{ $m['subject'] }}</td><td><strong>{{ $m['avg'] }}%</strong></td><td>{{ $m['class_avg']??'—' }}%</td><td>{{ $m['gap']===null?'—':(($m['gap']>=0?'▲ +':'▼ ').$m['gap'].'%') }}</td></tr>@endforeach
+   </tbody></table></div>
+ </div>
 
  <div class="g11-rings">
   @foreach([['Objective avg',$gr11['ot_percent']??0,209],['Quarterly',$gr11['board_percent']??0,155],['Percentile ('.$gr11['track'].')',$gr11['percentile_ot']??0,209],['Tests present',round($gr11['obj_present']/20*100),155]] as [$lab,$val,$hue])
