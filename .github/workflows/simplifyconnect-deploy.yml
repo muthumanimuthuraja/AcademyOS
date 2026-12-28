@@ -1,0 +1,146 @@
+name: Publish mockcolors2 and deploy to simplifyconnect.in
+
+on:
+  push:
+    branches:
+      - tmp-mockcolors2
+    paths:
+      - .github/workflows/simplifyconnect-deploy.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: simplifyconnect-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  publish-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out temporary source branch
+        uses: actions/checkout@v4
+        with:
+          path: source
+          fetch-depth: 0
+
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: package
+          fetch-depth: 0
+
+      - name: Unzip mockcolors2 package onto main
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f source/mockcolors2.zip
+          unzip -o source/mockcolors2.zip -d package
+          cd package
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No package changes to publish."
+          else
+            git commit -m "Publish mockcolors2"
+            git push origin HEAD:main
+          fi
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, json, fileinfo, tokenizer, openssl, pdo, pdo_mysql, gd, zip, intl, bcmath
+          tools: composer:v2
+          coverage: none
+
+      - name: Build production deployment package
+        shell: bash
+        working-directory: package
+        run: |
+          set -euo pipefail
+          composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
+          APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')" \
+          APP_ENV=production \
+          APP_DEBUG=false \
+          php artisan package:discover --ansi
+          rm -rf .git .github tests node_modules
+          find . -name .env -delete
+          rm -f mockcolors2.zip
+          test -f artisan
+          test -f public/index.php
+          test -f vendor/autoload.php
+          test -f bootstrap/cache/packages.php
+          test -f bootstrap/cache/services.php
+          mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+          tar -czf ../simplifyconnect-production.tgz \
+            --exclude='./.env' \
+            --exclude='./.git' \
+            --exclude='./.github' \
+            --exclude='./tests' \
+            --exclude='./node_modules' \
+            --exclude='./mockcolors2.zip' \
+            .
+          ls -lh ../simplifyconnect-production.tgz
+
+      - name: Deploy to Hostinger and verify live site
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.HOSTINGER_DEPLOY_PATH }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${SSH_PRIVATE_KEY:?Missing HOSTINGER_SSH_PRIVATE_KEY secret}"
+          : "${SSH_HOST:?Missing HOSTINGER_SSH_HOST secret}"
+          : "${SSH_PORT:?Missing HOSTINGER_SSH_PORT secret}"
+          : "${SSH_USER:?Missing HOSTINGER_SSH_USER secret}"
+          : "${DEPLOY_PATH:?Missing HOSTINGER_DEPLOY_PATH secret}"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -T 10 -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=20 \
+            -i ~/.ssh/id_ed25519 -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+            "mkdir -p '$DEPLOY_PATH/.deploy' '$DEPLOY_PATH/storage' '$DEPLOY_PATH/bootstrap/cache'"
+          scp -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=30 \
+            -i ~/.ssh/id_ed25519 -P "$SSH_PORT" \
+            simplifyconnect-production.tgz \
+            "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/.deploy/simplifyconnect-production.tgz"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=20 \
+            -i ~/.ssh/id_ed25519 -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+            "DEPLOY_PATH='$DEPLOY_PATH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          test -f .env
+          cp .env .deploy/.env.backup
+          tar -xzf .deploy/simplifyconnect-production.tgz -C "$DEPLOY_PATH"
+          cp .deploy/.env.backup .env
+          mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+          chmod -R ug+rwX storage bootstrap/cache || true
+          php artisan config:clear
+          php artisan route:clear
+          php artisan view:clear
+          php artisan optimize
+          rm -f .deploy/simplifyconnect-production.tgz
+          REMOTE
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors https://simplifyconnect.in/ > /tmp/home.html
+          grep -qi "Simplify Connect" /tmp/home.html
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors https://simplifyconnect.in/mock-tests > /tmp/mock-tests.html
+          grep -qi "Mock tests" /tmp/mock-tests.html
+          grep -q -- "--hue:209" /tmp/mock-tests.html
+          grep -q -- ".mock-box.neet{--hue:32}" /tmp/mock-tests.html
+          grep -q -- ".mock-box.prime{--hue:155}" /tmp/mock-tests.html
+          if grep -q -- "--hue:254" /tmp/mock-tests.html; then
+            echo "Old JEE hue 254 still present on live page" >&2
+            exit 1
+          fi
+          if grep -q -- "--hue:326" /tmp/mock-tests.html; then
+            echo "Old NEET hue 326 still present on live page" >&2
+            exit 1
+          fi
+          echo "Live verification passed for simplifyconnect.in with hues 209, 32 and 155."
