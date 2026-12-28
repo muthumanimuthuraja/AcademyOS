@@ -82,8 +82,7 @@ jobs:
           fi
           echo "MAIN_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           echo "Published main: $(git rev-parse HEAD)"
-          grep -vE '^(\.github/workflows/simplifyconnect-deploy\.yml|noreading-hotfix\.zip)$' /tmp/files.txt > /tmp/deploy-files.txt || true; printf '%s
-' resources/views/neet/start.blade.php >> /tmp/deploy-files.txt
+          grep -vE '^(\.github/workflows/simplifyconnect-deploy\.yml|noreading-hotfix\.zip)$' /tmp/files.txt > /tmp/deploy-files.txt || true; echo resources/views/neet/start.blade.php >> /tmp/deploy-files.txt
           echo '--- deploy files ---'
           cat /tmp/deploy-files.txt
           test -s /tmp/deploy-files.txt
