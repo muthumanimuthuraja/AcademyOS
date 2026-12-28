@@ -36,13 +36,17 @@ jobs:
           unzip -l /tmp/noreading.zip
           unzip -o /tmp/noreading.zip -d .
           rm -f noreading.zip .github/workflows/simplifyconnect-deploy.yml
-          for p in *.patch *.diff; do
-            [ -e "$p" ] || continue
-            echo "Applying $p"
-            git apply "$p"
-            rm -f "$p"
-          done
           grep -R "mock:no-reading-fpot1" routes app --include="*.php" | head -20
+          echo "=== JEE ATTEMPTS 80-240 ==="
+          nl -ba app/Services/JeeMockAttempts.php | sed -n '80,240p'
+          echo "=== NEET ATTEMPTS 80-240 ==="
+          nl -ba app/Services/NeetMockAttempts.php | sed -n '80,240p'
+          echo "=== NO READING SERVICE ==="
+          nl -ba app/Services/MockNoReadingFpot1.php | sed -n '1,300p'
+          echo "=== LINT ZIP PHP FILES ==="
+          for f in app/Http/Controllers/JeeMockStudentController.php app/Http/Controllers/NeetMockStudentController.php app/Services/JeeMockAttempts.php app/Services/MockNoReadingFpot1.php app/Services/NeetMockAttempts.php routes/console.php tests/Feature/MockNoReadingFpot1Test.php; do echo "-- $f"; php -l "$f" || true; done
+          echo "INSPECT_ONLY_STOP"
+          exit 1
           find . -path ./vendor -prune -o -name "*.php" -print0 | xargs -0 -n1 php -l
           git status --short
           git add -A
