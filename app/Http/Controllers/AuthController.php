@@ -50,7 +50,7 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $request->validate(['account_type' => ['sometimes', 'in:staff,student']]);
-        $accountType = $request->input('account_type', 'staff');
+        $accountType = $request->input('account_type', 'student');
 
         $studentSelection = null;
         if ($accountType === 'student') {
@@ -315,8 +315,15 @@ class AuthController extends Controller
             return redirect()->intended(route(
                 $full ? 'tenant.staff.index' : 'tenant.my-staff.index', $staff->slug));
         }
-        if ($studentSelection || MockFacultyDemo::isDemoUser(Auth::user())
-            || $memberships->contains(fn ($m) => in_array($m->role,
+        if ($studentSelection || MockFacultyDemo::isDemoUser(Auth::user())) {
+            // Student/demo always land in own lobby; a stored faculty/
+            // dashboard intended URL must never win (audit 2026-12-28).
+            $intended = (string) $request->session()->pull('url.intended', '');
+            $path = (string) parse_url($intended, PHP_URL_PATH);
+            return redirect(preg_match('#^/(jee|neet|prime|my-results)(/|$)#', $path)
+                ? $intended : route($track.'.index'));
+        }
+        if ($memberships->contains(fn ($m) => in_array($m->role,
                 ['faculty', 'teacher', MockFacultyDemo::ROLE], true))) {
             return redirect()->intended(route($track.'.index'));
         }

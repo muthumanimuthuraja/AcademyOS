@@ -40,7 +40,7 @@ class MockQuestionFormattingRepair
         $bundled = [];
         $bundledByStem = [];
         foreach (['jee', 'neet'] as $track) {
-            foreach (['gt01','gt02','gt03','gt04','gt05','gt06','gt07','gt08','gt09','gt10','gt11','gt12','gt13','gt14','gt15','fpot1'] as $gt) {
+            foreach (['gt01','gt02','gt03','gt04','gt05','gt06','gt07','gt08','gt09','gt10','gt11','gt12','gt13','gt14','gt15','fpot1', 'fpot2'] as $gt) {
                 // GT-13 is JEE-only so far: skip tracks with no bundled paper.
                 if (!is_file(resource_path('question-banks/'.$gt.'/'.$track.'-'.$gt.'.json'))) {
                     continue;
@@ -269,12 +269,14 @@ class MockQuestionFormattingRepair
 
     private function gtFromTitle(string $title): ?string
     {
+        if (preg_match('/\bFP\s*OT\s*2\b/i', $title)) return 'fpot2';
         if (preg_match('/\bFP\s*OT\s*1\b/i', $title)) return 'fpot1';
         return preg_match('/\bGT[-\s]?(09|10|11|12|13|14|15)\b/i', $title, $m) ? 'gt'.$m[1] : null;
     }
 
     private function gtFromChapter(string $chapter): ?string
     {
+        if (preg_match('/\bFP\s*OT\s*2\b/i', $chapter)) return 'fpot2';
         if (preg_match('/\bFP\s*OT\s*1\b/i', $chapter)) return 'fpot1';
         return preg_match('/\bGT[-\s]?(09|10|11|12|13|14|15)\b/i', $chapter, $m) ? 'gt'.$m[1] : null;
     }

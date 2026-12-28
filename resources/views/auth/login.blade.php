@@ -62,19 +62,19 @@
                 <fieldset class="account-types">
                     <legend class="visually-hidden">Choose account type</legend>
                     <label class="account-type">
-                        <input type="radio" name="account_type" value="student" @checked(old('account_type') === 'student')>
+                        <input type="radio" name="account_type" value="student" @checked(old('account_type', 'student') === 'student')>
                         <span>Student</span>
                     </label>
                     <label class="account-type">
-                        <input type="radio" name="account_type" value="staff" @checked(old('account_type', 'staff') === 'staff')>
+                        <input type="radio" name="account_type" value="staff" @checked(old('account_type') === 'staff')>
                         <span>Faculty / Admin</span>
                     </label>
                 </fieldset>
-                <div class="field" id="email-field">
+                <div class="field" id="email-field" @if(old('account_type', 'student') === 'student') hidden @endif>
                     <label class="field-label" for="email">Email address or faculty username</label>
                     <input class="text-input" id="email" type="text" name="email" value="{{ old('email') }}" autocomplete="username">
                 </div>
-                <div class="field" id="student-class-field" @if(old('account_type') !== 'student') hidden @endif>
+                <div class="field" id="student-class-field" @if(old('account_type', 'student') !== 'student') hidden @endif>
                     <label class="field-label" for="class-id">Class</label>
                     <select class="text-input" id="class-id" name="class_id">
                         <option value="">Choose your class</option>
@@ -86,7 +86,7 @@
                         @endif
                     </select>
                 </div>
-                <div class="field" id="student-roll-field" @if(old('account_type') !== 'student') hidden @endif>
+                <div class="field" id="student-roll-field" @if(old('account_type', 'student') !== 'student') hidden @endif>
                     <label class="field-label" for="roll">Student roll number</label>
                     <input class="text-input" id="roll" type="text" name="roll" value="{{ old('roll') }}" autocomplete="username" maxlength="40">
                     <p class="help" id="roll-help">Use the roll number provided by your institute.</p>

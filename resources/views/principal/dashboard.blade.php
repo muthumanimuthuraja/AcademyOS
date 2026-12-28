@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MVM Principal Dashboard</title><style>
+<title>MVM Principal Dashboard</title>@include('layouts.brand-head')<style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0b142b;color:#eef3ff;padding:20px}
 h1{font-size:clamp(26px,5vw,42px);margin:0}.sub{opacity:.85}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin:18px 0;perspective:900px}
 .card{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);border-radius:18px;padding:18px;backdrop-filter:blur(14px);transform:rotateX(2deg) rotateY(-2deg);box-shadow:0 18px 40px rgba(0,0,0,.35);transition:transform .35s}

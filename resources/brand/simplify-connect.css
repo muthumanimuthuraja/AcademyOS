@@ -934,3 +934,17 @@ html[data-theme="dark"] .entry-page a.sc-layer .sc-layer-text strong{color:#ffff
 html[data-theme="dark"] .entry-page a.sc-layer .sc-layer-text small{color:#e2e8f0!important}
 html[data-theme="dark"] .entry-page .entry-hero h1 em{color:#7dd3fc!important}
 html[data-theme="dark"] .entry-page .entry-header .entry-link{color:#f8fafc!important}
+
+/* Apple smooth scrolling whole site 2026-12-28 (front-page feel everywhere) */
+html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:none}
+*{scrollbar-width:thin;scrollbar-color:rgba(148,184,255,.45) transparent}
+*::-webkit-scrollbar{width:9px;height:9px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:rgba(148,184,255,.38);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background:rgba(148,184,255,.62);background-clip:padding-box}
+.table,.sidebar nav,[class*="scroll"],[style*="overflow"]{-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+[id]{scroll-margin-top:84px}
+/* Live exam console untouched: instant scroll, no smooth interference */
+.jee-exam-shell,.neet-exam-shell,.jee-exam-shell *,.neet-exam-shell *{scroll-behavior:auto!important}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

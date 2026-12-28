@@ -37,6 +37,7 @@ class MockFpot1RestrictAaTest extends TestCase
         $this->assertContains($aa1, $cands); $this->assertContains($aa2, $cands);
         $this->assertNotContains($bb, $cands);
         $this->assertSame(1, DB::table('jee_attempts')->where('jee_mock_id', $mock)->count());
+        $this->assertSame(['11-JEE-(2026-2027)','11-NEET-2026-2027'],array_keys(json_decode(DB::table('jee_mocks')->find($mock)->settings,true)['entry_batch_rules']));
         $this->assertSame(0, app(MockFpot1RestrictAa::class)->run($tenant->id)['removed']);
     }
 }

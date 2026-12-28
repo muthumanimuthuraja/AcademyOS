@@ -42,8 +42,7 @@
     @if($portal === 'student' || $memberships->contains('role', 'student'))
     <a class="student-card" href="{{ route('student.profile.edit') }}"><h2>My profile</h2><p>Keep your private student details and photo up to date.</p><span>Manage profile →</span></a>
     @endif
-    <a class="student-card results" href="{{ route('student.results.index') }}"><h2>My exam results</h2><p>See the results your institution has shared with you.</p><span>View results →</span></a>
-    <a class="student-card academic" href="{{ route('student.academic') }}"><h2>📈 Academic Progress</h2><p>My Results (Objective + Subjective), attendance, overall performance and feedback.</p><span>View academic progress →</span></a>
+    <a class="student-card results" href="{{ route('student.results.index') }}"><h2>My exam results</h2><p>Results, Academic Progress, Objective + Subjective analytics, attendance and feedback — ellame ulla.</p><span>View results →</span></a>
     <a class="student-card certificates" href="{{ route('student.certificates.index') }}"><h2>My certificates</h2><p>Rank 1 exam certificates and class completion certificates.</p><span>View certificates →</span></a>
     </div></div>
     <div class="student-section"><h2>Notifications</h2>
@@ -51,7 +50,6 @@
             <ul class="notice-list">
                 <li><a href="{{ route('mock.tests.index') }}"><span><strong>Mock practice</strong><br><small>Check your assigned JEE or NEET papers and continue where you left off.</small></span><span aria-hidden="true">→</span></a></li>
                 <li><a href="{{ route('student.results.index') }}"><span><strong>Results and revision</strong><br><small>Review shared results, heatmaps, and your next revision priorities.</small></span><span aria-hidden="true">→</span></a></li>
-                <li><a href="{{ route('student.academic') }}"><span><strong>Academic Progress</strong><br><small>Objective OT/CT, subjective exams, attendance and overall performance chart.</small></span><span aria-hidden="true">→</span></a></li>
                 <li><a href="{{ route('student.certificates.index') }}"><span><strong>Certificates</strong><br><small>Rank 1 exam certificates and completion certificates.</small></span><span aria-hidden="true">→</span></a></li>
             </ul>
         </section>

@@ -1,0 +1,1 @@
+NEET FP OT 2 (Class 11): 180 MCQ, Physics 45 / Chemistry 45 / Biology 90, answers 180/180 from solutions (Q21 derived), figures media/neet, publish `mock:publish-neet-fpot2 simplify [--dry-run]` AA NEET + faculty/demo, entry LOCKED, results Post later, Sets A-E.

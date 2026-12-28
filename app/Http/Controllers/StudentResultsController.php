@@ -56,8 +56,9 @@ class StudentResultsController
 
     public function academic(Request $request, AcademicProgress $progress)
     {
-        return response()->view('exams.academic-progress', $progress->forUser($request->user()))
-            ->header('Cache-Control', 'private, no-store');
+        // One place only (audit 2026-12-28): Academic Progress lives
+        // inside My Exam Results; old URL redirects there.
+        return redirect()->route('student.results.index');
     }
 
     public function parentSuggestion(Request $request)

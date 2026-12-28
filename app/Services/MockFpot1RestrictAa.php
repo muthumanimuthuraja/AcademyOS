@@ -22,8 +22,11 @@ class MockFpot1RestrictAa {
             if (!$mock) throw new RuntimeException('JEE FP OT 1 mock not found for tenant.');
             $before = array_map('intval', json_decode($mock->candidates ?? '[]', true) ?: []);
             $attempts = DB::table('jee_attempts')->where('jee_mock_id', $mock->id)->count();
+            $settings = json_decode($mock->settings ?? '{}', true) ?: [];
+            $settings['entry_batch_rules'] = array_fill_keys(self::AA_BATCHES, ['opens_at' => null]);
             if (!$dryRun) DB::table('jee_mocks')->where('id', $mock->id)->update([
-                'candidates' => json_encode($candidates), 'updated_at' => now()]);
+                'candidates' => json_encode($candidates),
+                'settings' => json_encode($settings), 'updated_at' => now()]);
             return ['mock_id' => (int) $mock->id, 'aa' => count($aa),
                 'faculty' => count($faculty), 'before' => count($before),
                 'after' => count($candidates),
