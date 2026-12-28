@@ -78,3 +78,8 @@ jobs:
           if grep -q "A - JEE" /tmp/mock-tests.html; then echo "Batch list still present on mock hub"; exit 1; fi
           curl -fsSL https://simplifyconnect.in/ -o /tmp/home.html
           echo "Live simplifyconnect.in verified after mockcolors deploy"
+          grep -q -- "--hue:254" /tmp/mock-tests.html
+          grep -q -- ".mock-box.neet{--hue:326}" /tmp/mock-tests.html
+          grep -q -- ".mock-box.prime{--hue:155}" /tmp/mock-tests.html
+          if grep -q -- "--hue:209" /tmp/mock-tests.html; then echo "Old JEE hue still live"; exit 1; fi
+          echo "Live mock-tests colours verified: JEE 254 NEET 326 Prime 155"
