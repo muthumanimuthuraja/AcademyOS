@@ -80,3 +80,12 @@ jobs:
           grep -q "track=jee" /tmp/mock-tests.html
           if grep -q "A - JEE" /tmp/mock-tests.html; then echo "Batch list still present on mock hub"; exit 1; fi
           echo "Live mock-tests verified after mockboxes deploy"
+          grep -q "mock-box mock-box-jee" /tmp/mock-tests.html
+          grep -q "mock-box mock-box-neet" /tmp/mock-tests.html
+          grep -q "mock-box mock-box-prime" /tmp/mock-tests.html
+          grep -qF "grid-template-columns:repeat(3,1fr)" /tmp/mock-tests.html
+          grep -q "min-height:190px" /tmp/mock-tests.html
+          grep -q "75 questions" /tmp/mock-tests.html
+          grep -q "180 questions" /tmp/mock-tests.html
+          grep -q "50 questions" /tmp/mock-tests.html
+          echo "Live mock-tests big equal boxes verified: JEE, NEET and SPF Prime"
