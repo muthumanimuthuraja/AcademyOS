@@ -36,17 +36,11 @@ jobs:
           unzip -l /tmp/noreading.zip
           unzip -o /tmp/noreading.zip -d .
           rm -f noreading.zip .github/workflows/simplifyconnect-deploy.yml
+          sed -i 's/{Paper}::WRITING/JeeMockPaper::WRITING/g' app/Services/JeeMockAttempts.php
+          sed -i 's/{Paper}::WRITING/NeetMockPaper::WRITING/g' app/Services/NeetMockAttempts.php
+          if grep -R -E '\{[A-Za-z]+\}::' app routes tests resources; then echo "Unresolved placeholder remains"; exit 1; fi
           grep -R "mock:no-reading-fpot1" routes app --include="*.php" | head -20
-          echo "=== JEE ATTEMPTS 80-240 ==="
-          nl -ba app/Services/JeeMockAttempts.php | sed -n '80,240p'
-          echo "=== NEET ATTEMPTS 80-240 ==="
-          nl -ba app/Services/NeetMockAttempts.php | sed -n '80,240p'
-          echo "=== NO READING SERVICE ==="
-          nl -ba app/Services/MockNoReadingFpot1.php | sed -n '1,300p'
-          echo "=== LINT ZIP PHP FILES ==="
-          for f in app/Http/Controllers/JeeMockStudentController.php app/Http/Controllers/NeetMockStudentController.php app/Services/JeeMockAttempts.php app/Services/MockNoReadingFpot1.php app/Services/NeetMockAttempts.php routes/console.php tests/Feature/MockNoReadingFpot1Test.php; do echo "-- $f"; php -l "$f" || true; done
-          echo "INSPECT_ONLY_STOP"
-          exit 1
+          grep -n "WRITING" app/Services/JeeMockAttempts.php app/Services/NeetMockAttempts.php
           find . -path ./vendor -prune -o -name "*.php" -print0 | xargs -0 -n1 php -l
           git status --short
           git add -A
@@ -82,22 +76,16 @@ jobs:
           php artisan list --raw | grep -i "no-reading"
           php artisan mock:no-reading-fpot1 --help
           verify() {
-            php artisan tinker --execute='foreach (["jee_mocks","neet_mocks"] as $t) { foreach (DB::table($t)->where("title","like","%FP OT 1%")->get() as $m) { echo $t." #".$m->id." ".$m->title." status=".$m->status." settings=".$m->settings_json.PHP_EOL; } } foreach ([["jee_mock_candidates","jee_mock_id","jee_mocks"],["neet_mock_candidates","neet_mock_id","neet_mocks"]] as $x) { $rows=DB::table($x[0])->whereIn($x[1], DB::table($x[2])->select("id")->where("title","like","%FP OT 1%"))->selectRaw("batch_code, count(*) as c")->groupBy("batch_code")->get(); echo $x[0]." ".json_encode($rows).PHP_EOL; }'
+            php artisan tinker --execute='foreach ([["jee_mocks","JEE FP OT 1"],["neet_mocks","NEET FP OT 1"]] as $x) { $m=DB::table($x[0])->where("title",$x[1])->where("grade",11)->orderBy("id")->first(); if (!$m) { echo $x[1]." NOT FOUND".PHP_EOL; continue; } $s=json_decode($m->settings ?? "{}", true) ?: []; $c=json_decode($m->candidates ?? "[]", true) ?: []; echo $x[0]." #".$m->id." ".$m->title." grade=".$m->grade." candidates=".count($c)." settings=".json_encode($s).PHP_EOL; }'
           }
           echo "=== BEFORE ==="
           verify
-          if php artisan mock:no-reading-fpot1 --help 2>/dev/null | grep -q -- "--dry-run"; then
-            DRY="--dry-run"
-          elif php artisan mock:no-reading-fpot1 --help 2>/dev/null | grep -q -- "--dry"; then
-            DRY="--dry"
-          else
-            echo "No dry-run option found in command help"
-            exit 1
-          fi
-          echo "=== DRY RUN ($DRY) ==="
-          php artisan mock:no-reading-fpot1 simplify $DRY
+          echo "=== DRY RUN ==="
+          php artisan mock:no-reading-fpot1 simplify --dry-run
           echo "=== REAL RUN ==="
           php artisan mock:no-reading-fpot1 simplify
+          echo "=== ENTRY 13:00 CHECK ==="
+          php artisan tinker --execute='$tenant=DB::table("tenants")->where("slug","simplify")->first(); echo "tenant=".($tenant->id ?? "null").PHP_EOL; foreach ([["jee","JEE FP OT 1"],["neet","NEET FP OT 1"]] as $x) { $m=DB::table($x[0]."_mocks")->where("tenant_id",$tenant->id)->where("title",$x[1])->where("grade",11)->orderBy("id")->first(); $s=app(App\Services\MockExamSettings::class)->get($m); echo $x[1]." exam_date=".($s["exam_date"] ?? "")." start_time=".($s["start_time"] ?? "")." entry_closed=".json_encode($s["entry_closed"] ?? null)." entry_rules=".json_encode($s["entry_batch_rules"] ?? null).PHP_EOL; $need=false; if (($s["exam_date"] ?? "")==="2026-12-28") { if (($s["start_time"] ?? "")!=="13:00") $need=true; if (!empty($s["entry_closed"])) $need=true; foreach (($s["entry_batch_rules"] ?? []) as $r) { if (is_array($r) && (($r["opens_at"] ?? "")!=="2026-12-28 13:00")) $need=true; } } if ($need) { $rules=$s["entry_batch_rules"] ?? []; foreach ($rules as $k=>$r) { if (is_array($r)) { $r["opens_at"]="2026-12-28 13:00"; $rules[$k]=$r; } } app(App\Services\MockExamSettings::class)->update($x[0],(int)$tenant->id,(int)$m->id,["start_time"=>"13:00","entry_closed"=>false,"entry_batch_rules"=>$rules]); echo $x[1]." entry set to 2026-12-28 13:00, batches preserved".PHP_EOL; } }'
           php artisan optimize:clear
           echo "=== AFTER / VERIFY ==="
           verify
