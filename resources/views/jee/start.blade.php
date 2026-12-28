@@ -26,7 +26,7 @@
         @else
         <form method="post" id="cbt-start-form" action="{{ route('jee.start', [$exam->id, $student->id]) }}">
             @csrf
-            <div class="actions"><button>{{ !empty($demo) ? 'Start demo (no time limit)' : ($readingMinutes ?? 15) > 0 ? 'Start '.($readingMinutes ?? 15).'-minute reading time' : 'Start exam (3 hours)' }}</button></div>
+            <div class="actions"><button>{{ !empty($demo) ? 'Start demo (no time limit)' : (($readingMinutes ?? 15) > 0 ? 'Start '.($readingMinutes ?? 15).'-minute reading time' : 'Start exam (3 hours)') }}</button></div>
         </form>
         @endif
     </section>
