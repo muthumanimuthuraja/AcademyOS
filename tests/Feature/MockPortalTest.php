@@ -58,23 +58,25 @@ class MockPortalTest extends TestCase
         DB::table('jee_mocks')->insert($paper + ['title' => 'JEE GT 09']);
         $neet = DB::table('neet_mocks')->insertGetId($paper + ['title' => 'NEET fixture']);
 
-        $this->get('/mock-tests?track=jee')->assertOk()->assertSee('A - JEE(2026-27)')->assertDontSee('12JEE(2026-27)')->assertSee('75 questions');
-        $this->get('/mock-tests?track=jee')->assertDontSee('name="password"', false);
-        $this->get('/mock-tests?track=jee&class='.$batch)->assertOk()->assertSee('name="password"', false)
-            ->assertDontSee('<select', false);
-        $this->get('/mock-tests?track=neet')->assertSee('A - NEET(2026-27)');
-        $this->get('/mock-tests?track=neet')->assertOk()->assertDontSee('12JEE(2026-27)')->assertSee('180 questions');
+        $this->get('/mock-tests')->assertOk()->assertSee('JEE')->assertSee('NEET')->assertSee('SPF Prime')
+            ->assertDontSee('name="roll"', false)->assertDontSee('A - JEE(2026-27)');
+        $this->get('/mock-tests?track=jee')->assertOk()->assertSee('name="roll"', false)
+            ->assertSee('name="password"', false)->assertDontSee('A - JEE(2026-27)')
+            ->assertDontSee('batch_id', false)->assertSee('Faculty / Demo / Principal sign in');
+        $this->get('/mock-tests?track=prime')->assertOk()->assertSee('name="roll"', false);
         $this->actingAs($user)->get('/neet')->assertOk()->assertSee('NEET mock tests');
         $this->post('/logout'); // portal entry is guest-only
         $path = '/mock-tests/access';
-        $data = ['track' => 'jee', 'batch_id' => $batch, 'roll' => '12101'];
+        $data = ['track' => 'jee', 'roll' => '12101']; // roll only, no batch
         $this->post($path, $data)->assertSessionHasErrors('password');
         $this->post($path, $data + ['password' => Str::random(24)])->assertSessionHasErrors('roll');
-        $this->post($path, array_replace($data, ['track' => 'neet', 'password' => $password]))->assertSessionHasErrors('roll');
+        // Cross-track: assigned NEET paper opens from roll alone too.
+        $this->post($path, array_replace($data, ['track' => 'neet', 'password' => $password]))->assertRedirect('/neet');
+        $this->post('/mock-tests/exit');
         $this->post($path, $data + ['password' => $password])->assertRedirect('/jee');
         $this->get('/jee')->assertOk()->assertSee('JEE GT 09')->assertSee('JEE GT 10')->assertSee('Class 12')->assertSee('SIMPLIFY CONNECT · MOCK TESTS')->assertSee('75 questions · 300 marks');
         $this->get("/jee/$jee/$record")->assertOk();
-        $this->actingAs($user)->get("/neet/$neet/$record")->assertNotFound();
+        $this->actingAs($user)->get("/neet/$neet/$record")->assertOk(); // cross-track assigned
     }
 
     public function test_signed_in_student_defaults_to_their_assigned_programme(): void

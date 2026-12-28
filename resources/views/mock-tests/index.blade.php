@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ strtoupper($track) }} mock test · Simplify Connect</title>@include('layouts.portal-styles') @include('layouts.brand-head')
+<title>{{ $track ? strtoupper($track).' mock test' : 'Mock tests' }} · Simplify Connect</title>@include('layouts.portal-styles') @include('layouts.brand-head')
 <style>
 .mock-page{min-height:100vh;background:radial-gradient(ellipse at 85% 5%,#263968 0,transparent 38%),radial-gradient(ellipse at 10% 80%,#28205e 0,transparent 42%),#0b142b;color:#edf3ff;font:16px/1.55 system-ui,sans-serif}
 .mock-wrap{width:min(1080px,calc(100% - 32px));margin:auto}.mock-nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
@@ -22,33 +22,19 @@
 </style></head>
 <body class="mock-page">@include('layouts.app-loading')<div class="mock-wrap">
 <header class="mock-nav"><a href="{{ route('home') }}" class="entry-brand">@include('components.brand-logo')</a><a class="entry-link" href="{{ route('login') }}">Account sign in</a></header>
-<main class="mock-panel"><div class="mock-kicker">SIMPLIFY CONNECT · UNIFIED MOCK HUB</div>
-<h1>Choose your {{ strtoupper($track) }} practice path</h1>
-<p class="mock-lede">JEE and NEET live in one student-friendly mock hub. Choose your class, then continue to an assigned timed paper with instant review and revision guidance. {{ $track === 'jee' ? '75' : ($track === 'prime' ? '50' : '180') }} questions.</p>
+<main class="mock-panel"><div class="mock-kicker">SIMPLIFY CONNECT · MOCK TESTS</div>
+<h1>{{ $track ? strtoupper($track === 'prime' ? 'SPF Prime' : $track) : 'Choose your exam' }}</h1>
+<p class="mock-lede">{{ $track ? 'Enter your roll number. Your class and exams open automatically.' : 'Tap your exam to continue.' }}</p>
 <nav class="mock-switch" aria-label="Choose exam"><a href="{{ route('mock.tests.index', ['track' => 'jee']) }}" @if($track === 'jee') aria-current="page" @endif>JEE</a><a href="{{ route('mock.tests.index', ['track' => 'neet']) }}" @if($track === 'neet') aria-current="page" @endif>NEET</a><a href="{{ route('mock.tests.index', ['track' => 'prime']) }}" @if($track === 'prime') aria-current="page" @endif>SPF Prime</a></nav>
 @foreach($errors->all() as $error)<p class="mock-alert" role="alert">{{ $error }}</p>@endforeach
-@if ($chosenClass)
-<p><strong>{{ $chosenClass->label }}</strong> · <a href="{{ route('mock.tests.index', ['track' => $track]) }}">Change class</a></p>
+@if ($track)
 <form method="post" action="{{ route('mock.tests.access') }}">@csrf
 <input type="hidden" name="track" value="{{ $track }}">
-<input type="hidden" name="batch_id" value="{{ $chosenClass->id }}">
-<div class="mock-field"><label for="roll">Student roll number</label><input id="roll" name="roll" type="text" required maxlength="40" autocomplete="off" value="{{ old('roll') }}" placeholder="Enter your roll number"></div>
+<div class="mock-field"><label for="roll">Roll number</label><input id="roll" name="roll" type="text" required maxlength="40" autocomplete="off" autofocus value="{{ old('roll') }}" placeholder="{{ $track === 'prime' ? 'Example: A-6001' : 'Example: AA-11101' }}"></div>
 <div class="mock-field"><label for="password">Password</label><input id="password" name="password" type="password" required maxlength="72" autocomplete="current-password">
     @include('auth.password-visibility')</div>
-<button class="mock-submit" type="submit">Continue to mock test <span aria-hidden="true">→</span></button>
-<p class="mock-note">Use the student password provided by your institution.</p></form>
-<p class="mock-note"><a href="{{ route('password.request') }}">Forgot password?</a></p>
-@else
-<nav class="mock-classes" aria-label="Choose your class">
-@forelse ($classes as $class)
-    <a href="{{ route('mock.tests.index', ['track' => $track, 'class' => $class->id]) }}">{{ $class->label }} <span aria-hidden="true">→</span></a>
-@empty
-    <section class="mock-empty" role="status">
-        <strong>No {{ strtoupper($track) }} classes are ready yet</strong>
-        <p>Your academy must import the class roster, publish a reviewed {{ strtoupper($track) }} mock for {{ $track === 'prime' ? 'Class 6 to 10' : 'Class 11 or 12' }} and assign it to the matching batch.</p>
-        <a href="{{ route('login') }}">Sign in as faculty or administrator to manage mock assignments →</a>
-    </section>
-@endforelse
-</nav>
+<button class="mock-submit" type="submit">Continue <span aria-hidden="true">→</span></button>
+<p class="mock-note">Password is your roll number, unless your institution gave you another password.</p></form>
+<p class="mock-note"><a href="{{ route('password.request') }}">Forgot password?</a> · <a href="{{ route('login') }}">Faculty / Demo / Principal sign in</a></p>
 @endif
 </main></div></body></html>

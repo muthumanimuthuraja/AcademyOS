@@ -181,7 +181,7 @@ class MockClassEligibility
 
     private function numberedRoll(string $roll): ?array
     {
-        $roll = preg_replace('/\A(?:AA|BB|A|B|E)-/', '', strtoupper(trim($roll)));
+        $roll = preg_replace('/\A(?:AA|BB|CC|EE|A|B|C|E)-/', '', strtoupper(trim($roll)));
         if (!preg_match('/\A(11|12)([12])[0-9]{2}\z/', $roll, $parts)) return null;
 
         return ['grade' => (int) $parts[1], 'track' => $parts[2] === '1' ? 'JEE' : 'NEET'];
