@@ -111,6 +111,18 @@ jobs:
             php artisan view:cache
             git log --oneline -1
           done
+          echo '--- root htaccess before ---'
+          cat "$BASE/.htaccess" 2>/dev/null || echo '(no root .htaccess)'
+          if [ -f "$BASE/.htaccess" ] && ! grep -q 'school/public' "$BASE/.htaccess"; then
+            { printf 'RewriteEngine On\nRewriteRule ^school$ school/public/ [L]\nRewriteRule ^school/(.*)$ school/public/$1 [L]\n'; cat "$BASE/.htaccess"; } > /tmp/root-htaccess
+            mv /tmp/root-htaccess "$BASE/.htaccess"
+          fi
+          if [ ! -e "$BASE/public/school" ]; then
+            ln -s ../school/public "$BASE/public/school"
+          fi
+          echo '--- root htaccess after ---'
+          cat "$BASE/.htaccess" 2>/dev/null || echo '(no root .htaccess)'
+          ls -la "$BASE/public" | grep school || true
           echo DEPLOY_OK student-metrics-easy
           REMOTE
 
