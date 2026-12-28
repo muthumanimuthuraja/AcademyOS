@@ -1,0 +1,154 @@
+name: Publish academic3 to SimplifyConnect
+
+on:
+  push:
+    branches:
+      - tmp-academic3
+    paths:
+      - '.github/workflows/simplifyconnect-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fetch academic3 package
+        run: |
+          git fetch origin tmp-academic3
+          git checkout origin/tmp-academic3 -- academic3.zip
+          unzip -l academic3.zip
+          unzip -Z1 academic3.zip > /tmp/package-files.txt
+          cat /tmp/package-files.txt
+          if grep -E '^/|(^|/)\.\.(/|$)|(^|/)\.env$|(^|/)\.git(/|$)|^vendor/|^node_modules/' /tmp/package-files.txt; then
+            echo 'Unsafe path in package'
+            exit 1
+          fi
+          echo 'Excel import will not be run for this package'
+          grep -iE 'excel|import' /tmp/package-files.txt || echo 'No Excel or import files in package'
+          grep -E '^database/migrations/.*\.php$' /tmp/package-files.txt > /tmp/package-migrations.txt || true
+          echo 'Package migrations:'
+          cat /tmp/package-migrations.txt
+          unzip -o academic3.zip
+          rm -f academic3.zip
+          git add -A
+          git status --short
+          git diff --cached --stat
+          echo 'Package files mentioning my-results or sections:'
+          grep -E '\.php$' /tmp/package-files.txt | while read -r file; do
+            if grep -qiE 'my-results|sections' "$file"; then
+              echo "--- $file"
+              grep -inE 'my-results|sections' "$file" | head -n 30 || true
+            fi
+          done
+          grep -R 'my-results' routes/
+          grep -RinE 'sections' routes/ resources/views/ app/ | head -n 80 || true
+          grep -E '\.php$' /tmp/package-files.txt | while read -r file; do php -l "$file"; done
+
+      - name: Verify migrations and package tests
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate --force
+          touch database/database.sqlite
+          DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan migrate:fresh --force
+          DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan migrate:status > /tmp/migrate-status.txt
+          cat /tmp/migrate-status.txt
+          if [ -s /tmp/package-migrations.txt ]; then
+            while read -r migration; do
+              name=$(basename "$migration" .php | sed -E 's/^[0-9]{4}_[0-9]{2}_[0-9]{2}_[0-9]{6}_//')
+              echo "Checking migration $name"
+              grep -F "$name" /tmp/migrate-status.txt
+            done < /tmp/package-migrations.txt
+          else
+            echo 'No migrations in package'
+          fi
+          changed_tests=$(grep -E '^tests/.*Test\.php$' /tmp/package-files.txt || true)
+          echo "Changed tests: $changed_tests"
+          if [ -n "$changed_tests" ]; then
+            php artisan test $changed_tests
+          else
+            echo 'No package tests included'
+          fi
+
+      - name: Publish to main
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git diff --cached --quiet; then
+            echo 'No changes to publish'
+          else
+            git commit -m 'Publish academic3'
+            git push origin HEAD:main
+          fi
+          tar -czf /tmp/academic3-package.tgz -T /tmp/package-files.txt
+          ls -lh /tmp/academic3-package.tgz
+
+      - name: Deploy to SimplifyConnect and run migrations
+        env:
+          HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          USER_SSH: ${{ vars.HOSTINGER_SSH_USER }}
+          APP_PATH: domains/simplifyconnect.in/academyos-current
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST"
+          test -n "$PORT"
+          test -n "$USER_SSH"
+          test -n "$SSH_KEY"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts
+          scp -P "$PORT" -i ~/.ssh/deploy_key /tmp/academic3-package.tgz "$USER_SSH@$HOST:/tmp/academic3-package.tgz"
+          scp -P "$PORT" -i ~/.ssh/deploy_key /tmp/package-migrations.txt "$USER_SSH@$HOST:/tmp/academic3-migrations.txt"
+          ssh -p "$PORT" -i ~/.ssh/deploy_key "$USER_SSH@$HOST" "APP_PATH=$APP_PATH bash -s" <<'REMOTE'
+          set -e
+          cd "$APP_PATH"
+          tar -xzf /tmp/academic3-package.tgz
+          rm -f /tmp/academic3-package.tgz
+          composer dump-autoload -o || true
+          php artisan migrate --force
+          php artisan optimize:clear
+          php artisan migrate:status > /tmp/academic3-migrate-status.txt
+          tail -n 60 /tmp/academic3-migrate-status.txt
+          if [ -s /tmp/academic3-migrations.txt ]; then
+            while read -r migration; do
+              name=$(basename "$migration" .php | sed -E 's/^[0-9]{4}_[0-9]{2}_[0-9]{2}_[0-9]{6}_//')
+              echo "Checking live migration $name"
+              grep -F "$name" /tmp/academic3-migrate-status.txt
+            done < /tmp/academic3-migrations.txt
+          else
+            echo 'No migrations in package'
+          fi
+          echo 'Excel import was not run'
+          grep -R 'my-results' routes/
+          grep -RinE 'sections' routes/ resources/views/ app/ | head -n 80 || true
+          REMOTE
+
+      - name: Verify my-results and sections live
+        run: |
+          curl -fsSL https://simplifyconnect.in/login -o /tmp/login.html
+          grep -qiE 'login|sign in' /tmp/login.html
+          for path in /my-results /my-profile/academic-progress /sections /sections/my-results /my-profile/my-results; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://simplifyconnect.in$path")
+            echo "$path HTTP $code"
+          done
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://simplifyconnect.in/my-results)
+          test "$code" = '302' || test "$code" = '200'
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://simplifyconnect.in/my-profile/academic-progress)
+          test "$code" = '302' || test "$code" = '200'
+          echo 'academic3 is live on SimplifyConnect; my-results verified; Excel import was not run'
