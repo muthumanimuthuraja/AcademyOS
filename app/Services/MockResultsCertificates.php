@@ -169,7 +169,7 @@ class MockResultsCertificates
                         ->format('D d M Y, h:i A'),
                     'score' => $row['score'], 'max' => $row['max'], 'published' => $published,
                     'rank' => $published ? $row['rank'] : null,
-                    'cohort' => $published ? count($exam['finished']) : null, 'subject_label' => $row['subject_label'],
+                    'cohort' => $published ? count($exam['finished']) : null, 'subject_label' => $row['subject_label'], 'subject_marks' => $row['subject_marks'] ?? [],
                     'url' => route($exam['track'].'.attempt', [$exam['mock_id'], (int) $row['id']]),
                     'certificate_url' => $isTopper
                         ? route('student.certificates.top', [$exam['track'], $exam['mock_id'], (int) $row['id']]) : null,

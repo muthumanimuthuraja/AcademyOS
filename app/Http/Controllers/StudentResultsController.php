@@ -6,6 +6,7 @@ use App\Models\ExamRun;
 use App\Models\Tenant;
 use App\Services\MockResultsCertificates;
 use App\Services\StudentExamProgress;
+use App\Services\AcademicProgress;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -51,6 +52,12 @@ class StudentResultsController
     private function mockResults(Request $request): array
     {
         return app(MockResultsCertificates::class)->studentResults($request->user());
+    }
+
+    public function academic(Request $request, AcademicProgress $progress)
+    {
+        return response()->view('exams.academic-progress', $progress->forUser($request->user()))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function progress(Request $request, StudentExamProgress $progress)

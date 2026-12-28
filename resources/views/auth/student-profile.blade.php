@@ -2,6 +2,7 @@
 @section('title', 'My profile')
 @section('content')
 <h1>My profile</h1>
+<p><a class="button" href="{{ route('student.academic') }}">📈 Academic Progress — My Results & Attendance</a></p>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @foreach($errors->all() as $error)<p class="error" role="alert">{{ $error }}</p>@endforeach
 <section>
