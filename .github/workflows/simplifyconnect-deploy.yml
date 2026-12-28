@@ -117,6 +117,44 @@ jobs:
           echo DEPLOY_OK student-metrics-easy
           REMOTE
 
+      - name: Audit live database
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/hostinger_key
+          chmod 600 ~/.ssh/hostinger_key
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/hostinger_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" 'bash -s' <<'REMOTE'
+          set -uo pipefail
+          BASE="$HOME/domains/simplifyconnect.in/public_html"
+          for APP in "$BASE" "$BASE/school"; do
+            echo "=== DB AUDIT $APP ==="
+            cd "$APP" || continue
+            if [ -f .env ]; then
+              grep -E '^(DB_CONNECTION|DB_DATABASE|DB_HOST|DB_PORT|CACHE_STORE|SESSION_DRIVER)=' .env || echo '(no DB settings in .env)'
+            else
+              echo '(no .env)'
+            fi
+            ls -l database/database.sqlite 2>/dev/null || echo '(no database/database.sqlite)'
+            php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $f = Illuminate\Support\Facades\DB::class; $c = config("database.default"); $d = config("database.connections.$c.driver"); $db = config("database.connections.$c.database"); echo "DB default=$c driver=$d database=$db\n"; if ($d === "sqlite") { $tables = array_map(fn($r) => $r->name, $f::select("select name from sqlite_master where type = ? order by name", ["table"])); } elseif ($d === "mysql") { $tables = array_map(fn($r) => array_values((array) $r)[0], $f::select("show tables")); } else { $tables = []; } foreach ($tables as $t) { try { echo $t . "=" . $f::table($t)->count() . "\n"; } catch (Throwable $e) { echo $t . "=ERROR\n"; } }'
+          done
+          echo '--- artisan copies under domains ---'
+          find "$HOME/domains" -maxdepth 4 -name artisan -print 2>/dev/null
+          echo '--- candidate database and backup files ---'
+          find "$HOME" -maxdepth 6 \( -iname '*.sqlite' -o -iname '*.sqlite3' -o -iname '*.sql' -o -iname '*.sql.gz' -o -iname '*backup*' \) -printf '%TY-%Tm-%Td %TH:%TM %s %p\n' 2>/dev/null | sort
+          echo '--- home listing ---'
+          ls -la "$HOME"
+          echo '--- domain listing ---'
+          ls -la "$HOME/domains/simplifyconnect.in"
+          echo '--- storage app listings ---'
+          ls -la "$BASE/storage/app" 2>/dev/null
+          ls -la "$BASE/school/storage/app" 2>/dev/null
+          echo AUDIT_OK
+          REMOTE
+
       - name: Verify live sites
         shell: bash
         run: |
