@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -25,7 +29,9 @@ jobs:
           git fetch origin tmp-academic
           git checkout origin/tmp-academic -- academic.zip
           unzip -l academic.zip
-          if unzip -Z1 academic.zip | grep -E '^/|(^|/)\.\.(/|$)' ; then
+          unzip -Z1 academic.zip > /tmp/package-files.txt
+          cat /tmp/package-files.txt
+          if grep -E '^/|(^|/)\.\.(/|$)' /tmp/package-files.txt ; then
             echo 'Unsafe path in package'
             exit 1
           fi
@@ -34,11 +40,8 @@ jobs:
           git add -A
           git status --short
           git diff --cached --stat
-          git diff --cached --name-only > /tmp/package-files.txt
-          cat /tmp/package-files.txt
-          grep -RinE 'academic|progress' routes/ | head -n 80 || true
-          git diff --cached | head -n 500
-          git diff --cached --name-only | grep -E '\.php$' | while read -r file; do php -l "$file"; done
+          grep -RinE 'academic-progress|subjective-marks' routes/ | head -n 80 || true
+          grep -E '\.php$' /tmp/package-files.txt | while read -r file; do php -l "$file"; done
 
       - name: Verify migration and package tests
         run: |
@@ -47,15 +50,15 @@ jobs:
           php artisan key:generate --force
           touch database/database.sqlite
           DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan migrate:fresh --force
-          DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan migrate:status | tail -n 40
-          changed_tests=$(git diff --cached --name-only | grep -E '^tests/.*Test\.php$' || true)
+          DB_CONNECTION=sqlite DB_DATABASE="$PWD/database/database.sqlite" php artisan migrate:status | grep subjective_marks
+          changed_tests=$(grep -E '^tests/.*Test\.php$' /tmp/package-files.txt || true)
           echo "Changed tests: $changed_tests"
           if [ -n "$changed_tests" ]; then
             php artisan test $changed_tests
           else
             echo 'No package tests included'
           fi
-          php artisan route:list --except-vendor | grep -iE 'academic|progress' || true
+          php artisan route:list --except-vendor | grep -E 'academic-progress|subjective-marks'
 
       - name: Publish to main
         run: |
@@ -72,22 +75,26 @@ jobs:
 
       - name: Deploy to SimplifyConnect and run migration
         env:
-          SSH_HOST: ${{ secrets.SIMPLIFYCONNECT_SSH_HOST }}
-          SSH_PORT: ${{ secrets.SIMPLIFYCONNECT_SSH_PORT }}
-          SSH_USER: ${{ secrets.SIMPLIFYCONNECT_SSH_USER }}
-          SSH_KEY: ${{ secrets.SIMPLIFYCONNECT_SSH_KEY }}
-          DEPLOY_PATH: ${{ secrets.SIMPLIFYCONNECT_DEPLOY_PATH }}
+          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          APP_PATH: ${{ secrets.SIMPLIFYCONNECT_APP_PATH }}
         run: |
-          test -n "$SSH_HOST" && test -n "$SSH_USER" && test -n "$SSH_KEY" && test -n "$DEPLOY_PATH"
+          test -n "$SSH_HOST" && test -n "$SSH_USER" && test -n "$SSH_KEY"
           SSH_PORT=${SSH_PORT:-22}
+          APP_PATH=${APP_PATH:-domains/simplifyconnect.in/public_html}
           mkdir -p ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           scp -P "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null /tmp/academic-package.tgz "$SSH_USER@$SSH_HOST:/tmp/academic-package.tgz"
-          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$SSH_USER@$SSH_HOST" "set -e; cd '$DEPLOY_PATH' && tar -xzf /tmp/academic-package.tgz && rm -f /tmp/academic-package.tgz && (composer dump-autoload -o || true) && php artisan migrate --force && php artisan optimize:clear && php artisan migrate:status | tail -n 40; php artisan route:list --except-vendor | grep -iE 'academic|progress' || true"
+          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$SSH_USER@$SSH_HOST" "set -e; cd '$APP_PATH' && tar -xzf /tmp/academic-package.tgz && rm -f /tmp/academic-package.tgz && (composer dump-autoload -o || true) && php artisan migrate --force && php artisan optimize:clear && php artisan migrate:status | grep subjective_marks && php artisan route:list --except-vendor | grep -E 'academic-progress|subjective-marks'"
 
       - name: Verify live academic progress
         run: |
           curl -fsSL https://simplifyconnect.in/login -o /tmp/login.html
           grep -qiE 'login|sign in' /tmp/login.html
-          echo 'SimplifyConnect login is live after academic deployment'
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://simplifyconnect.in/my-profile/academic-progress)
+          echo "academic-progress HTTP $code"
+          test "$code" = '302' || test "$code" = '200'
+          echo 'Academic progress is live on SimplifyConnect'
