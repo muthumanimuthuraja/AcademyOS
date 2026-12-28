@@ -52,7 +52,7 @@ class Gr11Analytics {
    'targets'=>array_map(fn($t)=>['target'=>$t,'need'=>$latest?max(0,$t-$latest['total']):null],$targets),
    'below_zero_subjects'=>collect($obj)->sum(fn($o)=>collect($o['subjects'])->filter(fn($v)=>$v!==null&&$v<0)->count()),
    'recommendations'=>$facts,'source_note'=>'Source: 8 Grade 11 Excel files only, matched by AA roll. Website/live exam marks are separate and not mixed here.'];
-  $merged=$base+$this->enrich($s,$base); $merged+=$this->enrich2($s,$merged)+$this->enrich3($s,$merged);
+  $merged=$base+$this->enrich($s,$base); $merged+=$this->enrich2($s,$merged)+$this->enrich3($s,$merged)+$this->enrich4($s,$merged);
   return $merged+$this->summary($s,$merged);
  }
 
@@ -206,6 +206,53 @@ class Gr11Analytics {
   return ['parent_easy'=>$cards,'objective_cards'=>$objCards,'subjective_cards'=>$subjCards,'subjective_combined'=>$subjCombined,
    'parent_easy_count'=>count($cards),'metrics_catalog'=>$this->metricsCatalog(),'metrics_total'=>count($this->metricsCatalog()),
    'subject_trend'=>$subjTrend,'board_subject_trend'=>$boardTrend];
+ }
+
+ /** Visual charts/matrix data — Excel only. Accuracy/chapter/difficulty/prediction
+  *  columns do not exist in the Excel files, so they are NOT produced (hidden). */
+ public function enrich4(array $s,array $base): array {
+  $obj=array_values(array_filter($s['objective'],fn($o)=>!$o['absent']));
+  $op=array_column($obj,'percent');
+  // Class (same-track) objective subject averages, raw from Excel rows.
+  $cls=[]; foreach($this->students() as $x){ if($x['track']!==$s['track']) continue;
+   foreach($x['objective'] as $o){ if($o['absent']) continue;
+    foreach($o['subjects'] as $k=>$v) if($v!==null) $cls[$k][]=$v*100/$o['subject_max'][$k]; } }
+  $cls=array_map(fn($v)=>round(array_sum($v)/count($v),1),$cls);
+  $boardMap=['Mathematics'=>'Maths','Physics'=>'Physics','Chemistry'=>'Chemistry','Biology'=>'Biology'];
+  $matrix=[];
+  foreach($base['subject_avg'] as $k=>$v){ $vals=[];
+   foreach($obj as $o) if(($o['subjects'][$k]??null)!==null) $vals[]=$o['subjects'][$k]*100/$o['subject_max'][$k];
+   $matrix[]=['subject'=>$k,'avg'=>$v,'class_avg'=>$cls[$k]??null,
+    'gap'=>isset($cls[$k])?round($v-$cls[$k],1):null,
+    'trend'=>$base['subject_trend'][$k]??null,
+    'best'=>$vals?round(max($vals),1):null,'worst'=>$vals?round(min($vals),1):null,
+    'board_avg'=>$base['board_subject_avg'][$boardMap[$k]??$k]??null]; }
+  // Radar geometry (objective subjects: own vs class), centre 110,110 r=88.
+  $radar=function(array $vals){ $pts=[];$n=count($vals);
+   foreach(array_values($vals) as $i=>$v){ $a=-M_PI/2+$i*2*M_PI/max(1,$n); $r=88*max(0,min(100,$v))/100;
+    $pts[]=round(110+$r*cos($a),1).','.round(110+$r*sin($a),1); } return implode(' ',$pts); };
+  $ownVals=array_values($base['subject_avg']);
+  $clsVals=[]; foreach(array_keys($base['subject_avg']) as $k) $clsVals[]=$cls[$k]??0;
+  // Track distribution of objective averages + own bucket.
+  $buckets=['<20'=>0,'20–40'=>0,'40–60'=>0,'60–80'=>0,'80+'=>0]; $scatter=[];
+  foreach($this->students() as $x){ $l=$this->studentLite($x);
+   if($l['board']!==null&&$l['ot']!==null) $scatter[]=['board'=>round($l['board'],1),'ot'=>round($l['ot'],1),'own'=>$x['roll']===$s['roll']];
+   if($x['track']!==$s['track']||$l['ot']===null) continue; $v=$l['ot'];
+   $buckets[$v<20?'<20':($v<40?'20–40':($v<60?'40–60':($v<80?'60–80':'80+')))]++; }
+  $own=$base['ot_percent']??0;
+  $ownBucket=$own<20?'<20':($own<40?'20–40':($own<60?'40–60':($own<80?'60–80':'80+')));
+  return ['visual'=>[
+   'class_subject_avg'=>$cls,'subject_matrix'=>$matrix,
+   'radar_labels'=>array_keys($base['subject_avg']),
+   'radar_own'=>$radar($ownVals),'radar_class'=>$radar($clsVals),
+   'radar_grid'=>$radar(array_fill(0,count($ownVals),100)),
+   'distribution'=>$buckets,'own_bucket'=>$ownBucket,
+   'scatter'=>$scatter,
+   'bands'=>['60+'=>count(array_filter($op,fn($v)=>$v>=60)),
+             '40–60'=>count(array_filter($op,fn($v)=>$v>=40&&$v<60)),
+             '<40'=>count(array_filter($op,fn($v)=>$v<40))],
+   'unsupported_note'=>'Accuracy / chapter / difficulty / prediction Excel-la illa — adhanaala kaatala. Ella chart-um Excel marks-la irundhu mattum.',
+  ]];
  }
 
  public function summary(array $s,array $m): array {

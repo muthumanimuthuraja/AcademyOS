@@ -43,6 +43,19 @@
 .g11-row small{display:block;opacity:.82;margin-top:3px}.g11-row b{text-align:right;white-space:nowrap}
 .g11 details{margin:14px 0}.g11 summary{cursor:pointer;font-weight:800;padding:12px 4px}
 .g11-prog{height:10px;border-radius:99px;background:rgba(16,24,46,.38);overflow:hidden;margin-top:6px}.g11-prog i{display:block;height:100%;border-radius:99px}
+.g11-rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;text-align:center}
+.g11-ring{position:relative;width:118px;height:118px;margin:auto}
+.g11-ring svg{border:0!important;transform:rotate(-90deg)}
+.g11-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:22px}
+.g11-vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.g11-vcard{padding:16px;border-radius:22px;border:1px solid rgba(255,255,255,.28);background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04));backdrop-filter:blur(20px) saturate(170%)}
+.g11-vcard h3{margin:0 0 10px}
+.g11-vs{display:grid;grid-template-columns:86px 1fr 44px;gap:8px;align-items:center;margin:7px 0;font-size:13px}
+.g11-vs .g11-prog{margin:0}
+.g11-legend{font-size:12px;opacity:.9}.g11-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 10px}
+.g11-matrix{overflow-x:auto}.g11-matrix table{width:100%;border-collapse:collapse;font-size:13px}
+.g11-matrix th,.g11-matrix td{padding:9px 8px;text-align:center;white-space:nowrap}
+.g11-matrix td:first-child,.g11-matrix th:first-child{text-align:left;font-weight:800}
 @media(max-width:640px){.g11-nums b{font-size:23px}.g11-row{flex-direction:column;gap:2px}.g11-row b{text-align:left}}
 </style>
 
@@ -60,7 +73,7 @@
 </section>
 
 <nav class="g11-tabs" role="tablist" aria-label="My Results sections">
- @foreach(['summary'=>'Summary','objective'=>'Objective','subjective'=>'Subjective','metrics'=>'All Metrics','details'=>'Full Details'] as $id=>$label)
+ @foreach(['summary'=>'Summary','visuals'=>'Visuals','objective'=>'Objective','subjective'=>'Subjective','metrics'=>'All Metrics','details'=>'Full Details'] as $id=>$label)
  <button type="button" role="tab" data-g11tab="{{ $id }}" aria-selected="{{ $id==='summary'?'true':'false' }}">{{ $label }}</button>
  @endforeach
 </nav>
@@ -72,6 +85,109 @@
  @endforeach
  <details><summary>Excel facts</summary><ol>@foreach($gr11['recommendations'] as $r)<li>{{ $r }}</li>@endforeach</ol></details>
 </section>
+
+@php $vis=$gr11['visual']??null; @endphp
+@if($vis)
+<section class="panel g11-tabpanel" data-g11panel="visuals">
+ <h2>Academic Intelligence — Visuals</h2>
+ <p><small>{{ $vis['unsupported_note'] }}</small></p>
+
+ <div class="g11-rings">
+  @foreach([['Objective avg',$gr11['ot_percent']??0,209],['Quarterly',$gr11['board_percent']??0,155],['Percentile ('.$gr11['track'].')',$gr11['percentile_ot']??0,209],['Tests present',round($gr11['obj_present']/20*100),155]] as [$lab,$val,$hue])
+  <div><div class="g11-ring"><svg viewBox="0 0 118 118" width="118" height="118"><circle cx="59" cy="59" r="50" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="12"/><circle cx="59" cy="59" r="50" fill="none" stroke="hsl({{ $hue }} 85% 52%)" stroke-width="12" stroke-linecap="round" stroke-dasharray="{{ round(314*max(0,min(100,$val))/100) }} 314"/></svg><b>{{ $val }}%</b></div><small>{{ $lab }}</small></div>
+  @endforeach
+ </div>
+ <div class="g11-row"><span>Growth — first 4 → last 4 tests</span><b>{{ ($gr11['improvement']??0)>=0?'+':'' }}{{ $gr11['improvement']??'—' }}%</b></div>
+ <div class="g11-row"><span>Score spread (SD — kammi na steady)</span><b>{{ $gr11['obj_stats']['sd']??'—' }}%</b></div>
+
+ <div class="g11-vgrid">
+  <div class="g11-vcard"><h3>Subject vs {{ $gr11['track'] }} class average</h3>
+   @foreach($vis['subject_matrix'] as $m)
+   <div class="g11-vs"><span>{{ $m['subject'] }}</span><span class="g11-prog"><i style="width:{{ min(100,max(0,$m['avg'])) }}%;background:hsl(209 85% 50%/.9)"></i></span><b>{{ $m['avg'] }}%</b></div>
+   <div class="g11-vs"><span><small>class</small></span><span class="g11-prog"><i style="width:{{ min(100,max(0,$m['class_avg']??0)) }}%;background:hsl(29 85% 50%/.85)"></i></span><b>{{ $m['class_avg']??'—' }}%</b></div>
+   @endforeach
+   <p class="g11-legend"><span class="g11-dot" style="background:hsl(209 85% 50%)"></span>Student<span class="g11-dot" style="background:hsl(29 85% 50%)"></span>Class average</p>
+  </div>
+
+  <div class="g11-vcard"><h3>Subject radar</h3>
+   <svg viewBox="0 0 220 220" style="width:100%;max-width:300px;display:block;margin:auto;background:rgba(16,24,46,.30);border-radius:20px" role="img" aria-label="Subject radar chart">
+    <polygon points="{{ $vis['radar_grid'] }}" fill="none" stroke="rgba(255,255,255,.25)"/>
+    <polygon points="{{ $vis['radar_class'] }}" fill="hsl(29 85% 50%/.28)" stroke="hsl(29 85% 55%)" stroke-width="2"/>
+    <polygon points="{{ $vis['radar_own'] }}" fill="hsl(209 85% 50%/.38)" stroke="hsl(209 85% 62%)" stroke-width="3"/>
+   </svg>
+   <p class="g11-legend" style="text-align:center">{{ implode(' · ',$vis['radar_labels']) }}<br><span class="g11-dot" style="background:hsl(209 85% 55%)"></span>Student<span class="g11-dot" style="background:hsl(29 85% 55%)"></span>Class</p>
+  </div>
+
+  <div class="g11-vcard"><h3>Test trend + rolling average</h3>
+   <svg viewBox="0 0 600 180" style="width:100%;background:rgba(16,24,46,.30);border-radius:20px" role="img" aria-label="Test trend chart">
+    <line x1="20" y1="{{ 160-($gr11['class_obj_mean']??0)*1.45 }}" x2="580" y2="{{ 160-($gr11['class_obj_mean']??0)*1.45 }}" stroke="hsl(29 85% 55%)" stroke-dasharray="6 5"/>
+    <polyline fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2" points="@foreach($gr11['objective'] as $i=>$o)@if($o['percent']!==null){{ 25+$i*29 }},{{ 160-$o['percent']*1.45 }} @endif @endforeach"/>
+    <polyline fill="none" stroke="hsl(209 85% 62%)" stroke-width="4" points="@foreach($gr11['rolling3'] as $i=>$r){{ 25+$i*29 }},{{ 160-$r['avg']*1.45 }} @endforeach"/>
+    @foreach($gr11['objective'] as $i=>$o)@if($o['percent']!==null)<circle cx="{{ 25+$i*29 }}" cy="{{ 160-$o['percent']*1.45 }}" r="4" fill="#f47b36"><title>{{ $o['label'] }} {{ $o['percent'] }}%</title></circle>@endif @endforeach
+   </svg>
+   <p class="g11-legend">Blue = rolling 3-test average · Orange dashed = class average {{ $gr11['class_obj_mean']??'—' }}%</p>
+  </div>
+
+  <div class="g11-vcard"><h3>Rank journey (keela na better)</h3>
+   <svg viewBox="0 0 600 180" style="width:100%;background:rgba(16,24,46,.30);border-radius:20px" role="img" aria-label="Rank journey chart">
+    <polyline fill="none" stroke="hsl(155 80% 52%)" stroke-width="4" points="@foreach($gr11['rank_journey'] as $i=>$r)@if($r['rank']){{ 25+$i*29 }},{{ 15+$r['rank']*3.2 }} @endif @endforeach"/>
+    @foreach($gr11['rank_journey'] as $i=>$r)@if($r['rank'])<circle cx="{{ 25+$i*29 }}" cy="{{ 15+$r['rank']*3.2 }}" r="5" fill="hsl(155 80% 55%)"><title>{{ $r['label'] }} rank {{ $r['rank'] }}</title></circle>@endif @endforeach
+   </svg>
+   <p class="g11-legend">Best #{{ $gr11['best_rank']??'—' }} · Latest #{{ $gr11['latest_rank']??'—' }} / {{ $gr11['track_n']??'' }} {{ $gr11['track'] }}</p>
+  </div>
+
+  <div class="g11-vcard"><h3>Present / absent + score bands</h3>
+   @php $pres=round($gr11['obj_present']/20*100); @endphp
+   <div class="g11-donut" style="background:conic-gradient(hsl(155 80% 45%/.85) 0 {{ $pres }}%,hsl(29 85% 50%/.8) {{ $pres }}% 100%)"><b>{{ $gr11['obj_present'] }}/20</b></div>
+   <p class="g11-legend" style="text-align:center">Present {{ $gr11['obj_present'] }} · Absent {{ $gr11['obj_absent'] }}</p>
+   @foreach($vis['bands'] as $lab=>$cnt)
+   <div class="g11-vs"><span>{{ $lab }} tests</span><span class="g11-prog"><i style="width:{{ $gr11['obj_present']?round($cnt*100/$gr11['obj_present']):0 }}%;background:hsl({{ $lab==='60+'?155:($lab==='<40'?29:209) }} 85% 50%/.9)"></i></span><b>{{ $cnt }}</b></div>
+   @endforeach
+  </div>
+
+  <div class="g11-vcard"><h3>{{ $gr11['track'] }} class distribution</h3>
+   @php $maxB=max(1,max($vis['distribution'])); @endphp
+   <div class="g11-bars" style="height:150px">
+   @foreach($vis['distribution'] as $lab=>$cnt)
+   <div class="g11-bar" style="flex:1"><small>{{ $cnt }}</small><i style="height:{{ max(6,round($cnt*105/$maxB)) }}px;background:linear-gradient(180deg,{{ $lab===$vis['own_bucket']?'hsl(29 90% 52%/.9),hsl(29 75% 24%/.85)':'hsl(209 85% 50%/.75),hsl(209 72% 22%/.7)' }})"></i><small>{{ $lab }}%</small></div>
+   @endforeach</div>
+   <p class="g11-legend">Orange = indha student irukkura group ({{ $gr11['ot_percent']??'—' }}%)</p>
+  </div>
+
+  <div class="g11-vcard"><h3>Quarterly vs Objective — class</h3>
+   <svg viewBox="0 0 320 220" style="width:100%;background:rgba(16,24,46,.30);border-radius:20px" role="img" aria-label="Quarterly versus objective scatter">
+    <line x1="30" y1="195" x2="305" y2="195" stroke="rgba(255,255,255,.35)"/><line x1="30" y1="195" x2="30" y2="15" stroke="rgba(255,255,255,.35)"/>
+    @foreach($vis['scatter'] as $p)<circle cx="{{ 30+$p['board']*2.7 }}" cy="{{ 195-$p['ot']*1.75 }}" r="{{ $p['own']?8:4 }}" fill="{{ $p['own']?'#f47b36':'hsl(209 85% 62%/.75)' }}" stroke="{{ $p['own']?'#fff':'none' }}" stroke-width="2"/>@endforeach
+   </svg>
+   <p class="g11-legend">X = Quarterly % · Y = Objective avg % · Orange periya dot = indha student</p>
+  </div>
+
+  <div class="g11-vcard"><h3>Subject strength × trend matrix</h3>
+   <svg viewBox="0 0 320 220" style="width:100%;background:rgba(16,24,46,.30);border-radius:20px" role="img" aria-label="Subject strength trend matrix">
+    <rect x="160" y="15" width="145" height="90" fill="hsl(155 80% 45%/.18)"/><rect x="30" y="105" width="130" height="90" fill="hsl(29 85% 50%/.16)"/>
+    <line x1="160" y1="15" x2="160" y2="195" stroke="rgba(255,255,255,.35)"/><line x1="30" y1="105" x2="305" y2="105" stroke="rgba(255,255,255,.35)"/>
+    @foreach($vis['subject_matrix'] as $m)
+    <circle cx="{{ 30+max(0,min(100,$m['avg']))*2.7 }}" cy="{{ 105-max(-45,min(45,$m['trend']??0))*1.9 }}" r="9" fill="hsl(209 85% 55%/.9)" stroke="#fff" stroke-width="2"><title>{{ $m['subject'] }} avg {{ $m['avg'] }}% trend {{ $m['trend'] }}%</title></circle>
+    <text x="{{ 42+max(0,min(100,$m['avg']))*2.7 }}" y="{{ 109-max(-45,min(45,$m['trend']??0))*1.9 }}" fill="#fff" font-size="12" font-weight="700">{{ $m['subject'] }}</text>
+    @endforeach
+   </svg>
+   <p class="g11-legend">Right = strong · Mela = improving trend · Keela-left = focus first</p>
+  </div>
+ </div>
+
+ <h3>Subject matrix</h3>
+ <div class="g11-matrix"><table><thead><tr><th>Subject</th><th>Objective avg</th><th>Class avg</th><th>Gap</th><th>Trend</th><th>Best</th><th>Lowest</th><th>Board avg</th></tr></thead><tbody>
+ @foreach($vis['subject_matrix'] as $m)<tr><td>{{ $m['subject'] }}</td><td>{{ $m['avg'] }}%</td><td>{{ $m['class_avg']??'—' }}%</td><td>{{ $m['gap']===null?'—':(($m['gap']>=0?'+':'').$m['gap'].'%') }}</td><td>{{ $m['trend']===null?'—':(($m['trend']>=0?'+':'').$m['trend'].'%') }}</td><td>{{ $m['best']??'—' }}%</td><td>{{ $m['worst']??'—' }}%</td><td>{{ $m['board_avg']??'—' }}%</td></tr>@endforeach
+ </tbody></table></div>
+
+ <h3>Objective heatmap matrix — subject × test</h3>
+ @foreach($gr11['heatmap'] as $subj=>$cells)<p><strong>{{ $subj }}</strong></p><div style="display:flex;gap:4px;flex-wrap:wrap">@foreach($cells as $c)<span class="g11-heat" title="{{ $c['label'] }} {{ $c['percent']??'AB' }}%" style="width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:10px;color:#fff;background:hsl(209 80% {{ $c['percent']===null?18:max(20,min(62,$c['percent']*.7)) }}%/.62)">{{ $c['percent']===null?'AB':round($c['percent']) }}</span>@endforeach</div>@endforeach
+
+ <h3>Subjective heatmap matrix — subject × exam</h3>
+ @foreach($gr11['board_heatmap'] as $subj=>$cells)<p><strong>{{ $subj }}</strong></p><div style="display:flex;gap:4px;flex-wrap:wrap">@foreach($cells as $c)<span class="g11-heat" title="{{ $c['label'] }} {{ $c['percent']??'pending' }}%" style="width:44px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:10px;color:#fff;background:hsl(155 70% {{ $c['percent']===null?18:max(20,min(58,$c['percent']*.65)) }}%/.62)">{{ $c['percent']===null?'—':round($c['percent']) }}</span>@endforeach</div>@endforeach
+ <p><small>Half-Yearly incomplete — pending-nu kaaturadhu, average-la illa.</small></p>
+</section>
+@endif
 
 <section class="panel g11-tabpanel" data-g11panel="objective" id="objective-head">
  <h2>Objective — OT 1–16 + CT 1–4</h2>
@@ -87,11 +203,7 @@
  @foreach($gr11['subject_avg'] as $k=>$v)
  <div class="g11-row"><span style="flex:1">{{ $k }}{{ $k===$gr11['weak']?' · focus':($k===$gr11['strong']?' · strongest':'') }}<span class="g11-prog"><i style="width:{{ min(100,max(0,$v)) }}%;background:hsl({{ $k===$gr11['weak']?29:($k===$gr11['strong']?155:209) }} 85% 46%/.85)"></i></span></span><b>{{ $v }}%</b></div>
  @endforeach
- <details><summary>More charts — rolling average, rank, heatmap, targets</summary>
-  <h3>Rolling 3-test average</h3>
-  <svg viewBox="0 0 600 160" style="width:100%;background:rgba(16,24,46,.34);border-radius:20px" role="img" aria-label="Momentum line chart"><polyline fill="none" stroke="hsl(209 85% 60%)" stroke-width="4" points="@foreach($gr11['rolling3'] as $i=>$r){{ 20+$i*28 }},{{ 145-$r['avg']*1.3 }} @endforeach"/>@foreach($gr11['rolling3'] as $i=>$r)<circle cx="{{ 20+$i*28 }}" cy="{{ 145-$r['avg']*1.3 }}" r="5" fill="#f47b36"><title>{{ $r['label'] }} {{ $r['avg'] }}%</title></circle>@endforeach</svg>
-  <h3>Rank journey (lower is better)</h3><div class="g11-bars">@foreach($gr11['rank_journey'] as $r)<div class="g11-bar"><small>#{{ $r['rank']??'—' }}</small><i style="height:{{ max(8,120-($r['rank']??40)*2) }}px;background:linear-gradient(180deg,hsl(155 85% 46%/.78),hsl(155 72% 20%/.72))"></i><small>{{ $r['label'] }}</small></div>@endforeach</div>
-  <h3>Subject heatmap</h3>@foreach($gr11['heatmap'] as $subj=>$cells)<p><strong>{{ $subj }}</strong></p><div style="display:flex;gap:4px;flex-wrap:wrap">@foreach($cells as $c)<span class="g11-heat" title="{{ $c['label'] }} {{ $c['percent']??'AB' }}%" style="width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:10px;color:#fff;background:hsl(209 80% {{ $c['percent']===null?18:max(20,min(62,$c['percent']*.7)) }}%/.62)">{{ $c['percent']===null?'AB':round($c['percent']) }}</span>@endforeach</div>@endforeach
+ <details><summary>Targets + below-zero scores</summary>
   <h3>Targets</h3>@foreach($gr11['targets'] as $t)<div class="g11-row"><span>{{ $t['target'] }}+ target</span><b>need {{ $t['need']??'—' }} marks</b></div>@endforeach
   <p><small>Below-zero subject scores: {{ $gr11['below_zero_subjects'] }} times (sum {{ $gr11['below_zero_marks_sum'] }}). Accuracy/time Excel-la illa.</small></p>
  </details>
@@ -108,9 +220,7 @@
  <div class="g11-bar" style="min-width:86px"><small>{{ $e['complete']?$e['percent'].'%':'pending' }}</small><i style="height:{{ $h }}px;background:linear-gradient(180deg,hsl(155 85% 46%/.78),hsl(155 72% 20%/.72))"></i><small>{{ $e['label'] }}</small></div>@endforeach</div>
  <h3>Subjects</h3>
  @foreach($gr11['board_subject_avg'] as $k=>$v)<div class="g11-row"><span style="flex:1">{{ $k }}<span class="g11-prog"><i style="width:{{ min(100,max(0,$v)) }}%;background:hsl(155 85% 42%/.85)"></i></span></span><b>{{ $v }}%</b></div>@endforeach
- <details><summary>Board subject heatmap</summary>
- @foreach($gr11['board_heatmap'] as $subj=>$cells)<p><strong>{{ $subj }}</strong></p><div style="display:flex;gap:4px;flex-wrap:wrap">@foreach($cells as $c)<span class="g11-heat" title="{{ $c['label'] }} {{ $c['percent']??'pending' }}%" style="width:44px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:10px;color:#fff;background:hsl(155 70% {{ $c['percent']===null?18:max(20,min(58,$c['percent']*.65)) }}%/.62)">{{ $c['percent']===null?'—':round($c['percent']) }}</span>@endforeach</div>@endforeach
- <p><small>Half-Yearly marks incomplete — pending, combined average-la count pannala.</small></p></details>
+ <p><small>Heatmap matrix Visuals tab-la irukku. Half-Yearly incomplete — pending, combined average-la count pannala.</small></p>
 </section>
 
 <section class="panel g11-tabpanel" data-g11panel="metrics">
