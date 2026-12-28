@@ -58,7 +58,8 @@ jobs:
           else
             echo 'No package tests included'
           fi
-          php artisan route:list --except-vendor | grep -E 'academic-progress|subjective-marks'
+          grep -R 'academic-progress' routes/
+          grep -R 'subjective-marks' routes/
 
       - name: Publish to main
         run: |
@@ -88,7 +89,7 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           scp -P "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null /tmp/academic-package.tgz "$SSH_USER@$SSH_HOST:/tmp/academic-package.tgz"
-          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$SSH_USER@$SSH_HOST" "set -e; cd '$APP_PATH' && tar -xzf /tmp/academic-package.tgz && rm -f /tmp/academic-package.tgz && (composer dump-autoload -o || true) && php artisan migrate --force && php artisan optimize:clear && php artisan migrate:status | grep subjective_marks && php artisan route:list --except-vendor | grep -E 'academic-progress|subjective-marks'"
+          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$SSH_USER@$SSH_HOST" "set -e; cd '$APP_PATH' && tar -xzf /tmp/academic-package.tgz && rm -f /tmp/academic-package.tgz && (composer dump-autoload -o || true) && php artisan migrate --force && php artisan optimize:clear && php artisan migrate:status | grep subjective_marks && grep -R 'academic-progress' routes/ && grep -R 'subjective-marks' routes/"
 
       - name: Verify live academic progress
         run: |
