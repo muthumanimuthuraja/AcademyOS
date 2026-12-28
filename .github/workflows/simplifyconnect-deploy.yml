@@ -91,7 +91,7 @@ jobs:
 
       - name: Deploy to simplifyconnect and rerun mock command
         env:
-          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
           SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
           SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
           SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
