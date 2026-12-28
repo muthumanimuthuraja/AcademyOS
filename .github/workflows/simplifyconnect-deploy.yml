@@ -2,28 +2,81 @@ name: simplifyconnect-deploy
 on:
   push:
     branches: [tmp-studentexact]
+    paths: [".github/workflows/simplifyconnect-deploy.yml"]
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
 jobs:
-  inspect:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          path: source
           ref: tmp-studentexact
-      - name: Inspect zip
+      - uses: actions/checkout@v4
+        with:
+          path: package
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Unpack studentexact
         run: |
-          unzip -l studentexact.zip
-          mkdir -p /tmp/inspect && unzip -o studentexact.zip -d /tmp/inspect >/dev/null
-          echo '--- files ---'
-          find /tmp/inspect -type f | sort
-          echo '--- markdown docs ---'
-          find /tmp/inspect -name '*.md' -type f -exec echo "== {} ==" \; -exec cat {} \;
-          echo '--- signature grep ---'
-          grep -RIn "reset-student-demo-attempts" /tmp/inspect || true
-          grep -RIn 'protected $signature' /tmp/inspect || true
-          echo '--- test names ---'
-          grep -RInE "function test|public function" /tmp/inspect/tests 2>/dev/null || true
-          echo '--- answer mentions in tests ---'
-          grep -RIn "answer" /tmp/inspect/tests 2>/dev/null | head -100 || true
+          unzip -o source/studentexact.zip -d package
+          rm -f package/studentexact.zip package/.github/workflows/simplifyconnect-deploy.yml
+          grep -n "mock:reset-student-demo-attempts" package/routes/console.php
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, xml, ctype, json, openssl, pdo, pdo_sqlite, sqlite3, tokenizer, fileinfo
+          coverage: none
+      - name: Verify demo exact, no answers
+        working-directory: package
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          touch database/database.sqlite
+          php artisan key:generate
+          php artisan migrate --force
+          php artisan test --filter=test_studentadmin_exact_student_all_exams_open_no_answers
+          php artisan test --filter=MockFacultyDemoTest
+          rm -f .env database/database.sqlite
+      - name: Publish to main
+        working-directory: package
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- ':!studentexact.zip' ':!.github/workflows/simplifyconnect-deploy.yml'
+          git status --short
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo "No changes to publish"; else git commit -m "Publish studentexact"; git push origin HEAD:main; fi
+          git rev-parse HEAD
+      - name: Deploy to simplifyconnect
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SIMPLIFYCONNECT_HOST }}
+          username: ${{ secrets.SIMPLIFYCONNECT_USER }}
+          key: ${{ secrets.SIMPLIFYCONNECT_SSH_KEY }}
+          port: ${{ secrets.SIMPLIFYCONNECT_PORT }}
+          script: |
+            set -e
+            cd ~/academyos
+            git fetch origin main
+            git reset --hard origin/main
+            git log -1 --oneline
+            php artisan migrate --force
+            php artisan optimize:clear
+            php artisan view:clear
+            php artisan route:clear
+            php artisan config:clear
+            php artisan cache:clear
+            echo "=== reset-student-demo-attempts dry run ==="
+            php artisan mock:reset-student-demo-attempts --dry-run
+            echo "=== reset-student-demo-attempts real run ==="
+            php artisan mock:reset-student-demo-attempts
+            echo "=== verify command registered ==="
+            php artisan list --raw | grep mock:reset-student-demo-attempts
+            grep -n "mock:reset-student-demo-attempts" routes/console.php
+            curl -fsSI https://simplifyconnect.in | head -5
