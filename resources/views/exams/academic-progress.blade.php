@@ -21,6 +21,30 @@
 </tbody></table></div></section>
 
 <section class="panel"><h2>✍️ Subjective Test Portal</h2>
-@forelse($subjective as $m)<p><strong>{{ $m->title }}</strong> · {{ $m->subject }} — {{ $m->marks }}/{{ $m->max_marks }} @if($m->exam_date)· {{ $m->exam_date }}@endif</p>
-@empty<p>No subjective test marks yet. Written/subjective marks entered by your teachers will appear here.</p>@endforelse</section>
+<p>Physics · Chemistry · Biology / Computer Science · Mathematics · English · Physical Education (optional subjects included).</p>
+@foreach($subjectiveExams as $exam)<h3>{{ $exam['label'] }} @if($exam['percent']!==null)— {{ $exam['percent'] }}%@endif </h3>
+@if($exam['rows'])<div style="overflow-x:auto"><table><thead><tr><th>Subject</th><th>Marks</th><th>%</th><th>Date</th></tr></thead><tbody>
+@foreach($exam['rows'] as $m)<tr><td>{{ $m->subject }}</td><td>{{ $m->marks }}/{{ $m->max_marks }}</td><td>{{ round($m->marks*100/max(1,$m->max_marks),1) }}%</td><td>{{ $m->exam_date }}</td></tr>@endforeach
+</tbody></table></div>@else <p>Not entered yet.</p>@endif
+@endforeach</section>
+
+<section class="panel"><h2>🌟 Overall Performance</h2>
+@if($overallPercent!==null)<p><strong>Overall: {{ $overallPercent }}%</strong> (academic + attendance + discipline)</p>@endif
+<div style="display:flex;align-items:flex-end;gap:14px;height:170px;overflow-x:auto;padding:8px 0">
+@foreach($overall as $o)<div style="text-align:center;min-width:86px"><strong>{{ $o['percent']!==null?$o['percent'].'%':'—' }}</strong>
+<div style="height:{{ $o['percent']!==null?max(6,round($o['percent']*1.2)):6 }}px;border-radius:8px 8px 0 0;background:{{ $o['percent']!==null?$o['color']:'#334155' }}"></div>
+<small>{{ $o['label'] }}</small></div>@endforeach</div>
+<p>Discipline comes from faculty feedback. Empty bars fill as marks, attendance and feedback are entered.</p></section>
+
+<section class="panel"><h2>💬 Faculty Feedback & Parent Suggestions</h2>
+@if(session('status'))<p role="status">{{ session('status') }}</p>@endif
+@forelse($feedback as $f)<p><strong>{{ $f->kind==='faculty'?'👩‍🏫 Faculty':'👨‍👩‍👧 Parent' }}</strong>
+@if($f->author_name)· {{ $f->author_name }}@endif
+@if($f->discipline_score!==null)· Discipline {{ $f->discipline_score }}/100 @endif <br>{{ $f->message }}</p>
+@empty<p>No feedback yet.</p>@endforelse
+<h3>Parent suggestion</h3>
+<form method="post" action="{{ route('student.parent-suggestion') }}">@csrf
+<label>Parent name<input name="parent_name" required maxlength="100"></label>
+<label>Suggestion<textarea name="message" required maxlength="2000" rows="3"></textarea></label>
+<button>Send suggestion</button></form></section>
 @endsection

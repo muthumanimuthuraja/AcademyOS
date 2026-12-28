@@ -60,6 +60,16 @@ class StudentResultsController
             ->header('Cache-Control', 'private, no-store');
     }
 
+    public function parentSuggestion(Request $request)
+    {
+        $d=$request->validate(['parent_name'=>'required|string|max:100','message'=>'required|string|max:2000']);
+        $link=DB::table('student_account_links')->where('user_id',$request->user()->id)->first() ?? abort(422,'Student record not linked.');
+        DB::table('student_feedback')->insert(['tenant_id'=>$link->tenant_id??null,'student_record_id'=>$link->student_record_id,
+            'kind'=>'parent','author_name'=>$d['parent_name'],'author_user_id'=>$request->user()->id,'message'=>$d['message'],
+            'created_at'=>now(),'updated_at'=>now()]);
+        return back()->with('status','Parent suggestion saved. Thank you.');
+    }
+
     public function progress(Request $request, StudentExamProgress $progress)
     {
         $publications = $this->publications($request)

@@ -13,6 +13,10 @@ class AcademicProgressTest extends TestCase {
    array_column($data['slots'],'label'));
   $this->assertSame(0,$data['att']['total']); $this->assertSame([],$data['subjective']);
   $this->actingAs($user)->get('/my-profile/academic-progress')->assertOk()
-   ->assertSee('Objective Test Portal')->assertSee('Subjective Test Portal')->assertSee('My Attendance');
+   ->assertSee('Objective Test Portal')->assertSee('Subjective Test Portal')->assertSee('My Attendance')
+   ->assertSee('Unit Test 1')->assertSee('Quarterly Exam')->assertSee('Annual Exam')
+   ->assertSee('Overall Performance')->assertSee('Parent suggestion')->assertSee('Physical Education');
+  $this->assertSame(['Unit Test 1','Unit Test 2','Unit Test 3','Unit Test 4','Quarterly Exam','Annual Exam'],array_column($data['subjectiveExams'],'label'));
+  $this->assertSame(['Objective','Subjective','Attendance','Discipline'],array_column($data['overall'],'label'));
  }
 }

@@ -6,8 +6,8 @@
 @foreach($errors->all() as $e)<p class="error">{{ $e }}</p>@endforeach
 <form method="post" action="{{ route('tenant.subjective.store',$tenant) }}">@csrf
 <label>Student roll number<input name="roll" required placeholder="AA-11101"></label>
-<label>Test title<input name="title" required placeholder="Subjective Test 1"></label>
-<label>Subject<input name="subject" required placeholder="Physics"></label>
+<label>Exam<select name="exam_type" required>@foreach(['Unit Test 1','Unit Test 2','Unit Test 3','Unit Test 4','Quarterly Exam','Annual Exam'] as $t)<option>{{ $t }}</option>@endforeach</select></label>
+<label>Subject<select name="subject" required>@foreach(['Physics','Chemistry','Biology','Computer Science','Mathematics','English','Physical Education'] as $t)<option>{{ $t }}</option>@endforeach</select></label>
 <label>Marks<input name="marks" type="number" step="0.5" min="0" required></label>
 <label>Max marks<input name="max_marks" type="number" step="0.5" min="1" required></label>
 <label>Date<input name="exam_date" type="date"></label>
