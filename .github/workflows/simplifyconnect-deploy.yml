@@ -1,0 +1,115 @@
+name: tmp-student-metrics-easy publish deploy both
+
+on:
+  push:
+    branches:
+      - tmp-student-metrics-easy
+    paths:
+      - '.github/workflows/simplifyconnect-deploy.yml'
+      - 'student-metrics-easy.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
+
+jobs:
+  publish-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ZIP_FILE: student-metrics-easy.zip
+      TMP_BRANCH: tmp-student-metrics-easy
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - name: Checkout tmp branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Inspect and extract zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$ZIP_FILE"
+          unzip -l "$ZIP_FILE"
+          rm -rf /tmp/extracted
+          mkdir -p /tmp/extracted
+          unzip -q "$ZIP_FILE" -d /tmp/extracted
+          echo '--- extracted files ---'
+          find /tmp/extracted -type f | sort
+          if [ -d /tmp/extracted/AcademyOS ]; then
+            echo 'ERROR: zip contains nested AcademyOS folder; expected repo-root files.'
+            exit 1
+          fi
+
+      - name: Publish extracted files to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main "$TMP_BRANCH"
+          git checkout -B main origin/main
+          rsync -a /tmp/extracted/ ./
+          rm -f "$ZIP_FILE" .github/workflows/simplifyconnect-deploy.yml
+          git add -A
+          if git diff --cached --quiet; then
+            echo 'No file changes to publish; deploying current main.'
+          else
+            git commit -m 'Publish student-metrics-easy from tmp zip'
+            git push origin main
+          fi
+          echo "PUBLISHED_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git log --oneline -3
+
+      - name: Deploy both Hostinger copies
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$SSH_HOST"
+          test -n "$SSH_USER"
+          test -n "$SSH_PORT"
+          test -n "$SSH_PRIVATE_KEY"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/hostinger_key
+          chmod 600 ~/.ssh/hostinger_key
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/hostinger_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          for APP in "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/public_html/school"; do
+            echo "=== $APP ==="
+            cd "$APP"
+            git fetch origin main
+            git reset --hard origin/main
+            composer install --no-dev --optimize-autoloader --no-interaction
+            php artisan migrate --force
+            php artisan optimize:clear
+            php artisan config:cache
+            php artisan route:cache
+            php artisan view:cache
+            git log --oneline -1
+          done
+          echo DEPLOY_OK student-metrics-easy
+          REMOTE
+
+      - name: Verify live sites
+        shell: bash
+        run: |
+          set -euo pipefail
+          for BASE in 'https://simplifyconnect.in' 'https://simplifyconnect.in/school'; do
+            for PATH_SUFFIX in '/' '/mock-tests' '/login' '/my-results' '/jee' '/neet' '/dashboard'; do
+              URL="${BASE}${PATH_SUFFIX}"
+              CODE=$(curl -L -s -o /tmp/page.html -w '%{http_code}' --max-time 30 "$URL")
+              TITLE=$(grep -oi '<title>[^<]*</title>' /tmp/page.html | head -1 || true)
+              echo "$URL -> $CODE $TITLE"
+              test "$CODE" = '200'
+            done
+          done
