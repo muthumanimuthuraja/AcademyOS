@@ -128,30 +128,36 @@ jobs:
           chmod 600 ~/.ssh/hostinger_key
           ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
           ssh -i ~/.ssh/hostinger_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" 'bash -s' <<'REMOTE'
-          set -uo pipefail
+          set -u
           BASE="$HOME/domains/simplifyconnect.in/public_html"
-          for APP in "$BASE" "$BASE/school"; do
-            echo "=== DB AUDIT $APP ==="
+          count_db() {
+            echo "-- counts in $1"
+            ls -l "$1" 2>/dev/null || { echo '(missing)'; return; }
+            readlink -f "$1"
+            php -r '$f = $argv[1]; if (!file_exists($f)) { echo "missing\n"; exit; } try { $p = new PDO("sqlite:" . $f); $p->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); $tables = $p->query("select name from sqlite_master where type = '"'"'table'"'"' order by name")->fetchAll(PDO::FETCH_COLUMN); echo "tables=" . count($tables) . "\n"; foreach (["students", "exams", "users", "exam_attempts", "student_exam_results", "subjective_marks", "objective_marks", "questions", "batches", "institutions"] as $t) { if (in_array($t, $tables, true)) { echo $t . "=" . $p->query("select count(*) from \"" . $t . "\"")->fetchColumn() . "\n"; } else { echo $t . "=(no table)\n"; } } } catch (Throwable $e) { echo "ERROR " . $e->getMessage() . "\n"; }' -- "$1"
+          }
+          for APP in "$BASE" "$BASE/school" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/academyos-staging-current" "$HOME/domains/simplifyconnect.in/exam-current" "$HOME/domains/chakraa.online/academyos"; do
+            echo "=== APP $APP ==="
+            [ -d "$APP" ] || { echo '(missing dir)'; continue; }
             cd "$APP" || continue
             if [ -f .env ]; then
-              grep -E '^(DB_CONNECTION|DB_DATABASE|DB_HOST|DB_PORT|CACHE_STORE|SESSION_DRIVER)=' .env || echo '(no DB settings in .env)'
+              grep -E '^(APP_ENV|APP_URL|DB_CONNECTION|DB_DATABASE|DB_HOST|DB_PORT|CACHE_STORE|SESSION_DRIVER)=' .env || echo '(no DB settings in .env)'
             else
               echo '(no .env)'
             fi
-            ls -l database/database.sqlite 2>/dev/null || echo '(no database/database.sqlite)'
-            php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $f = Illuminate\Support\Facades\DB::class; $c = config("database.default"); $d = config("database.connections.$c.driver"); $db = config("database.connections.$c.database"); echo "DB default=$c driver=$d database=$db\n"; if ($d === "sqlite") { $tables = array_map(fn($r) => $r->name, $f::select("select name from sqlite_master where type = ? order by name", ["table"])); } elseif ($d === "mysql") { $tables = array_map(fn($r) => array_values((array) $r)[0], $f::select("show tables")); } else { $tables = []; } foreach ($tables as $t) { try { echo $t . "=" . $f::table($t)->count() . "\n"; } catch (Throwable $e) { echo $t . "=ERROR\n"; } }'
+            ls -l .env database/database.sqlite 2>/dev/null
+            count_db "$APP/database/database.sqlite"
           done
-          echo '--- artisan copies under domains ---'
-          find "$HOME/domains" -maxdepth 4 -name artisan -print 2>/dev/null
-          echo '--- candidate database and backup files ---'
-          find "$HOME" -maxdepth 6 \( -iname '*.sqlite' -o -iname '*.sqlite3' -o -iname '*.sql' -o -iname '*.sql.gz' -o -iname '*backup*' \) -printf '%TY-%Tm-%Td %TH:%TM %s %p\n' 2>/dev/null | sort
-          echo '--- home listing ---'
-          ls -la "$HOME"
-          echo '--- domain listing ---'
-          ls -la "$HOME/domains/simplifyconnect.in"
-          echo '--- storage app listings ---'
-          ls -la "$BASE/storage/app" 2>/dev/null
-          ls -la "$BASE/school/storage/app" 2>/dev/null
+          for DIR in "$HOME/academyos/shared" "$HOME/academyos-staging/shared" "$HOME/domains/simplifyconnect.in/academyos-shared" "$HOME/domains/simplifyconnect.in/academyos-staging-shared"; do
+            echo "=== SHARED $DIR ==="
+            ls -lat "$DIR" 2>/dev/null | head -25
+            count_db "$DIR/database.sqlite"
+            echo "-- newest backups in $DIR/backups"
+            ls -t "$DIR/backups"/*.sqlite 2>/dev/null | head -3 | while read -r F; do count_db "$F"; done
+          done
+          echo '=== academyos-current storage backups ==='
+          ls -lat "$HOME/domains/simplifyconnect.in/academyos-current/storage/backups" 2>/dev/null | head -25
+          ls -t "$HOME/domains/simplifyconnect.in/academyos-current/storage/backups"/*.sqlite 2>/dev/null | head -3 | while read -r F; do count_db "$F"; done
           echo AUDIT_OK
           REMOTE
 
