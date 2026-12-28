@@ -92,9 +92,6 @@ jobs:
           if [ ! -f "$BASE/school/.env" ] && [ -f "$BASE/.env" ]; then
             cp "$BASE/.env" "$BASE/school/.env"
           fi
-          if [ ! -f "$BASE/school/.htaccess" ]; then
-            printf 'RewriteEngine On\nRewriteRule ^(.*)$ public/$1 [L]\n' > "$BASE/school/.htaccess"
-          fi
           touch "$BASE/school/database/database.sqlite"
           for APP in "$BASE" "$BASE/school"; do
             echo "=== $APP ==="
@@ -111,18 +108,12 @@ jobs:
             php artisan view:cache
             git log --oneline -1
           done
-          echo '--- root htaccess before ---'
-          cat "$BASE/.htaccess" 2>/dev/null || echo '(no root .htaccess)'
-          if [ -f "$BASE/.htaccess" ] && ! grep -q 'school/public' "$BASE/.htaccess"; then
-            { printf 'RewriteEngine On\nRewriteRule ^school$ school/public/ [L]\nRewriteRule ^school/(.*)$ school/public/$1 [L]\n'; cat "$BASE/.htaccess"; } > /tmp/root-htaccess
-            mv /tmp/root-htaccess "$BASE/.htaccess"
+          if [ ! -f "$BASE/school/index.php" ]; then
+            cp "$BASE/index.php" "$BASE/school/index.php"
           fi
-          if [ ! -e "$BASE/public/school" ]; then
-            ln -s ../school/public "$BASE/public/school"
-          fi
-          echo '--- root htaccess after ---'
-          cat "$BASE/.htaccess" 2>/dev/null || echo '(no root .htaccess)'
-          ls -la "$BASE/public" | grep school || true
+          printf '<Files ".env">\n    Order allow,deny\n    Deny from all\n</Files>\nOptions -Indexes\n<IfModule mod_rewrite.c>\n    RewriteEngine On\n    RewriteRule ^index\\.php$ - [L]\n    RewriteRule ^.*$ index.php [L]\n</IfModule>\n' > "$BASE/school/.htaccess"
+          printf '<Files ".env">\n    Order allow,deny\n    Deny from all\n</Files>\nOptions -Indexes\n<IfModule mod_rewrite.c>\n    RewriteEngine On\n    RewriteRule ^school$ school/index.php [L]\n    RewriteRule ^school/.*$ school/index.php [L]\n    RewriteRule ^index\\.php$ - [L]\n    RewriteRule ^.*$ index.php [L]\n</IfModule>\n' > "$BASE/.htaccess"
+          cat "$BASE/.htaccess"
           echo DEPLOY_OK student-metrics-easy
           REMOTE
 
