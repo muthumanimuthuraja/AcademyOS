@@ -1,0 +1,127 @@
+name: tmp-myresults-simple publish deploy both
+
+on:
+  push:
+    branches:
+      - tmp-myresults-simple
+    paths:
+      - '.github/workflows/simplifyconnect-deploy.yml'
+      - 'myresults-simple.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
+
+jobs:
+  publish-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ZIP_FILE: myresults-simple.zip
+      TMP_BRANCH: tmp-myresults-simple
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - name: Checkout tmp branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Inspect and extract zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$ZIP_FILE"
+          unzip -l "$ZIP_FILE"
+          rm -rf /tmp/extracted
+          mkdir -p /tmp/extracted
+          unzip -q "$ZIP_FILE" -d /tmp/extracted
+          echo '--- extracted files ---'
+          (cd /tmp/extracted && find . -type f | sort)
+          if find /tmp/extracted \( -name '.env' -o -name '.env.*' -o -name '*.sqlite' -o -path '*/.git/*' \) | grep -q .; then
+            echo 'Refusing to publish env, sqlite or git files from zip'
+            exit 1
+          fi
+
+      - name: Publish extracted files to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main "$TMP_BRANCH"
+          git checkout -B main origin/main
+          rsync -a --exclude="$ZIP_FILE" --exclude='.github/workflows/simplifyconnect-deploy.yml' /tmp/extracted/ ./
+          rm -f "$ZIP_FILE"
+          git status --short
+          git add -A
+          if git diff --cached --quiet; then
+            echo 'No changes to publish to main.'
+          else
+            git commit -m 'Publish myresults-simple from tmp zip'
+            git push origin main
+          fi
+          (cd /tmp/extracted && find . -type f ! -name "$ZIP_FILE" ! -path './.github/workflows/simplifyconnect-deploy.yml' | sed 's|^\./||' | sort) > /tmp/deploy-files.txt
+          cat /tmp/deploy-files.txt
+          test -s /tmp/deploy-files.txt
+          tar -czf /tmp/academyos-deploy.tgz -C /tmp/extracted -T /tmp/deploy-files.txt
+          ls -lh /tmp/academyos-deploy.tgz
+
+      - name: Prepare SSH
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          : "${SSH_HOST:?missing HOSTINGER_SSH_HOST var}"
+          : "${SSH_USER:?missing HOSTINGER_SSH_USER var}"
+          : "${SSH_KEY:?missing HOSTINGER_SSH_PRIVATE_KEY secret}"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+
+      - name: Upload deploy package
+        shell: bash
+        run: |
+          set -euo pipefail
+          scp -o ConnectTimeout=30 -P "${SSH_PORT:-22}" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no /tmp/academyos-deploy.tgz "$SSH_USER@$SSH_HOST:/tmp/academyos-deploy.tgz"
+
+      - name: Deploy to both copies and verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -o ConnectTimeout=30 -p "${SSH_PORT:-22}" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          base="$HOME/domains/simplifyconnect.in"
+          for pair in 'academyos-current https://simplifyconnect.in' 'exam-current https://exam.simplifyconnect.in'; do
+            set -- $pair
+            copy="$1"
+            host="$2"
+            dir="$base/$copy"
+            echo "=== $copy $host ==="
+            test -f "$dir/artisan"
+            tar -xzf /tmp/academyos-deploy.tgz -C "$dir"
+            cd "$dir"
+            php artisan optimize:clear
+            php artisan migrate --force
+            php artisan view:cache
+            HOST="$host" php artisan tinker --execute="\$fail = 0; foreach (['/mock-tests','/login','/my-results','/jee','/neet','/dashboard'] as \$p) { \$r = Illuminate\Http\Request::create(getenv('HOST').\$p, 'GET'); \$res = app(Illuminate\Contracts\Http\Kernel::class)->handle(\$r); echo 'KERNEL '.\$res->getStatusCode().' '.getenv('HOST').\$p.PHP_EOL; if (\$res->getStatusCode() >= 500) { \$fail = 1; } } if (\$fail) { exit(1); }"
+          done
+          rm -f /tmp/academyos-deploy.tgz
+          echo 'DEPLOY_OK both copies myresults-simple'
+          REMOTE
+          echo '--- external verify ---'
+          fail=0
+          for u in https://simplifyconnect.in/mock-tests https://simplifyconnect.in/login https://simplifyconnect.in/my-results https://simplifyconnect.in/jee https://simplifyconnect.in/neet https://simplifyconnect.in/dashboard https://exam.simplifyconnect.in/mock-tests https://exam.simplifyconnect.in/login https://exam.simplifyconnect.in/my-results https://exam.simplifyconnect.in/jee https://exam.simplifyconnect.in/neet https://exam.simplifyconnect.in/dashboard; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$u" || echo 000)
+            if [ "$code" = "000" ]; then sleep 5; code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$u" || echo 000); fi
+            echo "PAGE $code $u"
+            if [ "$code" = "500" ] || [ "$code" = "000" ]; then fail=1; fi
+          done
+          test "$fail" = "0"
+          echo 'VERIFY_OK both copies no500'
