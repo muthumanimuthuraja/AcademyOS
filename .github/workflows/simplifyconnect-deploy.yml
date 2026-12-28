@@ -1,0 +1,130 @@
+name: tmp-auditfix publish and deploy
+
+on:
+  push:
+    branches:
+      - tmp-auditfix
+    paths:
+      - '.github/workflows/simplifyconnect-deploy.yml'
+      - 'auditfix-fpot2-smooth.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
+
+jobs:
+  publish-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ZIP_FILE: auditfix-fpot2-smooth.zip
+      TMP_BRANCH: tmp-auditfix
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+      APP_PATH: domains/simplifyconnect.in/academyos-current
+    steps:
+      - name: Checkout tmp branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Inspect and extract zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$ZIP_FILE"
+          unzip -l "$ZIP_FILE"
+          rm -rf /tmp/extracted
+          mkdir -p /tmp/extracted
+          unzip -q "$ZIP_FILE" -d /tmp/extracted
+          echo '--- extracted files ---'
+          (cd /tmp/extracted && find . -type f | sort)
+          if find /tmp/extracted \( -name '.env' -o -name '.env.*' -o -path '*/.git/*' \) | grep -q .; then
+            echo 'Refusing to publish env or git files from zip'
+            exit 1
+          fi
+
+      - name: Publish extracted files to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main "$TMP_BRANCH"
+          git checkout -B main origin/main
+          rsync -a --exclude="$ZIP_FILE" --exclude='.github/workflows/simplifyconnect-deploy.yml' /tmp/extracted/ ./
+          rm -f "$ZIP_FILE"
+          git status --short
+          git add -A
+          if git diff --cached --quiet; then
+            echo 'No changes to publish to main.'
+          else
+            git commit -m 'Publish auditfix from tmp zip'
+            git push origin main
+          fi
+          (cd /tmp/extracted && find . -type f ! -name "$ZIP_FILE" ! -path './.github/workflows/simplifyconnect-deploy.yml' | sed 's|^\./||' | sort) > /tmp/deploy-files.txt
+          cat /tmp/deploy-files.txt
+          test -s /tmp/deploy-files.txt
+          tar -czf /tmp/academyos-deploy.tgz -C /tmp/extracted -T /tmp/deploy-files.txt
+          ls -lh /tmp/academyos-deploy.tgz
+
+      - name: Prepare SSH
+        shell: bash
+        env:
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          : "${SSH_HOST:?missing HOSTINGER_SSH_HOST var}"
+          : "${SSH_USER:?missing HOSTINGER_SSH_USER var}"
+          : "${SSH_KEY:?missing HOSTINGER_SSH_PRIVATE_KEY secret}"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+
+      - name: Upload deploy package
+        shell: bash
+        run: |
+          set -euo pipefail
+          scp -P "${SSH_PORT:-22}" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no /tmp/academyos-deploy.tgz "$SSH_USER@$SSH_HOST:/tmp/academyos-deploy.tgz"
+
+      - name: Deploy, restrict JEE AA and publish NEET FPOT2 locked
+        shell: bash
+        run: |
+          set -euo pipefail
+          ssh -p "${SSH_PORT:-22}" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" "APP_PATH='$APP_PATH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$HOME/$APP_PATH"
+          pwd
+          test -f artisan
+          tar -xzf /tmp/academyos-deploy.tgz -C "$HOME/$APP_PATH"
+          rm -f /tmp/academyos-deploy.tgz
+          php artisan optimize:clear
+          php artisan migrate --force
+          php artisan view:cache
+          echo '--- restrict JEE FPOT1 to AA: dry-run ---'
+          php artisan mock:restrict-fpot1-aa simplify --dry-run
+          echo '--- restrict JEE FPOT1 to AA: real ---'
+          php artisan mock:restrict-fpot1-aa simplify
+          echo '--- publish NEET FPOT2 locked: dry-run ---'
+          php artisan mock:publish-neet-fpot2 simplify --dry-run
+          echo '--- publish NEET FPOT2 locked: real ---'
+          php artisan mock:publish-neet-fpot2 simplify
+          echo 'DEPLOY_OK auditfix restrict-jee-aa neet-fpot2-locked'
+          REMOTE
+
+      - name: Verify login and my-results no 500
+        shell: bash
+        run: |
+          set -euo pipefail
+          for u in https://exam.simplifyconnect.in/login https://exam.simplifyconnect.in/my-results https://simplifyconnect.in/login https://simplifyconnect.in/my-results https://exam.simplifyconnect.in/jee https://exam.simplifyconnect.in/neet https://exam.simplifyconnect.in/mock-tests https://exam.simplifyconnect.in/dashboard; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$u" || echo 000)
+            echo "PAGE $code $u"
+            test "$code" != "500"
+            test "$code" != "000"
+          done
+          echo 'VERIFY_OK login my-results no500'
