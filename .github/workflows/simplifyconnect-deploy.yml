@@ -108,10 +108,10 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
           ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
-          scp -P "$SSH_PORT" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no /tmp/hotfix.tar.gz "$SSH_USER@$SSH_HOST:/tmp/noreading-hotfix.tar.gz"
-          ssh -p "$SSH_PORT" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" "APP_PATH='$APP_PATH' bash -s" <<'REMOTE'
+          scp -P "$SSH_PORT" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no -o ConnectTimeout=30 /tmp/hotfix.tar.gz "$SSH_USER@$SSH_HOST:/tmp/noreading-hotfix.tar.gz"
+          ssh -p "$SSH_PORT" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no -o ConnectTimeout=30 "$SSH_USER@$SSH_HOST" "APP_PATH='$APP_PATH' bash -s" <<'REMOTE'
           set -euo pipefail
-          cd "$APP_PATH"
+          APP_PATH="$HOME/$APP_PATH"; cd "$APP_PATH"
           echo "Deploying to $APP_PATH"
           TS=$(date +%Y%m%d%H%M%S)
           mkdir -p "$HOME/backups"
