@@ -1,0 +1,40 @@
+name: Diagnose simplifyconnect NEET console
+
+on:
+  push:
+    branches: [tmp-noreading-hotfix]
+    paths: ['.github/workflows/simplifyconnect-diagnose.yml']
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: SSH diagnose
+        env:
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+          SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          APP_PATH: domains/simplifyconnect.in/academyos-current
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh -p "${SSH_PORT:-22}" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no -o ConnectTimeout=30 "$SSH_USER@$SSH_HOST" "APP_PATH='$APP_PATH' bash -s" <<'REMOTE'
+          set -u
+          APP_PATH="$HOME/$APP_PATH"; cd "$APP_PATH"
+          date
+          ls -l app/Http/Controllers/NeetMockStudentController.php app/Services/NeetMockAttempts.php
+          sha256sum app/Http/Controllers/NeetMockStudentController.php app/Services/NeetMockAttempts.php app/Http/Controllers/JeeMockStudentController.php app/Services/JeeMockAttempts.php
+          echo '--- neet mock 15 settings ---'
+          php artisan tinker --execute='foreach (["neet_mocks","jee_mocks"] as $t) { $rows=\Illuminate\Support\Facades\DB::table($t)->whereIn("id",[15,21])->get(["id","title","settings"]); foreach ($rows as $r) { echo $t." #".$r->id." ".$r->title." ".$r->settings.PHP_EOL; } }' || true
+          echo '--- recent laravel errors ---'
+          ls -lt storage/logs/ | head
+          grep -E 'production.ERROR|local.ERROR' storage/logs/laravel.log | tail -n 30 || true
+          echo '--- laravel log tail ---'
+          tail -n 250 storage/logs/laravel.log || true
+          REMOTE
