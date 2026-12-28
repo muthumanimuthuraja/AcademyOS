@@ -7,11 +7,12 @@ use Illuminate\Support\Facades\DB;
  *  First gap = writing-open to first change. Tail (last change to submit)
  *  is unattributed review/idle. Reading phase excluded. */
 class MockSubjectTimeReport {
-    public function report(object $tenant, string $mockRef): array {
-        $mock = DB::table('jee_mocks')->where('tenant_id', $tenant->id)
+    public function report(object $tenant, string $mockRef, string $track = 'jee'): array {
+        $track = in_array($track, ['jee','neet'], true) ? $track : 'jee';
+        $mock = DB::table($track.'_mocks')->where('tenant_id', $tenant->id)
             ->where(fn($q) => $q->where('title', $mockRef)
                 ->orWhere('id', is_numeric($mockRef) ? (int)$mockRef : 0))->first();
-        if (!$mock) throw new \RuntimeException("JEE mock not found: $mockRef");
+        if (!$mock) throw new \RuntimeException(strtoupper($track)." mock not found: $mockRef");
         $questions = json_decode($mock->questions ?? '[]', true) ?: [];
         $subjectOf = []; $subjects = [];
         foreach ($questions as $i => $q) {
@@ -20,16 +21,17 @@ class MockSubjectTimeReport {
             $subjects[$subjectOf[$n]] = true;
         }
         $subjects = array_keys($subjects);
-        $attempts = DB::table('jee_attempts')->where('jee_mock_id', $mock->id)->get();
+        $attempts = DB::table($track.'_attempts')->where($track.'_mock_id', $mock->id)->get();
+        [$readingSec] = app(MockExamSettings::class)->timing($mock, $track === 'neet' ? NeetMockPaper::READING : JeeMockPaper::READING, $track === 'neet' ? NeetMockPaper::WRITING : JeeMockPaper::WRITING);
         $students = DB::table('student_records')->whereIn('id',
             $attempts->pluck('student_record_id'))->get()->keyBy('id');
-        $changes = DB::table('mock_answer_changes')->where('track','jee')
+        $changes = DB::table('mock_answer_changes')->where('track',$track)
             ->where('mock_id', $mock->id)->orderBy('changed_at_ts')->orderBy('id')
             ->get()->groupBy('student_record_id');
         $rows = [];
         foreach ($attempts as $a) {
             $stu = $students[$a->student_record_id] ?? null; if (!$stu) continue;
-            $writingStart = (int)$a->started_at + JeeMockPaper::READING;
+            $writingStart = (int)$a->started_at + $readingSec;
             $per = []; foreach ($subjects as $s)
                 $per[$s] = ['seconds'=>0,'answered'=>0,'changes'=>0,'first'=>null,'last'=>null];
             $prev = $writingStart; $final = []; $idle = 0;
@@ -49,7 +51,7 @@ class MockSubjectTimeReport {
                 if ($ans !== null && $ans !== '') $per[$subjectOf[$qn] ?? 'Unknown']['answered']++;
             $submitted = $a->submitted_at ? (int)$a->submitted_at : null;
             $rows[] = ['roll'=>$stu->roll,'name'=>$stu->name,
-                'submitted'=>$submitted !== null,
+                'submitted'=>$submitted !== null, 'score'=>isset($a->score) ? (int)$a->score : null,
                 'started_at'=>(int)$a->started_at,'submitted_at'=>$submitted,
                 'total_seconds'=>$submitted ? $submitted - (int)$a->started_at : null,
                 'writing_seconds'=>$submitted ? max(0,$submitted-$writingStart) : null,
@@ -59,7 +61,7 @@ class MockSubjectTimeReport {
                 'idle_gap_seconds'=>$idle];
         }
         usort($rows, fn($x,$y)=>strcmp((string)$x['roll'],(string)$y['roll']));
-        return ['mock'=>['id'=>(int)$mock->id,'title'=>$mock->title],
+        return ['mock'=>['id'=>(int)$mock->id,'title'=>$mock->title,'track'=>$track],
             'method'=>'Gap before each answer change attributed to that question subject; '
                 .'first gap from writing-open; tail after last change unattributed; '
                 .'reading excluded; no exact dwell recorded.',

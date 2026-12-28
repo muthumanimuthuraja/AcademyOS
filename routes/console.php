@@ -543,6 +543,50 @@ Artisan::command('academyos:about', function () {
 )->purpose('Publish NEET FP OT 1 Class 11 AA NEET+faculty, entry 2026-12-28 08:00 IST, close other exams except JEE FP OT 1 (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:publish-neet-fpot2 {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        // NEET FP OT 2, Class 11 (Muthu 2026-12-28): AA NEET only
+        // + faculty/demo, Sets A-E by roll, results Post later/not
+        // posted, entry LOCKED (entry_closed=true) for faculty
+        // proofread first; open only on Muthu's order. Other exams
+        // untouched (live exam running). Idempotent.
+        $aaNeet = \Illuminate\Support\Facades\DB::table('student_records as s')
+            ->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
+            ->join('branches as br', 'br.id', '=', 'b.branch_id')
+            ->where('br.tenant_id', $tenant->id)
+            ->where('b.name', '11-NEET-2026-2027')
+            ->orderBy('s.id')->pluck('s.id')->map(fn ($i) => (int) $i)->all();
+        $faculty = \App\Services\MockFacultyDemo::demoRecordIds($tenant->id);
+        $candidates = array_values(array_unique(array_merge($aaNeet, $faculty)));
+        $settings = ['order' => 'abcde_roll', 'entry_closed' => true,
+            'exam_date' => '2026-12-29', 'start_time' => '08:00', 'end_time' => null,
+            'entry_batch_rules' => [],
+            'result_mode' => 'later', 'result_posted' => false,
+            'result_publish_mode' => null, 'result_publish_at' => null];
+        try {
+            $result = app(\App\Services\MockGtPaperPublisher::class)
+                ->publish($tenant->id, ['neet'], 'fpot2', null, null, $dry, $settings, $candidates, 11, 'NEET FP OT 2');
+        } catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        $mockId = $result['published']['neet'] ?? null;
+        $this->info('NEET FP OT 2 (Class 11): '.($dry ? 'dry run, ' : '')
+            ."bank inserted {$result['inserted']['neet']}, updated {$result['updated']['neet']}, "
+            .'candidates '.count($candidates).' (AA NEET '.count($aaNeet)
+            .' + faculty '.count($faculty).'), '
+            .($mockId ? 'mock #'.$mockId : 'mock not published')
+            .', entry LOCKED, exam_date 2026-12-29, results Post later/not posted, Sets A-E');
+        foreach ($result['warnings'] as $warning) $this->warn($warning);
+        $this->line('Other exams untouched; attempts/results untouched; faculty proofread preview anytime.');
+        return 0;
+    }
+)->purpose('Publish NEET FP OT 2 Class 11 AA NEET+faculty, entry LOCKED for faculty proofread (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:publish-prime-ot08 {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()
@@ -1539,12 +1583,12 @@ Artisan::command('academyos:about', function () {
 )->purpose('Send a free Web Push alert to all subscribed students/faculty (dead subscriptions pruned)');
 
 \Illuminate\Support\Facades\Artisan::command(
-    'mock:subject-time-report {tenant : Tenant slug or id} {mock : JEE mock title or id}',
+    'mock:subject-time-report {tenant : Tenant slug or id} {mock : Mock title or id} {--track=jee : jee or neet}',
     function () {
         $tenant = \App\Models\Tenant::query()->where('slug', $this->argument('tenant'))
             ->orWhere('id', is_numeric($this->argument('tenant')) ? (int)$this->argument('tenant') : 0)->first();
         if (!$tenant) { $this->error('Tenant not found'); return 1; }
-        $r = app(\App\Services\MockSubjectTimeReport::class)->report($tenant, (string)$this->argument('mock'));
+        $r = app(\App\Services\MockSubjectTimeReport::class)->report($tenant, (string)$this->argument('mock'), (string)$this->option('track'));
         $this->line(json_encode($r, JSON_UNESCAPED_UNICODE));
         return 0;
     }
@@ -1675,3 +1719,10 @@ Artisan::command('mock:fix-neet-fpot1-q42 {tenant} {--dry-run}', function () {
  $r=app(\App\Services\MockNeetFpot1Q42Fix::class)->run((int)$tenant->id,(bool)$this->option('dry-run'));
  $this->info("NEET FP OT 1 #{$r['mock_id']} Q42: mock_changed=".($r['mock_changed']?'yes':'no')." bank_changed={$r['bank_changed']} answer B".($this->option('dry-run')?' (dry)':''));
 })->purpose('Live fix NEET FP OT 1 Q42 match wording, answer B, attempts untouched');
+
+Artisan::command('mock:import-gr11-analytics {tenant} {--dry-run}', function () {
+ $t=$this->argument('tenant'); $tenant=is_numeric($t)?DB::table('tenants')->find((int)$t):DB::table('tenants')->where('slug',$t)->first();
+ if(!$tenant){$this->error('Tenant not found');return 1;}
+ $r=app(\App\Services\Gr11AnalyticsImport::class)->run((int)$tenant->id,(bool)$this->option('dry-run'));
+ $this->info("GR11 import: students={$r['students']} objective={$r['objective']} subjective={$r['subjective']} missing=".implode(',',$r['missing']).($this->option('dry-run')?' (dry)':''));
+})->purpose('Import Grade 11 AA Excel analytics by roll (idempotent, live exam untouched)');
