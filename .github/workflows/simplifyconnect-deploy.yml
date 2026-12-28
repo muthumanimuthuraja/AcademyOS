@@ -76,20 +76,23 @@ jobs:
 
       - name: Deploy to SimplifyConnect and run migration
         env:
-          SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
-          SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
-          SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
-          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
-          APP_PATH: ${{ secrets.SIMPLIFYCONNECT_APP_PATH }}
+          HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          USER_SSH: ${{ vars.HOSTINGER_SSH_USER }}
+          APP_PATH: domains/simplifyconnect.in/academyos-current
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
         run: |
-          test -n "$SSH_HOST" && test -n "$SSH_USER" && test -n "$SSH_KEY"
-          SSH_PORT=${SSH_PORT:-22}
-          APP_PATH=${APP_PATH:-domains/simplifyconnect.in/public_html}
-          mkdir -p ~/.ssh
+          set -euo pipefail
+          test -n "$HOST"
+          test -n "$PORT"
+          test -n "$USER_SSH"
+          test -n "$SSH_KEY"
+          install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          scp -P "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null /tmp/academic-package.tgz "$SSH_USER@$SSH_HOST:/tmp/academic-package.tgz"
-          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$SSH_USER@$SSH_HOST" "set -e; cd '$APP_PATH' && tar -xzf /tmp/academic-package.tgz && rm -f /tmp/academic-package.tgz && (composer dump-autoload -o || true) && php artisan migrate --force && php artisan optimize:clear && php artisan migrate:status | grep subjective_marks && grep -R 'academic-progress' routes/ && grep -R 'subjective-marks' routes/"
+          ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts
+          scp -P "$PORT" -i ~/.ssh/deploy_key /tmp/academic-package.tgz "$USER_SSH@$HOST:/tmp/academic-package.tgz"
+          ssh -p "$PORT" -i ~/.ssh/deploy_key "$USER_SSH@$HOST" "set -e; cd $APP_PATH && tar -xzf /tmp/academic-package.tgz && rm -f /tmp/academic-package.tgz && (composer dump-autoload -o || true) && php artisan migrate --force && php artisan optimize:clear && php artisan migrate:status | grep subjective_marks && grep -R 'academic-progress' routes/ && grep -R 'subjective-marks' routes/"
 
       - name: Verify live academic progress
         run: |
