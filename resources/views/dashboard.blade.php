@@ -15,7 +15,7 @@
 .student-card.mock:before{background:linear-gradient(90deg,#7e55ff,#50d7ff)}
 .proofread-big{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:100%;box-sizing:border-box;padding:1.3rem 1.4rem;margin:0 0 1rem;border-radius:18px;background:#16a34a;color:#fff;text-decoration:none;font-size:1.35rem;font-weight:900;box-shadow:0 14px 34px #052e1640}.proofread-big small{display:block;font-size:.95rem;font-weight:600;color:#dcfce7;margin-top:.25rem}.proofread-big .arr{font-size:2rem;line-height:1}@media(max-width:480px){.proofread-big{font-size:1.2rem;padding:1.15rem}}
 .notice-panel{padding:1.15rem 1.25rem;border:1px solid #3c5b86;border-radius:18px;background:linear-gradient(135deg,#152744,#1e2450)}
-.notice-list{display:grid;gap:.7rem;margin:0;padding:0;list-style:none}.notice-list a{display:flex;justify-content:space-between;gap:1rem;padding:.8rem 1rem;border-radius:12px;background:#ffffff0a;color:#e8f1ff;text-decoration:none}.notice-list a:hover{background:#ffffff18}.notice-list small{color:#b6c9e9}.student-card.results:before{background:linear-gradient(90deg,#33d6a0,#57b7ff)}.student-card.certificates:before{background:linear-gradient(90deg,#ffb35a,#ff6d9f)}
+.notice-list{display:grid;gap:.7rem;margin:0;padding:0;list-style:none}.notice-list a{display:flex;justify-content:space-between;gap:1rem;padding:.8rem 1rem;border-radius:12px;background:#ffffff0a;color:#e8f1ff;text-decoration:none}.notice-list a:hover{background:#ffffff18}.notice-list small{color:#b6c9e9}.student-card.results:before{background:linear-gradient(90deg,#33d6a0,#57b7ff)}.student-card.academic:before{background:linear-gradient(90deg,#ff5f9e,#ffb35a)}.student-card.certificates:before{background:linear-gradient(90deg,#ffb35a,#ff6d9f)}
 </style>
 <div class="student-hero">
     <div class="hero-kicker">Simplify Connect · {{ !empty($facultySlug) ? 'Faculty portal' : 'Student portal' }}</div>
@@ -43,6 +43,7 @@
     <a class="student-card" href="{{ route('student.profile.edit') }}"><h2>My profile</h2><p>Keep your private student details and photo up to date.</p><span>Manage profile →</span></a>
     @endif
     <a class="student-card results" href="{{ route('student.results.index') }}"><h2>My exam results</h2><p>See the results your institution has shared with you.</p><span>View results →</span></a>
+    <a class="student-card academic" href="{{ route('student.academic') }}"><h2>📈 Academic Progress</h2><p>My Results (Objective + Subjective), attendance, overall performance and feedback.</p><span>View academic progress →</span></a>
     <a class="student-card certificates" href="{{ route('student.certificates.index') }}"><h2>My certificates</h2><p>Rank 1 exam certificates and class completion certificates.</p><span>View certificates →</span></a>
     </div></div>
     <div class="student-section"><h2>Notifications</h2>
@@ -50,6 +51,7 @@
             <ul class="notice-list">
                 <li><a href="{{ route('mock.tests.index') }}"><span><strong>Mock practice</strong><br><small>Check your assigned JEE or NEET papers and continue where you left off.</small></span><span aria-hidden="true">→</span></a></li>
                 <li><a href="{{ route('student.results.index') }}"><span><strong>Results and revision</strong><br><small>Review shared results, heatmaps, and your next revision priorities.</small></span><span aria-hidden="true">→</span></a></li>
+                <li><a href="{{ route('student.academic') }}"><span><strong>Academic Progress</strong><br><small>Objective OT/CT, subjective exams, attendance and overall performance chart.</small></span><span aria-hidden="true">→</span></a></li>
                 <li><a href="{{ route('student.certificates.index') }}"><span><strong>Certificates</strong><br><small>Rank 1 exam certificates and completion certificates.</small></span><span aria-hidden="true">→</span></a></li>
             </ul>
         </section>

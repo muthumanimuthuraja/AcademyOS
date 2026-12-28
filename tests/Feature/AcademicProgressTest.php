@@ -17,6 +17,9 @@ class AcademicProgressTest extends TestCase {
    ->assertSee('Unit Test 1')->assertSee('Quarterly Exam')->assertSee('Annual Exam')
    ->assertSee('Overall Performance')->assertSee('Parent suggestion')->assertSee('Physical Education');
   $this->assertSame(['Unit Test 1','Unit Test 2','Unit Test 3','Unit Test 4','Quarterly Exam','Annual Exam'],array_column($data['subjectiveExams'],'label'));
+  $this->actingAs($user)->get('/my-results')->assertOk()->assertSee('Academic Progress')->assertSee('Objective Test Portal')->assertSee('Subjective Test Portal')->assertSee('My Attendance')->assertSee('Overall Performance');
+  foreach(['resources/views/dashboard.blade.php','resources/views/exams/partials/academic-progress-sections.blade.php','resources/views/auth/student-profile.blade.php'] as $v) $this->assertStringContainsString('Academic Progress',file_get_contents(base_path($v)));
+  $this->assertStringContainsString('academic-progress-sections',file_get_contents(base_path('resources/views/exams/published.blade.php')));
   $this->assertSame(['Objective','Subjective','Attendance','Discipline'],array_column($data['overall'],'label'));
  }
 }

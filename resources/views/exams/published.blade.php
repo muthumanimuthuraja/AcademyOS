@@ -8,6 +8,7 @@
         <a class="button" href="{{ route('student.results.progress') }}">Compare exam progress</a>
     @endif
 </div>
+@include('exams.partials.academic-progress-sections')
 @if(!empty($mockResults))
 <div class="workspace-hero">
     <h2>Mock test results</h2>

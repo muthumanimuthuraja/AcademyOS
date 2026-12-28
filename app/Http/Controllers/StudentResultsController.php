@@ -36,7 +36,7 @@ class StudentResultsController
             ->paginate(20, ['publications.id', 'exam_runs.title', 'exam_runs.batch', 'tenants.name as institution']);
         $mockResults = $this->mockResults($request);
 
-        return response()->view('exams.published', compact('publications', 'mockResults'))
+        return response()->view('exams.published', compact('publications', 'mockResults') + app(AcademicProgress::class)->forUser($request->user()))
             ->header('Cache-Control', 'private, no-store');
     }
 
