@@ -24,7 +24,11 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Unpack studentexact
         run: |
-          unzip -o source/studentexact.zip -d package
+          mkdir -p /tmp/pkg
+          unzip -o source/studentexact.zip -d /tmp/pkg
+          unzip -Z1 source/studentexact.zip | grep -v '/$' > package-files.txt
+          cat package-files.txt
+          cp -a /tmp/pkg/. package/
           rm -f package/studentexact.zip package/.github/workflows/simplifyconnect-deploy.yml
           grep -n "mock:reset-student-demo-attempts" package/routes/console.php
       - uses: shivammathur/setup-php@v2
@@ -52,30 +56,18 @@ jobs:
           git diff --cached --stat
           if git diff --cached --quiet; then echo "No changes to publish"; else git commit -m "Publish studentexact"; git push origin HEAD:main; fi
           git rev-parse HEAD
-      - name: Deploy to simplifyconnect
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.SIMPLIFYCONNECT_HOST }}
-          username: ${{ secrets.SIMPLIFYCONNECT_USER }}
-          key: ${{ secrets.SIMPLIFYCONNECT_SSH_KEY }}
-          port: ${{ secrets.SIMPLIFYCONNECT_PORT }}
-          script: |
-            set -e
-            cd ~/academyos
-            git fetch origin main
-            git reset --hard origin/main
-            git log -1 --oneline
-            php artisan migrate --force
-            php artisan optimize:clear
-            php artisan view:clear
-            php artisan route:clear
-            php artisan config:clear
-            php artisan cache:clear
-            echo "=== reset-student-demo-attempts dry run ==="
-            php artisan mock:reset-student-demo-attempts --dry-run
-            echo "=== reset-student-demo-attempts real run ==="
-            php artisan mock:reset-student-demo-attempts
-            echo "=== verify command registered ==="
-            php artisan list --raw | grep mock:reset-student-demo-attempts
-            grep -n "mock:reset-student-demo-attempts" routes/console.php
-            curl -fsSI https://simplifyconnect.in | head -5
+      - name: Deploy to simplifyconnect and reset demo attempts
+        env:
+          HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+          SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          APP_PATH: ${{ vars.HOSTINGER_APP_PATH }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.HOSTINGER_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "$SSH_PORT" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          tar -czf /tmp/package.tar.gz -C package -T package-files.txt
+          scp -i ~/.ssh/id_deploy -P "$SSH_PORT" -o StrictHostKeyChecking=no /tmp/package.tar.gz "$SSH_USER@$HOST:/tmp/package.tar.gz"
+          ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" -o StrictHostKeyChecking=no "$SSH_USER@$HOST" "cd $APP_PATH && tar -xzf /tmp/package.tar.gz && php artisan migrate --force && php artisan view:clear && php artisan config:clear && php artisan route:clear && php artisan cache:clear && grep -n mock:reset-student-demo-attempts routes/console.php && echo ===DRY-RUN=== && php artisan mock:reset-student-demo-attempts --dry-run && echo ===REAL-RUN=== && php artisan mock:reset-student-demo-attempts"
+          curl -fsSI https://simplifyconnect.in | head -5
