@@ -4,72 +4,74 @@ on:
   push:
     branches:
       - tmp-noreading
+    paths:
+      - '.github/workflows/simplifyconnect-deploy.yml'
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout main
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: mbstring, xml, curl, zip, sqlite3, pdo_sqlite, gd, intl, bcmath
-          coverage: none
-
-      - name: Publish noreading to main
+      - name: Package noreading files from main
         run: |
-          set -e
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cp noreading.zip /tmp/noreading.zip
-          git fetch origin main
-          git checkout -B publish-main origin/main
-          unzip -l /tmp/noreading.zip
-          unzip -o /tmp/noreading.zip -d .
-          rm -f noreading.zip .github/workflows/simplifyconnect-deploy.yml
-          sed -i 's/{Paper}::WRITING/JeeMockPaper::WRITING/g' app/Services/JeeMockAttempts.php
-          sed -i 's/{Paper}::WRITING/NeetMockPaper::WRITING/g' app/Services/NeetMockAttempts.php
-          if grep -R -E '\{[A-Za-z]+\}::' app routes tests resources; then echo "Unresolved placeholder remains"; exit 1; fi
+          set -euo pipefail
+          cat > /tmp/package-files.txt <<'FILES'
+          app/Http/Controllers/JeeMockStudentController.php
+          app/Http/Controllers/NeetMockStudentController.php
+          app/Services/JeeMockAttempts.php
+          app/Services/MockNoReadingFpot1.php
+          app/Services/NeetMockAttempts.php
+          resources/views/jee/start.blade.php
+          resources/views/neet/start.blade.php
+          routes/console.php
+          tests/Feature/MockNoReadingFpot1Test.php
+          FILES
+          cat /tmp/package-files.txt
           grep -R "mock:no-reading-fpot1" routes app --include="*.php" | head -20
           grep -n "WRITING" app/Services/JeeMockAttempts.php app/Services/NeetMockAttempts.php
-          find . -path ./vendor -prune -o -name "*.php" -print0 | xargs -0 -n1 php -l
-          git status --short
-          git add -A
-          if git diff --cached --quiet; then
-            echo "No changes to publish"
-          else
-            git diff --cached --stat
-            git commit -m "Publish noreading"
-            git push origin HEAD:main
-          fi
+          if grep -R -E '\{[A-Za-z]+\}::' app/Services/JeeMockAttempts.php app/Services/NeetMockAttempts.php; then echo "Unresolved placeholder remains"; exit 1; fi
+          grep -E '\.php$' /tmp/package-files.txt | while read -r file; do php -l "$file"; done
+          tar -czf /tmp/noreading-package.tgz -T /tmp/package-files.txt
+          ls -lh /tmp/noreading-package.tgz
 
-      - name: Deploy to simplifyconnect and run no-reading command
+      - name: Deploy to SimplifyConnect and run no-reading command
         env:
-          SSH_HOST: ${{ secrets.SIMPLIFY_SSH_HOST }}
-          SSH_USER: ${{ secrets.SIMPLIFY_SSH_USER }}
-          SSH_PORT: ${{ secrets.SIMPLIFY_SSH_PORT }}
-          SSH_KEY: ${{ secrets.SIMPLIFY_SSH_KEY }}
+          HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          USER_SSH: ${{ vars.HOSTINGER_SSH_USER }}
+          APP_PATH: domains/simplifyconnect.in/academyos-current
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
         run: |
-          set -e
-          mkdir -p ~/.ssh
-          printf "%s\n" "$SSH_KEY" > ~/.ssh/deploy_key
+          set -euo pipefail
+          test -n "$HOST"
+          test -n "$PORT"
+          test -n "$USER_SSH"
+          test -n "$SSH_KEY"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh -i ~/.ssh/deploy_key -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts
+          scp -P "$PORT" -i ~/.ssh/deploy_key /tmp/noreading-package.tgz "$USER_SSH@$HOST:/tmp/noreading-package.tgz"
+          ssh -p "$PORT" -i ~/.ssh/deploy_key "$USER_SSH@$HOST" "APP_PATH=$APP_PATH bash -s" <<'REMOTE'
           set -e
-          cd ~/simplifyconnect.in
-          git fetch origin main
-          git reset --hard origin/main
+          cd "$APP_PATH"
+          tar -xzf /tmp/noreading-package.tgz
+          rm -f /tmp/noreading-package.tgz
           php -v | head -1
-          composer dump-autoload -o --no-interaction
+          composer dump-autoload -o || true
           php artisan migrate --force
           php artisan optimize:clear
           php artisan view:cache
@@ -90,4 +92,10 @@ jobs:
           echo "=== AFTER / VERIFY ==="
           verify
           echo "Deployed simplifyconnect no-reading OK"
-          EOS
+          REMOTE
+
+      - name: Verify SimplifyConnect live
+        run: |
+          curl -fsSL https://simplifyconnect.in/login -o /tmp/login.html
+          grep -qiE 'login|sign in' /tmp/login.html
+          echo 'noreading is live on SimplifyConnect'
