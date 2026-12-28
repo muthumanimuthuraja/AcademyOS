@@ -59,15 +59,20 @@ jobs:
       - name: Deploy to simplifyconnect and reset demo attempts
         env:
           HOST: ${{ vars.HOSTINGER_SSH_HOST }}
-          SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
-          SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
-          APP_PATH: ${{ vars.HOSTINGER_APP_PATH }}
+          PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          USER_SSH: ${{ vars.HOSTINGER_SSH_USER }}
+          KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ vars.HOSTINGER_SSH_KNOWN_HOSTS }}
+          APP_PATH: domains/simplifyconnect.in/academyos-current
         run: |
+          test -n "$HOST" && test -n "$PORT" && test -n "$USER_SSH" && test -n "$KEY"
           mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.HOSTINGER_SSH_KEY }}" > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
-          ssh-keyscan -p "$SSH_PORT" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
           tar -czf /tmp/package.tar.gz -C package -T package-files.txt
-          scp -i ~/.ssh/id_deploy -P "$SSH_PORT" -o StrictHostKeyChecking=no /tmp/package.tar.gz "$SSH_USER@$HOST:/tmp/package.tar.gz"
-          ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" -o StrictHostKeyChecking=no "$SSH_USER@$HOST" "cd $APP_PATH && tar -xzf /tmp/package.tar.gz && php artisan migrate --force && php artisan view:clear && php artisan config:clear && php artisan route:clear && php artisan cache:clear && grep -n mock:reset-student-demo-attempts routes/console.php && echo ===DRY-RUN=== && php artisan mock:reset-student-demo-attempts --dry-run && echo ===REAL-RUN=== && php artisan mock:reset-student-demo-attempts"
+          scp -i ~/.ssh/id_ed25519 -P "$PORT" /tmp/package.tar.gz "$USER_SSH@$HOST:/tmp/package.tar.gz"
+          ssh -i ~/.ssh/id_ed25519 -p "$PORT" "$USER_SSH@$HOST" "cd $APP_PATH && tar -xzf /tmp/package.tar.gz && php artisan migrate --force && php artisan view:clear && php artisan config:clear && php artisan route:clear && php artisan cache:clear && grep -n mock:reset-student-demo-attempts routes/console.php && echo ===DRY-RUN=== && php artisan mock:reset-student-demo-attempts --dry-run && echo ===REAL-RUN=== && php artisan mock:reset-student-demo-attempts"
+          curl -fsSL https://simplifyconnect.in/mock-tests -o /tmp/live.html
+          grep -qi "mock" /tmp/live.html && echo "live mock-tests page OK"
           curl -fsSI https://simplifyconnect.in | head -5
