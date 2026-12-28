@@ -79,15 +79,15 @@ class JeeMockStudentController
     {
         [$exam, $student] = $this->access($request, $mock, $record);
         $attempt = $attempts->get($exam, $record);
-        $demo = MockFacultyDemo::isFacultyDemoRecord($record); $entryOpen = MockFacultyDemo::isDemoRecord($record);
+        $demo = MockFacultyDemo::isFacultyDemoRecord($record); $entryOpen = MockFacultyDemo::isDemoRecord($record); [$reading,$writing]=app(\App\Services\MockExamSettings::class)->timing($exam,JeeMockPaper::READING,JeeMockPaper::WRITING); $readingMinutes=intdiv($reading,60);
         if (!$attempt) {
-            return response()->view('jee.start', compact('exam', 'student', 'demo', 'entryOpen'))->header('Cache-Control', 'private, no-store');
+            return response()->view('jee.start', compact('exam', 'student', 'demo', 'entryOpen', 'readingMinutes'))->header('Cache-Control', 'private, no-store');
         }
         $now = now()->timestamp;
         // Faculty demo: answers unlocked immediately, no deadline.
-        $unlock = ($demo && !empty($state0['reading_skipped_at'] ?? $state['reading_skipped_at'] ?? null)) ? (int) ($state0['reading_skipped_at'] ?? $state['reading_skipped_at']) : $attempt->started_at + JeeMockPaper::READING;
+        $unlock = ($demo && !empty($state0['reading_skipped_at'] ?? $state['reading_skipped_at'] ?? null)) ? (int) ($state0['reading_skipped_at'] ?? $state['reading_skipped_at']) : $attempt->started_at + $reading;
         $state0 = json_decode($attempt->state, true) ?: [];
-        $deadline = $demo ? $now + 10 * 365 * 86400 : $unlock + JeeMockPaper::WRITING + \App\Services\MockExamEmergencyExtend::extensionSeconds($state0);
+        $deadline = $demo ? $now + 10 * 365 * 86400 : $unlock + $writing + \App\Services\MockExamEmergencyExtend::extensionSeconds($state0);
         if ($attempt->submitted_at === null && $now >= $deadline) {
             $attempt = $attempts->update($exam, $record);
         }
@@ -151,14 +151,14 @@ class JeeMockStudentController
 
         $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
 
-        $demo = MockFacultyDemo::isFacultyDemoRecord($record);
-        $unlock = ($demo && !empty($state0['reading_skipped_at'] ?? $state['reading_skipped_at'] ?? null)) ? (int) ($state0['reading_skipped_at'] ?? $state['reading_skipped_at']) : $attempt->started_at + JeeMockPaper::READING;
+        $demo = MockFacultyDemo::isFacultyDemoRecord($record); [$reading,$writing]=app(\App\Services\MockExamSettings::class)->timing($exam,JeeMockPaper::READING,JeeMockPaper::WRITING);
+        $unlock = ($demo && !empty($state0['reading_skipped_at'] ?? $state['reading_skipped_at'] ?? null)) ? (int) ($state0['reading_skipped_at'] ?? $state['reading_skipped_at']) : $attempt->started_at + $reading;
         return response()->json(array_merge([
             'submitted' => $attempt->submitted_at !== null,
             'server_now' => now()->timestamp,
             'unlock' => $unlock,
             'deadline' => $demo ? now()->timestamp + 10 * 365 * 86400
-                : $unlock + JeeMockPaper::WRITING + \App\Services\MockExamEmergencyExtend::extensionSeconds($state),
+                : $unlock + $writing + \App\Services\MockExamEmergencyExtend::extensionSeconds($state),
             'paused' => !empty($state['emergency_paused_at']),
             'violation_count' => (int) ($state['violation_count'] ?? count($state['violations'] ?? [])),
             'violation_limit' => \App\Services\MockExamEmergencyExtend::violationLimitFor($state, $exam, (string) $student->roll),

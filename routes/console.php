@@ -1654,3 +1654,10 @@ Artisan::command('mock:reset-student-demo-attempts {--dry-run}', function () {
         if (!$this->option('dry-run')) $q->delete();
     }
 })->purpose('Reset studentadminsimplify attempts to exact-student fresh state');
+
+Artisan::command('mock:no-reading-fpot1 {tenant} {--dry-run}', function () {
+ $t=$this->argument('tenant'); $tenant=is_numeric($t)?DB::table('tenants')->find((int)$t):DB::table('tenants')->where('slug',$t)->first();
+ if(!$tenant){$this->error('Tenant not found');return 1;}
+ foreach(app(\App\Services\MockNoReadingFpot1::class)->run((int)$tenant->id,(bool)$this->option('dry-run')) as $r)
+  $this->info("{$r['title']} #{$r['id']}: reading ".var_export($r['before'],true)." -> 0, writing 180, candidates {$r['candidates']}".($this->option('dry-run')?' (dry)':''));
+})->purpose('Temporary today: 11th JEE+NEET FP OT 1 no reading time, direct 3h');

@@ -12,10 +12,10 @@
         @if(!empty($demo))<p><strong>Faculty demo:</strong> entry is open for you even when closed for students. No reading lock, no time limit, no fullscreen lock. Submit anytime to see answers and solutions, then reset to re-enter fresh.</p>@endif
         <h2>Before you begin</h2>
         <ul>
-            <li>Read and navigate for 15 minutes before answers unlock.</li>
+            @if(($readingMinutes ?? 15)>0)<li>Read and navigate for {{ $readingMinutes ?? 15 }} minutes before answers unlock.</li>@else<li>No reading time today — answers unlock immediately when you start.</li>@endif
             <li>You then have 180 minutes (3 hours) to answer. The server deadline keeps running if you leave the page.</li>
             <li>Each correct answer earns 4 marks (+4). A wrong answer is -1 mark. Skipping earns 0.</li>
-            <li>The exam runs in fullscreen for the 15-minute reading time and the 3-hour answering time. Do not switch tabs, windows or browsers: each time is recorded as a violation, the questions blur, the timer keeps running, and {{ \App\Services\MockExamEmergencyExtend::violationLimitFor([], $exam, (string) $student->roll) }} violations auto-submit your exam.</li>
+            <li>The exam runs in fullscreen for the {{ ($readingMinutes ?? 15) > 0 ? ($readingMinutes ?? 15).'-minute reading time and the 3-hour answering time' : '3-hour answering time (no reading time today)' }}. Do not switch tabs, windows or browsers: each time is recorded as a violation, the questions blur, the timer keeps running, and {{ \App\Services\MockExamEmergencyExtend::violationLimitFor([], $exam, (string) $student->roll) }} violations auto-submit your exam.</li>
         </ul>
         @error('roll')<p class="error" role="alert">{{ $message }}</p>@enderror
         @php $entryState = app(\App\Services\MockExamSettings::class)->entryStateForRecord($exam, $student->id); @endphp
@@ -26,7 +26,7 @@
         @else
         <form method="post" id="cbt-start-form" action="{{ route('jee.start', [$exam->id, $student->id]) }}">
             @csrf
-            <div class="actions"><button>{{ !empty($demo) ? 'Start demo (no time limit)' : 'Start 15-minute reading time' }}</button></div>
+            <div class="actions"><button>{{ !empty($demo) ? 'Start demo (no time limit)' : ($readingMinutes ?? 15) > 0 ? 'Start '.($readingMinutes ?? 15).'-minute reading time' : 'Start exam (3 hours)' }}</button></div>
         </form>
         @endif
     </section>

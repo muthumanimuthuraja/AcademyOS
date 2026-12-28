@@ -46,9 +46,9 @@ class JeeMockAttempts
             $demo = MockFacultyDemo::isFacultyDemoRecord($record);
             $statePre = json_decode($attempt->state, true) ?: [];
             // Demo sees exact student reading phase; only Skip button unlocks early.
-            $unlock = ($demo && !empty($statePre['reading_skipped_at'])) ? (int) $statePre['reading_skipped_at'] : $attempt->started_at + JeeMockPaper::READING;
+            [$reading,$writing]=app(MockExamSettings::class)->timing($mock,JeeMockPaper::READING,JeeMockPaper::WRITING); $unlock = ($demo && !empty($statePre['reading_skipped_at'])) ? (int) $statePre['reading_skipped_at'] : $attempt->started_at + $reading;
             $state0 = json_decode($attempt->state, true) ?: [];
-            $end = $demo ? $now + 10 * 365 * 86400 : $unlock + JeeMockPaper::WRITING + MockExamEmergencyExtend::extensionSeconds($state0);
+            $end = $demo ? $now + 10 * 365 * 86400 : $unlock + $writing + MockExamEmergencyExtend::extensionSeconds($state0);
             $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
             // Emergency pause: timer frozen AND answers locked until resume.
             if (!$demo && !empty($state['emergency_paused_at'])) {
@@ -152,7 +152,7 @@ class JeeMockAttempts
     {
         DB::table('jee_attempts')->whereNull('submitted_at')
             ->whereNotIn('student_record_id', array_values(array_filter(MockFacultyDemo::demoRecordIds(), fn ($id) => MockFacultyDemo::isFacultyDemoRecord($id))) ?: [0])
-            ->where('started_at', '<=', now()->timestamp - JeeMockPaper::READING - JeeMockPaper::WRITING)
+            ->where('started_at', '<=', now()->timestamp - JeeMockPaper::WRITING)
             ->chunkById(50, function ($attempts) {
                 $mocks = DB::table('jee_mocks')->whereIn('id', $attempts->pluck('jee_mock_id'))->get()->keyBy('id');
                 foreach ($attempts as $attempt) {
