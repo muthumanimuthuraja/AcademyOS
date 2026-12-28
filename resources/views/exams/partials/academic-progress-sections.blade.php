@@ -6,8 +6,7 @@
 <p>@foreach($att['recent'] as $a)<span title="{{ $a->attendance_date }} {{ $a->status }}">{{ $a->status==='absent'?'🔴':'🟢' }}</span>@endforeach</p>
 @else<p>No attendance marked yet. Once your class attendance is entered, it will appear here.</p>@endif</section>
 
-@if(empty($gr11) && collect($slots)->contains(fn($s)=>$s['result']))
-<section class="panel"><h2>🎯 Objective Test Portal — OT 1 to OT 16</h2>
+<section class="panel"><h2>🎯 Website Objective Exams — separate</h2>
 <p>Indha website-la ezhudhina exam marks. Mela irukura Grade 11 Excel analytics-oda mix pannala.</p>
 @php $done=collect($slots)->filter(fn($s)=>$s['result']); @endphp
 @if($done->isNotEmpty())<div class="g11-bars" style="height:150px">
@@ -18,17 +17,22 @@
 @if($s['result'])<td><a href="{{ $s['result']['url'] }}">{{ $s['result']['track'] }} · {{ $s['result']['title'] }}</a></td><td>{{ $s['result']['score'] }}/{{ $s['result']['max'] }}</td><td>{{ $s['result']['subject_label'] }}</td><td>{{ $s['result']['published']?$s['result']['rank']:'After publish' }}</td>
 @else<td colspan="4">Not written yet</td>@endif</tr>@endforeach
 </tbody></table></div></section>
-@endif
-@if(empty($gr11) && collect($subjectiveExams)->contains(fn($e)=>!empty($e['rows'])))
-<section class="panel"><h2>✍️ Subjective Test Portal</h2>
+
+<section class="panel"><h2>✍️ Entered Subjective Marks — separate</h2>
 <p>Physics · Chemistry · Biology / Computer Science · Mathematics · English · Physical Education (optional subjects included).</p>
-@foreach($subjectiveExams as $exam)@if($exam['rows'])<h3>{{ $exam['label'] }} @if($exam['percent']!==null)— entered subjects {{ $exam['percent'] }}%@endif </h3>
+@foreach($subjectiveExams as $exam)<h3>{{ $exam['label'] }} @if($exam['percent']!==null)— entered subjects {{ $exam['percent'] }}%@endif </h3>
 @if($exam['rows'])<div style="overflow-x:auto"><table><thead><tr><th>Subject</th><th>Marks</th><th>%</th><th>Date</th></tr></thead><tbody>
 @foreach($exam['rows'] as $m)<tr><td>{{ $m->subject }}</td><td>{{ $m->marks }}/{{ $m->max_marks }}</td><td>{{ round($m->marks*100/max(1,$m->max_marks),1) }}%</td><td>{{ $m->exam_date }}</td></tr>@endforeach
-</tbody></table></div>@endif
-@endif
+</tbody></table></div>@else <p>Not entered yet.</p>@endif
 @endforeach</section>
-@endif
+
+<section class="panel"><h2>🌟 Separate Records</h2><p>Objective, subjective, attendance, discipline thani thaniya. Ellathayum serthu oru invented overall % podala.</p>
+<div class="g11-bars" style="height:180px;gap:14px">
+@foreach($overall as $o)<div style="text-align:center;min-width:86px"><strong>{{ $o['percent']!==null?$o['percent'].'%':'—' }}</strong>
+<div style="height:{{ $o['percent']!==null?max(6,round($o['percent']*1.2)):6 }}px;border-radius:8px 8px 0 0;background:{{ $o['percent']!==null?$o['color']:'linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,.06))' }};opacity:.88;border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.55);backdrop-filter:blur(10px) saturate(170%)"></div>
+<small>{{ $o['label'] }}</small></div>@endforeach</div>
+<p>Discipline comes from faculty feedback. Empty bars fill as marks, attendance and feedback are entered.</p></section>
+
 <section class="panel"><h2>💬 Faculty Feedback & Parent Suggestions</h2>
 @if(session('status'))<p role="status">{{ session('status') }}</p>@endif
 @forelse($feedback as $f)<p><strong>{{ $f->kind==='faculty'?'👩‍🏫 Faculty':'👨‍👩‍👧 Parent' }}</strong>
