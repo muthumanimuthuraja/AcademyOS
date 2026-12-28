@@ -71,4 +71,10 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts
           scp -P "$PORT" -i ~/.ssh/deploy_key /tmp/package.tar.gz "$USER_SSH@$HOST:/tmp/package.tar.gz"
-          ssh -p "$PORT" -i ~/.ssh/deploy_key "$USER_SSH@$HOST" "set -e; cd $APP_PATH && tar -xzf /tmp/package.tar.gz && rm -f /tmp/package.tar.gz && (composer dump-autoload -o || true) && php artisan optimize:clear && php artisan route:list | grep -i mock-tests"
+          ssh -p "$PORT" -i ~/.ssh/deploy_key "$USER_SSH@$HOST" "set -e; cd $APP_PATH && tar -xzf /tmp/package.tar.gz && rm -f /tmp/package.tar.gz && (composer dump-autoload -o || true) && php artisan optimize:clear"
+          curl -fsSL https://simplifyconnect.in/mock-tests -o /tmp/mock-tests.html
+          grep -q "Choose your exam" /tmp/mock-tests.html
+          grep -q "SPF Prime" /tmp/mock-tests.html
+          grep -q "track=jee" /tmp/mock-tests.html
+          if grep -q "A - JEE" /tmp/mock-tests.html; then echo "Batch list still present on mock hub"; exit 1; fi
+          echo "Live mock hub verified: buttons only, no batch list"
