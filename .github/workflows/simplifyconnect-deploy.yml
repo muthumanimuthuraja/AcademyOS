@@ -85,12 +85,27 @@ jobs:
           ssh -i ~/.ssh/hostinger_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" 'bash -s' <<'REMOTE'
           set -euo pipefail
           BASE="$HOME/domains/simplifyconnect.in/public_html"
+          SRC_ENV="$HOME/domains/simplifyconnect.in/academyos-current/.env"
+          REAL_DB="$HOME/domains/simplifyconnect.in/academyos/database/database.sqlite"
           if [ ! -d "$BASE/school" ]; then
             echo 'Recreating missing school copy'
             git clone https://github.com/muthumanimuthuraja/AcademyOS.git "$BASE/school"
           fi
-          if [ ! -f "$BASE/school/.env" ] && [ -f "$BASE/.env" ]; then
-            cp "$BASE/.env" "$BASE/school/.env"
+          if [ ! -f "$BASE/.env" ] || [ ! -f "$BASE/school/.env" ]; then
+            echo 'Backing up live database before env restore'
+            mkdir -p "$HOME/domains/simplifyconnect.in/academyos-current/storage/backups"
+            cp -a "$REAL_DB" "$HOME/domains/simplifyconnect.in/academyos-current/storage/backups/pre-student-metrics-restore-$(date -u +%Y%m%d-%H%M%S).sqlite"
+          fi
+          if [ ! -f "$BASE/.env" ]; then
+            echo 'Restoring public_html .env from academyos-current'
+            cp "$SRC_ENV" "$BASE/.env"
+            chmod 600 "$BASE/.env"
+          fi
+          if [ ! -f "$BASE/school/.env" ]; then
+            echo 'Restoring school .env from academyos-current'
+            cp "$SRC_ENV" "$BASE/school/.env"
+            sed -i 's#^APP_URL=.*#APP_URL=https://simplifyconnect.in/school#' "$BASE/school/.env"
+            chmod 600 "$BASE/school/.env"
           fi
           touch "$BASE/school/database/database.sqlite"
           for APP in "$BASE" "$BASE/school"; do
@@ -130,34 +145,14 @@ jobs:
           ssh -i ~/.ssh/hostinger_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" 'bash -s' <<'REMOTE'
           set -u
           BASE="$HOME/domains/simplifyconnect.in/public_html"
-          count_db() {
-            echo "-- counts in $1"
-            ls -l "$1" 2>/dev/null || { echo '(missing)'; return; }
-            readlink -f "$1"
-            php -r '$f = $argv[1]; if (!file_exists($f)) { echo "missing\n"; exit; } try { $p = new PDO("sqlite:" . $f); $p->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); $tables = $p->query("select name from sqlite_master where type = '"'"'table'"'"' order by name")->fetchAll(PDO::FETCH_COLUMN); echo "tables=" . count($tables) . "\n"; foreach (["students", "exams", "users", "exam_attempts", "student_exam_results", "subjective_marks", "objective_marks", "questions", "batches", "institutions"] as $t) { if (in_array($t, $tables, true)) { echo $t . "=" . $p->query("select count(*) from \"" . $t . "\"")->fetchColumn() . "\n"; } else { echo $t . "=(no table)\n"; } } } catch (Throwable $e) { echo "ERROR " . $e->getMessage() . "\n"; }' -- "$1"
-          }
-          for APP in "$BASE" "$BASE/school" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/academyos-staging-current" "$HOME/domains/simplifyconnect.in/exam-current" "$HOME/domains/chakraa.online/academyos"; do
-            echo "=== APP $APP ==="
-            [ -d "$APP" ] || { echo '(missing dir)'; continue; }
+          for APP in "$BASE" "$BASE/school" "$HOME/domains/simplifyconnect.in/academyos-current"; do
+            echo "=== APP DB $APP ==="
             cd "$APP" || continue
-            if [ -f .env ]; then
-              grep -E '^(APP_ENV|APP_URL|DB_CONNECTION|DB_DATABASE|DB_HOST|DB_PORT|CACHE_STORE|SESSION_DRIVER)=' .env || echo '(no DB settings in .env)'
-            else
-              echo '(no .env)'
-            fi
-            ls -l .env database/database.sqlite 2>/dev/null
-            count_db "$APP/database/database.sqlite"
+            grep -E '^(APP_ENV|APP_URL|DB_CONNECTION|DB_DATABASE|CACHE_STORE|SESSION_DRIVER)=' .env 2>/dev/null || echo '(no .env)'
+            php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $f = Illuminate\Support\Facades\DB::class; $s = Illuminate\Support\Facades\Schema::class; $c = config("database.default"); echo "DB default=$c database=" . config("database.connections.$c.database") . "\n"; foreach (["users", "subjective_marks", "objective_marks", "batches", "institutions"] as $t) { echo $t . "=" . ($s::hasTable($t) ? $f::table($t)->count() : "(no table)") . "\n"; } if ($s::hasTable("users") && $s::hasColumn("users", "role")) { foreach ($f::table("users")->select("role", $f::raw("count(*) as n"))->groupBy("role")->get() as $r) { echo "users.role." . $r->role . "=" . $r->n . "\n"; } } $tables = $f::select("select name from sqlite_master where type = ? order by name", ["table"]); foreach ($tables as $r) { $t = $r->name; $n = $f::table($t)->count(); if ($n > 0) { echo "nonzero.$t=$n\n"; } }'
           done
-          for DIR in "$HOME/academyos/shared" "$HOME/academyos-staging/shared" "$HOME/domains/simplifyconnect.in/academyos-shared" "$HOME/domains/simplifyconnect.in/academyos-staging-shared"; do
-            echo "=== SHARED $DIR ==="
-            ls -lat "$DIR" 2>/dev/null | head -25
-            count_db "$DIR/database.sqlite"
-            echo "-- newest backups in $DIR/backups"
-            ls -t "$DIR/backups"/*.sqlite 2>/dev/null | head -3 | while read -r F; do count_db "$F"; done
-          done
-          echo '=== academyos-current storage backups ==='
-          ls -lat "$HOME/domains/simplifyconnect.in/academyos-current/storage/backups" 2>/dev/null | head -25
-          ls -t "$HOME/domains/simplifyconnect.in/academyos-current/storage/backups"/*.sqlite 2>/dev/null | head -3 | while read -r F; do count_db "$F"; done
+          echo '=== newest pre-restore backup ==='
+          ls -lat "$HOME/domains/simplifyconnect.in/academyos-current/storage/backups" | head -10
           echo AUDIT_OK
           REMOTE
 
