@@ -1,0 +1,171 @@
+name: tmp-subjecttime-neet publish and deploy
+
+on:
+  push:
+    branches:
+      - tmp-subjecttime-neet
+    paths:
+      - '.github/workflows/simplifyconnect-deploy.yml'
+      - 'subjecttime-neet.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
+
+jobs:
+  publish-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ZIP_FILE: subjecttime-neet.zip
+      TMP_BRANCH: tmp-subjecttime-neet
+    steps:
+      - name: Checkout tmp branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Inspect and extract zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$ZIP_FILE"
+          unzip -l "$ZIP_FILE"
+          rm -rf /tmp/extracted
+          mkdir -p /tmp/extracted
+          unzip -q "$ZIP_FILE" -d /tmp/extracted
+          echo '--- extracted files ---'
+          (cd /tmp/extracted && find . -type f | sort)
+          echo '--- subject-time / neet / pdf / whatsapp references ---'
+          grep -RInE 'subject-time|SubjectTime|--track|neet|Neet|NEET|pdf|Pdf|PDF|whatsapp|WhatsApp' /tmp/extracted --exclude-dir=vendor 2>/dev/null | head -n 300 || true
+          echo '--- readme / notes in zip ---'
+          find /tmp/extracted -maxdepth 3 -type f \( -iname 'README*' -o -iname '*.md' -o -iname '*.txt' \) -print -exec sh -c 'echo "== $1 =="; head -n 200 "$1"' _ {} \; || true
+          if find /tmp/extracted \( -name '.env' -o -name '.env.*' -o -path '*/.git/*' \) | grep -q .; then
+            echo 'Refusing to publish env or git files from zip'
+            find /tmp/extracted \( -name '.env' -o -name '.env.*' -o -path '*/.git/*' \)
+            exit 1
+          fi
+
+      - name: Publish extracted files to main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main "$TMP_BRANCH"
+          git checkout -B main origin/main
+          rsync -a --exclude="$ZIP_FILE" --exclude='.github/workflows/simplifyconnect-deploy.yml' /tmp/extracted/ ./
+          rm -f "$ZIP_FILE"
+          git status --short
+          git add -A
+          if git diff --cached --quiet; then
+            echo 'No changes to publish to main.'
+          else
+            git commit -m 'Publish subjecttime NEET from tmp zip'
+            git push origin main
+          fi
+          echo '--- deploy package files (from zip) ---'
+          (cd /tmp/extracted && find . -type f ! -name "$ZIP_FILE" ! -path './.github/workflows/simplifyconnect-deploy.yml' | sed 's|^\./||' | sort) > /tmp/deploy-files.txt
+          cat /tmp/deploy-files.txt
+          test -s /tmp/deploy-files.txt
+          tar -czf /tmp/academyos-deploy.tgz -C /tmp/extracted -T /tmp/deploy-files.txt
+          ls -lh /tmp/academyos-deploy.tgz
+
+      - name: Prepare SSH
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.SIMPLIFYCONNECT_HOST }}
+          DEPLOY_USER: ${{ secrets.SIMPLIFYCONNECT_USER }}
+          DEPLOY_PORT: ${{ secrets.SIMPLIFYCONNECT_PORT }}
+          DEPLOY_KEY: ${{ secrets.SIMPLIFYCONNECT_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_HOST:?missing SIMPLIFYCONNECT_HOST}"
+          : "${DEPLOY_USER:?missing SIMPLIFYCONNECT_USER}"
+          : "${DEPLOY_KEY:?missing SIMPLIFYCONNECT_SSH_KEY}"
+          DEPLOY_PORT="${DEPLOY_PORT:-22}"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          {
+            echo "DEPLOY_HOST=$DEPLOY_HOST"
+            echo "DEPLOY_USER=$DEPLOY_USER"
+            echo "DEPLOY_PORT=$DEPLOY_PORT"
+          } >> "$GITHUB_ENV"
+
+      - name: Upload deploy package
+        shell: bash
+        run: |
+          set -euo pipefail
+          scp -P "$DEPLOY_PORT" -i ~/.ssh/id_deploy /tmp/academyos-deploy.tgz "$DEPLOY_USER@$DEPLOY_HOST:/tmp/academyos-deploy.tgz"
+
+      - name: Deploy to simplifyconnect and run NEET subject-time 15
+        shell: bash
+        env:
+          DEPLOY_PATH: ${{ secrets.SIMPLIFYCONNECT_PATH }}
+        run: |
+          set -euo pipefail
+          ssh -p "$DEPLOY_PORT" -i ~/.ssh/id_deploy "$DEPLOY_USER@$DEPLOY_HOST" "DEPLOY_PATH='$DEPLOY_PATH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          APP="${DEPLOY_PATH:-$HOME/domains/exam.simplifyconnect.in/public_html}"
+          echo "Deploying to $APP"
+          cd "$APP"
+          test -f artisan
+          tar -xzf /tmp/academyos-deploy.tgz -C "$APP"
+          rm -f /tmp/academyos-deploy.tgz
+          php artisan optimize:clear
+          php artisan migrate --force
+          php artisan view:cache
+          OUT=/tmp/subjecttime-neet-15-out
+          rm -rf "$OUT"
+          mkdir -p "$OUT"
+          php artisan mock:subject-time-report --help > "$OUT/subjecttime-neet-15.help.txt" 2>&1 || true
+          cat "$OUT/subjecttime-neet-15.help.txt"
+          set +e
+          php artisan mock:subject-time-report simplify 15 --track=neet > "$OUT/subjecttime-neet-15.json" 2> "$OUT/subjecttime-neet-15.stderr.txt"
+          echo $? > "$OUT/subjecttime-neet-15.exit"
+          set -e
+          echo '--- subjecttime-neet-15.json ---'
+          cat "$OUT/subjecttime-neet-15.json" || true
+          echo '--- stderr ---'
+          cat "$OUT/subjecttime-neet-15.stderr.txt" || true
+          echo "exit=$(cat "$OUT/subjecttime-neet-15.exit")"
+          php artisan route:list --except-vendor > "$OUT/routes.txt" 2>&1 || true
+          grep -iE 'pdf|neet|result' "$OUT/routes.txt" > "$OUT/subjecttime-neet-15.routes.txt" || true
+          cat "$OUT/subjecttime-neet-15.routes.txt" || true
+          find storage/app public -type f -iname '*.pdf' -mmin -60 -print 2>/dev/null | tee "$OUT/recent-pdfs.txt" || true
+          while IFS= read -r f; do [ -n "$f" ] && cp -v "$f" "$OUT/" || true; done < "$OUT/recent-pdfs.txt"
+          tar -czf /tmp/subjecttime-neet-15-artifacts.tgz -C /tmp subjecttime-neet-15-out
+          ls -lh /tmp/subjecttime-neet-15-artifacts.tgz "$OUT"
+          REMOTE
+
+      - name: Fetch result artifacts
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          scp -P "$DEPLOY_PORT" -i ~/.ssh/id_deploy "$DEPLOY_USER@$DEPLOY_HOST:/tmp/subjecttime-neet-15-artifacts.tgz" /tmp/subjecttime-neet-15-artifacts.tgz
+          tar -xzf /tmp/subjecttime-neet-15-artifacts.tgz -C artifacts --strip-components=1
+          find artifacts -type f -exec ls -lh {} \;
+
+      - name: Upload NEET result PDF and time JSON artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: subjecttime-neet-15
+          path: artifacts/**
+          if-no-files-found: warn
+
+      - name: Verify subject-time run and site
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat artifacts/subjecttime-neet-15.json
+          test "$(cat artifacts/subjecttime-neet-15.exit)" = '0'
+          curl -I --max-time 30 https://exam.simplifyconnect.in/login
