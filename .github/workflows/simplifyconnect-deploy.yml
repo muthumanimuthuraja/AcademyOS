@@ -69,18 +69,17 @@ jobs:
           SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
           SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
           SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
-          SSH_KEY_B64: ${{ secrets.HOSTINGER_SSH_KEY_B64 }}
-          APP_PATH: ${{ vars.HOSTINGER_APP_PATH }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          APP_PATH: domains/simplifyconnect.in/academyos-current
         shell: bash
         run: |
           set -euo pipefail
           : "${SSH_HOST:?missing HOSTINGER_SSH_HOST}"
           : "${SSH_USER:?missing HOSTINGER_SSH_USER}"
-          : "${SSH_KEY_B64:?missing HOSTINGER_SSH_KEY_B64}"
-          : "${APP_PATH:?missing HOSTINGER_APP_PATH}"
+          : "${SSH_KEY:?missing HOSTINGER_SSH_PRIVATE_KEY}"
           SSH_PORT="${SSH_PORT:-65002}"
           mkdir -p ~/.ssh
-          printf '%s' "$SSH_KEY_B64" | base64 -d > ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
           ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
           SSH_OPTS=(-i ~/.ssh/id_deploy -p "$SSH_PORT" -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new)
@@ -89,7 +88,7 @@ jobs:
           scp "${SCP_OPTS[@]}" /tmp/openfpot1.tar.gz "${SSH_USER}@${SSH_HOST}:/tmp/openfpot1.tar.gz"
           ssh "${SSH_OPTS[@]}" "${SSH_USER}@${SSH_HOST}" "APP_PATH='$APP_PATH' bash -s" <<'REMOTE'
           set -euo pipefail
-          cd "$APP_PATH"
+          cd "$HOME/$APP_PATH"
           pwd
           test -f artisan
           tar -xzf /tmp/openfpot1.tar.gz
@@ -103,7 +102,7 @@ jobs:
           php artisan optimize:clear
           echo '--- verify NEET start: settings + countdown ---'
           date '+remote_time=%F %T %Z'
-          php artisan tinker --execute='foreach (["reading","writing","entry_time","entry_date","grace_minutes"] as $k) { echo $k."=".json_encode(\App\Models\Setting::get($k)).PHP_EOL; }'
+          php artisan tinker --execute='foreach (["reading_minutes","writing_minutes","total_minutes","allow_no_reading_mode","entry_time","entry_date","grace_minutes"] as $k) { echo $k."=".json_encode(\App\Models\Setting::get($k)).PHP_EOL; }'
           if [ -f resources/views/neet/start.blade.php ]; then
             echo '--- start.blade.php countdown/start lines ---'
             grep -inE 'countdown|start' resources/views/neet/start.blade.php | head -50 || echo 'no countdown/start text in start.blade.php'
