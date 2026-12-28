@@ -91,11 +91,11 @@ jobs:
 
       - name: Deploy to simplifyconnect and rerun mock command
         env:
-          SSH_KEY: ${{ secrets.SIMPLIFY_SSH_KEY }}
-          SSH_HOST: ${{ vars.SIMPLIFY_SSH_HOST }}
-          SSH_USER: ${{ vars.SIMPLIFY_SSH_USER }}
-          SSH_PORT: ${{ vars.SIMPLIFY_SSH_PORT }}
-          APP_PATH: ${{ vars.SIMPLIFY_APP_PATH }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+          SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          APP_PATH: domains/simplifyconnect.in/academyos-current
         shell: bash
         run: |
           set -euo pipefail
@@ -146,7 +146,7 @@ jobs:
           php artisan optimize:clear
           php artisan view:cache
           echo '--- verify settings / timer ---'
-          php artisan tinker --execute='foreach (["reading_minutes","writing_minutes","entry_time","entry_date","grace_minutes","allow_no_reading_mode","allow_simplify_mode"] as $k) { echo $k."=".\App\Models\Setting::get($k,"MISSING").PHP_EOL; } $total=(int)\App\Models\Setting::get("reading_minutes",0)+(int)\App\Models\Setting::get("writing_minutes",0); echo "total_minutes=".$total.PHP_EOL; echo "timer=".sprintf("%02d:%02d:00", intdiv($total,60), $total%60).PHP_EOL; if ($total !== 180) { echo "TIMER_NOT_180".PHP_EOL; exit(2); }'
+          php artisan tinker --execute='foreach (["reading_minutes","writing_minutes","entry_time","entry_date","grace_minutes","allow_no_reading_mode","allow_HOSTINGER_mode"] as $k) { echo $k."=".\App\Models\Setting::get($k,"MISSING").PHP_EOL; } $total=(int)\App\Models\Setting::get("reading_minutes",0)+(int)\App\Models\Setting::get("writing_minutes",0); echo "total_minutes=".$total.PHP_EOL; echo "timer=".sprintf("%02d:%02d:00", intdiv($total,60), $total%60).PHP_EOL; if ($total !== 180) { echo "TIMER_NOT_180".PHP_EOL; exit(2); }'
           echo '--- console HTTP checks ---'
           curl -sS -o /dev/null -w 'exam.simplifyconnect.in %{http_code} -> %{redirect_url}\n' https://exam.simplifyconnect.in/ || true
           curl -sS -o /dev/null -w 'simplifyconnect.in %{http_code} -> %{redirect_url}\n' https://simplifyconnect.in/ || true
