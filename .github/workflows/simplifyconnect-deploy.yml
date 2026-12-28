@@ -1,12 +1,12 @@
-name: tmp-subjecttime-neet publish and deploy
+name: tmp-gr11analytics publish and deploy
 
 on:
   push:
     branches:
-      - tmp-subjecttime-neet
+      - tmp-gr11analytics
     paths:
       - '.github/workflows/simplifyconnect-deploy.yml'
-      - 'subjecttime-neet.zip'
+      - 'gr11analytics.zip'
   workflow_dispatch:
 
 permissions:
@@ -21,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      ZIP_FILE: subjecttime-neet.zip
-      TMP_BRANCH: tmp-subjecttime-neet
+      ZIP_FILE: gr11analytics.zip
+      TMP_BRANCH: tmp-gr11analytics
       SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
       SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
       SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
@@ -64,7 +64,7 @@ jobs:
           if git diff --cached --quiet; then
             echo 'No changes to publish to main.'
           else
-            git commit -m 'Publish subjecttime NEET from tmp zip'
+            git commit -m 'Publish gr11analytics from tmp zip'
             git push origin main
           fi
           (cd /tmp/extracted && find . -type f ! -name "$ZIP_FILE" ! -path './.github/workflows/simplifyconnect-deploy.yml' | sed 's|^\./||' | sort) > /tmp/deploy-files.txt
@@ -92,7 +92,7 @@ jobs:
           set -euo pipefail
           scp -P "${SSH_PORT:-22}" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no /tmp/academyos-deploy.tgz "$SSH_USER@$SSH_HOST:/tmp/academyos-deploy.tgz"
 
-      - name: Deploy to simplifyconnect and run NEET subject-time 15
+      - name: Deploy to simplifyconnect, migrate and import gr11 analytics
         shell: bash
         run: |
           set -euo pipefail
@@ -106,20 +106,20 @@ jobs:
           php artisan optimize:clear
           php artisan migrate --force
           php artisan view:cache
-          OUT=/tmp/subjecttime-neet-15-out
+          OUT=/tmp/gr11analytics-15-out
           rm -rf "$OUT"
           mkdir -p "$OUT"
-          php artisan mock:subject-time-report --help > "$OUT/subjecttime-neet-15.help.txt" 2>&1 || true
-          cat "$OUT/subjecttime-neet-15.help.txt"
+          php artisan mock:import-gr11-analytics --help > "$OUT/gr11analytics-15.help.txt" 2>&1 || true
+          cat "$OUT/gr11analytics-15.help.txt"
           set +e
-          php artisan mock:subject-time-report simplify 15 --track=neet > "$OUT/subjecttime-neet-15.json" 2> "$OUT/subjecttime-neet-15.stderr.txt"
-          echo $? > "$OUT/subjecttime-neet-15.exit"
+          echo '--- gr11 analytics import dry-run ---'; php artisan mock:import-gr11-analytics simplify --dry-run > "$OUT/gr11analytics-dry.txt" 2>&1; dry_exit=$?; cat "$OUT/gr11analytics-dry.txt"; echo "dry_exit=$dry_exit"; if [ "$dry_exit" -eq 0 ]; then echo '--- gr11 analytics import real ---'; php artisan mock:import-gr11-analytics simplify > "$OUT/gr11analytics-15.json" 2> "$OUT/gr11analytics-15.stderr.txt"; echo $? > "$OUT/gr11analytics-15.exit"; else echo "$dry_exit" > "$OUT/gr11analytics-15.exit"; cp "$OUT/gr11analytics-dry.txt" "$OUT/gr11analytics-15.json"; : > "$OUT/gr11analytics-15.stderr.txt"; fi
+          echo "import_exit=$(cat "$OUT/gr11analytics-15.exit")"
           set -e
-          echo '--- subjecttime-neet-15.json ---'
-          cat "$OUT/subjecttime-neet-15.json" || true
+          echo '--- gr11analytics-15.json ---'
+          cat "$OUT/gr11analytics-15.json" || true
           echo '--- stderr ---'
-          cat "$OUT/subjecttime-neet-15.stderr.txt" || true
-          echo "exit=$(cat "$OUT/subjecttime-neet-15.exit")"
+          cat "$OUT/gr11analytics-15.stderr.txt" || true
+          echo "exit=$(cat "$OUT/gr11analytics-15.exit")"
           cat > /tmp/make-neet-result-pdf.php <<'PHP'
           <?php
           require getcwd() . '/vendor/autoload.php';
@@ -132,7 +132,7 @@ jobs:
           if (!$exam) { fwrite(STDERR, "NEET mock 15 not found for simplify\n"); exit(3); }
           echo 'exam id=' . $exam->id . ' title=' . $exam->title . "\n";
           $response = app(App\Services\MockExamReportPdf::class)->download('neet', $exam);
-          $out = '/tmp/subjecttime-neet-15-out/neet-15-result.pdf';
+          $out = '/tmp/gr11analytics-15-out/neet-15-result.pdf';
           file_put_contents($out, $response->getContent());
           echo $response->headers->get('Content-Disposition') . "\n";
           echo $out . ' bytes=' . filesize($out) . "\n";
@@ -143,8 +143,8 @@ jobs:
           set -e
           cat "$OUT/neet-15-result-pdf.log" || true
           echo "pdf_exit=$(cat "$OUT/neet-15-result-pdf.exit")"
-          tar -czf /tmp/subjecttime-neet-15-artifacts.tgz -C /tmp subjecttime-neet-15-out
-          ls -lh /tmp/subjecttime-neet-15-artifacts.tgz "$OUT"
+          tar -czf /tmp/gr11analytics-15-artifacts.tgz -C /tmp gr11analytics-15-out
+          ls -lh /tmp/gr11analytics-15-artifacts.tgz "$OUT"
           REMOTE
 
       - name: Fetch result artifacts
@@ -153,25 +153,25 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          scp -P "${SSH_PORT:-22}" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST:/tmp/subjecttime-neet-15-artifacts.tgz" /tmp/subjecttime-neet-15-artifacts.tgz
-          tar -xzf /tmp/subjecttime-neet-15-artifacts.tgz -C artifacts --strip-components=1
+          scp -P "${SSH_PORT:-22}" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST:/tmp/gr11analytics-15-artifacts.tgz" /tmp/gr11analytics-15-artifacts.tgz
+          tar -xzf /tmp/gr11analytics-15-artifacts.tgz -C artifacts --strip-components=1
           find artifacts -type f -exec ls -lh {} \;
 
       - name: Upload NEET result PDF and time JSON artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: subjecttime-neet-15
+          name: gr11analytics-15
           path: artifacts/**
           if-no-files-found: warn
 
-      - name: Verify subject-time run, PDF and site
+      - name: Verify gr11 import, PDF and student results
         shell: bash
         run: |
           set -euo pipefail
-          cat artifacts/subjecttime-neet-15.json
-          test "$(cat artifacts/subjecttime-neet-15.exit)" = '0'
+          cat artifacts/gr11analytics-15.json
+          test "$(cat artifacts/gr11analytics-15.exit)" = '0'
           test "$(cat artifacts/neet-15-result-pdf.exit)" = '0'
           test -s artifacts/neet-15-result.pdf
           head -c 4 artifacts/neet-15-result.pdf; echo
-          curl -I --max-time 30 https://exam.simplifyconnect.in/login
+          curl -I --max-time 30 https://exam.simplifyconnect.in/login; curl -I --max-time 30 https://exam.simplifyconnect.in/my-results; curl -I --max-time 30 https://simplifyconnect.in/; cat artifacts/gr11analytics-dry.txt; grep -iE 'GR11|students=|objective=|subjective=|missing' artifacts/gr11analytics-dry.txt artifacts/gr11analytics-15.json
