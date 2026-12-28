@@ -1,0 +1,89 @@
+name: simplifyconnect-deploy
+
+on:
+  push:
+    branches: [tmp-mockfill]
+    paths: ['.github/workflows/simplifyconnect-deploy.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+      HOSTINGER_SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+      HOSTINGER_SSH_PATH: ${{ secrets.HOSTINGER_SSH_PATH }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Publish mockfill to main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin tmp-mockfill
+          git checkout origin/tmp-mockfill -- mockfill.zip
+          unzip -l mockfill.zip
+          unzip -Z1 mockfill.zip > /tmp/package-files.txt
+          cat /tmp/package-files.txt
+          if grep -E '(^/|(^|/)\.\.(/|$))' /tmp/package-files.txt; then
+            echo "Unsafe path in package"
+            exit 1
+          fi
+          unzip -o mockfill.zip
+          rm -f mockfill.zip
+          git reset -q HEAD mockfill.zip || true
+          git status --porcelain
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A
+            git diff --cached --name-status
+            git diff --cached
+            for f in $(git diff --cached --name-only --diff-filter=ACM | grep -E '\.php$' || true); do
+              php -l "$f"
+            done
+            git commit -m "Publish mockfill"
+            git push origin main
+          else
+            echo "No changes to publish"
+          fi
+
+      - name: Deploy to simplifyconnect.in
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$HOSTINGER_SSH_KEY" > ~/.ssh/hostinger_key
+          chmod 600 ~/.ssh/hostinger_key
+          ssh-keyscan -p "$HOSTINGER_SSH_PORT" "$HOSTINGER_SSH_HOST" >> ~/.ssh/known_hosts
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/hostinger_key -p $HOSTINGER_SSH_PORT" \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.env' \
+            --exclude='storage/' \
+            --exclude='vendor/' \
+            --exclude='node_modules/' \
+            --exclude='mockfill.zip' \
+            ./ "$HOSTINGER_SSH_USER@$HOSTINGER_SSH_HOST:$HOSTINGER_SSH_PATH/"
+          ssh -i ~/.ssh/hostinger_key -p "$HOSTINGER_SSH_PORT" "$HOSTINGER_SSH_USER@$HOSTINGER_SSH_HOST" "cd $HOSTINGER_SSH_PATH && php artisan view:clear && php artisan cache:clear && php artisan config:clear && php artisan route:clear"
+
+      - name: Verify live fill
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://simplifyconnect.in/mock-tests" -o /tmp/mock-tests.html
+          grep -F "Choose your exam" /tmp/mock-tests.html
+          grep -o -E -- '--hue:[^;}]*' /tmp/mock-tests.html | head -n 20 || true
+          grep -o -E '85% 46%[^;}]*' /tmp/mock-tests.html | head -n 20 || true
+          grep -F -e "--hue:29" /tmp/mock-tests.html
+          grep -F "85% 46%" /tmp/mock-tests.html
+          curl -fsSI "https://simplifyconnect.in/mock-tests" | head -n 1
