@@ -29,14 +29,16 @@ class AcademicProgress {
   $subPct=collect($subjectiveExams)->pluck('percent')->filter(fn($v)=>$v!==null);
   $disc=collect($feedback)->where('kind','faculty')->pluck('discipline_score')->filter(fn($v)=>$v!==null);
   $overall=[
-   ['label'=>'Objective','percent'=>$objPct->isNotEmpty()?round($objPct->avg(),1):null,'color'=>'#3b82f6'],
-   ['label'=>'Subjective','percent'=>$subPct->isNotEmpty()?round($subPct->avg(),1):null,'color'=>'#a855f7'],
-   ['label'=>'Attendance','percent'=>$att['percent'],'color'=>'#22c55e'],
-   ['label'=>'Discipline','percent'=>$disc->isNotEmpty()?round($disc->avg(),1):null,'color'=>'#f59e0b'],
+   ['label'=>'Objective','percent'=>$objPct->isNotEmpty()?round($objPct->avg(),1):null,'color'=>'linear-gradient(180deg,hsl(209 85% 46%/.78),hsl(209 72% 20%/.72))'],
+   ['label'=>'Subjective','percent'=>$subPct->isNotEmpty()?round($subPct->avg(),1):null,'color'=>'linear-gradient(180deg,hsl(155 85% 46%/.78),hsl(155 72% 20%/.72))'],
+   ['label'=>'Attendance','percent'=>$att['percent'],'color'=>'linear-gradient(180deg,hsl(155 85% 40%/.78),hsl(155 72% 18%/.72))'],
+   ['label'=>'Discipline','percent'=>$disc->isNotEmpty()?round($disc->avg(),1):null,'color'=>'linear-gradient(180deg,hsl(29 85% 46%/.78),hsl(29 72% 20%/.72))'],
   ];
   $vals=collect($overall)->pluck('percent')->filter(fn($v)=>$v!==null);
-  $overallPercent=$vals->isNotEmpty()?round($vals->avg(),1):null;
-  return compact('slots','objective','att','subjective','subjectiveExams','subjects','feedback','overall','overallPercent');
+  $overallPercent=null; // No invented composite: objective/subjective/attendance/discipline shown separately.
+  $roll=$links->isNotEmpty()?DB::table('student_records')->whereIn('id',$links)->value('roll'):null;
+  $gr11=$roll?app(Gr11Analytics::class)->forRoll(strtoupper($roll)):null;
+  return compact('slots','objective','att','subjective','subjectiveExams','subjects','feedback','overall','overallPercent','gr11');
  }
  private function slot(string $type,int $n,array $results): array {
   $match=null;

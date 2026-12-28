@@ -99,6 +99,8 @@ Route::get('/mock-assets/gt15/{track}/{file}', [MockAssetController::class, 'gt1
     ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt15');
 Route::get('/mock-assets/fpot1/{track}/{file}', [MockAssetController::class, 'fpot1'])
     ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.fpot1');
+Route::get('/mock-assets/fpot2/{track}/{file}', [MockAssetController::class, 'fpot2'])
+    ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.fpot2');
 Route::get('/mock-assets/{gt}/{track}/{file}', [MockAssetController::class, 'gt'])
     ->whereIn('gt', ['gt01','gt02','gt03','gt04','gt05','gt06','gt07','gt08'])
     ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt-library');
@@ -142,6 +144,7 @@ Route::middleware(['auth', 'password.change'])->group(function () {
         Route::get('/exam-results', [MockResultsCertificatesController::class, 'results'])->name('exam-results.index');
         Route::get('/subjective-marks', [\App\Http\Controllers\SubjectiveMarksController::class, 'index'])->name('subjective.index');
         Route::post('/subjective-marks', [\App\Http\Controllers\SubjectiveMarksController::class, 'store'])->middleware('throttle:30,1')->name('subjective.store');
+        Route::get('/gr11-analytics', [\App\Http\Controllers\Gr11AnalyticsController::class, 'index'])->name('gr11-analytics.index');
         Route::get('/student-feedback', [\App\Http\Controllers\SubjectiveMarksController::class, 'feedbackIndex'])->name('student-feedback.index');
         Route::post('/student-feedback', [\App\Http\Controllers\SubjectiveMarksController::class, 'feedbackStore'])->middleware('throttle:30,1')->name('student-feedback.store');
         Route::get('/certificates', [MockResultsCertificatesController::class, 'certificates'])->name('certificates.index');
