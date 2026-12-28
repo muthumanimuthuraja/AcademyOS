@@ -92,6 +92,7 @@ jobs:
             composer install --no-dev --optimize-autoloader --no-interaction --no-scripts
             php artisan package:discover --ansi
             php artisan migrate --force
+            php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $s = Illuminate\Support\Facades\Schema::class; if (!$s::hasTable("cache")) { $s::create("cache", function ($t) { $t->string("key")->primary(); $t->mediumText("value"); $t->integer("expiration")->index(); }); } if (!$s::hasTable("cache_locks")) { $s::create("cache_locks", function ($t) { $t->string("key")->primary(); $t->string("owner"); $t->integer("expiration")->index(); }); }'
             php artisan optimize:clear
             php artisan config:cache
             php artisan route:cache
