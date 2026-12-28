@@ -1,4 +1,4 @@
-name: tmp-auditfix diagnose exam dir v3
+name: tmp-auditfix fix exam mock-tests
 
 on:
   push:
@@ -16,9 +16,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  diagnose:
+  fix:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
       SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
@@ -34,31 +34,53 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
 
-      - name: Compare app directories
+      - name: Sync current code to exam-current and verify
         shell: bash
         run: |
-          set -uo pipefail
-          for u in https://simplifyconnect.in/mock-tests https://exam.simplifyconnect.in/mock-tests https://simplifyconnect.in/login https://exam.simplifyconnect.in/login; do echo "PAGE $(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$u") $u"; done
-          ssh -p "${SSH_PORT:-22}" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'REMOTE'
-          set -uo pipefail
+          set -euo pipefail
+          ssh -o ConnectTimeout=30 -p "${SSH_PORT:-22}" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
           base="$HOME/domains/simplifyconnect.in"
-          ls -la "$base" | head -40
-          for d in academyos-current exam-current public_html academyos; do
-            echo "=== $d ==="
-            if [ -d "$base/$d" ]; then
-              ls -ld "$base/$d" "$base/$d/public" 2>&1
-              ls -l "$base/$d/artisan" "$base/$d/resources/views/mock-tests/index.blade.php" "$base/$d/app/Http/Controllers/MockTestPortalController.php" 2>&1
-              grep -E '^APP_URL=' "$base/$d/.env" 2>/dev/null || echo 'no APP_URL/env'
-              ls -lt "$base/$d/storage/logs/" 2>/dev/null | head -4
-              if [ -f "$base/$d/artisan" ]; then
-                (cd "$base/$d" && php artisan tinker --execute="try { \$r = Illuminate\Http\Request::create('https://exam.simplifyconnect.in/mock-tests', 'GET'); \$res = app(Illuminate\Contracts\Http\Kernel::class)->handle(\$r); echo 'KERNEL_EXAM_MOCK '.\$res->getStatusCode().PHP_EOL; } catch (Throwable \$e) { echo 'KERNEL_FAIL '.get_class(\$e).': '.\$e->getMessage().' @ '.\$e->getFile().':'.\$e->getLine().PHP_EOL; }")
-              fi
-            else
-              echo 'missing'
-            fi
+          src="$base/academyos-current"
+          dst="$base/exam-current"
+          test -f "$src/artisan"
+          test -f "$dst/artisan"
+          echo '--- before ---'
+          grep -E '^(APP_URL|DB_DATABASE)=' "$src/.env" | sed 's/^/src /'
+          grep -E '^(APP_URL|DB_DATABASE)=' "$dst/.env" | sed 's/^/dst /'
+          md5sum "$src/composer.lock" "$dst/composer.lock" || true
+          lock_diff=0
+          cmp -s "$src/composer.lock" "$dst/composer.lock" || lock_diff=1
+          echo "lock_diff=$lock_diff"
+          grep -a 'production.ERROR' "$dst/storage/logs/laravel.log" | tail -3 | cut -c1-300 || true
+          echo '--- backup exam code ---'
+          tar -czf "$base/exam-current-backup-20261228.tgz" -C "$dst" app resources routes config database public bootstrap composer.json composer.lock artisan
+          ls -lh "$base/exam-current-backup-20261228.tgz"
+          echo '--- sync code dirs ---'
+          for d in app resources routes config database; do
+            echo "sync $d"
+            rsync -a --delete "$src/$d/" "$dst/$d/"
           done
-          echo '--- subdomains ---'
-          ls -la "$HOME/domains/" 2>/dev/null | head -30
-          find "$HOME/domains" -maxdepth 2 -type l -printf '%p -> %l\n' 2>/dev/null | head -20
-          echo 'DIAGNOSE_DONE'
+          rsync -a --delete --exclude='storage' "$src/public/" "$dst/public/"
+          rsync -a --delete --exclude='cache' "$src/bootstrap/" "$dst/bootstrap/"
+          cp -a "$src/artisan" "$src/composer.json" "$src/composer.lock" "$dst/"
+          if [ -f "$src/package.json" ]; then cp -a "$src/package.json" "$dst/"; fi
+          if [ "$lock_diff" = "1" ]; then echo 'sync vendor (lock differed)'; rsync -a --delete "$src/vendor/" "$dst/vendor/"; else echo 'vendor in sync'; fi
+          cd "$dst"
+          php artisan optimize:clear
+          php artisan migrate --force
+          php artisan view:cache
+          echo '--- kernel checks exam-current ---'
+          php artisan tinker --execute="foreach (['/mock-tests','/login','/my-results','/jee','/neet','/dashboard'] as \$p) { \$r = Illuminate\Http\Request::create('https://exam.simplifyconnect.in'.\$p, 'GET'); \$res = app(Illuminate\Contracts\Http\Kernel::class)->handle(\$r); echo 'KERNEL '.\$res->getStatusCode().' '.\$p.PHP_EOL; }"
+          echo 'EXAM_SYNC_OK'
           REMOTE
+          echo '--- external verify ---'
+          fail=0
+          for u in https://exam.simplifyconnect.in/mock-tests https://exam.simplifyconnect.in/login https://exam.simplifyconnect.in/my-results https://exam.simplifyconnect.in/jee https://exam.simplifyconnect.in/neet https://exam.simplifyconnect.in/dashboard https://simplifyconnect.in/mock-tests https://simplifyconnect.in/login https://simplifyconnect.in/my-results; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$u" || echo 000)
+            if [ "$code" = "000" ]; then sleep 5; code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "$u" || echo 000); fi
+            echo "PAGE $code $u"
+            if [ "$code" = "500" ] || [ "$code" = "000" ]; then fail=1; fi
+          done
+          test "$fail" = "0"
+          echo 'VERIFY_OK exam mock-tests no500'
