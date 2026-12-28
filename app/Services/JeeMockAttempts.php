@@ -20,14 +20,14 @@ class JeeMockAttempts
         DB::table('jee_attempts')->insertOrIgnore([
             'jee_mock_id' => $mock->id, 'student_record_id' => $record, 'started_at' => now()->timestamp,
             // Faculty/demo always see the ORIGINAL unshuffled paper (Muthu 2026-12-17).
-            'paper_set' => MockFacultyDemo::isDemoRecord($record) ? 'O' : app(MockExamSettings::class)->paperSet($mock, $roll, $record), 'state' => '{}',
+            'paper_set' => MockFacultyDemo::isFacultyDemoRecord($record) ? 'O' : app(MockExamSettings::class)->paperSet($mock, $roll, $record), 'state' => '{}',
         ]);
     }
 
     public function paper(object $mock, object $attempt): array
     {
         // Existing faculty attempts created under a shuffled set also render original.
-        $set = MockFacultyDemo::isDemoRecord((int) $attempt->student_record_id) ? 'O' : $attempt->paper_set;
+        $set = MockFacultyDemo::isFacultyDemoRecord((int) $attempt->student_record_id) ? 'O' : $attempt->paper_set;
         return $this->papers->forSet(json_decode($mock->questions, true, flags: JSON_THROW_ON_ERROR), $set, $mock->seed);
     }
 
@@ -43,7 +43,7 @@ class JeeMockAttempts
             }
             $now = now()->timestamp;
             // Faculty demo: no reading lock, no deadline, no auto-submit.
-            $demo = MockFacultyDemo::isDemoRecord($record);
+            $demo = MockFacultyDemo::isFacultyDemoRecord($record);
             $statePre = json_decode($attempt->state, true) ?: [];
             // Demo sees exact student reading phase; only Skip button unlocks early.
             $unlock = ($demo && !empty($statePre['reading_skipped_at'])) ? (int) $statePre['reading_skipped_at'] : $attempt->started_at + JeeMockPaper::READING;
@@ -151,7 +151,7 @@ class JeeMockAttempts
     public function finalizeExpired(): void
     {
         DB::table('jee_attempts')->whereNull('submitted_at')
-            ->whereNotIn('student_record_id', MockFacultyDemo::demoRecordIds() ?: [0])
+            ->whereNotIn('student_record_id', array_values(array_filter(MockFacultyDemo::demoRecordIds(), fn ($id) => MockFacultyDemo::isFacultyDemoRecord($id))) ?: [0])
             ->where('started_at', '<=', now()->timestamp - JeeMockPaper::READING - JeeMockPaper::WRITING)
             ->chunkById(50, function ($attempts) {
                 $mocks = DB::table('jee_mocks')->whereIn('id', $attempts->pluck('jee_mock_id'))->get()->keyBy('id');

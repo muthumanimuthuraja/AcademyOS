@@ -33,13 +33,20 @@ class MockFacultyDemo
     {
         return $user && !empty($user->is_demo);
     }
+    /** studentadminsimplify = exact original student (2026-12-28): all exams
+     *  entry-open, but NO answers/solutions/proofread/editor/reset/skip;
+     *  shuffled set, reading, timer, fullscreen violations like students. */
+    public static function isStudentDemoUser($user): bool { return self::isDemoUser($user) && ($user->username ?? null) === self::USERNAME; }
+    public static function isFacultyDemoUser($user): bool { return self::isDemoUser($user) && !self::isStudentDemoUser($user); }
+    public static function isStudentDemoRecord(int $id): bool { return DB::table('student_records')->where('id',$id)->value('roll') === self::ROLL; }
+    public static function isFacultyDemoRecord(int $id): bool { return self::isDemoRecord($id) && !self::isStudentDemoRecord($id); }
 
     /** Tenant slug where a faculty (is_demo, faculty_demo membership,
      *  ses001..35 FAC-linked) login lands: the Question Paper Editor
      *  hub. Null for admins/students/real staff-only logins. */
     public static function editorTenantSlug($user): ?string
     {
-        if (!self::isDemoUser($user)) return null;
+        if (!self::isFacultyDemoUser($user)) return null;
         $roles = DB::table('tenant_memberships as m')->join('tenants as t','t.id','=','m.tenant_id')
             ->where('m.user_id',$user->id)->where('m.active',true)
             ->whereIn('t.status',['trial','active'])->where('t.slug','not like','demo-%')
@@ -52,7 +59,7 @@ class MockFacultyDemo
      *  unlinked faculty/demo accounts keep their existing access. */
     public static function canProofread($user): bool
     {
-        if (!self::isDemoUser($user) || !Schema::hasTable('staff_members')) return self::isDemoUser($user);
+        if (!self::isFacultyDemoUser($user) || !Schema::hasTable('staff_members')) return self::isFacultyDemoUser($user);
         $linked = DB::table('staff_members')->where('user_id', $user->id)->where('status','active');
         if (!(clone $linked)->exists()) return true;
         return (clone $linked)->exists(); // all active faculty staff may proofread/edit (Muthu 2026-12-23)

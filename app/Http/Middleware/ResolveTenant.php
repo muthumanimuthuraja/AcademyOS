@@ -27,7 +27,7 @@ class ResolveTenant {
             $editor = $request->routeIs('tenant.jee.questions.*','tenant.neet.questions.*',
                 'tenant.prime.questions.*','tenant.question-editor.index','tenant.question-editor.console',
                 'tenant.question-errors.index','tenant.question-errors.store')
-                && !$request->routeIs('tenant.jee.questions.invalid','tenant.neet.questions.invalid',
+                && \App\Services\MockFacultyDemo::canProofread($request->user()) && !$request->routeIs('tenant.jee.questions.invalid','tenant.neet.questions.invalid',
                     'tenant.prime.questions.invalid');
             // Old bookmarks / Overview / Staff Management links land
             // faculty on the editor (or My Staff) instead of a 403.

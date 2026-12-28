@@ -42,11 +42,11 @@
         @endif
     </p>
     @endif
-    @if(!empty($demo) || in_array($track, ['jee','neet'], true))
+    @if(!empty($demo) || !empty($studentDemo) || in_array($track, ['jee','neet'], true))
     <nav class="mock-track" aria-label="Choose exam track">
         <a href="{{ route('jee.index') }}" @if($track === 'jee') aria-current="page" @endif>JEE</a>
         <a href="{{ route('neet.index') }}" @if($track === 'neet') aria-current="page" @endif>NEET</a>
-        @if(!empty($demo))<a href="{{ route('prime.index') }}" @if($track === 'prime') aria-current="page" @endif>Prime Foundation</a>@endif
+        @if(!empty($demo) || !empty($studentDemo))<a href="{{ route('prime.index') }}" @if($track === 'prime') aria-current="page" @endif>Prime Foundation</a>@endif
     </nav>
     @else
     <p><small><a href="{{ route('mock.tests.index', ['change' => 1]) }}">Change class</a></small></p>
@@ -68,11 +68,11 @@
     @php $featuredGt = collect($available)->map(fn ($a) => preg_match('/GT[-\s]*(\d+)/i', $a[0]->title, $m) ? (int) $m[1] : -1)->max(); @endphp
     <ul class="visual-chart" role="list">
         @forelse($available as [$mock, $student, $studentClass, $attemptStatus])
-            @php $entryState = app(\App\Services\MockExamSettings::class)->entryStateForRecord($mock, $student->id)['state']; $entryClosed = empty($demo) && $entryState === 'closed' && !in_array($attemptStatus ?? '', ['in_progress','submitted'], true); @endphp
+            @php $entryState = app(\App\Services\MockExamSettings::class)->entryStateForRecord($mock, $student->id)['state']; $entryClosed = empty($demo) && empty($studentDemo) && $entryState === 'closed' && !in_array($attemptStatus ?? '', ['in_progress','submitted'], true); @endphp
             <li @if(preg_match('/GT[-\s]*(\d+)\b/i', $mock->title, $gm) && (int) $gm[1] === $featuredGt) class="featured" @endif>@if($entryClosed)<div class="mock-card" aria-disabled="true">@else<a href="{{ route($track.'.attempt', [$mock->id, $student->id]) }}">@endif
                 @if(preg_match('/GT[-\s]*(\d+)\b/i', $mock->title, $gm) && (int) $gm[1] === $featuredGt)<span class="featured-badge">⭐ NEXT EXAM · GT-{{ $featuredGt }}</span>@endif
                 <strong>{{ $mock->title }}</strong>
-                @php $sched = empty($demo) ? app(\App\Services\MockExamSettings::class)->scheduleLabel($mock) : 'Entry open for faculty demo'; @endphp
+                @php $sched = (!empty($demo) || !empty($studentDemo)) ? 'Entry open' : app(\App\Services\MockExamSettings::class)->scheduleLabel($mock); @endphp
                 @if($sched)<small>{{ $sched }}</small>@endif
                 @include('mock-tests.entry-countdown', ['mock' => $mock, 'variant' => 'card', 'recordId' => $student->id])
                 <small>Class {{ $studentClass }} · {{ $student->institution }} · {{ $student->name }}</small>

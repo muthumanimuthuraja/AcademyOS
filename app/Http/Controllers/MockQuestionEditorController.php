@@ -284,6 +284,6 @@ class MockQuestionEditorController
                 ->where('user_id', $request->user()?->id)->where('status', 'active')->exists();
         abort_unless(in_array($role, ['owner', 'org_admin'], true) || $staffFaculty
             || ($role === \App\Services\MockFacultyDemo::ROLE
-                && \App\Services\MockFacultyDemo::isDemoUser($request->user())), 403);
+                && \App\Services\MockFacultyDemo::isFacultyDemoUser($request->user())), 403);
     }
 }

@@ -20,7 +20,7 @@ class PrimeMockAttempts
         DB::table('prime_attempts')->insertOrIgnore([
             'prime_mock_id' => $mock->id, 'student_record_id' => $record, 'started_at' => now()->timestamp,
             // Faculty/demo always see the ORIGINAL unshuffled paper (Muthu 2026-12-17).
-            'paper_set' => MockFacultyDemo::isDemoRecord($record) ? 'O' : app(MockExamSettings::class)->paperSet($mock, $roll, $record),
+            'paper_set' => MockFacultyDemo::isFacultyDemoRecord($record) ? 'O' : app(MockExamSettings::class)->paperSet($mock, $roll, $record),
             // New attempts use Maths20/Science30 shuffle; marker pins the
             // order for this attempt's whole life (answers are index-based).
             'state' => json_encode(['shuffle' => PrimeMockPaper::SHUFFLE_V2], JSON_THROW_ON_ERROR),
@@ -30,7 +30,7 @@ class PrimeMockAttempts
     public function paper(object $mock, object $attempt): array
     {
         // Existing faculty attempts created under a shuffled set also render original.
-        $set = MockFacultyDemo::isDemoRecord((int) $attempt->student_record_id) ? 'O' : $attempt->paper_set;
+        $set = MockFacultyDemo::isFacultyDemoRecord((int) $attempt->student_record_id) ? 'O' : $attempt->paper_set;
         // Attempts started before the Maths20/Science30 shuffle have no
         // marker: keep their legacy per-subject order untouched.
         $state = json_decode($attempt->state ?? '{}', true) ?: [];
@@ -50,7 +50,7 @@ class PrimeMockAttempts
             }
             $now = now()->timestamp;
             // Faculty demo: no reading lock, no deadline, no auto-submit.
-            $demo = MockFacultyDemo::isDemoRecord($record);
+            $demo = MockFacultyDemo::isFacultyDemoRecord($record);
             $statePre = json_decode($attempt->state, true) ?: [];
             // Demo sees exact student reading phase; only Skip button unlocks early.
             $unlock = ($demo && !empty($statePre['reading_skipped_at'])) ? (int) $statePre['reading_skipped_at'] : $attempt->started_at + PrimeMockPaper::READING;
@@ -157,7 +157,7 @@ class PrimeMockAttempts
     public function finalizeExpired(): void
     {
         DB::table('prime_attempts')->whereNull('submitted_at')
-            ->whereNotIn('student_record_id', MockFacultyDemo::demoRecordIds() ?: [0])
+            ->whereNotIn('student_record_id', array_values(array_filter(MockFacultyDemo::demoRecordIds(), fn ($id) => MockFacultyDemo::isFacultyDemoRecord($id))) ?: [0])
             ->where('started_at', '<=', now()->timestamp - PrimeMockPaper::READING - PrimeMockPaper::WRITING)
             ->chunkById(50, function ($attempts) {
                 $mocks = DB::table('prime_mocks')->whereIn('id', $attempts->pluck('prime_mock_id'))->get()->keyBy('id');

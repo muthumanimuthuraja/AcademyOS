@@ -19,9 +19,9 @@
         </ul>
         @error('roll')<p class="error" role="alert">{{ $message }}</p>@enderror
         @php $entryState = app(\App\Services\MockExamSettings::class)->entryStateForRecord($exam, $student->id); @endphp
-        @if(empty($demo) && $entryState['state'] === 'upcoming')
+        @if(empty($demo) && empty($entryOpen) && $entryState['state'] === 'upcoming')
         <p role="status"><strong>Please wait calmly.</strong> Entry opens at {{ $entryState['opens_label'] }} IST — this page will refresh itself when the gate opens.</p>
-        @elseif(empty($demo) && $entryState['state'] === 'closed')
+        @elseif(empty($demo) && empty($entryOpen) && $entryState['state'] === 'closed')
         <p class="error" role="alert"><strong>Entry closed.</strong> This exam is not open for new entry. If you already submitted, open <a href="{{ route('student.results.index') }}">My exam results</a> to see your result.</p>
         @else
         <form method="post" id="cbt-start-form" action="{{ route('jee.start', [$exam->id, $student->id]) }}">

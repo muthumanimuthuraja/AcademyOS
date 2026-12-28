@@ -1644,3 +1644,13 @@ Artisan::command('academyos:about', function () {
         return 0;
     }
 )->purpose('Restrict JEE FP OT 1 candidates to AA school only + faculty, attempts/settings untouched');
+
+Artisan::command('mock:reset-student-demo-attempts {--dry-run}', function () {
+    $ids = \App\Services\MockFacultyDemo::demoRecordIds();
+    $ids = array_values(array_filter($ids, fn ($id) => \App\Services\MockFacultyDemo::isStudentDemoRecord($id)));
+    foreach (['jee','neet','prime'] as $t) {
+        $q = DB::table($t.'_attempts')->whereIn('student_record_id', $ids ?: [0]);
+        $this->line($t.': '.$q->count());
+        if (!$this->option('dry-run')) $q->delete();
+    }
+})->purpose('Reset studentadminsimplify attempts to exact-student fresh state');

@@ -58,7 +58,7 @@ class MockLobbyAvailability
         if (! $user) {
             return false;
         }
-        if (MockFacultyDemo::isDemoUser($user) || ! empty($user->is_platform_admin)) {
+        if (MockFacultyDemo::isFacultyDemoUser($user) || ! empty($user->is_platform_admin)) {
             return true;
         }
         $tenantIds = array_values(array_unique(array_map('intval', iterator_to_array(

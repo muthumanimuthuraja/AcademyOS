@@ -132,7 +132,7 @@ class MockResultsCertificates
         foreach ($links as $link) {
             foreach ($this->exams((int) $link->tenant_id) as $exam) {
                 $row = collect($exam['rows'])->firstWhere('id', (int) $link->student_record_id);
-                if ((!$row || $row['status'] !== 'finished') && MockFacultyDemo::isDemoUser($user)) {
+                if ((!$row || $row['status'] !== 'finished') && MockFacultyDemo::isFacultyDemoUser($user)) {
                     // Demo sees its own submitted result tile, but is never
                     // ranked and never earns a certificate.
                     $attempt = DB::table($exam['track'].'_attempts')
@@ -158,7 +158,7 @@ class MockResultsCertificates
                 // (own score/subjects) immediately. Rank/cohort/certificate
                 // and answers/solutions stay behind the publish gate so
                 // nothing leaks while others are still writing.
-                $published = MockFacultyDemo::isDemoUser($user)
+                $published = MockFacultyDemo::isFacultyDemoUser($user)
                     || $settings->resultVisibleFor($exam['mock'], (int) $row['submitted_at']);
                 $isTopper = $published && $row['rank'] === 1;
                 $out[] = [
@@ -189,7 +189,7 @@ class MockResultsCertificates
         foreach ($links as $link) {
             foreach ($this->certificates((int) $link->tenant_id) as $cert) {
                 if ($cert['record_id'] !== (int) $link->student_record_id) continue;
-                if (!MockFacultyDemo::isDemoUser($user)
+                if (!MockFacultyDemo::isFacultyDemoUser($user)
                     && !$settings->resultVisibleFor($cert['mock'], $cert['submitted_at'])) continue;
                 $cert['url'] = route('student.certificates.top',
                     [$cert['track'], $cert['mock_id'], $cert['record_id']]);

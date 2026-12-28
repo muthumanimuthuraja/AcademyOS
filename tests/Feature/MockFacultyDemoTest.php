@@ -479,7 +479,7 @@ class MockFacultyDemoTest extends TestCase
         $this->get('/jee')->assertOk()->assertSee('JEE GT 10');
         $this->get('/t/school-demo/faculty-reviewers')->assertForbidden();
     }
-    public function test_student_tab_both_classes_all_exams_no_locks_answers_visible(): void
+    public function test_studentadmin_exact_student_all_exams_open_no_answers(): void
     {
         [$tenant, $student, $jeeMock, $jeeRecord, $neetMock] = $this->setupAll();
         $this->assertSame(0, Artisan::call('mock:create-faculty-demo', ['tenant' => 'school-demo']));
@@ -509,7 +509,7 @@ class MockFacultyDemoTest extends TestCase
         // Locked Prime exam starts; exact student console + answer/solution.
         $this->post("/prime/$primeMock/$demoRecord/start")->assertRedirect(route('prime.attempt', [$primeMock, $demoRecord]));
         $this->get("/prime/$primeMock/$demoRecord")->assertOk()
-            ->assertSee('Answer key: B')->assertSee('Sol 1');
+            ->assertDontSee('Answer key')->assertDontSee('Sol 1')->assertDontSee('Skip reading');
         $this->post('/logout');
 
         // Student tab + Simplify JEE class.
@@ -518,8 +518,8 @@ class MockFacultyDemoTest extends TestCase
             ->assertRedirect(route('jee.index'));
         $this->post("/jee/$jeeMock/$demoRecord/start")->assertRedirect(route('jee.attempt', [$jeeMock, $demoRecord]));
         $this->get("/jee/$jeeMock/$demoRecord")->assertOk()
-            ->assertSee('Answer key: B')->assertSee('Sol 1');
+            ->assertDontSee('Answer key')->assertDontSee('Sol 1')->assertDontSee('Skip reading');
         $this->post("/neet/$neetMock/$demoRecord/start")->assertRedirect(route('neet.attempt', [$neetMock, $demoRecord]));
-        $this->get("/neet/$neetMock/$demoRecord")->assertOk()->assertSee('Answer key: B');
+        $this->get("/neet/$neetMock/$demoRecord")->assertOk()->assertDontSee('Answer key')->assertDontSee('Sol 1');
     }
 }

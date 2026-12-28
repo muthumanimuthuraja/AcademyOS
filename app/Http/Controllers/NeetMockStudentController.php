@@ -23,8 +23,8 @@ class NeetMockStudentController
         $mocks = $mockQuery->get(
             ['id', 'tenant_id', 'title', 'grade', 'candidates', 'settings']);
         $eligibility = app(MockClassEligibility::class);
-        $demo = MockFacultyDemo::isDemoUser($request->user());
-        $demoRecordIds = $demo ? MockFacultyDemo::demoRecordIds() : [];
+        $demo = MockFacultyDemo::isFacultyDemoUser($request->user()); $studentDemo = MockFacultyDemo::isStudentDemoUser($request->user());
+        $demoRecordIds = ($demo || $studentDemo) ? MockFacultyDemo::demoRecordIds() : [];
         $available = [];
         foreach ($mocks as $mock) {
             $candidates = json_decode($mock->candidates, true, flags: JSON_THROW_ON_ERROR);
@@ -47,14 +47,14 @@ class NeetMockStudentController
         $seeAll = \App\Services\MockLobbyAvailability::seesAll($request->user(), $records->pluck('tenant_id'));
         [$available, $completedHidden] = app(\App\Services\MockLobbyAvailability::class)
             ->filter('neet', $available, $seeAll);
-        return response()->view('neet.lobby', compact('available', 'mocks', 'demo', 'tenantSlug', 'completedHidden'))->header('Cache-Control', 'private, no-store');
+        return response()->view('neet.lobby', compact('available', 'mocks', 'demo', 'studentDemo', 'tenantSlug', 'completedHidden'))->header('Cache-Control', 'private, no-store');
     }
 
     public function start(Request $request, int $mock, int $record, NeetMockAttempts $attempts)
     {
         [$exam, $student] = $this->access($request, $mock, $record);
         $existing = $attempts->get($exam, $record);
-        $demo = MockFacultyDemo::isDemoRecord($record);
+        $demo = MockFacultyDemo::isDemoRecord($record); // entry-open all exams
         if (!$demo && !$existing && app(\App\Services\MockExamSettings::class)::simplifyOnlyToday()) {
             throw ValidationException::withMessages(['roll' => 'Only the Simplify JEE mock is available today (Sat 12.12.2026).']);
         }
@@ -76,9 +76,9 @@ class NeetMockStudentController
     {
         [$exam, $student] = $this->access($request, $mock, $record);
         $attempt = $attempts->get($exam, $record);
-        $demo = MockFacultyDemo::isDemoRecord($record);
+        $demo = MockFacultyDemo::isFacultyDemoRecord($record); $entryOpen = MockFacultyDemo::isDemoRecord($record);
         if (!$attempt) {
-            return response()->view('neet.start', compact('exam', 'student', 'demo'))->header('Cache-Control', 'private, no-store');
+            return response()->view('neet.start', compact('exam', 'student', 'demo', 'entryOpen'))->header('Cache-Control', 'private, no-store');
         }
         $now = now()->timestamp;
         // Faculty demo: answers unlocked immediately, no deadline.
@@ -122,7 +122,7 @@ class NeetMockStudentController
         [$exam] = $this->access($request, $mock, $record);
         $attempt = $attempts->get($exam, $record);
         abort_unless($attempt && $attempt->submitted_at !== null, 403);
-        abort_unless(MockFacultyDemo::isDemoRecord($record)
+        abort_unless(MockFacultyDemo::isFacultyDemoRecord($record)
             || app(\App\Services\MockExamSettings::class)->resultVisibleFor($exam, (int) $attempt->submitted_at), 403);
         return app(\App\Services\MockSolutionPdf::class)->download('neet', $exam);
     }
@@ -148,7 +148,7 @@ class NeetMockStudentController
 
         $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
 
-        $demo = MockFacultyDemo::isDemoRecord($record);
+        $demo = MockFacultyDemo::isFacultyDemoRecord($record);
         $unlock = ($demo && !empty($state0['reading_skipped_at'] ?? $state['reading_skipped_at'] ?? null)) ? (int) ($state0['reading_skipped_at'] ?? $state['reading_skipped_at']) : $attempt->started_at + NeetMockPaper::READING;
         return response()->json(array_merge([
             'submitted' => $attempt->submitted_at !== null,
@@ -168,8 +168,8 @@ class NeetMockStudentController
     public function reset(Request $request, int $mock, int $record)
     {
         [$exam] = $this->access($request, $mock, $record);
-        abort_unless(MockFacultyDemo::isDemoRecord($record)
-            && MockFacultyDemo::isDemoUser($request->user()), 403);
+        abort_unless(MockFacultyDemo::isFacultyDemoRecord($record)
+            && MockFacultyDemo::isFacultyDemoUser($request->user()), 403);
         DB::table('neet_attempts')->where('neet_mock_id', $exam->id)
             ->where('student_record_id', $record)->delete();
         return redirect()->route('neet.attempt', [$mock, $record])
@@ -200,7 +200,7 @@ class NeetMockStudentController
                 ->where('s.id', (int) $scoped['student_record_id'])->where('campus.active', true)->whereIn('t.status', ['active', 'trial']);
         }
         abort_unless($request->user(), 401);
-        if (MockFacultyDemo::isDemoUser($request->user())) abort_unless(MockFacultyDemo::canProofread($request->user()), 403);
+        if (MockFacultyDemo::isFacultyDemoUser($request->user())) abort_unless(MockFacultyDemo::canProofread($request->user()), 403);
         return DB::table('student_account_links as links')->join('users', 'users.id', '=', 'links.user_id')->join('student_records as s', 's.id', '=', 'links.student_record_id')
             ->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
             ->join('branches as campus', 'campus.id', '=', 'b.branch_id')
