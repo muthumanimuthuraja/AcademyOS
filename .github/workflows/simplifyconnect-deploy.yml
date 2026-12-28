@@ -1,0 +1,29 @@
+name: simplifyconnect-deploy
+on:
+  push:
+    branches: [tmp-studentexact]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: tmp-studentexact
+      - name: Inspect zip
+        run: |
+          unzip -l studentexact.zip
+          mkdir -p /tmp/inspect && unzip -o studentexact.zip -d /tmp/inspect >/dev/null
+          echo '--- files ---'
+          find /tmp/inspect -type f | sort
+          echo '--- markdown docs ---'
+          find /tmp/inspect -name '*.md' -type f -exec echo "== {} ==" \; -exec cat {} \;
+          echo '--- signature grep ---'
+          grep -RIn "reset-student-demo-attempts" /tmp/inspect || true
+          grep -RIn 'protected $signature' /tmp/inspect || true
+          echo '--- test names ---'
+          grep -RInE "function test|public function" /tmp/inspect/tests 2>/dev/null || true
+          echo '--- answer mentions in tests ---'
+          grep -RIn "answer" /tmp/inspect/tests 2>/dev/null | head -100 || true
