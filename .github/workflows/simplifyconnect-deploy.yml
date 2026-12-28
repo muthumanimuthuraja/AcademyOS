@@ -1,4 +1,4 @@
-name: Publish openfpot1 and deploy simplifyconnect
+name: Publish neetfpot1q42 and deploy simplifyconnect
 
 on:
   push:
@@ -20,27 +20,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Inspect openfpot1, publish to main, package files
+      - name: Inspect neetfpot1q42, publish to main, package files
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          test -f openfpot1.zip
-          unzip -l openfpot1.zip
+          test -f neetfpot1q42.zip
+          unzip -l neetfpot1q42.zip
           rm -rf /tmp/extract /tmp/main
           mkdir -p /tmp/extract
-          unzip -Z1 openfpot1.zip > /tmp/entries.txt
+          unzip -Z1 neetfpot1q42.zip > /tmp/entries.txt
           cat /tmp/entries.txt
           if grep -Eq '(^/|(^|/)\.\.(/|$)|^\.git/|(^|/)\.env$|(^|/)vendor/|(^|/)node_modules/)' /tmp/entries.txt; then
             echo 'Unsafe zip entry found' >&2
             exit 1
           fi
-          unzip -q openfpot1.zip -d /tmp/extract
-          grep -RInE 'open-fpot1|countdown|NEET|neet' /tmp/extract --exclude='*.zip' | head -200 || true
+          unzip -q neetfpot1q42.zip -d /tmp/extract
+          grep -RInE 'fix-neet-fpot1-q42|countdown|NEET|neet' /tmp/extract --exclude='*.zip' | head -200 || true
           (cd /tmp/extract && find . -type f -printf '%P\n' | sort | tee /tmp/files.txt)
           git clone --depth 1 --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" /tmp/main
-          rsync -a --exclude='.git/' --exclude='.github/workflows/simplifyconnect-deploy.yml' --exclude='openfpot1.zip' /tmp/extract/ /tmp/main/
+          rsync -a --exclude='.git/' --exclude='.github/workflows/simplifyconnect-deploy.yml' --exclude='neetfpot1q42.zip' /tmp/extract/ /tmp/main/
           cd /tmp/main
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -49,22 +49,22 @@ jobs:
           if git diff --cached --quiet; then
             echo 'No changes to publish to main.'
           else
-            git commit -m 'Publish openfpot1'
+            git commit -m 'Publish neetfpot1q42'
             git push origin HEAD:main
           fi
           echo "main_sha=$(git rev-parse HEAD)"
-          grep -Ev '^(\.github/workflows/simplifyconnect-deploy\.yml|openfpot1\.zip)$' /tmp/files.txt > /tmp/deploy-files.txt || true
+          grep -Ev '^(\.github/workflows/simplifyconnect-deploy\.yml|neetfpot1q42\.zip)$' /tmp/files.txt > /tmp/deploy-files.txt || true
           if [ -f resources/views/neet/start.blade.php ]; then
             echo 'resources/views/neet/start.blade.php' >> /tmp/deploy-files.txt
           fi
           sort -u /tmp/deploy-files.txt -o /tmp/deploy-files.txt
           cat /tmp/deploy-files.txt
           test -s /tmp/deploy-files.txt
-          tar -czf /tmp/openfpot1.tar.gz -T /tmp/deploy-files.txt
-          tar -tzf /tmp/openfpot1.tar.gz
-          sha256sum /tmp/openfpot1.tar.gz
+          tar -czf /tmp/neetfpot1q42.tar.gz -T /tmp/deploy-files.txt
+          tar -tzf /tmp/neetfpot1q42.tar.gz
+          sha256sum /tmp/neetfpot1q42.tar.gz
 
-      - name: Deploy to simplifyconnect, open FPOT1 now, verify NEET start
+      - name: Deploy to simplifyconnect, fix NEET FPOT1 Q42 dry+real, verify NEET start
         env:
           SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
           SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
@@ -85,20 +85,20 @@ jobs:
           SSH_OPTS=(-i ~/.ssh/id_deploy -p "$SSH_PORT" -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new)
           SCP_OPTS=(-i ~/.ssh/id_deploy -P "$SSH_PORT" -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new)
           echo "Deploying to ${SSH_USER}@${SSH_HOST}:${SSH_PORT} app=${APP_PATH}"
-          scp "${SCP_OPTS[@]}" /tmp/openfpot1.tar.gz "${SSH_USER}@${SSH_HOST}:/tmp/openfpot1.tar.gz"
+          scp "${SCP_OPTS[@]}" /tmp/neetfpot1q42.tar.gz "${SSH_USER}@${SSH_HOST}:/tmp/neetfpot1q42.tar.gz"
           ssh "${SSH_OPTS[@]}" "${SSH_USER}@${SSH_HOST}" "APP_PATH='$APP_PATH' bash -s" <<'REMOTE'
           set -euo pipefail
           cd "$HOME/$APP_PATH"
           pwd
           test -f artisan
-          tar -xzf /tmp/openfpot1.tar.gz
-          rm -f /tmp/openfpot1.tar.gz
+          tar -xzf /tmp/neetfpot1q42.tar.gz
+          rm -f /tmp/neetfpot1q42.tar.gz
           php artisan optimize:clear
           php artisan migrate --force
           php artisan view:cache
-          php artisan list --raw | grep -E '^mock:open-fpot1-now'
-          php artisan mock:open-fpot1-now simplify --dry-run
-          php artisan mock:open-fpot1-now simplify
+          php artisan list --raw | grep -E '^mock:fix-neet-fpot1-q42'
+          php artisan mock:fix-neet-fpot1-q42 simplify --dry-run
+          php artisan mock:fix-neet-fpot1-q42 simplify
           php artisan optimize:clear
           echo '--- verify NEET start: settings + countdown ---'
           date '+remote_time=%F %T %Z'
@@ -111,4 +111,4 @@ jobs:
           code=$(curl -L -o /dev/null -s -w '%{http_code}' --max-time 30 https://exam.simplifyconnect.in/ || true)
           echo "https://exam.simplifyconnect.in/ -> $code"
           case "$code" in 200|301|302|303|307|308) ;; *) echo 'Unexpected HTTP status' >&2; exit 1;; esac
-          echo 'openfpot1 deployed, mock:open-fpot1-now simplify dry+real done.'
+          echo 'neetfpot1q42 deployed, mock:fix-neet-fpot1-q42 simplify dry+real done.'
