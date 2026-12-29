@@ -172,5 +172,6 @@ document.querySelectorAll('body *').forEach(function(el){var r=el.getBoundingCli
 function run(){paint();setTimeout(paint,200);setTimeout(paint,600);setTimeout(paint,1200);setTimeout(paint,2500);}
 new MutationObserver(run).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();})();</script>
+<style>/* scroll-drag-v57 */html{scroll-behavior:auto!important}body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto;touch-action:pan-x pan-y}</style>
 </body>
 </html>
