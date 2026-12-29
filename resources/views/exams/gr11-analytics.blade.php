@@ -3,7 +3,7 @@
 <div class="workspace-hero"><h1>Grade 11 Analytics — Executive Dashboard</h1><p>{{ $class['students'] }} AA students · Board + JEE/NEET OT · {{ $class['half_note'] }}</p></div>
 <form method="get"><label>Student AA roll <input name="roll" placeholder="AA-11101" value="{{ request('roll') }}"></label><button>View report card</button></form>
 <section class="panel"><h2>School / JEE / NEET Summary (Excel only)</h2>
-<p>8 Excel files-la from only. Live/website exam marks mix pannala.</p>
+<p>8 Excel files-la from only. Live/website exam marks mix not counted.</p>
 @foreach($class['extra']['levels'] as $level=>$v)<p><strong>{{ $level }}</strong> ({{ $v['n'] }} students)@isset($v['ot_avg']) · OT avg {{ $v['ot_avg'] }}%@endisset · Board avg {{ $v['board_avg'] }}% · Quarterly bands: @foreach($v['bands'] as $st=>$n) {{ $st }} {{ $n }} ·@endforeach</p>@endforeach</section>
 <section class="panel"><h2>1 · OBJECTIVE — OT 1–16 + CT 1–4 only</h2><h3>KPI</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
 @foreach([['Objective mean',$class['objective']['mean']??'—',209],['Board mean',$class['board']['mean']??'—',155],['Objective topper avg',$class['objective']['max']??'—',209],['Board pass %',$class['board']['pass']??'—',29]] as [$l,$v,$hue])
