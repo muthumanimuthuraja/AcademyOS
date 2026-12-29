@@ -274,7 +274,7 @@ html { scroll-behavior:smooth; }
         if (pending.size) sessionStorage.setItem(offlineKey, JSON.stringify(Array.from(pending.entries())));
         else sessionStorage.removeItem(offlineKey);
     }
-    const now = () => serverTime + (performance.now() - start) / 1000;
+    let flushTimer = null; let lastFlushAt = 0; let finalFlushAt = 0; let lastDeadlineAt = 0; function scheduleFlush(delay = 3000) { if (flushTimer || finished || demo) return; flushTimer = setTimeout(() => { flushTimer = null; retryPending(true); }, delay); } const now = () => serverTime + (performance.now() - start) / 1000;
 
     function refreshPalette() {
         let answered = 0, visible = 0;
@@ -340,7 +340,7 @@ html { scroll-behavior:smooth; }
             try {
                 let response;
                 try {
-                    response = await fetch(saveUrl, {method:'POST', headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token}, body:JSON.stringify({...payload, content_version:contentVersion})});
+                    const controller = new AbortController(); setTimeout(() => controller.abort(), 8000); response = await fetch(saveUrl, {method:'POST', signal:controller.signal, headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token}, body:JSON.stringify({...payload, content_version:contentVersion})});
                 } catch {
                     response = null;
                 }
@@ -389,7 +389,7 @@ html { scroll-behavior:smooth; }
                     return;
                 }
                 if (key !== null && pending.get(key) === payload && !finished) {
-                    message.textContent = 'Connection interrupted. This answer is stored on this device and will retry.';
+                    message.textContent = 'Connection interrupted. This answer is stored on this device and will retry.'; scheduleFlush(deadline - now() <= 120 ? 2000 : 5000);
                 }
                 if (payload.finish) {
                     submit.disabled = false;
@@ -397,7 +397,7 @@ html { scroll-behavior:smooth; }
                 }
                 if (deadlineCheck) { deadlineCheck = false; ending = false; }
             } catch {
-                if (!quiet || pending.size) message.textContent = 'Could not confirm the save. Your answer remains queued for retry.';
+                if (!quiet || pending.size) message.textContent = 'Could not confirm the save. Your answer remains queued for retry.'; if (pending.size) scheduleFlush(deadline - now() <= 120 ? 2000 : 5000);
                 if (payload.finish) {
                     submit.disabled = false;
                     ending = false;
@@ -406,13 +406,13 @@ html { scroll-behavior:smooth; }
         };
         queue = queue.then(send, send);
     }
-    function retryPending() {
+    function flushPending() { retryPending(true); return queue; } function retryPending(force = false) { if (paused || (!demo && now() < unlock)) return; const stamp = Date.now(); if (!force && stamp - lastFlushAt < 2000) return; lastFlushAt = stamp;
         if (!navigator.onLine || finished) return;
         for (const payload of pending.values()) save(payload, true);
         if (pending.size === 0 && navigator.onLine) message.textContent = 'All answers saved';
     }
-    window.addEventListener('online', retryPending);
-    window.addEventListener('pagehide', () => {
+    function applyPendingToUi() { for (const [index, payload] of pending.entries()) { if (!panes[index]) continue; if (payload.answer === null || payload.answer === undefined) delete selected[index]; else selected[index] = payload.answer; flagged[index] = !!payload.review; panes[index].querySelectorAll('input[type=radio]').forEach(input => input.checked = input.value === payload.answer); const number = panes[index].querySelector('[data-number]'); if (number) number.value = payload.answer ?? ''; } if (pending.size) { refreshPalette(); message.textContent = 'Restored unsaved answers from this device. Saving...'; } } applyPendingToUi(); if (pending.size) scheduleFlush(500); window.addEventListener('online', retryPending); document.addEventListener('visibilitychange', () => { if (!document.hidden && !finished && (active || pending.size)) { flushPending(); if (active) { flushPending(); save({focus:current}, true); } } });
+    window.addEventListener('pagehide', () => { if (!finished && !paused && (demo || now() >= unlock)) { for (const payload of pending.values()) fetch(saveUrl, {method:'POST', keepalive:true, headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token}, body:JSON.stringify({...payload, content_version:contentVersion})}).catch(() => {}); if (!demo && now() >= deadline) fetch(saveUrl, {method:'POST', keepalive:true, headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':token}, body:JSON.stringify({finish:true, content_version:contentVersion})}).catch(() => {}); }
         if (!active || finished || pending.size === 0) return;
         persistPending();
     });
@@ -441,14 +441,14 @@ html { scroll-behavior:smooth; }
             active = writable;
             panes.forEach(pane => pane.querySelector('fieldset').disabled = !active);
             finish.disabled = !active;
-            if (active) save({focus:current}, true);
+            if (active) { flushPending(); save({focus:current}, true); }
         }
         const left = Math.max(0, Math.ceil((time < unlock ? unlock : deadline) - time));
         document.getElementById('jee-clock').textContent = (demo && time >= unlock) ? 'No time limit' : [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map(value => String(value).padStart(2, '0')).join(':');
         document.getElementById('jee-phase').textContent = demo ? (time < unlock ? 'Reading time · answers locked (demo)' : 'Faculty demo · student view') : (paused ? 'Paused by admin · answers locked' : (time < unlock ? 'Reading time · answers locked' : (time < deadline ? 'Active exam' : 'Time ended · submitting')));
-        if (time >= deadline && !ending && !finished && !paused) {
+        if (!demo && !paused && !finished && time < deadline && deadline - time <= 60 && pending.size && time - finalFlushAt >= 10) { finalFlushAt = time; message.textContent = 'Final minute: saving your answers... stay connected.'; flushPending(); } if (time >= deadline && !ending && !finished && !paused && time - lastDeadlineAt >= 5) { lastDeadlineAt = time;
             // Re-check server deadline first (emergency extend may have moved it).
-            ending = true; deadlineCheck = true;
+            ending = true; flushPending(); deadlineCheck = true;
             save({focus:current}, true);
         }
     }
@@ -504,10 +504,9 @@ html { scroll-behavior:smooth; }
         if (!demo && !finished && !document.hidden && (paused || now() < unlock)) {
             save({focus:current}, true); // learn resume/extend/unlock from server
         } else if (active && !document.hidden) {
-            retryPending();
-            save({focus:current}, true);
-        } else if (active && pending.size) {
-            retryPending();
+            retryPending(); save({focus:current}, true);
+        } else if (!demo && (active || ending) && (pending.size || deadline - now() <= 120)) {
+            retryPending(); save({focus:current}, true);
         }
     }, 10000);
 
