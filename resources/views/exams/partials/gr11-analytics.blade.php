@@ -183,7 +183,19 @@ section.panel .g11-donut{clip-path:circle(50%);overflow:hidden;background:transp
 section.panel div:has(.g11-donut){background:transparent!important;border:0!important;box-shadow:none!important}
 section.panel .g11-row b{white-space:normal!important;overflow-wrap:anywhere;text-align:left}
 .pd{background:linear-gradient(155deg,rgba(22,35,63,.94),rgba(18,36,77,.90))!important}.pd article{background:linear-gradient(150deg,rgba(30,48,87,.82),rgba(22,35,63,.88))!important}.pd article:nth-of-type(even){background:linear-gradient(150deg,rgba(15,26,51,.90),rgba(18,36,77,.88))!important}
-/* myresults-v11 taller metric boxes */ .g11-mobj .g11-row,.g11-msub .g11-row{min-height:172px;height:172px} .g11-mobj .g11-row b,.g11-msub .g11-row b{font-size:22px}</style>
+/* myresults-v11 taller metric boxes */ .g11-mobj .g11-row,.g11-msub .g11-row{min-height:172px;height:172px} .g11-mobj .g11-row b,.g11-msub .g11-row b{font-size:22px}
+/* visuals-pattern-v12 merge boxes one pattern, equal aligned, compact */
+section.panel[data-g11panel=visuals]{padding:18px}
+section.panel[data-g11panel=visuals] .g11-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:1fr;gap:14px!important;align-items:stretch;margin:14px 0}
+section.panel[data-g11panel=visuals] .g11-card{height:100%!important;min-height:340px;display:flex;flex-direction:column;justify-content:flex-start;padding:18px;box-sizing:border-box}
+section.panel[data-g11panel=visuals] .g11-card h3{margin:0 0 12px;font-size:19px;line-height:1.3}
+section.panel[data-g11panel=visuals] .g11-card svg{width:100%;height:auto;max-height:250px;flex:1}
+section.panel[data-g11panel=visuals] .g11-card p{margin-top:auto;padding-top:10px}
+.g11-merge-box{background:linear-gradient(150deg,rgba(30,48,87,.82),rgba(22,35,63,.90));border:1px solid rgba(125,211,252,.32);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 10px 28px rgba(2,6,23,.30);backdrop-filter:blur(14px);color:#fff;overflow-x:auto}
+.g11-merge-box h3{margin:0 0 12px!important;color:#fff!important}
+@media(max-width:1000px){section.panel[data-g11panel=visuals] .g11-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:640px){section.panel[data-g11panel=visuals] .g11-grid{grid-template-columns:1fr!important}section.panel[data-g11panel=visuals] .g11-card{min-height:0}}
+</style>
 
 <div class="g11 g11-simple">
 <section class="panel g11-summary">
@@ -401,4 +413,7 @@ document.addEventListener('click',function(e){setTimeout(function(){var pop=docu
 </script>
 <script>/* myresults-heat-rank-v11 */
 document.addEventListener('click',function(){setTimeout(function(){var pop=document.getElementById('g11HeatPop');if(!pop||pop.innerText.indexOf('Rank:')>=0)return;var code=(pop.querySelector('h3')||{}).innerText||'';var rank='';var titles=document.getElementsByTagName('title');for(var i=0;i<titles.length;i++){var t=titles[i].textContent||'';if(t.indexOf(code)===0){var m=t.match(/[Rr]ank\s*(\d+)/);if(m){rank=m[1];break;}}}if(!rank){var all=document.querySelectorAll('[title],[aria-label]');for(var j=0;j<all.length;j++){var a=(all[j].getAttribute('title')||all[j].getAttribute('aria-label')||'');if(a.indexOf(code)===0){var mm=a.match(/[Rr]ank\s*(\d+)/);if(mm){rank=mm[1];break;}}}}if(rank){var p=document.createElement('p');p.innerHTML='<b>Rank:</b> '+rank;var ps=pop.querySelectorAll('p');if(ps[0])ps[0].after(p);}},60);},true);
+</script>
+<script>/* visuals-merge-v12 */
+(function(){var panel=document.querySelector('section.panel[data-g11panel="visuals"]');if(!panel)return;var heads=panel.querySelectorAll('h3');heads.forEach(function(h){var t=h.innerText.trim();if(['Subject matrix','Objective heatmap matrix — subject × test','Subjective heatmap matrix — subject × exam'].indexOf(t)<0)return;if(h.parentElement.classList.contains('g11-merge-box'))return;var box=document.createElement('div');box.className='g11-merge-box';h.parentNode.insertBefore(box,h);var n=h;while(n){var next=n.nextSibling;box.appendChild(n);if(next&&next.nodeType===1&&next.tagName==='H3')break;n=next;}});})();
 </script>
