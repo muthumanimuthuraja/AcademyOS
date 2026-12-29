@@ -98,5 +98,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 document.addEventListener('click',function(){setTimeout(run,60);},true);})();</script>
 <style>/* no-offset-shadow-v63 */main article::before,main article::after,main section::before,main section::after,main details::before,main details::after{background:transparent!important;border:none!important;box-shadow:none!important;outline:none!important}</style>
 <style>/* no-green-orange-glow-v67 */body *:hover{box-shadow:none!important;outline:none!important;filter:none!important}main article,main details,main section,main div{border-color:rgba(148,163,184,.4)!important;outline:none!important}main [role=tab]:hover,main button:hover,main a:hover,main [role=tab][aria-selected=true]{box-shadow:none!important;outline:none!important;filter:none!important}</style>
+<style>/* no-hover-glow-bg-v68 */main [role=tab]:hover,main [role=tab]:focus{border-color:transparent!important;background-image:none!important}body a:hover,body button:hover{border-color:transparent!important}</style>
 </body>
 </html>
