@@ -1,0 +1,84 @@
+name: tmp myresults glass v2 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy2.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch v2 selectors from latest main
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/gr11-analytics.blade.php
+          python3 <<'PY'
+          import pathlib
+          G=pathlib.Path('resources/views/exams/partials/gr11-analytics.blade.php')
+          s=G.read_text()
+          css='''
+          /* myresults-glass-v2 correct panel selectors, frosted white no grey */
+          section.panel[data-g11panel]{background:linear-gradient(155deg,rgba(255,255,255,.97),rgba(239,248,255,.92))!important;color:#17233b!important;border:1px solid rgba(255,255,255,.95);border-radius:22px;padding:20px;box-shadow:0 18px 45px rgba(2,6,23,.22);backdrop-filter:blur(16px) saturate(1.2)}
+          section.panel[data-g11panel] h2{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+          section.panel[data-g11panel=summary] h2{color:#0f766e}section.panel[data-g11panel=visuals] h2{color:#6d28d9}section.panel[data-g11panel=objective] h2{color:#b45309}section.panel[data-g11panel=subjective] h2{color:#15803d}section.panel[data-g11panel=metrics] h2{color:#0369a1}section.panel[data-g11panel=details] h2{color:#be185d}
+          section.panel[data-g11panel] h3{color:#6d28d9;margin:18px 0 10px}
+          section.panel[data-g11panel] p,section.panel[data-g11panel] small{color:#475569!important}
+          section.panel .g11-card,section.panel .g11-metric{background:rgba(255,255,255,.82)!important;border:1px solid rgba(148,163,184,.35)!important;color:#17233b!important;border-radius:18px;box-shadow:0 10px 28px rgba(15,23,42,.09)}
+          section.panel .g11-grid{align-items:stretch;gap:12px}section.panel .g11-grid>*{height:100%}
+          section.panel[data-g11panel=visuals] .g11-easy{display:none!important}
+          section.panel[data-g11panel=visuals] .g11-card:has(.g11-donut){background:transparent!important;border:0!important;box-shadow:none!important;padding:4px}
+          section.panel .g11-donut b{background:#fff!important;color:#17233b!important;box-shadow:inset 0 0 0 1px rgba(148,163,184,.35)}
+          section.panel table{border-collapse:separate;border-spacing:0 6px;width:100%}
+          section.panel th{color:#0369a1!important;text-align:left;padding:8px 10px;background:transparent!important}
+          section.panel td{background:rgba(255,255,255,.78)!important;color:#17233b!important;padding:9px 10px;border-top:1px solid rgba(148,163,184,.25);border-bottom:1px solid rgba(148,163,184,.25)}
+          section.panel td:first-child{border-radius:12px 0 0 12px;font-weight:700}section.panel td:last-child{border-radius:0 12px 12px 0}
+          section.panel[data-g11panel=visuals] span[title]{width:44px!important;height:38px!important;border-radius:12px!important;font-size:13px!important;font-weight:800;box-shadow:0 4px 12px rgba(15,23,42,.14)}
+          section.panel[data-g11panel=metrics] details{background:transparent!important;border:0!important;padding:0!important;margin:0 0 18px!important}
+          section.panel[data-g11panel=metrics] summary{font-size:20px;font-weight:900;list-style:none;cursor:pointer;margin:14px 0 10px}
+          .g11-mobj ol,.g11-msub ol{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));grid-auto-rows:1fr;gap:10px;list-style:none;padding:0;margin:0}
+          .g11-mobj li,.g11-msub li{min-height:96px;height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(224,242,254,.80))!important;border:1px solid rgba(255,255,255,.95)!important;border-radius:18px;padding:14px;color:#17233b!important;box-shadow:0 10px 26px rgba(15,23,42,.10);backdrop-filter:blur(12px)}
+          .g11-msub li{background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(220,252,231,.85))!important}
+          .g11-mobj li b,.g11-msub li b,.g11-mobj li strong,.g11-msub li strong{font-size:22px;color:#0369a1}
+          @media(max-width:640px){section.panel[data-g11panel]{padding:14px}.g11-mobj ol,.g11-msub ol{grid-template-columns:repeat(2,1fr)}}
+          '''
+          if 'myresults-glass-v2' not in s:
+              assert '</style>' in s
+              s=s.replace('</style>',css+'</style>',1)
+          G.write_text(s); print('v2 patched')
+          PY
+          git diff --stat
+      - name: Publish to main and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials
+          cp resources/views/exams/partials/gr11-analytics.blade.php /tmp/patched/resources/views/exams/partials/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/exams/partials/gr11-analytics.blade.php
+          git diff --cached --stat
+          git commit -m 'My Results: frosted white panels and equal glass metric boxes v2' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/partials/parent-dashboard.blade.php
+      - name: Deploy to all roots and verify
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q myresults-glass-v2 "$root/resources/views/exams/partials/gr11-analytics.blade.php" && echo marker-v2-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          curl -s -o /dev/null -w 'my-results http %{http_code}\n' https://simplifyconnect.in/my-results || true
+          EOS
