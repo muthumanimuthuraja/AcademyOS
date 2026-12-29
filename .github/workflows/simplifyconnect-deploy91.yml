@@ -1,0 +1,83 @@
+name: tmp december name match v91 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy91.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: December name match show v91
+        run: |
+          cp storage/app/attendance/*.xlsx /tmp/attendance-v2.xlsx
+          git fetch origin main
+          git checkout origin/main -- storage/app/attendance/attendance-v2.json
+          pip install -q openpyxl
+          python3 <<'PY'
+          import json,re,openpyxl
+          def norm(x): return re.sub(r'[^A-Z0-9]','',str(x or '').upper())
+          def first(x):
+              w=re.findall(r'[A-Z]+',str(x or '').upper())
+              return w[0] if w else ''
+          def num(x):
+              try: return float(x)
+              except: return None
+          data=json.load(open('storage/app/attendance/attendance-v2.json'));students=data['students']
+          wb=openpyxl.load_workbook('/tmp/attendance-v2.xlsx',data_only=True);ws=wb.worksheets[0]
+          rows=[]
+          for row in ws.iter_rows(values_only=True):
+              cells=[str(c).strip() if c is not None else '' for c in row]
+              if any('VARSH' in c.upper() or 'SS714' in c.upper() or 'BRITNEY' in c.upper() for c in cells): print('xlsx row',cells)
+              mi=[i for i,c in enumerate(cells) if 'dec' in c.lower()]
+              if mi and len(cells)>2: rows.append((cells,mi[0]))
+          print('dec rows',len(rows))
+          for cells,mi in rows:
+              admn,name=cells[1],cells[2]
+              total=num(cells[mi+1]) if len(cells)>mi+1 else None
+              present=num(cells[mi+2]) if len(cells)>mi+2 else None
+              if present is None: continue
+              cands=[s for s in students if norm(s.get('admn_no'))==norm(admn) or norm(s.get('attendance_name'))==norm(name) or norm(s.get('name'))==norm(name)]
+              if not cands:
+                  cands=[s for s in students if first(s.get('attendance_name') or s.get('name'))==first(name) and first(name)]
+                  if len(cands)!=1: continue
+              s=cands[0]
+              s.setdefault('months',{})['dec']={'present':present,'total':total,'percent':round(present*100/total,1) if total else None}
+          print('with dec',sum(1 for s in students if (s.get('months') or {}).get('dec')),'total',len(students))
+          for tag in ['VARSHITHA','BRITNEY']:
+              print(tag,[(s.get('name'),s.get('attendance_name'),s.get('admn_no'),s.get('months')) for s in students if tag in str(s.get('name','')).upper()])
+          json.dump(data,open('storage/app/attendance/attendance-v2.json','w'))
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched && cp storage/app/attendance/attendance-v2.json /tmp/patched/
+          rm -rf storage
+          git fetch origin main
+          git checkout -B main origin/main
+          mkdir -p storage/app/attendance && cp /tmp/patched/attendance-v2.json storage/app/attendance/
+          git add -f storage/app/attendance/attendance-v2.json
+          git commit -m 'December name match show v91' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz storage/app/attendance/attendance-v2.json
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; ls -l "$root/storage/app/attendance/attendance-v2.json"; rm -f "$root/storage/framework/views/"*.php 2>/dev/null || true; fi
+          done
+          EOS
