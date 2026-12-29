@@ -1,0 +1,60 @@
+name: tmp colorful OT result v86 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy86.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Colorful OT result design v86
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/layouts/workspace.blade.php resources/views/mock-tests/submitted.blade.php
+          python3 <<'PY'
+          import pathlib,re
+          q=pathlib.Path('resources/views/layouts/workspace.blade.php');t=q.read_text()
+          t=re.sub(r'<script id="dec-box-v85">.*?</script>','',t,flags=re.S)
+          js="""<script id="colorful-ot-v86">(function(){var C=['#38bdf8','#a78bfa','#34d399','#fbbf24','#fb7185','#22d3ee','#f97316','#818cf8'];function paint(){var i=0;document.querySelectorAll('main article,main a').forEach(function(e){var tx=e.textContent||'';var ot=/OT[- ]|Objective|Mock test|Score:|Percentile|Quarterly|Discipline/.test(tx);if(!ot)return;var c=C[i++%C.length];e.style.setProperty('background','linear-gradient(135deg,'+c+'33,#16233f 62%)','important');e.style.setProperty('border','1px solid '+c,'important');e.style.setProperty('border-radius','16px','important');e.style.setProperty('box-shadow','none','important')});var h=[].slice.call(document.querySelectorAll('h2')).find(function(e){return e.textContent.trim()==='My Attendance'});if(h&&!document.getElementById('dec-box')){var sec=h.parentElement;var hasDec=/December[^<]{0,40}%/.test(sec.innerHTML)&&sec.textContent.indexOf('December attendance not yet')<0;var decBox=[].slice.call(sec.querySelectorAll('div')).some(function(d){return d.textContent.indexOf('December 2026')>-1&&d.textContent.length<120});if(!decBox){var d=document.createElement('div');d.id='dec-box';d.innerHTML='<div style="font-size:28px;font-weight:800">-</div><div>December 2026</div><div>December attendance not yet marked in the imported file</div>';d.style.cssText='background:linear-gradient(135deg,#38bdf833,#16233f 62%);border:1px solid #38bdf8;border-radius:16px;padding:16px;margin-top:12px;max-width:320px';sec.appendChild(d)}}}paint();document.addEventListener('DOMContentLoaded',paint);window.addEventListener('load',paint);document.addEventListener('click',function(){setTimeout(paint,100);setTimeout(paint,500)});setInterval(paint,1200)})();</script>"""
+          if 'colorful-ot-v86' not in t:
+              t=t.replace('</body>',js+'</body>',1) if '</body>' in t else t+js
+          q.write_text(t);print('colorful','colorful-ot-v86' in t)
+          s=pathlib.Path('resources/views/mock-tests/submitted.blade.php');u=s.read_text()
+          u=u.replace('background:#1f2a44','background:linear-gradient(135deg,#38bdf833,#a78bfa33 45%,#16233f 75%)')
+          u=u.replace('border:1px solid rgba(148,163,184,.35)','border:2px solid #38bdf8')
+          s.write_text(u);print('submitted colorful','38bdf8' in u)
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched && cp -r resources /tmp/patched/
+          rm -rf resources
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/layouts/workspace.blade.php resources/views/mock-tests/submitted.blade.php
+          git commit -m 'Colorful OT result design v86' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/layouts/workspace.blade.php resources/views/mock-tests/submitted.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'colorful-ot-v86' "$root/resources/views/layouts/workspace.blade.php" && echo OK; rm -f "$root/storage/framework/views/"*.php 2>/dev/null || true; fi
+          done
+          EOS
