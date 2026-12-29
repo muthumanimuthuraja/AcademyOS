@@ -1,0 +1,153 @@
+{{-- Parent point-of-view dashboard: all six My Exam Results categories in one easy view. Original layout, website glass colours. --}}
+@php
+    $pd = is_array($gr11 ?? null) ? $gr11 : [];
+    $pdObjective = array_values(array_filter($pd['objective'] ?? [], fn ($entry) => ($entry['percent'] ?? null) !== null));
+    $pdLatest = $pdObjective ? end($pdObjective) : null;
+    $pdSubjects = is_array($pd['subject_avg'] ?? null) ? $pd['subject_avg'] : [];
+    $pdFeedback = $progress['feedback'] ?? [];
+    $pdDiscipline = [];
+    foreach ((array) $pdFeedback as $item) {
+        $score = is_array($item) ? ($item['discipline_score'] ?? null) : ($item->discipline_score ?? null);
+        if (is_numeric($score)) {
+            $pdDiscipline[] = (float) $score;
+        }
+    }
+    $pdDisciplineAvg = $pdDiscipline ? round(array_sum($pdDiscipline) / count($pdDiscipline), 1) : null;
+    $pdPresentPct = ($pd['total_tests'] ?? 0) ? round(($pd['present'] ?? 0) / $pd['total_tests'] * 100) : null;
+    $pdTrendPoints = '';
+    $pdCount = count($pdObjective);
+    foreach ($pdObjective as $index => $entry) {
+        $x = $pdCount > 1 ? 12 + $index * 616 / ($pdCount - 1) : 320;
+        $y = 150 - max(0, min(100, (float) $entry['percent'])) * 1.3;
+        $pdTrendPoints .= round($x, 1).','.round($y, 1).' ';
+    }
+    $pdClassY = isset($pd['class_obj_mean']) ? 150 - max(0, min(100, (float) $pd['class_obj_mean'])) * 1.3 : null;
+    $pdCompare = [
+        ['label' => 'Objective average', 'ward' => $pd['ot_percent'] ?? null, 'class' => $pd['class_obj_mean'] ?? null],
+        ['label' => 'School board / Quarterly', 'ward' => $pd['board_percent'] ?? null, 'class' => $pd['class_board_mean'] ?? null],
+        ['label' => 'OT tests', 'ward' => $pd['ot_avg'] ?? null, 'class' => $pd['class_obj_mean'] ?? null],
+        ['label' => 'CT tests', 'ward' => $pd['ct_avg'] ?? null, 'class' => $pd['class_obj_mean'] ?? null],
+    ];
+@endphp
+@if($pd)
+<section class="pd" aria-labelledby="pdTitle">
+    <div class="pd-hero">
+        <div>
+            <p class="pd-eyebrow">Parent dashboard</p>
+            <h2 id="pdTitle">How {{ $pd['name'] ?? 'your ward' }} is doing</h2>
+            <p class="muted">Summary, visuals, objective, subjective, all metrics and full details - combined into one easy page. Detailed tabs are still below.</p>
+            <div class="pd-chips">
+                <span>{{ $pd['roll'] ?? '' }}</span><span>{{ $pd['track'] ?? '' }} - Grade 11</span>
+                <span>Strong: {{ $pd['strong'] ?? '-' }}</span><span>Focus: {{ $pd['weak'] ?? '-' }}</span>
+            </div>
+        </div>
+        <div class="pd-ring" style="--pd-value:{{ max(0, min(100, (float) ($pd['ot_percent'] ?? 0))) }}">
+            <strong>{{ $pd['ot_percent'] ?? '-' }}%</strong><span>Objective average<br>Class {{ $pd['class_obj_mean'] ?? '-' }}%</span>
+        </div>
+    </div>
+    <nav class="pd-cats" aria-label="Result categories">
+        @foreach(['Summary','Visuals','Objective','Subjective','All Metrics','Full Details'] as $category)
+            <a href="#ga-{{ str_replace(' ', '-', strtolower($category)) }}" onclick="var t=document.querySelector('[data-tab=&quot;{{ strtolower(str_replace(' ', '-', $category)) }}&quot;],[data-ga-tab=&quot;{{ strtolower(str_replace(' ', '-', $category)) }}&quot;]'); if(t){t.click();}">{{ $category }}</a>
+        @endforeach
+    </nav>
+    <div class="pd-kpis">
+        <article><span>Objective</span><strong>{{ $pd['ot_percent'] ?? '-' }}%</strong><small>Class average {{ $pd['class_obj_mean'] ?? '-' }}% - {{ isset($pd['gap_to_class_ot']) ? (($pd['gap_to_class_ot'] >= 0 ? '+' : '').$pd['gap_to_class_ot'].' points vs class') : '' }}</small></article>
+        <article><span>School / Quarterly</span><strong>{{ $pd['board_percent'] ?? '-' }}%</strong><small>{{ $pd['board_label'] ?? '' }} - Class {{ $pd['class_board_mean'] ?? '-' }}%</small></article>
+        <article><span>Percentile &amp; rank</span><strong>{{ $pd['percentile_ot'] ?? '-' }}</strong><small>Latest rank {{ $pd['latest_rank'] ?? '-' }} - Best rank {{ $pd['best_rank'] ?? '-' }} of {{ $pd['track_n'] ?? '-' }}</small></article>
+        <article><span>Discipline &amp; habits</span><strong>{{ $pd['present'] ?? '-' }}/{{ $pd['total_tests'] ?? '-' }}</strong><small>Tests attended ({{ $pdPresentPct ?? '-' }}%){{ $pdDisciplineAvg !== null ? ' - Discipline score '.$pdDisciplineAvg.'/10' : '' }}</small></article>
+    </div>
+    <div class="pd-grid">
+        <article class="pd-card">
+            <h3>Academics - ward vs class</h3>
+            <p class="muted">Purple is your ward. Teal is the class average.</p>
+            @foreach($pdCompare as $row)
+                <div class="pd-compare">
+                    <div><span>{{ $row['label'] }}</span><strong>{{ $row['ward'] ?? '-' }}% <small>vs class {{ $row['class'] ?? '-' }}%</small></strong></div>
+                    <div class="pd-bar"><i style="width:{{ max(0, min(100, (float) ($row['ward'] ?? 0))) }}%"></i><b style="left:{{ max(0, min(100, (float) ($row['class'] ?? 0))) }}%" title="Class average"></b></div>
+                </div>
+            @endforeach
+            <h4>Subject strengths</h4>
+            @foreach($pdSubjects as $subject => $value)
+                <div class="pd-compare">
+                    <div><span>{{ $subject }}{{ ($pd['strong'] ?? null) === $subject ? ' - strongest' : (($pd['weak'] ?? null) === $subject ? ' - focus area' : '') }}</span><strong>{{ $value }}%</strong></div>
+                    <div class="pd-bar pd-bar-subject"><i style="width:{{ max(0, min(100, (float) $value)) }}%"></i></div>
+                </div>
+            @endforeach
+        </article>
+        <article class="pd-card">
+            <h3>Progress over time</h3>
+            <p class="muted">Objective test percentage, oldest to latest. Dashed line is the class average.</p>
+            <svg class="pd-trend" viewBox="0 0 640 180" role="img" aria-label="Objective test trend for {{ $pd['name'] ?? 'your ward' }}">
+                @if($pdClassY !== null)<line x1="12" y1="{{ $pdClassY }}" x2="628" y2="{{ $pdClassY }}" stroke="#29a9c8" stroke-width="2" stroke-dasharray="7 6"/><text x="628" y="{{ max(12, $pdClassY - 8) }}" text-anchor="end" font-size="12" fill="#29a9c8">Class {{ $pd['class_obj_mean'] }}%</text>@endif
+                <polyline points="{{ trim($pdTrendPoints) }}" fill="none" stroke="#8a6cff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                @foreach($pdObjective as $index => $entry)
+                    <circle cx="{{ $pdCount > 1 ? round(12 + $index * 616 / ($pdCount - 1), 1) : 320 }}" cy="{{ round(150 - max(0, min(100, (float) $entry['percent'])) * 1.3, 1) }}" r="4" fill="#8a6cff" stroke="rgba(255,255,255,.85)"><title>{{ $entry['label'] ?? '' }} - {{ $entry['percent'] }}%{{ isset($entry['rank']) && $entry['rank'] ? ' - Rank '.$entry['rank'] : '' }}</title></circle>
+                @endforeach
+                <text x="12" y="172" font-size="12" fill="currentColor" opacity=".65">{{ $pdObjective[0]['label'] ?? '' }}</text>
+                <text x="628" y="172" text-anchor="end" font-size="12" fill="currentColor" opacity=".65">{{ $pdLatest['label'] ?? '' }}</text>
+            </svg>
+            <div class="pd-latest">
+                <div><span>Latest objective</span><strong>{{ $pdLatest['label'] ?? '-' }} - {{ $pdLatest['total'] ?? '-' }}/{{ $pdLatest['max'] ?? '-' }} ({{ $pdLatest['percent'] ?? '-' }}%)</strong><small>Rank {{ $pdLatest['rank'] ?? '-' }} - {{ $pdLatest['date'] ?? '' }}</small></div>
+                <div><span>Best / weakest test</span><strong>{{ $pd['best_test']['label'] ?? '-' }} {{ $pd['best_test']['percent'] ?? '' }}% / {{ $pd['worst_test']['label'] ?? '-' }} {{ $pd['worst_test']['percent'] ?? '' }}%</strong><small>Improvement (last 4 - first 4): {{ $pd['improvement'] ?? '-' }}%</small></div>
+                <div><span>Subjective / formative</span><strong>{{ $pd['formative_avg'] ?? $pd['board_percent'] ?? '-' }}%</strong><small>Board subject average in Full Details below</small></div>
+            </div>
+        </article>
+    </div>
+    <div class="pd-grid">
+        <article class="pd-card">
+            <h3>Discipline &amp; habits</h3>
+            <ul class="pd-list">
+                <li>Attended <strong>{{ $pd['present'] ?? '-' }} of {{ $pd['total_tests'] ?? '-' }}</strong> objective tests ({{ $pdPresentPct ?? '-' }}%).</li>
+                <li>Absent: <strong>{{ !empty($pd['absent_exams']) ? implode(', ', $pd['absent_exams']) : 'none' }}</strong>.</li>
+                <li>Discipline score: <strong>{{ $pdDisciplineAvg !== null ? $pdDisciplineAvg.'/10 average' : 'not recorded yet' }}</strong>.</li>
+                <li>Gap to class objective average: <strong>{{ $pd['gap_to_class_ot'] ?? '-' }} points</strong>. Gap to topper: <strong>{{ $pd['gap_to_topper_ot'] ?? '-' }} points</strong>.</li>
+            </ul>
+        </article>
+        <article class="pd-card pd-next">
+            <h3>What to do next</h3>
+            <ul class="pd-list">
+                @forelse(array_slice($pd['recommendations'] ?? [], 0, 3) as $recommendation)
+                    <li>{{ is_array($recommendation) ? ($recommendation['text'] ?? $recommendation['title'] ?? '') : $recommendation }}</li>
+                @empty
+                    <li>Keep the strong subject steady and give the focus subject a little practice every day.</li>
+                    <li>Review mistakes from the latest test before the next OT/CT.</li>
+                @endforelse
+            </ul>
+            <p class="muted">All six categories are combined above. Use the tabs below for full details.</p>
+        </article>
+    </div>
+</section>
+<style>
+.pd{margin:0 0 18px;padding:22px;border:1px solid var(--line);border-radius:24px;color:var(--ink);background:linear-gradient(135deg,rgba(138,108,255,.22),rgba(41,169,200,.13) 55%,rgba(255,255,255,.05));backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%);box-shadow:0 18px 45px rgba(20,12,60,.18)}
+.pd-hero{display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}
+.pd-eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:800;margin:0 0 6px}
+.pd h2{margin:0 0 6px;font-size:30px}.pd h3{margin:0 0 6px}.pd h4{margin:18px 0 8px}
+.pd-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pd-chips span,.pd-cats a{padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.09);backdrop-filter:blur(10px);font-weight:700;font-size:13px}
+.pd-ring{--pd-value:0;width:168px;height:168px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(circle at center,var(--panel) 0 58%,transparent 59%),conic-gradient(#8a6cff calc(var(--pd-value)*1%),#29a9c8 0);box-shadow:0 16px 34px rgba(56,40,120,.28)}
+.pd-ring strong{font-size:34px;line-height:1}.pd-ring span{color:var(--muted);font-size:12px;margin-top:6px}
+.pd-cats{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.pd-cats a{color:var(--ink);text-decoration:none;background:linear-gradient(135deg,rgba(97,66,191,.88),rgba(56,40,120,.82));color:#fff}
+.pd-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.pd-kpis article,.pd-card{background:linear-gradient(150deg,rgba(255,255,255,.15),rgba(255,255,255,.04));border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.pd-kpis span{display:block;color:var(--muted);font-size:13px;font-weight:700}
+.pd-kpis strong{display:block;font-size:30px;margin:6px 0}
+.pd-kpis small{color:var(--muted)}
+.pd-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.pd-compare{margin:12px 0}.pd-compare>div:first-child{display:flex;justify-content:space-between;gap:12px}
+.pd-compare small{color:var(--muted);font-weight:400}
+.pd-bar{position:relative;height:12px;margin-top:7px;border-radius:999px;background:rgba(127,140,170,.25);overflow:visible}
+.pd-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#6142bf,#8a6cff,#29a9c8)}
+.pd-bar b{position:absolute;top:-4px;width:4px;height:20px;border-radius:99px;background:#29a9c8;transform:translateX(-2px)}
+.pd-bar-subject i{background:linear-gradient(90deg,#29a9c8,#25b99a)}
+.pd-trend{width:100%;height:auto;display:block}
+.pd-latest{display:grid;gap:10px;margin-top:10px}
+.pd-latest div{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.06)}
+.pd-latest span,.pd-latest small{color:var(--muted);font-size:13px}
+.pd-list{margin:8px 0 0;padding-left:20px;display:grid;gap:8px}
+.pd-next{background:linear-gradient(150deg,rgba(231,126,37,.20),rgba(138,108,255,.14))}
+@media(max-width:900px){.pd-kpis{grid-template-columns:repeat(2,1fr)}.pd-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.pd{padding:16px}.pd-kpis{grid-template-columns:1fr}.pd-ring{margin:auto}}
+@media print{.pd-cats{display:none}}
+</style>
+@endif
