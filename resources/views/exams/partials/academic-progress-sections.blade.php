@@ -2,7 +2,7 @@
 <section class="panel"><h2>My Attendance</h2>
 {{-- attendance-month-chart-v15 Nov Dec month names --}}
 @php
-  $attFile = storage_path('app/attendance/gr11-aa-attendance-2026-12-29.json');
+  $attFile = storage_path('app/attendance/attendance-v2.json');
   $attRec = null; $attMonths = [];
   if (file_exists($attFile)) {
     $attData = json_decode(file_get_contents($attFile), true);
