@@ -183,7 +183,7 @@ section.panel .g11-donut{clip-path:circle(50%);overflow:hidden;background:transp
 section.panel div:has(.g11-donut){background:transparent!important;border:0!important;box-shadow:none!important}
 section.panel .g11-row b{white-space:normal!important;overflow-wrap:anywhere;text-align:left}
 .pd{background:linear-gradient(155deg,rgba(22,35,63,.94),rgba(18,36,77,.90))!important}.pd article{background:linear-gradient(150deg,rgba(30,48,87,.82),rgba(22,35,63,.88))!important}.pd article:nth-of-type(even){background:linear-gradient(150deg,rgba(15,26,51,.90),rgba(18,36,77,.88))!important}
-</style>
+/* myresults-v11 taller metric boxes */ .g11-mobj .g11-row,.g11-msub .g11-row{min-height:172px;height:172px} .g11-mobj .g11-row b,.g11-msub .g11-row b{font-size:22px}</style>
 
 <div class="g11 g11-simple">
 <section class="panel g11-summary">
@@ -398,4 +398,7 @@ document.addEventListener('click',function(e){var c=e.target.closest('section.pa
 </script>
 <script>/* myresults-heat-rank-v10 */
 document.addEventListener('click',function(e){setTimeout(function(){var pop=document.getElementById('g11HeatPop');if(!pop||pop.innerText.indexOf('Rank:')>=0)return;var code=(pop.querySelector('h3')||{}).innerText||'';var hm=document.documentElement.innerHTML.match(new RegExp(code+'[^<]{0,70}?Rank\s*(\d+)'));if(hm){var p=document.createElement('p');p.innerHTML='<b>Rank:</b> '+hm[1];var ps=pop.querySelectorAll('p');if(ps[0])ps[0].after(p);}},30);},true);
+</script>
+<script>/* myresults-heat-rank-v11 */
+document.addEventListener('click',function(){setTimeout(function(){var pop=document.getElementById('g11HeatPop');if(!pop||pop.innerText.indexOf('Rank:')>=0)return;var code=(pop.querySelector('h3')||{}).innerText||'';var rank='';var titles=document.getElementsByTagName('title');for(var i=0;i<titles.length;i++){var t=titles[i].textContent||'';if(t.indexOf(code)===0){var m=t.match(/[Rr]ank\s*(\d+)/);if(m){rank=m[1];break;}}}if(!rank){var all=document.querySelectorAll('[title],[aria-label]');for(var j=0;j<all.length;j++){var a=(all[j].getAttribute('title')||all[j].getAttribute('aria-label')||'');if(a.indexOf(code)===0){var mm=a.match(/[Rr]ank\s*(\d+)/);if(mm){rank=mm[1];break;}}}}if(rank){var p=document.createElement('p');p.innerHTML='<b>Rank:</b> '+rank;var ps=pop.querySelectorAll('p');if(ps[0])ps[0].after(p);}},60);},true);
 </script>

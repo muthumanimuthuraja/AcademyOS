@@ -183,7 +183,7 @@ class Gr11Analytics {
    ['CT vs OT','CT '.($base['ct_avg']??'—').'% · OT '.($base['ot_avg']??'—').'%','Difference '.($base['ct_vs_ot']??'—').'%.',209],
    ['Board minus Objective',($base['board_vs_ot']??'—').'%','Quarterly % minus objective average %.',209],
    ['Subjective combined average',($spAvg=$sub?round(array_sum(array_column($sub,'percent'))/count($sub),1):null)===null?'—':$spAvg.'%','Complete UT + Quarterly average. Half-Yearly not included.',155],
-   ['Percentile within track',round($base['percentile_ot']??0).'/100','Own '.$s['track'].' among students position.',209],
+   ['Percentile within track',round($base['percentile_ot']??0).'/100','Own '.$s['track'].' position among students.',209],
    ['Track average comparison','Above track average by '.($base['gap_to_class_ot']??'—').'%','Plus means above the track average.',209],
    ['Topper average gap','Behind topper average by '.($base['gap_to_topper_ot']??'—').'%','Objective average difference.',29],
    ['Subjective median',($base['subj_stats']['median']??'—').'%','Complete subjective exams median.',209],
