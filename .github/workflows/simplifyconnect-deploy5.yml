@@ -1,0 +1,63 @@
+name: tmp myresults glass v5 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy5.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch v5 polish
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/gr11-analytics.blade.php
+          python3 <<'PY'
+          import pathlib
+          G=pathlib.Path('resources/views/exams/partials/gr11-analytics.blade.php')
+          s=G.read_text()
+          s=s.replace('Full Details \u2014 Excel','Full Details')
+          css='''
+          /* myresults-glass-v5 polish no grey rectangles */
+          .g11-mobj .g11-row b,.g11-msub .g11-row b{white-space:normal!important;font-size:18px;overflow-wrap:anywhere}
+          section.panel[data-g11panel=visuals] div:has(>.g11-donut){background:transparent!important;border:0!important;box-shadow:none!important}
+          section.panel .g11-donut{border-radius:50%!important;background:transparent!important;box-shadow:none!important}
+          section.panel svg{background:rgba(255,255,255,.85)!important;border-radius:16px}
+          '''
+          if 'myresults-glass-v5' not in s:
+              s=s.replace('</style>',css+'</style>',1)
+          G.write_text(s); print('v5 patched')
+          PY
+      - name: Publish to main and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials
+          cp resources/views/exams/partials/gr11-analytics.blade.php /tmp/patched/resources/views/exams/partials/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/exams/partials/gr11-analytics.blade.php
+          git commit -m 'My Results: polish circles, values, Full Details heading' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/partials/parent-dashboard.blade.php
+      - name: Deploy to all roots and verify
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q myresults-glass-v5 "$root/resources/views/exams/partials/gr11-analytics.blade.php" && echo marker-v5-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
