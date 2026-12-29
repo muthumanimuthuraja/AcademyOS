@@ -54,7 +54,7 @@
 @foreach($result['subjects'] as $name=>$subject)
 <tr id="subject-score-{{ $loop->index }}" tabindex="-1"><td>{{ $name }}</td><td>{{ $subject['correct'] }}</td><td>{{ $subject['wrong'] }}</td><td>{{ $subject['skipped'] }}</td><td>{{ $subject['score'] }}</td></tr>
 @endforeach
-</tbody></table></div>@include('exams.partials.evalbee-charts')@include('exams.partials.evalbee-charts')
+</tbody></table></div>@include('exams.partials.evalbee-charts')
 @php
     $questions = $exam->report['questions'] ?? [];
     $outcomeLabels = ['wrong' => 'Wrong', 'skipped' => 'Omitted', 'correct' => 'Correct', 'unavailable' => 'Unavailable'];
