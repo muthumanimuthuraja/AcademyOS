@@ -1,0 +1,58 @@
+name: tmp tamil nadu english v33 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy33.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tamil Nadu English accent en-IN v33
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/parent-dashboard.blade.php
+          python3 <<'PY'
+          import pathlib
+          p=pathlib.Path('resources/views/exams/partials/parent-dashboard.blade.php');s=p.read_text()
+          s=s.replace('en-GB','en-IN').replace('en-US','en-IN')
+          snippet='''<script>/* tamil-nadu-english-accent-v33 */(function(){if(window.__tnEnglish)return;window.__tnEnglish=1;function pick(){try{var vs=speechSynthesis.getVoices()||[];return vs.find(function(v){return /neerja|prabhat|veena|indian|india/i.test(v.name);})||vs.find(function(v){return /^en[-_]IN/i.test(v.lang);})||vs.find(function(v){return /^en[-_]GB/i.test(v.lang);})||null;}catch(e){return null;}}
+          if(window.speechSynthesis&&!speechSynthesis.__tnWrapped){var orig=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=function(u){try{u.lang='en-IN';var v=pick();if(v)u.voice=v;u.rate=0.95;u.pitch=1;}catch(e){}return orig(u);};speechSynthesis.__tnWrapped=1;if(speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',pick);}
+          function run(){var box=document.getElementById('parent-ai');if(box){var p=box.querySelector('p');if(p&&p.textContent.indexOf('Tamil Nadu English')<0)p.textContent=p.textContent+' Voice: Tamil Nadu English accent (en-IN), not American.';}}
+          if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,900);})();</script>'''
+          if 'tamil-nadu-english-accent-v33' not in s:s=s.rstrip()+chr(10)+snippet+chr(10)
+          p.write_text(s);print('en-IN accent ok')
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials
+          cp resources/views/exams/partials/parent-dashboard.blade.php /tmp/patched/resources/views/exams/partials/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/exams/partials/parent-dashboard.blade.php
+          git commit -m 'Agent Tamil Nadu English accent en-IN v33' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/exams/partials/parent-dashboard.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'tamil-nadu-english-accent-v33' "$root/resources/views/exams/partials/parent-dashboard.blade.php" && echo marker-accent-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
