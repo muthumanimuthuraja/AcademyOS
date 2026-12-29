@@ -91,4 +91,28 @@ section,article,.panel,.card,.tile{background:linear-gradient(150deg,rgba(59,130
 h1,h2,h3,h4{color:#fff!important}p,li,label,small{color:#e2e8f0}a{color:#7dd3fc}
 input,select,textarea{background:rgba(11,20,43,.78)!important;color:#fff!important;border-color:rgba(125,211,252,.4)!important}
 table td{background:rgba(30,58,138,.42)!important;color:#fff!important}table th{color:#bae6fd!important;background:transparent!important}
+
+/* mobile-responsive-v18 all app */
+*{box-sizing:border-box}html,body{max-width:100%;overflow-x:hidden}img,svg,video,canvas{max-width:100%;height:auto}
+@media(max-width:900px){
+  main{padding-left:14px!important;padding-right:14px!important}
+  h1{font-size:30px!important;line-height:1.15}h2{font-size:24px!important;line-height:1.2}h3{font-size:19px!important}
+  nav,[role=tablist]{overflow-x:auto;flex-wrap:nowrap!important;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  nav::-webkit-scrollbar,[role=tablist]::-webkit-scrollbar{display:none}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap}
+  button,a.btn,input,select,textarea{min-height:44px;font-size:16px}
+  section,article,.panel,.card,.tile{max-width:100%!important}
+  [class*=grid]{grid-template-columns:1fr!important}
+  .g11-mobj .g11-row,.g11-msub .g11-row,section.panel[data-g11panel=summary] .g11-row{width:calc(50% - 10px)!important;margin-right:6px}
+  section.panel[data-g11panel=visuals] .g11-grid{grid-template-columns:1fr!important}
+  .pd article{min-height:0}
+}
+@media(max-width:560px){
+  main{padding-left:10px!important;padding-right:10px!important}
+  h1{font-size:26px!important}h2{font-size:21px!important}
+  .g11-mobj .g11-row,.g11-msub .g11-row,section.panel[data-g11panel=summary] .g11-row{width:100%!important;margin-right:0;height:auto!important;min-height:120px}
+  section.panel[data-g11panel]{padding:14px!important}
+  section.panel span[title]{width:38px!important;height:34px!important;font-size:12px!important}
+  #g11HeatPop{left:12px!important;right:12px!important;transform:translateY(-50%)!important;min-width:0!important}
+}
 </style>

@@ -59,7 +59,31 @@ section,article,.panel,.card,.tile{background:linear-gradient(150deg,rgba(59,130
 h1,h2,h3,h4{color:#fff!important}p,li,label,small{color:#e2e8f0}a{color:#7dd3fc}
 input,select,textarea{background:rgba(11,20,43,.78)!important;color:#fff!important;border-color:rgba(125,211,252,.4)!important}
 table td{background:rgba(30,58,138,.42)!important;color:#fff!important}table th{color:#bae6fd!important;background:transparent!important}
-/* site-blue-v9 exact existing website navy */ body{background:radial-gradient(900px 500px at 85% -10%,rgba(30,58,138,.55),transparent),linear-gradient(160deg,#0b142b,#12244d)!important;color:#fff!important} section,article,.panel,.card,.tile,details{background:linear-gradient(150deg,rgba(30,48,87,.72),rgba(22,35,63,.86))!important;color:#fff!important;border-color:rgba(125,211,252,.30)!important;backdrop-filter:blur(16px)}</style>@stack('styles')@include('layouts.visual-styles')@include('layouts.brand-head')</head><body class="sc-workspace">@include('layouts.app-loading')<a class="skip" href="#main">Skip to content</a><div class="shell"><aside class="sidebar">@php $navRole = isset($tenant) ? request()->attributes->get('tenantMembership')?->role : null; $navFaculty = $navRole === 'faculty_demo'; @endphp<a class="brand" href="{{ route('dashboard') }}">@include('components.brand-logo')</a><div class="workspace"><small style="color:#94a3b8">WORKSPACE</small><div>{{ isset($tenant) ? $tenant->name : 'Your institutions' }}</div></div><nav aria-label="Main navigation">@isset($tenant)@if($navFaculty)<a href="{{ route('tenant.question-editor.index',$tenant) }}" @if(request()->routeIs('tenant.question-editor.*')) aria-current="page" @endif>✎ Question Paper Editor</a><a href="{{ route('tenant.question-errors.index',$tenant) }}" @if(request()->routeIs('tenant.question-errors.*')) aria-current="page" @endif>⚠ Error reports</a>@else<a href="{{ route('tenant.dashboard',$tenant) }}" @if(request()->routeIs('tenant.dashboard')) aria-current="page" @endif>Overview</a>@endif@else<a href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif>Institutions</a>@endisset
+/* site-blue-v9 exact existing website navy */ body{background:radial-gradient(900px 500px at 85% -10%,rgba(30,58,138,.55),transparent),linear-gradient(160deg,#0b142b,#12244d)!important;color:#fff!important} section,article,.panel,.card,.tile,details{background:linear-gradient(150deg,rgba(30,48,87,.72),rgba(22,35,63,.86))!important;color:#fff!important;border-color:rgba(125,211,252,.30)!important;backdrop-filter:blur(16px)}
+/* mobile-responsive-v18 all app */
+*{box-sizing:border-box}html,body{max-width:100%;overflow-x:hidden}img,svg,video,canvas{max-width:100%;height:auto}
+@media(max-width:900px){
+  main{padding-left:14px!important;padding-right:14px!important}
+  h1{font-size:30px!important;line-height:1.15}h2{font-size:24px!important;line-height:1.2}h3{font-size:19px!important}
+  nav,[role=tablist]{overflow-x:auto;flex-wrap:nowrap!important;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  nav::-webkit-scrollbar,[role=tablist]::-webkit-scrollbar{display:none}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap}
+  button,a.btn,input,select,textarea{min-height:44px;font-size:16px}
+  section,article,.panel,.card,.tile{max-width:100%!important}
+  [class*=grid]{grid-template-columns:1fr!important}
+  .g11-mobj .g11-row,.g11-msub .g11-row,section.panel[data-g11panel=summary] .g11-row{width:calc(50% - 10px)!important;margin-right:6px}
+  section.panel[data-g11panel=visuals] .g11-grid{grid-template-columns:1fr!important}
+  .pd article{min-height:0}
+}
+@media(max-width:560px){
+  main{padding-left:10px!important;padding-right:10px!important}
+  h1{font-size:26px!important}h2{font-size:21px!important}
+  .g11-mobj .g11-row,.g11-msub .g11-row,section.panel[data-g11panel=summary] .g11-row{width:100%!important;margin-right:0;height:auto!important;min-height:120px}
+  section.panel[data-g11panel]{padding:14px!important}
+  section.panel span[title]{width:38px!important;height:34px!important;font-size:12px!important}
+  #g11HeatPop{left:12px!important;right:12px!important;transform:translateY(-50%)!important;min-width:0!important}
+}
+</style>@stack('styles')@include('layouts.visual-styles')@include('layouts.brand-head')</head><body class="sc-workspace">@include('layouts.app-loading')<a class="skip" href="#main">Skip to content</a><div class="shell"><aside class="sidebar">@php $navRole = isset($tenant) ? request()->attributes->get('tenantMembership')?->role : null; $navFaculty = $navRole === 'faculty_demo'; @endphp<a class="brand" href="{{ route('dashboard') }}">@include('components.brand-logo')</a><div class="workspace"><small style="color:#94a3b8">WORKSPACE</small><div>{{ isset($tenant) ? $tenant->name : 'Your institutions' }}</div></div><nav aria-label="Main navigation">@isset($tenant)@if($navFaculty)<a href="{{ route('tenant.question-editor.index',$tenant) }}" @if(request()->routeIs('tenant.question-editor.*')) aria-current="page" @endif>✎ Question Paper Editor</a><a href="{{ route('tenant.question-errors.index',$tenant) }}" @if(request()->routeIs('tenant.question-errors.*')) aria-current="page" @endif>⚠ Error reports</a>@else<a href="{{ route('tenant.dashboard',$tenant) }}" @if(request()->routeIs('tenant.dashboard')) aria-current="page" @endif>Overview</a>@endif@else<a href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif>Institutions</a>@endisset
 @isset($tenant)
 @php $role = request()->attributes->get('tenantMembership')?->role; $isAdmin = in_array($role,['owner','org_admin'],true); $isFaculty = in_array($role,['faculty','teacher'],true);
 $linkedStaffRow = auth()->user() && \Illuminate\Support\Facades\Schema::hasTable('staff_members')
