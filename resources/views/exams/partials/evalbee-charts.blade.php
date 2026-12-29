@@ -13,7 +13,7 @@
         return str_contains($text, '.') ? rtrim(rtrim($text, '0'), '.') : $text;
     };
     $ebTotalMax = null;
-    foreach ([$exam->maximum_marks ?? null, $ebReport['maximum_marks'] ?? null, $ebReport['total_marks'] ?? null, $ebReport['max_marks'] ?? null] as $candidate) {
+    foreach ([$exam->maximum_marks ?? null, $ebReport['maximum'] ?? null, $ebReport['maximum_marks'] ?? null, $ebReport['total_marks'] ?? null, $ebReport['max_marks'] ?? null] as $candidate) {
         if (is_numeric($candidate) && (float) $candidate > 0) {
             $ebTotalMax = (float) $candidate;
             break;
