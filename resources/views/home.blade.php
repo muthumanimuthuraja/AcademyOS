@@ -160,5 +160,11 @@ html.sc-light main h1{color:#0f172a!important}html.sc-light main h1+p{color:#334
 html.sc-dark button[aria-label="Toggle light and dark mode"]{background:#1e293b!important;color:#ffffff!important}
 html.sc-light button[aria-label="Toggle light and dark mode"]{background:#ffffff!important;color:#0f172a!important}
 </style>
+<script>/* theme-repaint-v55 */(function(){function paint(){var light=document.documentElement.classList.contains('sc-light');var c=light?'#0f172a':'#ffffff';var m=light?'#334155':'#cbd5e1';
+document.querySelectorAll('main h1').forEach(function(el){el.style.setProperty('color',c,'important');var p=el.nextElementSibling;if(p)p.style.setProperty('color',m,'important');});
+document.querySelectorAll('body *').forEach(function(el){var r=el.getBoundingClientRect();if(r.top>=-5&&r.top<80&&r.height>0&&r.height<80&&el.children.length<=2&&(el.textContent||'').trim()){el.style.setProperty('color',light?'#0f172a':'#e2e8f0','important');}});}
+function run(){paint();var n=0;var iv=setInterval(function(){paint();if(++n>14)clearInterval(iv);},600);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+document.addEventListener('click',function(){setTimeout(run,80);},true);})();</script>
 </body>
 </html>
