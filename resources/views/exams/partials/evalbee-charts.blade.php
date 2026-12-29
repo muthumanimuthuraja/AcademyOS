@@ -69,12 +69,12 @@
         $n = count($clean);
         $below = 0;
         $equal = 0;
-        $above = 0;
+        $distinctAbove = [];
         foreach ($clean as $score) {
             if ($score < $own - 0.000001) {
                 $below++;
             } elseif ($score > $own + 0.000001) {
-                $above++;
+                $distinctAbove[(string) $score] = true;
             } else {
                 $equal++;
             }
@@ -82,7 +82,7 @@
         $pct = $own / $max * 100;
         $percentile = ($below + $equal) / $n * 100;
         $grade = $pct >= 90 ? 'A+' : ($pct >= 80 ? 'A' : ($pct >= 70 ? 'B' : ($pct >= 60 ? 'C' : ($pct >= 50 ? 'D' : ($pct >= 33 ? 'E' : 'F')))));
-        $bands = [['label' => '0-33%', 'count' => 0], ['label' => '33-66%', 'count' => 0], ['label' => '66-100%', 'count' => 0]];
+        $bands = [['label' => '0% - 33%', 'count' => 0], ['label' => '33% - 66%', 'count' => 0], ['label' => '66% - 100%', 'count' => 0]];
         foreach ($clean as $score) {
             $scorePct = $score / $max * 100;
             $bands[$scorePct <= 33 ? 0 : ($scorePct <= 66 ? 1 : 2)]['count']++;
@@ -90,27 +90,11 @@
         foreach ($bands as $index => $band) {
             $bands[$index]['share'] = round($band['count'] / $n * 100, 1);
         }
-        $domainMin = min(0.0, floor(min($clean)));
-        $domainMax = max($max, ceil(max($clean)));
-        if ($domainMax <= $domainMin) {
-            $domainMax = $domainMin + 1;
-        }
-        $width = ($domainMax - $domainMin) / 10;
-        $bins = [];
-        for ($i = 0; $i < 10; $i++) {
-            $low = $domainMin + $i * $width;
-            $high = $low + $width;
-            $count = 0;
-            $cumulative = 0;
-            foreach ($clean as $score) {
-                if (($score >= $low && $score < $high) || ($i === 9 && $score === $high)) {
-                    $count++;
-                }
-                if ($score <= $high) {
-                    $cumulative++;
-                }
-            }
-            $bins[] = ['label' => $ebFmt($low).'-'.$ebFmt($high), 'count' => $count, 'cum' => round($cumulative / $n * 100, 1)];
+        $sorted = $clean;
+        sort($sorted);
+        $points = [];
+        foreach ($sorted as $index => $score) {
+            $points[] = ['marks' => $score, 'percentile' => round(($index + 1) / $n * 100, 1)];
         }
         return [
             'key' => $key,
@@ -118,18 +102,15 @@
             'marks' => $own,
             'max' => $max,
             'marksLabel' => $ebFmt($own).' / '.$ebFmt($max),
-            'pct' => round($pct, 1),
             'pctLabel' => number_format($pct, 1).'%',
             'percentile' => round($percentile, 1),
             'percentileLabel' => $ebFmt($percentile),
             'grade' => $grade,
-            'rank' => $above + 1,
+            'rank' => count($distinctAbove) + 1,
             'n' => $n,
             'bands' => $bands,
             'ownBand' => $pct <= 33 ? 0 : ($pct <= 66 ? 1 : 2),
-            'bins' => $bins,
-            'domainMin' => $domainMin,
-            'domainMax' => $domainMax,
+            'points' => $points,
         ];
     };
     $ebOverallScores = [];
@@ -160,9 +141,9 @@
 <section class="panel eb" id="result-charts" aria-labelledby="ebTitle">
     <div class="eb-head">
         <div>
-            <p class="eb-eyebrow">EvalBee-style analysis</p>
+            <p class="eb-eyebrow">Result - EvalBee-style analysis</p>
             <h2 id="ebTitle">Percentage, distribution &amp; percentile</h2>
-            <p class="muted">Compare your result with the class, overall or subject by subject.</p>
+            <p class="muted">Same easy structure as EvalBee: choose Overall or a subject, then read the donut, the marks line and the table.</p>
         </div>
         <label class="eb-picker"><span>View</span>
             <select id="ebScope" aria-label="Choose overall or subject">
@@ -174,28 +155,27 @@
     </div>
     <div class="eb-grid">
         <article class="eb-card">
-            <h3>Percentage bands</h3>
-            <p class="muted eb-sub">Students scoring 0-33%, 33-66% and 66-100%.</p>
+            <h3>Percentage distribution</h3>
+            <p class="muted eb-sub">Students scoring 0% - 33%, 33% - 66% and 66% - 100%.</p>
             <div class="eb-donut-wrap">
-                <svg id="ebDonut" viewBox="0 0 200 200" role="img" aria-label="Percentage band donut chart"></svg>
+                <svg id="ebDonut" viewBox="0 0 200 200" role="img" aria-label="Percentage distribution donut chart"></svg>
                 <div class="eb-centre"><strong id="ebPct">-</strong><span id="ebBand">Your percentage</span></div>
             </div>
             <ul class="eb-legend" id="ebBandLegend"></ul>
         </article>
         <article class="eb-card">
             <h3>Marks distribution</h3>
-            <p class="muted eb-sub">Students in each marks range, with cumulative percentile.</p>
+            <p class="muted eb-sub">Marks at each percentile, like EvalBee. Your point is marked in orange.</p>
             <div id="ebLine" class="eb-line"></div>
             <ul class="eb-legend eb-legend-row">
-                <li><i class="eb-swatch eb-swatch-line"></i>Students</li>
-                <li><i class="eb-swatch eb-swatch-pct"></i>Cumulative percentile</li>
+                <li><i class="eb-swatch"></i>Class marks by percentile</li>
                 <li><i class="eb-swatch eb-swatch-you"></i>You - <span id="ebYou">-</span></li>
             </ul>
         </article>
     </div>
     <div class="table-wrap eb-table-wrap">
         <table class="eb-table">
-            <thead><tr><th>Scope</th><th>Marks</th><th>Percentage</th><th>Percentile</th><th>Grade</th><th>Rank</th></tr></thead>
+            <thead><tr><th>Scope</th><th>Obtained Marks</th><th>Percentage</th><th>Percentile</th><th>Grade</th><th>Rank</th></tr></thead>
             <tbody>
             @foreach($ebRows as $row)
                 <tr data-eb-row="{{ $row['key'] }}"><th scope="row">{{ $row['label'] }}</th><td>{{ $row['marksLabel'] }}</td><td>{{ $row['pctLabel'] }}</td><td>{{ $row['percentileLabel'] }}</td><td><span class="eb-grade">{{ $row['grade'] }}</span></td><td>{{ $row['rank'] }} of {{ $row['n'] }}</td></tr>
@@ -204,7 +184,7 @@
         </table>
     </div>
     <p class="muted eb-note" id="ebNote"></p>
-    <p class="muted eb-note">Percentile is the share of students scoring at or below you. Grades: A+ 90%+, A 80%+, B 70%+, C 60%+, D 50%+, E 33%+, F below 33%.</p>
+    <p class="muted eb-note">Percentile is the share of students scoring at or below you, as in EvalBee. Rank is dense ranking: tied students share a rank and the next rank follows. Grades: A+ 90%+, A 80%+, B 70%+, C 60%+, D 50%+, E 33%+, F below 33%.</p>
 </section>
 <style>
 .eb{margin-top:18px;background:linear-gradient(135deg,rgba(138,108,255,.20),rgba(41,169,200,.12) 55%,rgba(255,255,255,.05));border:1px solid var(--line);border-radius:22px;padding:22px;backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%);box-shadow:0 18px 45px rgba(20,12,60,.18);color:var(--ink)}
@@ -231,7 +211,6 @@
 .eb-legend-row{display:flex;flex-wrap:wrap;gap:8px 18px}
 .eb-legend-row li{padding:0}
 .eb-swatch{width:22px;height:0;border-top:3px solid #29a9c8;border-radius:99px;flex:0 0 auto}
-.eb-swatch-pct{border-top-style:dashed;border-top-color:#8a6cff}
 .eb-swatch-you{border-top-color:#e77e25}
 .eb-table-wrap{margin-top:16px}
 .eb-table{width:100%;border-collapse:collapse}
@@ -247,7 +226,7 @@
 (function () {
     var rows = {!! json_encode($ebRows, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) !!};
     var colours = ['#f0526b', '#f0a13c', '#25b99a'];
-    var bandNames = ['0-33% band', '33-66% band', '66-100% band'];
+    var bandNames = ['0% - 33% band', '33% - 66% band', '66% - 100% band'];
     var select = document.getElementById('ebScope');
     if (!select) { return; }
     function esc(value) {
@@ -277,38 +256,39 @@
         document.getElementById('ebBandLegend').innerHTML = d.bands.map(function (band, index) {
             return '<li class="' + (index === d.ownBand ? 'is-you' : '') + '"><span class="eb-dot" style="background:' + colours[index] + '"></span>' + esc(band.label) + (index === d.ownBand ? ' - You' : '') + '<span class="eb-count">' + band.count + ' students - ' + band.share + '%</span></li>';
         }).join('');
-        var W = 680, H = 320, L = 46, R = 52, T = 24, B = 48;
+        var W = 680, H = 320, L = 52, R = 24, T = 28, B = 48;
         var innerW = W - L - R;
         var innerH = H - T - B;
-        var maxCount = Math.max.apply(null, d.bins.map(function (bin) { return bin.count; }).concat([1]));
-        function x(index) { return L + innerW * (index + 0.5) / d.bins.length; }
-        function yCount(value) { return T + innerH - (value / maxCount) * innerH; }
-        function yPct(value) { return T + innerH - (value / 100) * innerH; }
-        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Marks distribution line chart for ' + esc(d.label) + '">';
+        var marks = d.points.map(function (point) { return point.marks; });
+        var yMax = Math.ceil(Math.max.apply(null, marks.concat([d.marks, 10])) / 10) * 10;
+        var yMin = Math.floor(Math.min.apply(null, marks.concat([0])) / 10) * 10;
+        if (yMax <= yMin) { yMax = yMin + 10; }
+        function x(percentile) { return L + innerW * percentile / 100; }
+        function y(value) { return T + innerH - ((value - yMin) / (yMax - yMin)) * innerH; }
+        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Marks distribution by percentile for ' + esc(d.label) + '">';
         svg += '<defs><linearGradient id="ebFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#29a9c8" stop-opacity=".38"/><stop offset="1" stop-color="#8a6cff" stop-opacity=".05"/></linearGradient></defs>';
         [0, 0.25, 0.5, 0.75, 1].forEach(function (fraction) {
             var yy = T + innerH * fraction;
+            var value = Math.round(yMax - (yMax - yMin) * fraction);
             svg += '<line x1="' + L + '" y1="' + yy + '" x2="' + (W - R) + '" y2="' + yy + '" stroke="currentColor" stroke-opacity=".14"/>';
-            svg += '<text x="' + (L - 8) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="currentColor" opacity=".65">' + Math.round(maxCount * (1 - fraction)) + '</text>';
-            svg += '<text x="' + (W - R + 8) + '" y="' + (yy + 4) + '" font-size="11" fill="currentColor" opacity=".65">' + Math.round(100 * (1 - fraction)) + '%</text>';
+            svg += '<text x="' + (L - 8) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="currentColor" opacity=".65">' + value + '</text>';
         });
-        var points = d.bins.map(function (bin, index) { return x(index) + ',' + yCount(bin.count); }).join(' ');
+        [0, 25, 50, 75, 100].forEach(function (percentile) {
+            svg += '<text x="' + x(percentile) + '" y="' + (H - 26) + '" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">' + percentile + '</text>';
+        });
+        var points = d.points.map(function (point) { return x(point.percentile) + ',' + y(point.marks); }).join(' ');
         svg += '<polygon points="' + L + ',' + (T + innerH) + ' ' + points + ' ' + (W - R) + ',' + (T + innerH) + '" fill="url(#ebFill)"/>';
         svg += '<polyline points="' + points + '" fill="none" stroke="#29a9c8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
-        var cumPoints = d.bins.map(function (bin, index) { return x(index) + ',' + yPct(bin.cum); }).join(' ');
-        svg += '<polyline points="' + cumPoints + '" fill="none" stroke="#8a6cff" stroke-width="2.5" stroke-dasharray="7 6" stroke-linecap="round" stroke-linejoin="round"/>';
-        d.bins.forEach(function (bin, index) {
-            svg += '<circle cx="' + x(index) + '" cy="' + yCount(bin.count) + '" r="4.5" fill="#29a9c8" stroke="rgba(255,255,255,.8)" stroke-width="1.5"><title>' + esc(bin.label) + ' marks: ' + bin.count + ' students - cumulative percentile ' + bin.cum + '</title></circle>';
-            svg += '<text x="' + x(index) + '" y="' + (H - 26) + '" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".7" transform="rotate(-28 ' + x(index) + ' ' + (H - 26) + ')">' + esc(bin.label) + '</text>';
+        d.points.forEach(function (point) {
+            svg += '<circle cx="' + x(point.percentile) + '" cy="' + y(point.marks) + '" r="3.5" fill="#29a9c8" stroke="rgba(255,255,255,.8)" stroke-width="1.2"><title>' + point.percentile + ' percentile - ' + point.marks + ' marks</title></circle>';
         });
-        var youX = L + innerW * ((d.marks - d.domainMin) / (d.domainMax - d.domainMin));
-        youX = Math.max(L, Math.min(W - R, youX));
+        var youX = x(d.percentile);
         svg += '<line x1="' + youX + '" y1="' + T + '" x2="' + youX + '" y2="' + (T + innerH) + '" stroke="#e77e25" stroke-width="2.5" stroke-dasharray="5 5"/>';
-        svg += '<circle cx="' + youX + '" cy="' + yPct(d.percentile) + '" r="6" fill="#e77e25" stroke="rgba(255,255,255,.85)" stroke-width="2"><title>You: ' + esc(d.marksLabel) + ' - ' + d.percentileLabel + ' percentile - rank ' + d.rank + ' of ' + d.n + '</title></circle>';
+        svg += '<circle cx="' + youX + '" cy="' + y(d.marks) + '" r="6" fill="#e77e25" stroke="rgba(255,255,255,.85)" stroke-width="2"><title>You: ' + esc(d.marksLabel) + ' - ' + d.percentileLabel + ' percentile - rank ' + d.rank + ' of ' + d.n + '</title></circle>';
         var labelX = Math.min(Math.max(youX, 64), W - R - 34);
         svg += '<text x="' + labelX + '" y="' + (T - 8) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#e77e25">You</text>';
-        svg += '<text x="' + L + '" y="' + (H - 4) + '" font-size="11" fill="currentColor" opacity=".65">Marks range</text>';
-        svg += '<text x="' + (W - R) + '" y="' + (H - 4) + '" text-anchor="end" font-size="11" fill="currentColor" opacity=".65">Cumulative %</text></svg>';
+        svg += '<text x="' + L + '" y="' + (H - 4) + '" font-size="11" fill="currentColor" opacity=".65">Marks</text>';
+        svg += '<text x="' + (W - R) + '" y="' + (H - 4) + '" text-anchor="end" font-size="11" fill="currentColor" opacity=".65">Percentile</text></svg>';
         document.getElementById('ebLine').innerHTML = svg;
         document.querySelectorAll('[data-eb-row]').forEach(function (row) {
             row.classList.toggle('is-selected', row.getAttribute('data-eb-row') === d.key);
