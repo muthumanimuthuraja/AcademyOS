@@ -1,0 +1,57 @@
+name: tmp hover bg v68 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy68.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Hover glow background remove v68
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/layouts/workspace.blade.php resources/views/home.blade.php
+          python3 <<'PY'
+          import pathlib
+          snippet='''<style>/* no-hover-glow-bg-v68 */main [role=tab]:hover,main [role=tab]:focus{border-color:transparent!important;background-image:none!important}body a:hover,body button:hover{border-color:transparent!important}</style>'''
+          for name in ['resources/views/layouts/workspace.blade.php','resources/views/home.blade.php']:
+              p=pathlib.Path(name);s=p.read_text()
+              if 'no-hover-glow-bg-v68' not in s:
+                  s=s.replace('</body>',snippet+chr(10)+'</body>',1) if '</body>' in s else s.rstrip()+chr(10)+snippet+chr(10)
+              p.write_text(s);print(name,'ok')
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/layouts
+          cp resources/views/layouts/workspace.blade.php /tmp/patched/resources/views/layouts/
+          cp resources/views/home.blade.php /tmp/patched/resources/views/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/layouts/workspace.blade.php resources/views/home.blade.php
+          git commit -m 'Remove orange hover glow background v68' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/layouts/workspace.blade.php resources/views/home.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'no-hover-glow-bg-v68' "$root/resources/views/layouts/workspace.blade.php" && echo marker-v68-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
