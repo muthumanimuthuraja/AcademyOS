@@ -1,0 +1,59 @@
+name: tmp pure english v32 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy32.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Agent pure English language detect no music v32
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/parent-dashboard.blade.php
+          python3 <<'PY'
+          import pathlib
+          snippet='''<script>/* agent-pure-english-v32 */(function(){function run(){var box=document.getElementById('parent-ai');if(!box||box.dataset.v32)return;box.dataset.v32='1';box.querySelectorAll('button').forEach(function(b){if(/music|song/i.test(b.textContent))b.remove();});var p=box.querySelector('p');if(p)p.textContent='Parents and students can both ask by voice or text in any language. The agent detects the language and always replies in pure English. No music.';var input=box.querySelector('#pai-input');var log=box.querySelector('#pai-log');
+          function detect(q){var s=q.toLowerCase();if(/[\u0B80-\u0BFF]/.test(q))return 'Tamil';if(/\b(enna|epdi|eppadi|sollu|sollunga|padippu|padikanum|varugai|nyabagam|venam|vendam|illa|iruka|eppo|evlo|nalla|konjam|seiyanum|puriyala)\b/.test(s))return 'Tanglish';if(/[\u0900-\u097F]/.test(q)||/\b(kya|kaise|batao|padhai|chahiye|nahi)\b/.test(s))return 'Hindi';if(/[\u0C00-\u0C7F]/.test(q))return 'Telugu';if(/[\u0C80-\u0CFF]/.test(q))return 'Kannada';if(/[\u0D00-\u0D7F]/.test(q))return 'Malayalam';return 'English';}
+          function translate(q){var s=q.toLowerCase();if(/music|paattu|song|venam|vendam/.test(s))return 'summary';if(/varugai|attendance|present|absent|leave/.test(s))return 'attendance';if(/padippu|padikanum|study|plan|seiyanum/.test(s))return 'smart study plan';if(/nyabagam|memory|brain|marandhu/.test(s))return 'brain skills';if(/rank|nilai/.test(s))return 'rank';if(/mark|score|evlo|result/.test(s))return 'parent summary';if(/summary|sollu|sollunga|enna|epdi|eppadi|puriyala/.test(s))return 'student summary';return q;}
+          function before(){var q=(input.value||'').trim();if(!q)return;var lang=detect(q);if(lang!=='English'){input.value=translate(q);setTimeout(function(){var d=document.createElement('div');d.className='pai-msg pai-bot';d.textContent='Language detected: '+lang+'. Replying in pure English.';log.appendChild(d);log.scrollTop=log.scrollHeight;},80);}}
+          var ask=box.querySelector('#pai-ask');if(ask)ask.addEventListener('click',before,true);input.addEventListener('keydown',function(e){if(e.key==='Enter')before();},true);}
+          if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,900);setTimeout(run,1800);})();</script>'''
+          p=pathlib.Path('resources/views/exams/partials/parent-dashboard.blade.php');s=p.read_text()
+          if 'agent-pure-english-v32' not in s:s=s.rstrip()+chr(10)+snippet+chr(10)
+          p.write_text(s);print('pure english v32 ok')
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials
+          cp resources/views/exams/partials/parent-dashboard.blade.php /tmp/patched/resources/views/exams/partials/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/exams/partials/parent-dashboard.blade.php
+          git commit -m 'Agent pure English language detect no music v32' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/exams/partials/parent-dashboard.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'agent-pure-english-v32' "$root/resources/views/exams/partials/parent-dashboard.blade.php" && echo marker-pure-english-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
