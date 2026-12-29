@@ -1,0 +1,66 @@
+name: tmp subjective tab v65 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy65.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore subjective tab v65
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/layouts/workspace.blade.php
+          python3 <<'PY'
+          import pathlib
+          snippet='''<script>/* subjective-tab-restore-v65 */(function(){function init(){var list=document.querySelector('[role=tablist]');if(!list||list.querySelector('[data-subjective-tab]'))return;var tabs=[].slice.call(list.querySelectorAll('[role=tab]'));var objective=tabs.filter(function(t){return /Objective/.test(t.textContent||'');})[0];if(!objective)return;
+          var tab=objective.cloneNode(true);tab.textContent='Subjective';tab.removeAttribute('id');tab.setAttribute('data-subjective-tab','1');tab.setAttribute('aria-selected','false');objective.after(tab);
+          var panel=document.createElement('section');panel.setAttribute('data-subjective-panel','1');panel.style.display='none';
+          var h=document.createElement('h2');h.textContent='Subjective';panel.appendChild(h);
+          var p=document.createElement('p');p.textContent='Subjective metrics and board performance.';panel.appendChild(p);
+          document.querySelectorAll('details').forEach(function(d){var s=d.querySelector('summary');if(s&&/Subjective metrics/.test(s.textContent||'')){var c=d.cloneNode(true);c.open=true;panel.appendChild(c);}});
+          document.querySelectorAll('main h2,main h3,main h4').forEach(function(el){if(/Subjective heatmap/i.test(el.textContent||'')){var box=el.closest('.g11-merge-box')||el.parentElement;if(box)panel.appendChild(box.cloneNode(true));}});
+          list.after(panel);
+          function siblings(){var out=[];var n=list.nextElementSibling;while(n){if(/My Attendance/.test(n.textContent||'')&&n.querySelector&&n.querySelector('h2')&&/My Attendance/.test(n.querySelector('h2').textContent||''))break;out.push(n);n=n.nextElementSibling;}return out;}
+          tab.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();tabs.forEach(function(t){t.setAttribute('aria-selected','false');t.classList.remove('active','selected','is-active');});tab.setAttribute('aria-selected','true');tab.classList.add('active');siblings().forEach(function(n){n.style.display=(n===panel)?'':'none';});panel.style.display='';panel.scrollIntoView({block:'start'});});
+          tabs.forEach(function(t){t.addEventListener('click',function(){panel.style.display='none';tab.setAttribute('aria-selected','false');tab.classList.remove('active');},true);});}
+          if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();</script>'''
+          p=pathlib.Path('resources/views/layouts/workspace.blade.php');s=p.read_text()
+          if 'subjective-tab-restore-v65' not in s:
+              s=s.replace('</body>',snippet+chr(10)+'</body>',1) if '</body>' in s else s.rstrip()+chr(10)+snippet+chr(10)
+          p.write_text(s);print('ok')
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/layouts
+          cp resources/views/layouts/workspace.blade.php /tmp/patched/resources/views/layouts/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/layouts/workspace.blade.php
+          git commit -m 'Restore subjective tab v65' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/layouts/workspace.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'subjective-tab-restore-v65' "$root/resources/views/layouts/workspace.blade.php" && echo marker-v65-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
