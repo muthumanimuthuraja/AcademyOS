@@ -338,52 +338,11 @@ main section,main article{box-sizing:border-box}
 @media(max-width:900px){main [class*=grid]{grid-template-columns:1fr!important}.pai-circles{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important;justify-items:center!important}main section,main article{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important}}
 </style>
 <!-- css-cleaner-removed-v41 -->
-<style>/* dark-light-boxes-v42 */
-main article,main section,#parent-ai{border-radius:20px!important;box-sizing:border-box!important;outline:none!important;transform:none!important}
-main article{padding:20px!important}
-#parent-ai{margin:16px 0!important;padding:20px!important}
-.pai-chips{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
-.pai-row{display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:center!important}
-main [class*=grid]{gap:16px!important;align-items:stretch!important}
-html.sc-dark main article,html.sc-dark #parent-ai{background:#16233f!important;color:#fff!important;border:1px solid rgba(125,211,252,.45)!important;box-shadow:0 14px 30px rgba(0,0,0,.35)!important}
-html.sc-dark main article h2,html.sc-dark main article h3,html.sc-dark #parent-ai h3{color:#fff!important;text-shadow:none!important}
-html.sc-dark main article p,html.sc-dark #parent-ai p{color:#cbd5e1!important}
-html.sc-light main article,html.sc-light #parent-ai{background:#ffffff!important;color:#0f172a!important;border:1px solid #dbeafe!important;box-shadow:0 12px 28px rgba(15,23,42,.10)!important}
-html.sc-light main article h2,html.sc-light main article h3,html.sc-light #parent-ai h3,html.sc-light main h1,html.sc-light main h2{color:#0f172a!important;text-shadow:none!important}
-html.sc-light main article p,html.sc-light #parent-ai p,html.sc-light main p{color:#475569!important}
-html.sc-light main article strong,html.sc-light #parent-ai strong{color:#0f172a!important}
-html.sc-light #pai-input{background:#fff!important;color:#0f172a!important;border:1px solid #cbd5e1!important}
-html.sc-light .pai-bot{background:#eff6ff!important;color:#0f172a!important;border:1px solid #bfdbfe!important}
-html.sc-light .pai-chips button,html.sc-light #pai-mic,html.sc-light #pai-listen{background:#eff6ff!important;color:#1e3a8a!important;border:1px solid #bfdbfe!important}
-@media(max-width:900px){main article,#parent-ai{padding:16px!important;border-radius:18px!important}main [class*=grid]{gap:12px!important}}
-</style>
-<script>/* dark-light-boxes-v42-js */(function(){function lum(c){var m=(c||'').match(/[0-9.]+/g);if(!m||m.length<3)return 0;return (0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255;}function run(){var bg=getComputedStyle(document.body).backgroundColor;var main=document.querySelector('main');if(main){var mb=getComputedStyle(main).backgroundColor;if(mb&&mb!=='rgba(0, 0, 0, 0)'&&mb!=='transparent')bg=mb;}var light=lum(bg)>0.55;document.documentElement.classList.toggle('sc-light',light);document.documentElement.classList.toggle('sc-dark',!light);}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,400);document.addEventListener('click',function(){setTimeout(run,120);setTimeout(run,500);},true);})();</script>
-<style>/* light-mode-full-v43 */
-html.sc-light main *{text-shadow:none!important}
-html.sc-light main section,html.sc-light main article,html.sc-light main details,html.sc-light #parent-ai{background:#ffffff!important;color:#0f172a!important;border:1px solid #dbeafe!important;border-radius:20px!important;box-shadow:0 12px 28px rgba(15,23,42,.10)!important;outline:none!important}
-html.sc-light main h1,html.sc-light main h2,html.sc-light main h3,html.sc-light main h4,html.sc-light main strong{color:#0f172a!important}
-html.sc-light main p,html.sc-light main li,html.sc-light main span,html.sc-light main div{color:#334155}
-html.sc-light main section>span,html.sc-light main section>div>span{background:#eff6ff!important;color:#1e3a8a!important;border-color:#bfdbfe!important}
-html.sc-light .pai-bot,html.sc-light .pai-msg.pai-bot{background:#eff6ff!important;color:#0f172a!important;border:1px solid #bfdbfe!important}
-html.sc-light .pai-user{background:#6d28d9!important;color:#fff!important}
-html.sc-light table,html.sc-light th,html.sc-light td{background:#ffffff!important;color:#0f172a!important;border-color:#e2e8f0!important}
-html.sc-light input,html.sc-light select,html.sc-light textarea{background:#ffffff!important;color:#0f172a!important;border:1px solid #cbd5e1!important}
-html.sc-light [role=tablist] button,html.sc-light [role=tab]{background:#eef2ff!important;color:#312e81!important;border:1px solid #c7d2fe!important}
-html.sc-light [role=tab][aria-selected=true]{background:#6d28d9!important;color:#ffffff!important}
-html.sc-dark main *{text-shadow:none!important}
-</style>
-<script>/* light-mode-full-v43-js */(function(){function lum(c){var m=(c||'').match(/[0-9.]+/g);if(!m||m.length<3)return 0;return (0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255;}function run(){var btn=Array.prototype.slice.call(document.querySelectorAll('button')).find(function(b){return /dark mode|light mode/i.test(b.textContent);});var light=null;if(btn)light=/dark mode/i.test(btn.textContent);else light=lum(getComputedStyle(document.body).backgroundColor)>0.55;document.documentElement.classList.toggle('sc-light',!!light);document.documentElement.classList.toggle('sc-dark',!light);}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,300);setTimeout(run,900);document.addEventListener('click',function(){setTimeout(run,80);setTimeout(run,400);},true);})();</script>
-<style>/* zero-error-audit-v45 */
-html.sc-light main article:nth-child(n),html.sc-light main section:nth-child(n),html.sc-light #parent-ai{background:#ffffff!important;color:#0f172a!important}
-html.sc-light main article:nth-child(n) *,html.sc-light main section:nth-child(n) *{color:#334155!important}
-html.sc-light main article:nth-child(n) h2,html.sc-light main article:nth-child(n) h3,html.sc-light main article:nth-child(n) strong{color:#0f172a!important}
-html.sc-dark main article:nth-child(n),html.sc-dark #parent-ai{background:#16233f!important;color:#ffffff!important}
-html.sc-dark main article:nth-child(n) *{color:#e2e8f0!important}
-html.sc-dark main article:nth-child(n) h2,html.sc-dark main article:nth-child(n) h3,html.sc-dark main article:nth-child(n) strong{color:#ffffff!important}
-main nav a{color:#ffffff!important}
-</style>
+
+
+
+
+
 <script>/* zero-error-audit-v45-js */(function(){function run(){var main=document.querySelector('main');if(!main)return;var present=(main.innerText.match(/Present\s*(\d+)\s*(?:of|\/)\s*(\d+)/)||[]);var p=present[1]||'19',t=present[2]||'20';var pct=t?Math.round(p/t*100):95;var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT);var n;while(n=walker.nextNode()){if(n.parentElement&&/STYLE|SCRIPT/.test(n.parentElement.tagName))continue;var v=n.nodeValue;v=v.replace('-/-',p+'/'+t).replace('Tests attended (-%)','Tests attended ('+pct+'%)').replace('- of -',p+' of '+t).replace('objective tests (-%)','objective tests ('+pct+'%)').replace('Own NEET position among students.','Your NEET percentile position in your track.');if(v!==n.nodeValue)n.nodeValue=v;}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,600);setTimeout(run,1500);})();</script>
 
