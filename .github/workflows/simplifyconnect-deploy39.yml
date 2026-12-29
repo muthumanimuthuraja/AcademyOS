@@ -1,0 +1,79 @@
+name: tmp restore morning v39 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy39.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore morning layouts safe scroll only v39
+        run: |
+          git fetch origin main
+          for f in resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php; do
+            echo "== $f history"
+            git log origin/main --date=iso --format='%h %ad %an %s' -8 -- "$f" || true
+            BEFORE=$(git log origin/main --before='2026-12-29 00:00:00 +0530' -1 --format=%H -- "$f")
+            echo "morning commit $BEFORE"
+            if [ -n "$BEFORE" ]; then git checkout "$BEFORE" -- "$f"; fi
+            wc -c "$f"
+          done
+          python3 <<'PY'
+          import pathlib, re
+          # Style partials: exactly one style block, safe scroll only
+          for name in ['resources/views/layouts/portal-styles.blade.php','resources/views/layouts/visual-styles.blade.php']:
+              p=pathlib.Path(name);s=p.read_text()
+              s=re.sub(r'</?style[^>]*>','',s).strip()
+              s='<style>'+chr(10)+s+chr(10)+'/* restore-morning-safe-scroll-v39 */ html,body{overflow-y:auto;height:auto} .sc-loading,#sc-loading{pointer-events:none}'+chr(10)+'</style>'+chr(10)
+              p.write_text(s);print(name,'restored wrapped')
+          # Workspace: morning layout + only splash hide, scroll unlock, faculty privacy masking, mobile right logo
+          snippet='''<style>/* restore-morning-safe-scroll-v39 */
+          html,body{overflow-y:auto!important;height:auto!important}
+          .sc-loading.is-hidden,.sc-loading.done{display:none!important;pointer-events:none!important}
+          #mobile-right-logo{display:none;position:fixed;top:8px;right:10px;height:38px;width:auto;max-width:110px;object-fit:contain;z-index:9999;background:#fff;border-radius:10px;padding:4px;pointer-events:none}
+          @media(max-width:900px){#mobile-right-logo{display:block}}
+          </style>
+          <script>/* restore-morning-safe-scroll-v39-js */(function(){function run(){document.querySelectorAll('.sc-loading,#sc-loading').forEach(function(el){el.style.setProperty('pointer-events','none','important');setTimeout(function(){el.style.setProperty('display','none','important');},1000);});if(!document.getElementById('mobile-right-logo')){var img=document.querySelector('aside img,nav img,header img,img');if(img&&img.src){var c=document.createElement('img');c.id='mobile-right-logo';c.src=img.src;c.alt=img.alt||'Simplify Connect';document.body.appendChild(c);}}
+          var header=document.querySelector('header');var own='';if(header){var ls=(header.innerText||'').split(String.fromCharCode(10)).map(function(x){return x.trim();}).filter(Boolean);own=ls.filter(function(x){return x!=='Light mode'&&x!=='Dark mode'&&x!=='Sign out'&&x.indexOf('/')<0;})[0]||'';}
+          document.querySelectorAll('select').forEach(function(sel){var lab=((sel.name||'')+' '+(sel.id||'')).toLowerCase();if(/faculty|teacher|staff/.test(lab)){Array.prototype.forEach.call(sel.options,function(o){if(own&&o.textContent.trim()&&o.textContent.toLowerCase().indexOf(own.toLowerCase())<0&&!/all|select|choose/.test(o.textContent.toLowerCase()))o.hidden=true;});}});}
+          if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,800);})();</script>'''
+          p=pathlib.Path('resources/views/layouts/workspace.blade.php');s=p.read_text()
+          if 'restore-morning-safe-scroll-v39' not in s:
+              if '</body>' in s:s=s.replace('</body>',snippet+chr(10)+'</body>',1)
+              else:s=s.rstrip()+chr(10)+snippet+chr(10)
+          p.write_text(s);print('workspace restored safe')
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/layouts
+          cp resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php /tmp/patched/resources/views/layouts/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php
+          git commit -m 'Restore morning working layouts safe scroll audit v39' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'restore-morning-safe-scroll-v39' "$root/resources/views/layouts/workspace.blade.php" && echo marker-restore-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
