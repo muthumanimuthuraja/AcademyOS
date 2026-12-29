@@ -36,7 +36,7 @@
 <p>{{ $institutionName ?? $tenant->name }} · {{ $exam->title }} · {{ $exam->batch }}</p>
 <p>Roll {{ $result['roll'] }} · Rank {{ $result['rank'] }} · {{ $result['score'] }} / {{ $exam->report['maximum'] }} marks</p>
 <nav class="visual-jump" aria-label="Student report sections">
-    <a href="#subject-scores">Subject scores</a>
+    <a href="#subject-scores">Subject scores</a><a href="#result-charts">Result charts</a>
     @if(!empty($exam->report['questions']))<a href="#question-map">Question map</a>@endif
     <a href="#revision-plan">Revision plan</a>
     <a href="#question-review">Question review</a>
@@ -54,7 +54,7 @@
 @foreach($result['subjects'] as $name=>$subject)
 <tr id="subject-score-{{ $loop->index }}" tabindex="-1"><td>{{ $name }}</td><td>{{ $subject['correct'] }}</td><td>{{ $subject['wrong'] }}</td><td>{{ $subject['skipped'] }}</td><td>{{ $subject['score'] }}</td></tr>
 @endforeach
-</tbody></table></div>
+</tbody></table></div>@include('exams.partials.evalbee-charts')@include('exams.partials.evalbee-charts')
 @php
     $questions = $exam->report['questions'] ?? [];
     $outcomeLabels = ['wrong' => 'Wrong', 'skipped' => 'Omitted', 'correct' => 'Correct', 'unavailable' => 'Unavailable'];
