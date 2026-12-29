@@ -1,5 +1,5 @@
-
-    .visual-flow { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:14px; padding:0; margin:0 0 22px; list-style:none; }
+<style>/* css-wrap-fix-v37 */
+.visual-flow { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:14px; padding:0; margin:0 0 22px; list-style:none; }
     .visual-flow li { position:relative; display:flex; min-width:0; }
     .visual-flow a { display:flex; flex:1; flex-direction:column; align-items:flex-start; gap:6px; border:1px solid var(--line,#dce3ed); border-top:4px solid var(--flow-color,#6254d8); border-radius:14px; padding:15px; background:var(--panel,#fff); color:var(--ink,#172033); text-decoration:none; overflow-wrap:anywhere; }
     .visual-flow li:nth-child(2) { --flow-color:#008676; }
@@ -116,3 +116,4 @@ table td{background:rgba(30,58,138,.42)!important;color:#fff!important}table th{
   #g11HeatPop{left:12px!important;right:12px!important;transform:translateY(-50%)!important;min-width:0!important}
 }
 /* splash-scroll-v36 */ style,script{display:none!important} .sc-loading,#sc-loading{position:fixed!important;inset:0!important;z-index:99999!important} html,body{overflow-y:auto!important;height:auto!important}
+</style>

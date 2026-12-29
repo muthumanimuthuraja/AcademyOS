@@ -1,4 +1,4 @@
-
+<style>/* css-wrap-fix-v37 */
 .entry-page {
     margin: 0;
     --ink: #221945;
@@ -100,3 +100,4 @@ table td{background:rgba(30,58,138,.42)!important;color:#fff!important}table th{
   #g11HeatPop{left:12px!important;right:12px!important;transform:translateY(-50%)!important;min-width:0!important}
 }
 /* splash-scroll-v36 */ style,script{display:none!important} .sc-loading,#sc-loading{position:fixed!important;inset:0!important;z-index:99999!important} html,body{overflow-y:auto!important;height:auto!important}
+</style>
