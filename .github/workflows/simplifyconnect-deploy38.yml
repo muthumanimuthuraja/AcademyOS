@@ -1,0 +1,66 @@
+name: tmp workspaces scroll v38 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy38.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Workspaces page scroll fix v38
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php resources/views/layouts/workspace.blade.php
+          python3 <<'PY'
+          import pathlib
+          css='''/* workspaces-scroll-v38 */
+          html,body{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;min-height:100dvh!important;position:static!important;touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch}
+          .entry-page{height:auto!important;min-height:100dvh!important;max-height:none!important;overflow-y:visible!important;overflow-x:hidden!important;position:static!important}
+          .entry-page main,.entry-page section{height:auto!important;max-height:none!important;overflow:visible!important}
+          .sc-loading,#sc-loading{pointer-events:none!important}
+          @media(max-width:900px){.entry-page{padding:12px!important}.entry-page main{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important}.entry-page nav{width:100%!important;max-width:100%!important}.entry-page nav a{width:100%!important;max-width:100%!important;box-sizing:border-box!important}}
+          '''
+          for name in ['resources/views/layouts/portal-styles.blade.php','resources/views/layouts/visual-styles.blade.php']:
+              p=pathlib.Path(name);s=p.read_text()
+              if 'workspaces-scroll-v38' not in s:
+                  s=s.replace('</style>',css+'</style>',1) if '</style>' in s else '<style>'+css+'</style>'+s
+              p.write_text(s);print(name,'ok')
+          snippet='<style>'+css+'</style><script>/* workspaces-scroll-v38-js */(function(){function run(){document.querySelectorAll(".sc-loading,#sc-loading").forEach(function(el){el.style.setProperty("pointer-events","none","important");setTimeout(function(){el.style.setProperty("display","none","important");},900);});document.documentElement.style.setProperty("overflow-y","auto","important");document.body.style.setProperty("overflow-y","auto","important");document.body.style.setProperty("height","auto","important");}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();window.addEventListener("load",run);})();</script>'
+          p=pathlib.Path('resources/views/layouts/workspace.blade.php');s=p.read_text()
+          if 'workspaces-scroll-v38' not in s:s=s.rstrip()+chr(10)+snippet+chr(10)
+          p.write_text(s);print('workspace ok')
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/layouts
+          cp resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php resources/views/layouts/workspace.blade.php /tmp/patched/resources/views/layouts/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php resources/views/layouts/workspace.blade.php
+          git commit -m 'Workspaces page scroll fix v38' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php resources/views/layouts/workspace.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'workspaces-scroll-v38' "$root/resources/views/layouts/portal-styles.blade.php" && echo marker-workspaces-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
