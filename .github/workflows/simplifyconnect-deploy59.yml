@@ -1,0 +1,62 @@
+name: tmp restore yesterday theme v59 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy59.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore yesterday dark light agent last v59
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views
+          python3 <<'PY'
+          import pathlib, re
+          AGENT='''<script>/* agent-last-only-v59 */(function(){function moveAgent(){var main=document.querySelector('main');if(!main)return;var box=document.querySelector('#parent-ai');if(!box){var h=null;document.querySelectorAll('main h2,main h3').forEach(function(el){if(!h&&/Parent & Student AI Agent/.test(el.textContent||''))h=el;});if(!h)return;box=h;while(box.parentElement&&box.parentElement!==main&&!box.parentElement.querySelector('article'))box=box.parentElement;}if(box)main.appendChild(box);}
+          if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',moveAgent);else moveAgent();})();</script>'''
+          changed=[]
+          for p in pathlib.Path('resources/views').rglob('*.blade.php'):
+              s=p.read_text(errors='ignore')
+              s2=re.sub(r'<(script|style)>(?:(?!</\1>).)*(?:sc-light|sc-dark|sc-theme|tap-login-blink|no-blink-head|agent-last-v59)(?:(?!</\1>).)*</\1>', '', s, flags=re.S)
+              if str(p)=='resources/views/layouts/workspace.blade.php' and 'agent-last-only-v59' not in s2:
+                  s2=s2.replace('</body>',AGENT+chr(10)+'</body>',1) if '</body>' in s2 else s2.rstrip()+chr(10)+AGENT+chr(10)
+              if s2!=s:
+                  p.write_text(s2);changed.append(str(p));print('patched',p)
+          print('total',len(changed))
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched && cp -r resources /tmp/patched/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views
+          git commit -m 'Restore yesterday dark light agent last v59' || echo 'no change'
+          git push origin main
+          git diff HEAD~1 --name-only > /tmp/changed.txt || true
+          cat /tmp/changed.txt
+          tar -czf /tmp/myresults.tgz -T /tmp/changed.txt
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'agent-last-only-v59' "$root/resources/views/layouts/workspace.blade.php" && echo marker-v59-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
