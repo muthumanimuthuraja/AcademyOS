@@ -36,11 +36,6 @@
   @endforeach
 </div>
 @endif
-  </div>
-  @endforeach
-</div>
-@endif
-
 @if($att['total'])<p><strong>{{ $att['percent'] }}%</strong> · Present {{ $att['present'] }} · Absent {{ $att['absent'] }} · Total days {{ $att['total'] }}</p>
 <div class="g11-track" style="height:14px;border-radius:9px"><div class="g11-fill" style="height:100%;width:{{ $att['percent'] }}%;background:linear-gradient(90deg,hsl(155 85% 46%/.85),hsl(155 72% 26%/.80))"></div></div>
 <p>@foreach($att['recent'] as $a)<span title="{{ $a->attendance_date }} {{ $a->status }}">{{ $a->status==='absent'?'🔴':'🟢' }}</span>@endforeach</p>
