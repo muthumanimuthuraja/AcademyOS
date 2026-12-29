@@ -1,0 +1,66 @@
+name: tmp stop colour landing restore v94 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy94.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Stop colour changing landing old restore v94
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views
+          grep -rln 'Choose your workspace' resources/views | head
+          python3 <<'PY'
+          import pathlib,re
+          paint=['colorful-ot-v86','white-readable-v88','whole-site-v89','all-boxes-v93','detailed-design-v92','summary-box-v82','right-box-v81']
+          landing_extra=['same-size-center-v90','green-remove-v79','landing-cards-v79','same-colour-v80','four-boxes-v78']
+          n=0
+          for q in pathlib.Path('resources/views').rglob('*.blade.php'):
+              t=q.read_text(errors='ignore');orig=t
+              for pid in paint:
+                  t=re.sub(r'<script id="'+pid+r'[^"]*">.*?</script>','',t,flags=re.S)
+              if 'Choose your workspace' in t or q.name=='home.blade.php':
+                  for pid in landing_extra:
+                      t=re.sub(r'<style id="'+pid+r'">.*?</style>','',t,flags=re.S)
+                      t=re.sub(r'<script id="'+pid+r'[^"]*">.*?</script>','',t,flags=re.S)
+                  print('landing restored',q)
+              if t!=orig:
+                  q.write_text(t);n+=1
+          print('patched',n)
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched && cp -r resources /tmp/patched/
+          rm -rf resources
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views
+          git commit -m 'Stop colour changing landing restore v94' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -rq 'whole-site-v89' "$root/resources/views" && echo STILL || echo OK; rm -f "$root/storage/framework/views/"*.php 2>/dev/null || true; fi
+          done
+          EOS
