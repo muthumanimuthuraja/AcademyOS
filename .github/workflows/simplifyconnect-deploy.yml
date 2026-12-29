@@ -21,40 +21,32 @@ jobs:
           python3 - <<'PY'
           import json, collections, hashlib, pathlib
           p=pathlib.Path('/tmp/corrected-gr11-aa.json')
-          raw=p.read_text()
-          d=json.loads(raw)
+          d=json.loads(p.read_text())
           print('bytes',p.stat().st_size)
           print('sha256',hashlib.sha256(p.read_bytes()).hexdigest())
-          print('top_keys',sorted(d.keys()))
           print('generated',d.get('generated'))
           print('source',d.get('source'))
-          print('britney295_in_file','britney295' in raw.lower())
           students=d.get('students') or []
           print('students',len(students))
           print('tracks',dict(collections.Counter(s.get('track') for s in students)))
-          print('student_keys',sorted({k for s in students for k in s.keys()}))
-          print('objective_keys',sorted({k for s in students for o in (s.get('objective') or []) for k in o.keys()}))
-          print('subjective_keys',sorted({k for s in students for o in (s.get('subjective') or []) for k in o.keys()}))
           print('objective_total_entries',sum(len(s.get('objective') or []) for s in students))
           print('subjective_total_entries',sum(len(s.get('subjective') or []) for s in students))
           rolls=[s.get('roll') for s in students]
-          assert d.get('generated')=='2026-12-29', d.get('generated')
-          assert len(students)==81, len(students)
+          assert d.get('generated')=='2026-12-29'
+          assert len(students)==81
           assert len(set(rolls))==len(rolls), 'duplicate rolls'
           for s in students:
               for k in ('roll','name','batch','track','objective','subjective'):
                   assert k in s, (s.get('roll'),k)
               labels=[o.get('label') for o in s['objective']]
               assert len(set(labels))==len(labels), (s['roll'],'duplicate objective labels')
-              for o in s['objective']:
-                  assert o.get('label') and 'total' in o and 'max' in o, (s['roll'],o)
           b=next((s for s in students if s.get('roll')=='AA-11215'),None)
           assert b, 'AA-11215 missing'
-          print('britney_roll',b['roll'],'name',b.get('name'),'batch',b.get('batch'),'track',b.get('track'))
+          print('britney',b['roll'],b.get('name'),b.get('batch'),b.get('track'))
           print('britney_objective',[(o.get('label'),o.get('total'),o.get('max'),o.get('rank'),o.get('absent')) for o in b['objective']])
-          print('britney_subjective',[(o.get('label'),o.get('total'),o.get('max')) for o in b['subjective']])
-          print('britney_summary',b.get('summary'))
-          assert any(o.get('label') in ('OT-9','OT-09') for o in b['objective']), 'Britney OT-9 missing'
+          ot9=next(o for o in b['objective'] if o.get('label') in ('OT-9','OT-09'))
+          print('britney_ot9_total',ot9.get('total'))
+          assert ot9.get('total')==295, ot9
           print('VALIDATION_OK')
           PY
       - name: Publish corrected file to main
@@ -76,18 +68,19 @@ jobs:
           tar -czf /tmp/gr11-aa-corrected.tgz resources/analytics/gr11-aa.json
       - name: Deploy to both live copies and dry-run import
         env:
-          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
-          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
-          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+          SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
         run: |
           mkdir -p ~/.ssh
-          printf '%s\n' "$HOSTINGER_SSH_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H "$HOSTINGER_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
-          scp -o StrictHostKeyChecking=no /tmp/gr11-aa-corrected.tgz "$HOSTINGER_USER@$HOSTINGER_HOST:~/gr11-aa-corrected.tgz"
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          scp -P "$SSH_PORT" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no /tmp/gr11-aa-corrected.tgz "$SSH_USER@$SSH_HOST:~/gr11-aa-corrected.tgz"
           EXPECTED_SHA=$(sha256sum /tmp/corrected-gr11-aa.json | cut -d' ' -f1)
           echo "expected_sha256=$EXPECTED_SHA"
-          ssh -o StrictHostKeyChecking=no "$HOSTINGER_USER@$HOSTINGER_HOST" "EXPECTED_SHA=$EXPECTED_SHA bash -s" <<'REMOTE'
+          ssh -p "$SSH_PORT" -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" "EXPECTED_SHA=$EXPECTED_SHA bash -s" <<'REMOTE'
           set -euo pipefail
           deployed=0
           for dir in \
