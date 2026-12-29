@@ -1,0 +1,102 @@
+name: tmp parent ai v24 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy24.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Parent AI agent voice text v24
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/parent-dashboard.blade.php
+          python3 <<'PY'
+          import pathlib
+          snippet='''<style>/* parent-ai-v24 */
+          #parent-ai{margin:18px 0;padding:20px;border-radius:22px;background:linear-gradient(145deg,rgba(30,48,87,.92),rgba(11,20,43,.96));border:1px solid rgba(125,211,252,.65);outline:1px solid rgba(125,211,252,.3);outline-offset:-9px;box-shadow:14px 18px 0 rgba(14,165,233,.16),0 24px 45px rgba(0,0,0,.5);color:#fff}
+          #parent-ai h3{margin:0 0 6px;font-size:26px;color:#fff}#parent-ai p{color:#dbeafe;margin:0 0 14px}
+          #pai-log{display:grid;gap:10px;max-height:340px;overflow-y:auto;padding:6px 2px;margin-bottom:14px}
+          .pai-msg{max-width:88%;padding:12px 15px;border-radius:16px;line-height:1.5;white-space:pre-wrap}
+          .pai-bot{background:rgba(15,26,51,.92);border:1px solid rgba(125,211,252,.45);justify-self:start}
+          .pai-user{background:#2563eb;justify-self:end}
+          .pai-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+          .pai-chips button,#pai-ask,#pai-mic,#pai-listen{border:1px solid rgba(125,211,252,.6);background:rgba(30,48,87,.9);color:#fff;border-radius:999px;padding:10px 15px;cursor:pointer;font-weight:700}
+          #pai-ask{background:#2563eb}.pai-row{display:flex;gap:8px;flex-wrap:wrap}
+          #pai-input{flex:1 1 260px;min-height:48px;border-radius:14px;border:1px solid rgba(125,211,252,.6);background:rgba(11,20,43,.95);color:#fff;padding:12px 14px;font-size:16px}
+          .pai-voice{display:flex;align-items:center;gap:8px;color:#dbeafe;margin-top:10px}
+          @media(max-width:900px){#parent-ai{padding:16px}.pai-msg{max-width:100%}#pai-input{flex-basis:100%}}
+          </style>
+          <script>/* parent-ai-v24-js */(function(){function run(){if(document.getElementById('parent-ai'))return;var main=document.querySelector('main');if(!main)return;var txt=main.innerText||'';function m(re){var x=txt.match(re);return x?x[1].trim():'';}
+          var name=m(/([A-Z][A-Z ]+) - Path to Excellence/)||'your ward';
+          var strong=m(/Strong:\s*([A-Za-z]+)/),focus=m(/Focus:\s*([A-Za-z]+)/);
+          var objective=m(/Objective average\s*([0-9.]+%?)/),quarterly=m(/Quarterly\s*([0-9.]+%)/);
+          var rank=m(/Latest rank\s*([0-9]+)/),best=m(/Best rank\s*([0-9]+ of [0-9]+)/);
+          var present=m(/Present\s*([0-9]+\/[0-9]+)/),latest=m(/Latest objective\s*\n([^\n]+)/);
+          var nov=m(/([0-9.]+%)\s*\nNovember 2026/),dec=m(/([^\n]+)\s*\nDecember 2026/);
+          function subj(s){return m(new RegExp(s+'[^0-9]*([0-9.]+%)'));}
+          var box=document.createElement('section');box.id='parent-ai';
+          box.innerHTML='<h3>Parent AI Agent</h3><p>Ask by voice or text about '+name+'. Answers use the live dashboard data on this page.</p><div id="pai-log" aria-live="polite"></div><div class="pai-chips"></div><div class="pai-row"><input id="pai-input" type="text" placeholder="Ask: How is my ward doing?" aria-label="Ask Parent AI Agent"><button id="pai-mic" type="button">🎤 Voice</button><button id="pai-ask" type="button">Ask</button><button id="pai-listen" type="button">🔊 Listen</button></div><label class="pai-voice"><input id="pai-speak" type="checkbox"> Speak answers aloud</label>';
+          var nav=main.querySelector('nav');if(nav&&nav.parentNode){nav.parentNode.insertBefore(box,nav.nextSibling);}else{main.insertBefore(box,main.firstChild);}
+          var log=box.querySelector('#pai-log'),input=box.querySelector('#pai-input'),last='';
+          function add(t,who){var d=document.createElement('div');d.className='pai-msg pai-'+who;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;if(who==='bot'){last=t;if(box.querySelector('#pai-speak').checked)speak(t);}}
+          function speak(t){try{if(window.speechSynthesis){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-GB';speechSynthesis.speak(u);}}catch(e){}}
+          function answer(q){q=q.toLowerCase();
+          if(q.indexOf('attendance')>-1||q.indexOf('present')>-1||q.indexOf('absent')>-1)return 'Attendance: November 2026 is '+(nov||'shown in My Attendance')+', December 2026 is '+(dec||'not marked yet')+'. Tests present: '+(present||'see dashboard')+'.';
+          if(q.indexOf('rank')>-1||q.indexOf('percentile')>-1)return 'Latest rank is '+(rank||'shown above')+'. Best rank is '+(best||'shown above')+'.';
+          if(q.indexOf('strong')>-1||q.indexOf('best subject')>-1)return 'Strongest subject is '+strong+' at '+subj(strong)+'. Keep revision steady so this strength stays high.';
+          if(q.indexOf('weak')>-1||q.indexOf('focus')>-1||q.indexOf('improve')>-1||q.indexOf('next')>-1||q.indexOf('do')>-1)return 'Focus subject is '+focus+' at '+subj(focus)+'. Next step: daily '+focus+' practice, review every wrong answer, and re-attempt similar questions within 48 hours. Protect '+strong+' with short revision.';
+          if(q.indexOf('physics')>-1)return 'Physics average is '+subj('Physics')+'. It is the focus area, so prioritise concepts, formulas and timed practice.';
+          if(q.indexOf('chemistry')>-1)return 'Chemistry average is '+subj('Chemistry')+'. Focus on reactions, numerical practice and error review.';
+          if(q.indexOf('biology')>-1)return 'Biology average is '+subj('Biology')+'. It is the strongest subject; keep NCERT line-by-line revision going.';
+          if(q.indexOf('latest')>-1||q.indexOf('recent test')>-1)return 'Latest objective test: '+(latest||'see Progress over time')+'. Latest rank is '+rank+'.';
+          if(q.indexOf('quarterly')>-1||q.indexOf('school')>-1||q.indexOf('board')>-1)return 'School / Quarterly score is '+quarterly+', compared with objective average '+objective+'.';
+          if(q.indexOf('objective')>-1||q.indexOf('neet')>-1||q.indexOf('score')>-1||q.indexOf('marks')>-1)return 'Objective average is '+objective+'. Quarterly is '+quarterly+'. Latest rank is '+rank+', best rank '+best+'.';
+          return name+' overall: objective average '+objective+', quarterly '+quarterly+', latest rank '+rank+' (best '+best+'). Strong: '+strong+' '+subj(strong)+'. Focus: '+focus+' '+subj(focus)+'. Tests present '+present+'. Ask me about rank, attendance, a subject, latest test, or what to do next.';}
+          function ask(q){q=(q||input.value||'').trim();if(!q)return;add(q,'user');input.value='';setTimeout(function(){add(answer(q),'bot');},250);}
+          ['Overall progress','Strongest subject','What to do next','Rank','Attendance','Latest test'].forEach(function(label){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=function(){ask(label);};box.querySelector('.pai-chips').appendChild(b);});
+          box.querySelector('#pai-ask').onclick=function(){ask();};
+          input.addEventListener('keydown',function(e){if(e.key==='Enter')ask();});
+          box.querySelector('#pai-listen').onclick=function(){if(last)speak(last);};
+          box.querySelector('#pai-mic').onclick=function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){add('Voice input is not supported in this browser. Please type your question, or use Chrome on Android.','bot');return;}var r=new SR();r.lang='en-GB';r.interimResults=false;add('Listening… please speak now.','bot');r.onresult=function(e){var t=e.results[0][0].transcript;box.querySelector('#pai-speak').checked=true;ask(t);};r.onerror=function(){add('I could not hear that clearly. Please try again or type your question.','bot');};r.start();};
+          add('Hello. I am your Parent AI Agent. Ask me by voice or text: overall progress, strongest subject, focus area, rank, attendance, latest test, or what to do next.','bot');}
+          if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,700);})();</script>'''
+          p=pathlib.Path('resources/views/exams/partials/parent-dashboard.blade.php');s=p.read_text()
+          if 'parent-ai-v24' not in s:
+              s=s.rstrip()+chr(10)+snippet+chr(10)
+          p.write_text(s);print('parent ai ok')
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials
+          cp resources/views/exams/partials/parent-dashboard.blade.php /tmp/patched/resources/views/exams/partials/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/exams/partials/parent-dashboard.blade.php
+          git commit -m 'Parent AI agent voice and text dashboard v24' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/exams/partials/parent-dashboard.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'parent-ai-v24' "$root/resources/views/exams/partials/parent-dashboard.blade.php" && echo marker-parent-ai-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
