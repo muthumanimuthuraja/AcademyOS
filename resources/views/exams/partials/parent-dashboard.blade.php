@@ -161,3 +161,16 @@ main h1,main h2{text-shadow:0 2px 0 #0369a1,0 4px 0 rgba(0,0,0,.35),0 10px 22px 
 @media(max-width:900px){#mobile-right-logo{display:block}header{padding-right:145px!important}}
 </style>
 <script>/* creative-3d-double-v21-js */(function(){function logo(){if(document.getElementById('mobile-right-logo'))return;var img=document.querySelector('aside img,nav img,header img,img');if(!img||!img.src)return;var c=document.createElement('img');c.id='mobile-right-logo';c.src=img.src;c.alt=img.alt||'Simplify Connect';document.body.appendChild(c);}function circle(){var els=Array.prototype.slice.call(document.querySelectorAll('div,article,section'));var hits=els.filter(function(e){var t=e.innerText||'';var r=e.getBoundingClientRect();return t.indexOf('Objective average')>-1&&t.indexOf('Class')>-1&&r.width>=110&&r.width<=290&&r.height>=110&&r.height<=290;});hits.sort(function(a,b){return a.getBoundingClientRect().width*a.getBoundingClientRect().height-b.getBoundingClientRect().width*b.getBoundingClientRect().height;});if(hits[0]){var el=hits[0];while(el.parentElement&&el.parentElement.getBoundingClientRect().width<=300&&el.parentElement.getBoundingClientRect().height<=300&&(el.parentElement.innerText||'').indexOf('Objective average')>-1){el=el.parentElement;}el.style.display='none';}}function run(){logo();circle();}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,600);})();</script>
+<style>/* mobile-scroll-fix-v23 */
+@media(max-width:900px){
+html,body{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;min-height:100%!important;position:static!important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y!important;overscroll-behavior-y:auto!important}
+body>* ,main,[class*=content],[class*=workspace],[class*=layout],[class*=shell],[class*=wrapper],[class*=container]{height:auto!important;max-height:none!important;overflow-y:visible!important;position:static!important}
+aside,nav{position:static!important;height:auto!important;max-height:none!important;overflow:visible!important;width:100%!important}
+header{position:static!important}
+main article{transform:none!important}
+main article:hover{transform:none!important}
+#mobile-right-logo{position:absolute!important;pointer-events:none!important}
+*{touch-action:pan-x pan-y!important}
+}
+</style>
+<script>/* mobile-scroll-fix-v23-js */(function(){function run(){if(window.innerWidth>900)return;[document.documentElement,document.body].forEach(function(e){if(e){e.style.setProperty('overflow-y','auto','important');e.style.setProperty('height','auto','important');e.style.setProperty('position','static','important');}});var m=document.querySelector('main');var el=m;while(el&&el!==document.body){el.style.setProperty('overflow-y','visible','important');el.style.setProperty('height','auto','important');el.style.setProperty('max-height','none','important');el.style.setProperty('position','static','important');el=el.parentElement;}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,500);window.addEventListener('resize',run);})();</script>
