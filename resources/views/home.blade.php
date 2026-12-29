@@ -152,5 +152,13 @@ var lastY=0,lastT=0,vel=0,dragging=false;
 document.addEventListener('pointerdown',function(e){dragging=true;lastY=e.clientY;lastT=performance.now();vel=0;},true);
 document.addEventListener('pointermove',function(e){if(!dragging)return;var now=performance.now();var dt=now-lastT;if(dt>0)vel=(lastY-e.clientY)/dt;lastY=e.clientY;lastT=now;},true);
 document.addEventListener('pointerup',function(){dragging=false;var v=vel*16;if(Math.abs(v)<4)return;function step(){v*=0.94;if(Math.abs(v)<0.5)return;window.scrollBy(0,v);requestAnimationFrame(step);}requestAnimationFrame(step);},true);})();</script>
+<style>/* theme-header-v54 */
+html.sc-dark header,html.sc-dark header *,html.sc-dark aside,html.sc-dark aside *{color:#e2e8f0!important}
+html.sc-dark main h1{color:#ffffff!important}html.sc-dark main h1+p{color:#cbd5e1!important}
+html.sc-light header,html.sc-light header *{color:#0f172a!important}
+html.sc-light main h1{color:#0f172a!important}html.sc-light main h1+p{color:#334155!important}
+html.sc-dark button[aria-label="Toggle light and dark mode"]{background:#1e293b!important;color:#ffffff!important}
+html.sc-light button[aria-label="Toggle light and dark mode"]{background:#ffffff!important;color:#0f172a!important}
+</style>
 </body>
 </html>
