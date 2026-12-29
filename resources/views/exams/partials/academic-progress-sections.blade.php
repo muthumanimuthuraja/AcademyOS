@@ -1,5 +1,30 @@
 @include('exams.partials.gr11-analytics')
 <section class="panel"><h2>My Attendance</h2>
+{{-- attendance-month-chart-v13 Nov Dec month names --}}
+@php
+  $attFile = storage_path('app/attendance/gr11-aa-attendance-2026-12-29.json');
+  $attRec = null; $attMonths = [];
+  if (file_exists($attFile)) {
+    $attData = json_decode(file_get_contents($attFile), true);
+    $attRows = $attData['records'] ?? $attData['students'] ?? $attData['data'] ?? $attData;
+    $rollCandidates = array_filter([data_get($gr11 ?? [], 'student.roll'), data_get($gr11 ?? [], 'roll'), optional(auth()->user())->roll_number, optional(optional(auth()->user())->studentRecord)->roll_number]);
+    foreach ((array) $attRows as $r) { if (!is_array($r)) continue; $rr = $r['roll'] ?? $r['roll_number'] ?? $r['aa_roll'] ?? $r['student_roll'] ?? null; if ($rr && in_array((string) $rr, array_map('strval', $rollCandidates), true)) { $attRec = $r; break; } }
+  }
+  if ($attRec) { foreach ([['November','nov'],['December','dec']] as [$mName,$mKey]) { $present = $attRec['present_'.$mKey] ?? $attRec[$mKey.'_present'] ?? data_get($attRec, $mKey.'.present'); $total = $attRec['total_'.$mKey] ?? $attRec['working_'.$mKey] ?? $attRec[$mKey.'_total'] ?? data_get($attRec, $mKey.'.total'); $pct = $attRec['percent_'.$mKey] ?? $attRec[$mKey.'_percent'] ?? data_get($attRec, $mKey.'.percent') ?? (($present !== null && $total) ? round($present / $total * 100, 1) : null); $attMonths[] = ['name'=>$mName,'present'=>$present,'total'=>$total,'percent'=>$pct]; } }
+@endphp
+@if($attRec)
+<div style="display:flex;gap:28px;align-items:flex-end;margin:18px 0;padding:20px;background:linear-gradient(150deg,rgba(30,48,87,.82),rgba(22,35,63,.90));border:1px solid rgba(125,211,252,.32);border-radius:20px;color:#fff;backdrop-filter:blur(14px)">
+  @foreach($attMonths as $m)
+  <div style="text-align:center;min-width:110px">
+    <div style="font-weight:800;font-size:20px">{{ $m['percent'] !== null ? $m['percent'].'%' : '-' }}</div>
+    <div style="height:150px;display:flex;align-items:flex-end;justify-content:center;margin:10px 0"><div style="width:58px;border-radius:14px 14px 6px 6px;background:linear-gradient(180deg,#7dd3fc,#2563eb);height:{{ max(4, min(100, (float)($m['percent'] ?? 0))) }}%"></div></div>
+    <div style="font-weight:800">{{ $m['name'] }}</div>
+    @if($m['present'] !== null)<div style="color:#bfdbfe;font-size:14px">{{ $m['present'] }}{{ $m['total'] ? ' / '.$m['total'].' days' : ' days present' }}</div>@endif
+  </div>
+  @endforeach
+</div>
+@endif
+
 @if($att['total'])<p><strong>{{ $att['percent'] }}%</strong> · Present {{ $att['present'] }} · Absent {{ $att['absent'] }} · Total days {{ $att['total'] }}</p>
 <div class="g11-track" style="height:14px;border-radius:9px"><div class="g11-fill" style="height:100%;width:{{ $att['percent'] }}%;background:linear-gradient(90deg,hsl(155 85% 46%/.85),hsl(155 72% 26%/.80))"></div></div>
 <p>@foreach($att['recent'] as $a)<span title="{{ $a->attendance_date }} {{ $a->status }}">{{ $a->status==='absent'?'🔴':'🟢' }}</span>@endforeach</p>
