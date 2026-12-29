@@ -1,0 +1,68 @@
+name: tmp attendance result boxes v78 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy78.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Attendance loop result inspect boxes v78
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/academic-progress-sections.blade.php resources/views/layouts/workspace.blade.php resources/views/mock-tests/submitted.blade.php storage/app/attendance/attendance-v2.json
+          sed -n '31,32p' resources/views/exams/partials/academic-progress-sections.blade.php | fold -w 160
+          echo SUBMITTED_BLADE
+          cat resources/views/mock-tests/submitted.blade.php
+          echo SUBMITTED_CONTROLLER
+          grep -rn 'mock-tests.submitted\|mock-tests/submitted' app routes | head -20 || true
+          python3 -c "import json;d=json.load(open('storage/app/attendance/attendance-v2.json'));print('students',len(d.get('students',[])));print([s for s in d.get('students',[]) if 'VARSHITHA' in str(s.get('name','')).upper() or 'BRITNEY' in str(s.get('name','')).upper()])"
+          python3 <<'PY'
+          import pathlib
+          p=pathlib.Path('resources/views/exams/partials/academic-progress-sections.blade.php');s=p.read_text()
+          loop="foreach (($attData['students'] ?? []) as $r) { $rc=strtoupper(trim((string)($r['roll'] ?? ''))); $nc=preg_replace('/[^A-Z0-9]/','',strtoupper((string)($r['name'] ?? ''))); if (($rc!=='' && in_array($rc,$rollCandidates,true)) || ($nc!=='' && in_array($nc,$nameCandidates,true))) { $attRec=$r; break; } }\n"
+          if 'att-loop-v78' not in s:
+              s=s.replace("if ($attRec && !empty($attRec['months']))", "/*att-loop-v78*/ "+loop+"if ($attRec && !empty($attRec['months']))",1)
+          p.write_text(s);print('loop', 'att-loop-v78' in s)
+          w=pathlib.Path('resources/views/layouts/workspace.blade.php');t=w.read_text()
+          css="<style id=\"four-boxes-v78\">main section article:nth-of-type(-n+4),main article:nth-of-type(-n+4){border:none!important;box-shadow:none!important;outline:none!important}main section article:nth-of-type(-n+4):hover,main article:nth-of-type(-n+4):hover{border:none!important;box-shadow:none!important;outline:none!important;filter:none!important}</style>"
+          if 'four-boxes-v78' not in t:
+              t=t.replace('</head>',css+'</head>',1) if '</head>' in t else t+css
+          w.write_text(t);print('boxes', 'four-boxes-v78' in t)
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials /tmp/patched/resources/views/layouts
+          cp resources/views/exams/partials/academic-progress-sections.blade.php /tmp/patched/resources/views/exams/partials/
+          cp resources/views/layouts/workspace.blade.php /tmp/patched/resources/views/layouts/
+          rm -f storage/app/attendance/attendance-v2.json
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/exams/partials/academic-progress-sections.blade.php resources/views/layouts/workspace.blade.php
+          git commit -m 'Attendance loop four boxes v78' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/exams/partials/academic-progress-sections.blade.php resources/views/layouts/workspace.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'att-loop-v78' "$root/resources/views/exams/partials/academic-progress-sections.blade.php" && echo OK; rm -f "$root/storage/framework/views/"*.php 2>/dev/null || true; fi
+          done
+          EOS
