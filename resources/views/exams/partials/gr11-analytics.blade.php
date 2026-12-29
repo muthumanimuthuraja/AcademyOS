@@ -172,6 +172,17 @@ section.panel[data-g11panel=metrics] summary{font-size:24px!important;text-align
 section.panel[data-g11panel=details] .g11-card,section.panel[data-g11panel=details] .g11-row{background:linear-gradient(150deg,rgba(59,130,246,.45),rgba(30,58,138,.58))!important;border:1px solid rgba(125,211,252,.45)!important;color:#fff!important;border-radius:18px;box-shadow:0 10px 28px rgba(2,6,23,.30);backdrop-filter:blur(14px)}
 section.panel[data-g11panel=details] td{background:linear-gradient(150deg,rgba(59,130,246,.42),rgba(30,58,138,.55))!important;color:#fff!important;font-size:16px;padding:12px}
 section.panel[data-g11panel=details] th{color:#bae6fd!important;font-size:15px}
+
+/* myresults-v9 exact existing website navy blue only */
+section.panel[data-g11panel]{background:linear-gradient(155deg,rgba(22,35,63,.94),rgba(18,36,77,.90))!important;color:#fff!important;border-color:rgba(125,211,252,.28)!important}
+section.panel .g11-card,section.panel .g11-metric,section.panel .g11-row,.g11-mobj .g11-row,.g11-msub .g11-row{background:linear-gradient(150deg,rgba(30,48,87,.82),rgba(22,35,63,.88))!important;border-color:rgba(125,211,252,.30)!important;color:#fff!important}
+section.panel .g11-row:nth-of-type(even),section.panel .g11-card:nth-of-type(even),.g11-mobj .g11-row:nth-of-type(even),.g11-msub .g11-row:nth-of-type(even){background:linear-gradient(150deg,rgba(15,26,51,.90),rgba(18,36,77,.88))!important}
+section.panel td,section.panel[data-g11panel=details] td{background:rgba(30,48,87,.78)!important;color:#fff!important}
+section.panel svg{background:rgba(22,35,63,.85)!important}
+section.panel .g11-donut{clip-path:circle(50%);overflow:hidden;background:transparent!important}
+section.panel div:has(.g11-donut){background:transparent!important;border:0!important;box-shadow:none!important}
+section.panel .g11-row b{white-space:normal!important;overflow-wrap:anywhere;text-align:left}
+.pd{background:linear-gradient(155deg,rgba(22,35,63,.94),rgba(18,36,77,.90))!important}.pd article{background:linear-gradient(150deg,rgba(30,48,87,.82),rgba(22,35,63,.88))!important}.pd article:nth-of-type(even){background:linear-gradient(150deg,rgba(15,26,51,.90),rgba(18,36,77,.88))!important}
 </style>
 
 <div class="g11 g11-simple">
@@ -224,7 +235,7 @@ section.panel[data-g11panel=details] th{color:#bae6fd!important;font-size:15px}
   @endforeach
  </div>
  <div class="g11-row"><span>Growth — first 4 → last 4 tests</span><b>{{ ($gr11['improvement']??0)>=0?'+':'' }}{{ $gr11['improvement']??'—' }}%</b></div>
- <div class="g11-row"><span>Score spread (SD — lower na steady)</span><b>{{ $gr11['obj_stats']['sd']??'—' }}%</b></div>
+ <div class="g11-row"><span>Score spread (SD — lower is steadier)</span><b>{{ $gr11['obj_stats']['sd']??'—' }}%</b></div>
 
  <div class="g11-vgrid">
   <div class="g11-vcard"><h3>Subject vs {{ $gr11['track'] }} class average</h3>
@@ -254,7 +265,7 @@ section.panel[data-g11panel=details] th{color:#bae6fd!important;font-size:15px}
    <p class="g11-legend">Blue = rolling 3-test average · Orange dashed = class average {{ $gr11['class_obj_mean']??'—' }}%</p>
   </div>
 
-  <div class="g11-vcard"><h3>Rank journey (keela na better)</h3>
+  <div class="g11-vcard"><h3>Rank journey (lower is better)</h3>
    <svg viewBox="0 0 600 180" style="width:100%;background:rgba(16,24,46,.30);border-radius:20px" role="img" aria-label="Rank journey chart">
     <polyline fill="none" stroke="hsl(155 80% 52%)" stroke-width="4" points="@foreach($gr11['rank_journey'] as $i=>$r)@if($r['rank']){{ 25+$i*29 }},{{ 15+$r['rank']*3.2 }} @endif @endforeach"/>
     @foreach($gr11['rank_journey'] as $i=>$r)@if($r['rank'])<circle cx="{{ 25+$i*29 }}" cy="{{ 15+$r['rank']*3.2 }}" r="5" fill="hsl(155 80% 55%)"><title>{{ $r['label'] }} rank {{ $r['rank'] }}</title></circle>@endif @endforeach
@@ -277,7 +288,7 @@ section.panel[data-g11panel=details] th{color:#bae6fd!important;font-size:15px}
    @foreach($vis['distribution'] as $lab=>$cnt)
    <div class="g11-bar" style="flex:1"><small>{{ $cnt }}</small><i style="height:{{ max(6,round($cnt*105/$maxB)) }}px;background:linear-gradient(180deg,{{ $lab===$vis['own_bucket']?'hsl(29 90% 52%/.9),hsl(29 75% 24%/.85)':'hsl(209 85% 50%/.75),hsl(209 72% 22%/.7)' }})"></i><small>{{ $lab }}%</small></div>
    @endforeach</div>
-   <p class="g11-legend">Orange = indha student irukkura group ({{ $gr11['ot_percent']??'—' }}%)</p>
+   <p class="g11-legend">Orange = this student group ({{ $gr11['ot_percent']??'—' }}%)</p>
   </div>
 
   <div class="g11-vcard"><h3>Quarterly vs Objective — class</h3>
@@ -285,7 +296,7 @@ section.panel[data-g11panel=details] th{color:#bae6fd!important;font-size:15px}
     <line x1="30" y1="195" x2="305" y2="195" stroke="rgba(255,255,255,.35)"/><line x1="30" y1="195" x2="30" y2="15" stroke="rgba(255,255,255,.35)"/>
     @foreach($vis['scatter'] as $p)<circle cx="{{ 30+$p['board']*2.7 }}" cy="{{ 195-$p['ot']*1.75 }}" r="{{ $p['own']?8:4 }}" fill="{{ $p['own']?'#f47b36':'hsl(209 85% 62%/.75)' }}" stroke="{{ $p['own']?'#fff':'none' }}" stroke-width="2"/>@endforeach
    </svg>
-   <p class="g11-legend">X = Quarterly % · Y = Objective avg % · Orange periya dot = indha student</p>
+   <p class="g11-legend">X = Quarterly % · Y = Objective avg % · Large orange dot = this student</p>
   </div>
 
   <div class="g11-vcard"><h3>Subject strength × trend matrix</h3>
@@ -297,7 +308,7 @@ section.panel[data-g11panel=details] th{color:#bae6fd!important;font-size:15px}
     <text x="{{ 42+max(0,min(100,$m['avg']))*2.7 }}" y="{{ 109-max(-45,min(45,$m['trend']??0))*1.9 }}" fill="#fff" font-size="12" font-weight="700">{{ $m['subject'] }}</text>
     @endforeach
    </svg>
-   <p class="g11-legend">Right = strong · Mela = improving trend · Keela-left = focus first</p>
+   <p class="g11-legend">Right = strong · Up = improving trend · Bottom-left = focus first</p>
   </div>
  </div>
 
@@ -311,7 +322,7 @@ section.panel[data-g11panel=details] th{color:#bae6fd!important;font-size:15px}
 
  <h3>Subjective heatmap matrix — subject × exam</h3>
  @foreach($gr11['board_heatmap'] as $subj=>$cells)<p><strong>{{ $subj }}</strong></p><div style="display:flex;gap:4px;flex-wrap:wrap">@foreach($cells as $c)<span class="g11-heat" title="{{ $c['label'] }} {{ $c['percent']??'pending' }}%" style="width:44px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:10px;color:#fff;background:hsl(155 70% {{ $c['percent']===null?18:max(20,min(58,$c['percent']*.65)) }}%/.62)">{{ $c['percent']===null?'—':round($c['percent']) }}</span>@endforeach</div>@endforeach
- <p><small>Half-Yearly incomplete — pending-nu kaaturadhu, average-la illa.</small></p>
+ <p><small>Half-Yearly incomplete — shown as pending, not included in the average.</small></p>
 </section>
 @endif
 
@@ -331,7 +342,7 @@ section.panel[data-g11panel=details] th{color:#bae6fd!important;font-size:15px}
  @endforeach
  <details><summary>Targets + below-zero scores</summary>
   <h3>Targets</h3>@foreach($gr11['targets'] as $t)<div class="g11-row"><span>{{ $t['target'] }}+ target</span><b>need {{ $t['need']??'—' }} marks</b></div>@endforeach
-  <p><small>Below-zero subject scores: {{ $gr11['below_zero_subjects'] }} times (sum {{ $gr11['below_zero_marks_sum'] }}). Accuracy/time Excel-la illa.</small></p>
+  <p><small>Below-zero subject scores: {{ $gr11['below_zero_subjects'] }} times (sum {{ $gr11['below_zero_marks_sum'] }}). Accuracy/time not in Excel.</small></p>
  </details>
 </section>
 
@@ -381,4 +392,7 @@ document.querySelectorAll('[data-g11tab]').forEach(function(b){b.addEventListene
 @endif
 <script>/* myresults-heat-popup-v7 objective and subjective */
 document.addEventListener('click',function(e){var c=e.target.closest('section.panel span[title]');var pop=document.getElementById('g11HeatPop');if(!c){if(pop&&!e.target.closest('#g11HeatPop'))pop.remove();return;}var title=c.getAttribute('title')||'';var m=title.match(/^(\S+)\s+(.+?)\s+(-?[\d.]+)\/(\d+)/);var code=m?m[1]:title;var rows=[],total=0,max=0;document.querySelectorAll('section.panel span[title]').forEach(function(x){var t=x.getAttribute('title')||'';var mm=t.match(/^(\S+)\s+(.+?)\s+(-?[\d.]+)\/(\d+)/);if(mm&&mm[1]===code){var r=mm[2]+': '+mm[3]+'/'+mm[4];if(rows.indexOf(r)<0){rows.push(r);total+=parseFloat(mm[3]);max+=parseFloat(mm[4]);}}});var rank='';var rm=document.body.innerText.match(new RegExp(code.replace(/[.*+?^${}()|[\]\]/g,'\$&')+'[^\n]{0,90}?Rank\s*(\d+)','i'));if(rm)rank=rm[1];if(pop)pop.remove();pop=document.createElement('div');pop.id='g11HeatPop';pop.innerHTML='<button aria-label="Close" style="float:right;background:transparent;border:0;color:#fff;font-size:22px;cursor:pointer">×</button><h3 style="margin:0 0 10px;color:#fff">'+code+'</h3><p><b>Total:</b> '+total+'/'+max+(max?' ('+(total/max*100).toFixed(1)+'%)':'')+'</p>'+(rank?'<p><b>Rank:</b> '+rank+'</p>':'')+'<p><b>Subject marks</b></p><ul style="margin:6px 0;padding-left:18px">'+rows.map(function(r){return '<li>'+r+'</li>';}).join('')+'</ul>';pop.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;min-width:290px;max-width:92vw;background:linear-gradient(155deg,rgba(30,58,138,.90),rgba(2,132,199,.74));color:#fff;border:1px solid rgba(255,255,255,.42);border-radius:20px;padding:20px;box-shadow:0 24px 60px rgba(2,6,23,.55);backdrop-filter:blur(18px)';pop.querySelector('button').onclick=function(){pop.remove();};document.body.appendChild(pop);});
+</script>
+<script>/* myresults-heat-popup-v9 */
+document.addEventListener('click',function(e){var c=e.target.closest('section.panel span[title]');if(!c)return;e.stopPropagation();var title=c.getAttribute('title')||'';var m=title.match(/^(.+?)\s+(-?[\d.]+)%$/);var code=m?m[1]:title;var cells=[];document.querySelectorAll('section.panel span[title]').forEach(function(x){var t=x.getAttribute('title')||'';var mm=t.match(/^(.+?)\s+(-?[\d.]+)%$/);if(mm&&mm[1]===code)cells.push(parseFloat(mm[2]));});var isObj=/^(OT|CT)-/.test(code);var subjects=isObj?['Physics','Chemistry','Biology']:['Maths','Physics','Chemistry','Biology','English','Pet'];var maxes=isObj?[180,180,360]:[];var rows=[],total=0,max=0;cells.forEach(function(pct,i){var sub=subjects[i]||('Subject '+(i+1));if(isObj&&maxes[i]){var mk=Math.round(pct/100*maxes[i]);rows.push(sub+': '+mk+'/'+maxes[i]+' ('+pct+'%)');total+=mk;max+=maxes[i];}else{rows.push(sub+': '+pct+'%');total+=pct;}});var rank='';document.querySelectorAll('[aria-label]').forEach(function(x){var a=x.getAttribute('aria-label')||'';var rm=a.match(new RegExp('^'+code+'[^0-9]*[Rr]ank\s*(\d+)'));if(rm)rank=rm[1];});var pop=document.getElementById('g11HeatPop');if(pop)pop.remove();pop=document.createElement('div');pop.id='g11HeatPop';var totalTxt=isObj?(total+'/'+max+' ('+(max?(total/max*100).toFixed(1):0)+'%)'):(cells.length?(total/cells.length).toFixed(1)+'% average':'');pop.innerHTML='<button aria-label="Close" style="float:right;background:transparent;border:0;color:#fff;font-size:22px;cursor:pointer">×</button><h3 style="margin:0 0 10px;color:#fff">'+code+'</h3><p><b>Total:</b> '+totalTxt+'</p>'+(rank?'<p><b>Rank:</b> '+rank+'</p>':'')+'<p><b>Subject marks</b></p><ul style="margin:6px 0;padding-left:18px">'+rows.map(function(r){return '<li>'+r+'</li>';}).join('')+'</ul>';pop.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;min-width:290px;max-width:92vw;background:linear-gradient(155deg,rgba(22,35,63,.96),rgba(18,36,77,.94));color:#fff;border:1px solid rgba(125,211,252,.4);border-radius:20px;padding:20px;box-shadow:0 24px 60px rgba(2,6,23,.55);backdrop-filter:blur(18px)';pop.querySelector('button').onclick=function(){pop.remove();};document.body.appendChild(pop);},true);
 </script>

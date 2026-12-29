@@ -251,7 +251,7 @@ class Gr11Analytics {
    'bands'=>['60+'=>count(array_filter($op,fn($v)=>$v>=60)),
              '40–60'=>count(array_filter($op,fn($v)=>$v>=40&&$v<60)),
              '<40'=>count(array_filter($op,fn($v)=>$v<40))],
-   'unsupported_note'=>'Accuracy / chapter / difficulty / prediction Excel-la illa — adhanaala kaatala. Ella chart-um Excel marks-la from only.',
+   'unsupported_note'=>'Accuracy / chapter / difficulty / prediction not in Excel, so it is not shown. All charts use Excel marks only.',
   ]];
  }
 
@@ -302,7 +302,7 @@ class Gr11Analytics {
    'scatter'=>$pairs->map(fn($r)=>['roll'=>$r['roll'],'board'=>$r['board_percent'],'ot'=>$r['ot_percent'],'track'=>$r['track']])->values()->all(),
    'most_improved'=>$rows->sortByDesc('improvement')->take(10)->values()->all(),
    'most_consistent'=>$rows->sortBy(fn($r)=>$r['obj_stats']['sd']??999)->take(10)->values()->all(),
-   'accuracy_note'=>'Attempted/Correct/Wrong columns Excel-la illa — accuracy/attempt rate invent pannala.'];
+   'accuracy_note'=>'Attempted/Correct/Wrong columns not in Excel — accuracy/attempt rate invent pannala.'];
  }
  public function levelSummary($rows): array {
   $out=[];
