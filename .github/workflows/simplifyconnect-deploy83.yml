@@ -1,0 +1,128 @@
+name: tmp december attendance all v83 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy83.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: December attendance all students v83
+        run: |
+          ls storage/app/attendance/ || true
+          git fetch origin main
+          git checkout origin/main -- storage/app/attendance/attendance-v2.json storage/app/attendance/gr11-aa-attendance-2026-12-29.json
+          pip install -q openpyxl
+          python3 <<'PY'
+          import json,re,glob
+          def norm(x): return re.sub(r'[^A-Z0-9]','',str(x or '').upper())
+          def num(x):
+              try: return float(x)
+              except: return None
+          data=json.load(open('storage/app/attendance/attendance-v2.json'))
+          old=json.load(open('storage/app/attendance/gr11-aa-attendance-2026-12-29.json'))
+          students={}
+          for s in old.get('students',[])+data.get('students',[]):
+              k=norm(s.get('name')) or norm(s.get('roll'))
+              if k: students[k]=s
+          def dec_of(s):
+              m=s.get('months') or {}
+              if isinstance(m,dict):
+                  for k,v in m.items():
+                      if 'dec' in str(k).lower() or '2026-12' in str(k): return v
+              if isinstance(m,list):
+                  for v in m:
+                      if isinstance(v,dict) and ('dec' in str(v.get('month','')).lower() or '2026-12' in str(v.get('month',''))): return v
+              for k in ['present_dec','dec_present','december_present']:
+                  if s.get(k) is not None: return {'present':s.get(k),'total':s.get('total_dec') or s.get('dec_total'),'percent':s.get('percent_dec') or s.get('dec_percent')}
+              return None
+          print('before students',len(students),'with dec',sum(1 for s in students.values() if dec_of(s)))
+          print('sample months',[s.get('months') for s in list(students.values())[:2]])
+          # parse v2 xlsx from tmp branch checkout
+          xfiles=glob.glob('storage/app/attendance/*.xlsx')
+          print('xlsx',xfiles)
+          dec_rows=0
+          if xfiles:
+              import openpyxl
+              wb=openpyxl.load_workbook(xfiles[0],data_only=True)
+              for ws in wb.worksheets:
+                  print('sheet',ws.title,ws.max_row,ws.max_column)
+                  for row in ws.iter_rows(values_only=True):
+                      cells=[str(c).strip() if c is not None else '' for c in row]
+                      joined=' '.join(cells).lower()
+                      if 'dec' not in joined: continue
+                      # long format: admn,name,?,month,total,present (indexes may shift; find month cell)
+                      mi=[i for i,c in enumerate(cells) if 'dec' in c.lower()]
+                      if not mi: continue
+                      mi=mi[0]
+                      name=cells[2] if len(cells)>2 else ''
+                      total=num(cells[mi+1]) if len(cells)>mi+1 else None
+                      present=num(cells[mi+2]) if len(cells)>mi+2 else None
+                      if not name or present is None: continue
+                      dec_rows+=1
+                      k=norm(name)
+                      s=students.get(k,{'name':name,'roll':cells[1] if len(cells)>1 else '','months':{}})
+                      m=s.get('months') if isinstance(s.get('months'),dict) else {}
+                      m['dec']={'present':present,'total':total,'percent':round(present*100/total,1) if total else None}
+                      s['months']=m;students[k]=s
+          print('xlsx dec rows',dec_rows)
+          # normalize every student months to nov/dec dict with percent
+          for s in students.values():
+              m=s.get('months') or {}
+              out={}
+              items=m.items() if isinstance(m,dict) else [(v.get('month'),v) for v in m if isinstance(v,dict)]
+              for k,v in items:
+                  if not isinstance(v,dict): continue
+                  key='dec' if ('dec' in str(k).lower() or '2026-12' in str(k)) else 'nov' if ('nov' in str(k).lower() or '2026-11' in str(k)) else str(k).lower()
+                  present=num(v.get('present',v.get('days_present',v.get('present_days'))))
+                  total=num(v.get('total',v.get('total_days',v.get('working_days',v.get('total_working_days')))))
+                  percent=num(v.get('percent',v.get('percentage',v.get('attendance_percent'))))
+                  if percent is None and present is not None and total: percent=round(present*100/total,1)
+                  if present is not None or percent is not None:
+                      out[key]={'present':present,'total':total,'percent':percent}
+              d=dec_of(s)
+              if 'dec' not in out and isinstance(d,dict):
+                  present=num(d.get('present'));total=num(d.get('total'));percent=num(d.get('percent'))
+                  if percent is None and present is not None and total: percent=round(present*100/total,1)
+                  if present is not None or percent is not None: out['dec']={'present':present,'total':total,'percent':percent}
+              s['months']=out
+          data['students']=list(students.values())
+          json.dump(data,open('storage/app/attendance/attendance-v2.json','w'))
+          print('after students',len(data['students']),'with dec',sum(1 for s in data['students'] if (s.get('months') or {}).get('dec')))
+          print('varshitha',[s for s in data['students'] if 'VARSHITHA' in str(s.get('name','')).upper()])
+          print('britney',[s for s in data['students'] if 'BRITNEY' in str(s.get('name','')).upper()])
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched && cp storage/app/attendance/attendance-v2.json /tmp/patched/
+          rm -rf storage
+          git fetch origin main
+          git checkout -B main origin/main
+          mkdir -p storage/app/attendance && cp /tmp/patched/attendance-v2.json storage/app/attendance/
+          git add -f storage/app/attendance/attendance-v2.json
+          git commit -m 'December attendance all students v83' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz storage/app/attendance/attendance-v2.json
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; ls -l "$root/storage/app/attendance/attendance-v2.json"; rm -f "$root/storage/framework/views/"*.php 2>/dev/null || true; fi
+          done
+          EOS
