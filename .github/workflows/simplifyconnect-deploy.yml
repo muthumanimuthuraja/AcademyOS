@@ -1,0 +1,71 @@
+name: simplifyconnect-deploy
+on:
+  push:
+    branches: [tmp-evalbee-charts]
+    paths: ['.github/workflows/simplifyconnect-deploy.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish charts and parent dashboard to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main tmp-evalbee-charts
+          git checkout -B main origin/main
+          git checkout origin/tmp-evalbee-charts -- resources/views/exams/student.blade.php resources/views/exams/partials/evalbee-charts.blade.php resources/views/exams/partials/parent-dashboard.blade.php resources/views/exams/partials/gr11-analytics.blade.php
+          git add resources/views/exams/student.blade.php resources/views/exams/partials/evalbee-charts.blade.php resources/views/exams/partials/parent-dashboard.blade.php resources/views/exams/partials/gr11-analytics.blade.php
+          if git diff --cached --quiet; then echo "No changes to publish"; else git commit -m "Add EvalBee-style charts and parent dashboard to student results"; git push origin main; fi
+      - name: Package and render test
+        run: |
+          tar czf /tmp/evalbee-charts.tgz resources/views/exams/student.blade.php resources/views/exams/partials/evalbee-charts.blade.php resources/views/exams/partials/parent-dashboard.blade.php resources/views/exams/partials/gr11-analytics.blade.php
+          cat > /tmp/render-test.php <<'PHP'
+          <?php
+          require __DIR__.'/vendor/autoload.php';
+          $app = require __DIR__.'/bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          $exam = (object) ['maximum_marks' => 300, 'report' => ['maximum' => 300, 'marks' => ['correct' => 4, 'wrong' => -1], 'students' => [['score' => 175, 'subjects' => ['Physics' => ['score' => 60]]], ['score' => 100, 'subjects' => ['Physics' => ['score' => 40]]]], 'questions' => []]];
+          $result = ['score' => 175, 'subjects' => ['Physics' => ['correct' => 15, 'wrong' => 0, 'skipped' => 10, 'score' => 60]]];
+          $html = view('exams.partials.evalbee-charts', ['exam' => $exam, 'result' => $result])->render();
+          $gr11 = ['name' => 'Test Ward', 'roll' => 'AA-1', 'track' => 'NEET', 'present' => 2, 'total_tests' => 2, 'ot_percent' => 50, 'class_obj_mean' => 40, 'board_percent' => 60, 'class_board_mean' => 55, 'percentile_ot' => 88.9, 'latest_rank' => 4, 'best_rank' => 2, 'track_n' => 27, 'strong' => 'Physics', 'weak' => 'Chemistry', 'subject_avg' => ['Physics' => 55, 'Chemistry' => 35], 'objective' => [['label' => 'OT-1', 'percent' => 40, 'total' => 288, 'max' => 720, 'rank' => 9, 'date' => '01-01-2026'], ['label' => 'OT-2', 'percent' => 50, 'total' => 360, 'max' => 720, 'rank' => 4, 'date' => '02-01-2026']], 'best_test' => ['label' => 'OT-2', 'percent' => 50], 'worst_test' => ['label' => 'OT-1', 'percent' => 40], 'improvement' => 10, 'absent_exams' => [], 'gap_to_class_ot' => 10, 'gap_to_topper_ot' => 20, 'recommendations' => ['Review Chemistry mistakes daily.']];
+          $parent = view('exams.partials.parent-dashboard', ['gr11' => $gr11, 'progress' => ['feedback' => [['discipline_score' => 9]]]])->render();
+          $ok = str_contains($html, 'Percentage distribution') && str_contains($html, '175 / 300') && str_contains($parent, 'Parent dashboard') && str_contains($parent, 'ward vs class');
+          echo $ok ? "RENDER_OK\n" : "RENDER_FAIL\n";
+          exit($ok ? 0 : 1);
+          PHP
+      - name: Deploy to both live copies and verify
+        env:
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "${SSH_PORT:-22}" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/evalbee-charts.tgz /tmp/render-test.php "$SSH_USER@$SSH_HOST:/tmp/"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" '
+            set -e
+            for dir in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/exam.simplifyconnect.in/exam-current"; do
+              echo "Deploying to $dir"
+              tar xzf /tmp/evalbee-charts.tgz -C "$dir"
+              grep -q "Percentage distribution" "$dir/resources/views/exams/partials/evalbee-charts.blade.php"
+              grep -q "Parent dashboard" "$dir/resources/views/exams/partials/parent-dashboard.blade.php"
+              grep -q "result-charts" "$dir/resources/views/exams/student.blade.php"
+              grep -q "parent-dashboard" "$dir/resources/views/exams/partials/gr11-analytics.blade.php"
+              cp /tmp/render-test.php "$dir/render-test-tmp.php"
+              php "$dir/render-test-tmp.php"
+              rm -f "$dir/render-test-tmp.php"
+              cd "$dir" && php artisan view:clear && php artisan view:cache
+            done
+            echo DEPLOY_OK
+          '
+          curl -fsS -o /dev/null -w "simplifyconnect login %{http_code}\n" https://simplifyconnect.in/login
+          curl -fsS -o /dev/null -w "exam login %{http_code}\n" https://exam.simplifyconnect.in/login
