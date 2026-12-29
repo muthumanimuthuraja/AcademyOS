@@ -113,5 +113,9 @@ if(dark&&L>0.82){el.style.setProperty('background','#16233f','important');el.sty
 function run(){paint();var n=0;var iv=setInterval(function(){paint();if(++n>6)clearInterval(iv);},700);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 document.addEventListener('click',function(){setTimeout(paint,200);setTimeout(paint,600);setTimeout(paint,1200);},true);})();</script>
+<script>/* parents-ready-chips-v50 */(function(){function paint(){var light=document.documentElement.classList.contains('sc-light');document.querySelectorAll('main span,main div,main p,main li').forEach(function(el){var t=(el.textContent||'').trim();if(el.children.length===0&&/^(AA-|NEET -|Strong:|Focus:|PARENT DASHBOARD)/.test(t)){if(light){el.style.setProperty('background','#eff6ff','important');el.style.setProperty('color','#1e3a8a','important');el.style.setProperty('border-color','#bfdbfe','important');}else{el.style.setProperty('background','rgba(30,48,87,.9)','important');el.style.setProperty('color','#e0f2fe','important');el.style.setProperty('border-color','rgba(125,211,252,.4)','important');}}});}
+function run(){paint();var n=0;var iv=setInterval(function(){paint();if(++n>6)clearInterval(iv);},700);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+document.addEventListener('click',function(){setTimeout(paint,200);setTimeout(paint,600);setTimeout(paint,1200);},true);})();</script>
 </body>
 </html>
