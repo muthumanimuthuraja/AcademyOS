@@ -289,9 +289,7 @@ main h1,main h2,main h3{overflow-wrap:break-word}
 }
 @media(max-width:420px){.pai-circles{grid-template-columns:1fr 1fr!important;gap:10px!important}[role=tablist] [role=tab],[role=tablist] button{min-width:104px!important}}
 </style>
-<script>/* mobile-alignment-scroll-v30-js */(function(){function run(){var main=document.querySelector('main');if(!main)return;var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT);var n;while(n=walker.nextNode()){if(n.nodeValue.indexOf('Own NEET position among students.')>-1)n.nodeValue=n.nodeValue.replace('Own NEET position among students.','Your NEET percentile position in your track.');}
-var labels=['Objective avg','Quarterly','Percentile','Tests present'];var els=Array.prototype.slice.call(main.querySelectorAll('div,article,section'));var hits=els.filter(function(e){var t=e.innerText||'';return labels.every(function(l){return t.indexOf(l)>-1;});});hits.sort(function(a,b){return a.innerText.length-b.innerText.length;});if(hits[0]){var el=hits[0];for(var i=0;i<5;i++){if(el.children.length>=4){el.classList.add('pai-circles');break;}if(!el.parentElement)break;el=el.parentElement;}}}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,700);setTimeout(run,1600);})();</script>
+
 <style>/* phone-chrome-mobile-v31 */
 @media(max-width:900px){
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -339,3 +337,4 @@ main section,main article{box-sizing:border-box}
 @media(min-width:901px) and (max-width:1200px){main{padding-left:18px!important;padding-right:18px!important;max-width:100%!important}aside{max-width:220px}main [class*=grid]{grid-template-columns:1fr 1fr!important}.pai-circles{display:grid!important;grid-template-columns:1fr 1fr!important;gap:14px!important;justify-items:center!important}[role=tablist]{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch}[role=tablist] [role=tab],[role=tablist] button{flex:0 0 auto!important;min-width:118px!important;white-space:nowrap!important}main section,main article{max-width:100%!important;margin-left:0!important;margin-right:0!important}main table{display:block!important;max-width:100%!important;overflow-x:auto!important}}
 @media(max-width:900px){main [class*=grid]{grid-template-columns:1fr!important}.pai-circles{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important;justify-items:center!important}main section,main article{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important}}
 </style>
+<!-- css-cleaner-removed-v41 -->

@@ -169,9 +169,7 @@ main h1,main h2,main h3{overflow-wrap:break-word}
 }
 @media(max-width:420px){.pai-circles{grid-template-columns:1fr 1fr!important;gap:10px!important}[role=tablist] [role=tab],[role=tablist] button{min-width:104px!important}}
 </style>
-<script>/* mobile-alignment-scroll-v30-js */(function(){function run(){var main=document.querySelector('main');if(!main)return;var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT);var n;while(n=walker.nextNode()){if(n.nodeValue.indexOf('Own NEET position among students.')>-1)n.nodeValue=n.nodeValue.replace('Own NEET position among students.','Your NEET percentile position in your track.');}
-var labels=['Objective avg','Quarterly','Percentile','Tests present'];var els=Array.prototype.slice.call(main.querySelectorAll('div,article,section'));var hits=els.filter(function(e){var t=e.innerText||'';return labels.every(function(l){return t.indexOf(l)>-1;});});hits.sort(function(a,b){return a.innerText.length-b.innerText.length;});if(hits[0]){var el=hits[0];for(var i=0;i<5;i++){if(el.children.length>=4){el.classList.add('pai-circles');break;}if(!el.parentElement)break;el=el.parentElement;}}}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,700);setTimeout(run,1600);})();</script>
+
 <style>/* phone-chrome-mobile-v31 */
 @media(max-width:900px){
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -215,10 +213,7 @@ style,script{display:none!important}
 html,body{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;min-height:100dvh!important;position:static!important;touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch}
 main{overflow-y:visible!important;height:auto!important;max-height:none!important}
 </style>
-<script>/* splash-scroll-v36-js */(function(){function clean(){try{var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var bad=[];var n;while(n=walker.nextNode()){var t=n.nodeValue||'';if(t.length>90&&t.indexOf('{')>-1&&t.indexOf('}')>-1&&t.indexOf(':')>-1&&t.indexOf(';')>-1&&/[.#][A-Za-z]/.test(t))bad.push(n);}bad.forEach(function(x){x.nodeValue='';});}catch(e){}}
-function hideSplash(){document.querySelectorAll('.sc-loading,#sc-loading').forEach(function(el){el.classList.add('is-hidden');el.style.setProperty('display','none','important');});document.documentElement.style.setProperty('overflow-y','auto','important');document.body.style.setProperty('overflow-y','auto','important');document.body.style.setProperty('height','auto','important');}
-function run(){clean();setTimeout(hideSplash,900);setTimeout(clean,1200);}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();window.addEventListener('load',function(){setTimeout(hideSplash,500);clean();});})();</script>
+
 <style>/* workspaces-scroll-v38 */
 html,body{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;min-height:100dvh!important;position:static!important;touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch}
 .entry-page{height:auto!important;min-height:100dvh!important;max-height:none!important;overflow-y:visible!important;overflow-x:hidden!important;position:static!important}
@@ -226,3 +221,4 @@ html,body{overflow-x:hidden!important;overflow-y:auto!important;height:auto!impo
 .sc-loading,#sc-loading{pointer-events:none!important}
 @media(max-width:900px){.entry-page{padding:12px!important}.entry-page main{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important}.entry-page nav{width:100%!important;max-width:100%!important}.entry-page nav a{width:100%!important;max-width:100%!important;box-sizing:border-box!important}}
 </style><script>/* workspaces-scroll-v38-js */(function(){function run(){document.querySelectorAll(".sc-loading,#sc-loading").forEach(function(el){el.style.setProperty("pointer-events","none","important");setTimeout(function(){el.style.setProperty("display","none","important");},900);});document.documentElement.style.setProperty("overflow-y","auto","important");document.body.style.setProperty("overflow-y","auto","important");document.body.style.setProperty("height","auto","important");}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",run);else run();window.addEventListener("load",run);})();</script>
+<!-- css-cleaner-removed-v41 -->
