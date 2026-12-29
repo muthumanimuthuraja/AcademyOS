@@ -146,3 +146,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <style>/* open-tasks-polish-v28 */aside img,nav img{border-radius:14px!important;box-shadow:0 10px 24px rgba(0,0,0,.4)}main section{border-color:rgba(125,211,252,.45)!important}</style>
 <script>/* open-tasks-polish-v28-js */(function(){function run(){var main=document.querySelector('main');if(!main)return;var hasAtt=(main.innerText||'').indexOf('November 2026')>-1;main.querySelectorAll('p,div,span').forEach(function(el){if(el.children.length===0){var t=el.textContent.trim();if(hasAtt&&t.indexOf('No attendance marked yet')===0)el.style.display='none';if(t==='Own NEET position among students.')el.textContent='Your NEET percentile position in your track.';}});var heads=Array.prototype.slice.call(main.querySelectorAll('h2,h3'));heads.forEach(function(h){if(h.textContent.trim()==='My Attendance'){var el=h;for(var i=0;i<4&&el.parentElement;i++){el=el.parentElement;el.style.setProperty('border-color','rgba(125,211,252,.55)','important');}}});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,800);})();</script>
+<style>/* mobile-alignment-scroll-v30 */
+@media(max-width:900px){
+html,body{overflow-x:hidden!important;overflow-y:auto!important;width:100%!important;max-width:100%!important}
+main{padding-left:12px!important;padding-right:12px!important;overflow-x:hidden!important}
+main section,main article{max-width:100%!important;box-sizing:border-box!important;margin-left:0!important;margin-right:0!important}
+[role=tablist]{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding-bottom:6px!important;max-width:100%!important}
+[role=tablist] [role=tab],[role=tablist] button{flex:0 0 auto!important;min-width:118px!important;scroll-snap-align:start;white-space:nowrap!important}
+.pai-circles{display:grid!important;grid-template-columns:1fr 1fr!important;gap:14px!important;justify-items:center!important;align-items:start!important;width:100%!important}
+.pai-circles>*{margin:0 auto!important;text-align:center!important}
+main table{display:block!important;max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+[class*=heatmap],[class*=matrix],[class*=merge-box]{max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch;box-sizing:border-box!important}
+main img,main svg{max-width:100%!important;height:auto}
+main h1,main h2,main h3{overflow-wrap:break-word}
+}
+@media(max-width:420px){.pai-circles{grid-template-columns:1fr 1fr!important;gap:10px!important}[role=tablist] [role=tab],[role=tablist] button{min-width:104px!important}}
+</style>
+<script>/* mobile-alignment-scroll-v30-js */(function(){function run(){var main=document.querySelector('main');if(!main)return;var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT);var n;while(n=walker.nextNode()){if(n.nodeValue.indexOf('Own NEET position among students.')>-1)n.nodeValue=n.nodeValue.replace('Own NEET position among students.','Your NEET percentile position in your track.');}
+var labels=['Objective avg','Quarterly','Percentile','Tests present'];var els=Array.prototype.slice.call(main.querySelectorAll('div,article,section'));var hits=els.filter(function(e){var t=e.innerText||'';return labels.every(function(l){return t.indexOf(l)>-1;});});hits.sort(function(a,b){return a.innerText.length-b.innerText.length;});if(hits[0]){var el=hits[0];for(var i=0;i<5;i++){if(el.children.length>=4){el.classList.add('pai-circles');break;}if(!el.parentElement)break;el=el.parentElement;}}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,700);setTimeout(run,1600);})();</script>
