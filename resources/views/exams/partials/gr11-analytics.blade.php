@@ -124,6 +124,12 @@ section.panel[data-g11panel=metrics] summary{font-size:20px;font-weight:900;list
 .g11-mobj .g11-row b,.g11-msub .g11-row b{font-size:20px;line-height:1.25;color:#0369a1;margin-top:auto}
 .g11-msub .g11-row b{color:#15803d}
 @media(max-width:640px){.g11-mobj,.g11-msub{grid-template-columns:repeat(2,1fr)}}
+
+/* myresults-glass-v4 details-safe equal boxes */
+.g11-mobj,.g11-msub{display:block!important}
+.g11-mobj .g11-row,.g11-msub .g11-row{display:inline-flex!important;width:calc(25% - 12px);margin:0 8px 10px 0;vertical-align:top;min-height:138px;height:138px;box-sizing:border-box;overflow:hidden}
+@media(max-width:900px){.g11-mobj .g11-row,.g11-msub .g11-row{width:calc(50% - 12px)}}
+@media(max-width:520px){.g11-mobj .g11-row,.g11-msub .g11-row{width:100%;margin-right:0}}
 </style>
 
 <div class="g11 g11-simple">
