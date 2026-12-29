@@ -96,5 +96,6 @@ function paint(){document.querySelectorAll('main *').forEach(function(el){var di
 function run(){paint();setTimeout(paint,80);setTimeout(paint,300);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 document.addEventListener('click',function(){setTimeout(run,60);},true);})();</script>
+<style>/* no-offset-shadow-v63 */main article::before,main article::after,main section::before,main section::after,main details::before,main details::after{background:transparent!important;border:none!important;box-shadow:none!important;outline:none!important}</style>
 </body>
 </html>
