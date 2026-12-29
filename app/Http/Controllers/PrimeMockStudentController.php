@@ -87,7 +87,7 @@ class PrimeMockStudentController
         if ($attempt->submitted_at !== null) {
             if (!$demo && !app(\App\Services\MockExamSettings::class)->resultVisibleFor($exam, (int) $attempt->submitted_at)) {
                 $own = app(\App\Services\MockStudentResult::class)->data('prime', $exam, $attempt)['result']['totals'];
-                return response()->view('mock-tests.submitted', ['exam' => $exam, 'ownScore' => $own['marks'], 'ownSubjects' => $own['subjects'] ?? $own['subject_marks'] ?? $own['subjectMarks'] ?? null, 'ownMax' => 50])->header('Cache-Control', 'private, no-store');
+                return response()->view('mock-tests.submitted', ['exam' => $exam, 'ownScore' => $own['marks'], 'ownSubjects' => $own['subjects'] ?? $own['subject_marks'] ?? array_filter(['Physics'=>$own['physics'] ?? null,'Chemistry'=>$own['chemistry'] ?? null,'Biology'=>$own['biology'] ?? null,'Maths'=>$own['maths'] ?? $own['mathematics'] ?? null], fn($v)=>$v!==null), 'ownMax' => 50])->header('Cache-Control', 'private, no-store');
             }
             ['result' => $result, 'rank' => $rank, 'percentile' => $percentile, 'cohort' => $cohort]
                 = app(\App\Services\MockStudentResult::class)->data('prime', $exam, $attempt);
