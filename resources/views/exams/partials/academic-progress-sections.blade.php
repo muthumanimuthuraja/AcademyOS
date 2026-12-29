@@ -8,7 +8,7 @@
     $attData = json_decode(file_get_contents($attFile), true);
     $attRows = $attData['students'] ?? $attData['records'] ?? $attData['data'] ?? $attData;
     $rollCandidates = array_filter([data_get($gr11 ?? [], 'student.roll'), data_get($gr11 ?? [], 'roll'), optional(auth()->user())->roll_number, optional(optional(auth()->user())->studentRecord)->roll_number]);
-    $nameCandidates = array_filter([data_get($gr11 ?? [], 'student.name'), optional(auth()->user())->name, optional(optional(auth()->user())->studentRecord)->name]); foreach ((array) $attRows as $r) { if (!is_array($r)) continue; $rr = $r['roll'] ?? $r['roll_number'] ?? $r['aa_roll'] ?? null; if (($rr && in_array((string) $rr, array_map('strval', $rollCandidates), true)) || (!empty($r['name']) && in_array(strtoupper(trim((string) $r['name'])), array_map(fn($n) => strtoupper(trim((string) $n)), $nameCandidates), true))) { $attRec = $r; break; } }
+    $nameCandidates = array_filter([data_get($gr11 ?? [], 'student.name'), optional(auth()->user())->name, optional(optional(auth()->user())->studentRecord)->name]); foreach ((array) $attRows as $r) { if (!is_array($r)) continue; $rr = $r['roll'] ?? $r['roll_number'] ?? $r['aa_roll'] ?? null; if (($rr && in_array((string) $rr, array_map('strval', $rollCandidates), true)) || (!empty($r['name']) && in_array(preg_replace('/[^A-Z0-9]/', '', strtoupper((string) $r['name'])), array_map(fn($n) => preg_replace('/[^A-Z0-9]/', '', strtoupper((string) $n)), $nameCandidates), true))) { $attRec = $r; break; } }
   }
   if ($attRec) {
     $monthsRaw = $attRec['months'] ?? [];
