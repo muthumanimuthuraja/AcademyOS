@@ -113,6 +113,17 @@ section.panel[data-g11panel=metrics] summary{font-size:20px;font-weight:900;list
 .g11-msub li{background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(220,252,231,.85))!important}
 .g11-mobj li b,.g11-msub li b,.g11-mobj li strong,.g11-msub li strong{font-size:22px;color:#0369a1}
 @media(max-width:640px){section.panel[data-g11panel]{padding:14px}.g11-mobj ol,.g11-msub ol{grid-template-columns:repeat(2,1fr)}}
+
+/* myresults-glass-v3 each metric separate equal frosted box */
+.g11-mobj,.g11-msub{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));grid-auto-rows:1fr;gap:10px;align-items:stretch}
+.g11-mobj summary,.g11-msub summary{grid-column:1/-1}
+.g11-mobj .g11-row,.g11-msub .g11-row{min-height:112px;height:100%;display:flex!important;flex-direction:column;justify-content:space-between;gap:8px;background:linear-gradient(150deg,rgba(255,255,255,.96),rgba(224,242,254,.82))!important;border:1px solid rgba(255,255,255,.95)!important;border-radius:18px;padding:14px;color:#17233b!important;box-shadow:0 10px 26px rgba(15,23,42,.10);backdrop-filter:blur(12px)}
+.g11-msub .g11-row{background:linear-gradient(150deg,rgba(255,255,255,.96),rgba(220,252,231,.86))!important}
+.g11-mobj .g11-row span,.g11-msub .g11-row span{font-weight:700;line-height:1.35}
+.g11-mobj .g11-row small,.g11-msub .g11-row small{display:block;color:#64748b!important;font-weight:400;margin-top:4px}
+.g11-mobj .g11-row b,.g11-msub .g11-row b{font-size:20px;line-height:1.25;color:#0369a1;margin-top:auto}
+.g11-msub .g11-row b{color:#15803d}
+@media(max-width:640px){.g11-mobj,.g11-msub{grid-template-columns:repeat(2,1fr)}}
 </style>
 
 <div class="g11 g11-simple">
