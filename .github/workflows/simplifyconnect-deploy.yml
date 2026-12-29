@@ -1,0 +1,165 @@
+name: simplifyconnect-deploy
+on:
+  push:
+    branches: [tmp/jeefpot2-deploy-20261229]
+permissions:
+  contents: read
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Show main commit
+        run: git log -1 --oneline
+      - name: Deploy simplifyconnect publish JEE FP2 open AA verify
+        env:
+          SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+          SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/id_ed25519 -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          BASE="$HOME/domains/simplifyconnect.in/public_html"
+          SCHOOL="$BASE/school"
+          CURRENT="$HOME/domains/simplifyconnect.in/academyos-current"
+          REAL_DB="$HOME/domains/simplifyconnect.in/academyos/database/database.sqlite"
+          echo "=== JEE FP2 deploy start $(date -Is) ==="
+          cat > /tmp/jeefpot2.php <<'PHP_EOF'
+          <?php
+          use Illuminate\Support\Facades\DB;
+          use Illuminate\Support\Facades\Schema;
+          use App\Services\MockExamSettings;
+          $base = getcwd();
+          require $base . '/vendor/autoload.php';
+          $app = require $base . '/bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          $mode = $argv[1] ?? 'verify';
+          $AA = ['11-JEE-(2026-2027)', '11-NEET-2026-2027'];
+          function out($s) { echo $s . "\n"; }
+          $tid = DB::table('tenants')->where('slug', 'simplify')->value('id');
+          if (!$tid) { out('ERROR tenant simplify not found'); exit(1); }
+          out('TENANT_ID=' . $tid . ' MODE=' . $mode . ' CWD=' . $base);
+          $svc = app(MockExamSettings::class);
+          function mocks($track, $tid) { $t = $track . '_mocks'; if (!Schema::hasTable($t)) return []; return DB::table($t)->where('tenant_id', $tid)->orderBy('id')->get()->all(); }
+          function settingsOf($svc, $track, $tid, $mid) { try { $s = $svc->get($track, $tid, $mid); return is_array($s) ? $s : (array) $s; } catch (Throwable $e) { out('SETTINGS_ERR ' . $track . ' ' . $mid . ' ' . $e->getMessage()); return []; } }
+          function isOpen($s) { if (!empty($s['entry_closed'])) return false; $today = Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateString(); $date = $s['exam_date'] ?? null; if ($date && $date > $today) return false; $closes = $s['entry_closes_at'] ?? null; if ($closes && $closes < Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateTimeString()) return false; return true; }
+          function examLines($svc, $tid) { $open = []; foreach (['jee', 'neet'] as $track) { foreach (mocks($track, $tid) as $m) { $s = settingsOf($svc, $track, $tid, $m->id); $rules = $s['entry_batch_rules'] ?? null; $rk = is_array($rules) ? implode(',', array_keys($rules)) : ($rules === null ? 'null' : '?'); $line = 'track=' . $track . ' id=' . $m->id . ' title="' . ($m->title ?? '') . '" closed=' . (!empty($s['entry_closed']) ? '1' : '0') . ' date=' . ($s['exam_date'] ?? '') . ' start=' . ($s['start_time'] ?? '') . ' closes=' . ($s['entry_closes_at'] ?? '') . ' rules=[' . $rk . '] open=' . (isOpen($s) ? '1' : '0'); out('EXAM ' . $line); if (isOpen($s)) { $open[] = $line; out('OPEN_EXAM ' . $line); } } } out('OPEN_EXAMS_COUNT=' . count($open)); return $open; }
+          function snapshot($svc, $tid) { $rows = []; foreach (['jee', 'neet'] as $track) { foreach (mocks($track, $tid) as $m) { if ($track === 'jee' && ($m->title ?? '') === 'JEE FP OT 2') continue; $s = settingsOf($svc, $track, $tid, $m->id); ksort($s); $rows[] = ['track' => $track, 'id' => $m->id, 'title' => $m->title ?? '', 'settings' => $s]; } } return ['hash' => hash('sha256', json_encode($rows)), 'rows' => $rows]; }
+          function jeeFpot2($tid) { $rows = DB::table('jee_mocks')->where('tenant_id', $tid)->where('title', 'JEE FP OT 2')->get(); if ($rows->count() !== 1) { out('ERROR JEE FP OT 2 count=' . $rows->count()); exit(1); } return $rows->first(); }
+          if ($mode === 'before') { $snap = snapshot($svc, $tid); file_put_contents('/tmp/jeefpot2_before.json', json_encode($snap)); out('SNAPSHOT_BEFORE_HASH=' . $snap['hash']); examLines($svc, $tid); out('BEFORE_OK'); exit(0); }
+          if ($mode === 'open') { $mock = jeeFpot2($tid); $before = settingsOf($svc, 'jee', $tid, $mock->id); out('JEE_FP2_ID=' . $mock->id . ' SETTINGS_BEFORE=' . json_encode($before)); $today = Illuminate\Support\Carbon::now('Asia/Kolkata')->toDateString(); $patch = ['entry_closed' => false, 'entry_batch_rules' => [$AA[0] => ['opens_at' => null], $AA[1] => ['opens_at' => null]]]; if (($before['exam_date'] ?? null) !== $today) { $patch['exam_date'] = $today; $patch['start_time'] = '00:00'; } out('OPEN_PATCH=' . json_encode($patch)); $svc->update('jee', $tid, $mock->id, $patch); $after = settingsOf($svc, 'jee', $tid, $mock->id); out('SETTINGS_AFTER=' . json_encode($after)); out('OPEN_OK'); exit(0); }
+          if ($mode === 'verify') {
+            $mock = jeeFpot2($tid); $s = settingsOf($svc, 'jee', $tid, $mock->id); out('JEE_FP2_ID=' . $mock->id . ' SETTINGS=' . json_encode($s));
+            $fail = [];
+            if (!empty($s['entry_closed'])) $fail[] = 'entry_closed';
+            $rk = is_array($s['entry_batch_rules'] ?? null) ? array_keys($s['entry_batch_rules']) : []; sort($rk); $aaSorted = $AA; sort($aaSorted); if ($rk !== $aaSorted) $fail[] = 'rules_not_aa_only:' . implode(',', $rk);
+            if (!isOpen($s)) $fail[] = 'not_open_now';
+            $tables = [];
+            try { if (DB::connection()->getDriverName() === 'sqlite') { $tables = array_map(fn($r) => $r->name, DB::select("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE '%candidate%'")); } } catch (Throwable $e) { out('CANDIDATE_TABLES_ERR=' . $e->getMessage()); }
+            out('CANDIDATE_TABLES=' . implode(',', $tables));
+            $ctable = null; foreach ($tables as $t) { if (stripos($t, 'jee') !== false) { $ctable = $t; break; } }
+            if ($ctable) {
+              $cols = Schema::getColumnListing($ctable); out('CANDIDATE_TABLE=' . $ctable . ' COLS=' . implode(',', $cols));
+              $mockCol = null; foreach (['jee_mock_id', 'mock_id', 'jee_mocks_id'] as $c) { if (in_array($c, $cols)) { $mockCol = $c; break; } }
+              $studentCol = null; foreach (['student_id', 'candidate_id', 'user_id'] as $c) { if (in_array($c, $cols)) { $studentCol = $c; break; } }
+              if ($mockCol) { out('CANDIDATES_TOTAL=' . DB::table($ctable)->where($mockCol, $mock->id)->count()); }
+              if ($mockCol && $studentCol && Schema::hasTable('students')) {
+                $scols = Schema::getColumnListing('students'); out('STUDENTS_COLS=' . implode(',', $scols));
+                $batchCol = null; foreach (['batch_name', 'batch', 'batch_label', 'class_name'] as $c) { if (in_array($c, $scols)) { $batchCol = $c; break; } }
+                try {
+                  if ($batchCol) { $rows = DB::table($ctable)->leftJoin('students', 'students.id', '=', $ctable . '.' . $studentCol)->where($ctable . '.' . $mockCol, $mock->id)->select(DB::raw('students.' . $batchCol . ' as batch'), DB::raw('COUNT(*) as c'))->groupBy('students.' . $batchCol)->get(); foreach ($rows as $r) { out('CANDIDATE_BATCH batch="' . ($r->batch ?? 'NULL') . '" count=' . $r->c); if ($r->batch && !in_array($r->batch, $AA) && stripos($r->batch, 'faculty') === false && stripos($r->batch, 'demo') === false) $fail[] = 'non_aa_candidate_batch:' . $r->batch; } }
+                  elseif (in_array('batch_id', $scols) && Schema::hasTable('batches')) { $rows = DB::table($ctable)->leftJoin('students', 'students.id', '=', $ctable . '.' . $studentCol)->leftJoin('batches', 'batches.id', '=', 'students.batch_id')->where($ctable . '.' . $mockCol, $mock->id)->select(DB::raw('batches.name as batch'), DB::raw('COUNT(*) as c'))->groupBy('batches.name')->get(); foreach ($rows as $r) { out('CANDIDATE_BATCH batch="' . ($r->batch ?? 'NULL') . '" count=' . $r->c); if ($r->batch && !in_array($r->batch, $AA) && stripos($r->batch, 'faculty') === false && stripos($r->batch, 'demo') === false) $fail[] = 'non_aa_candidate_batch:' . $r->batch; } }
+                } catch (Throwable $e) { out('CANDIDATE_BATCH_ERR=' . $e->getMessage()); }
+              }
+            }
+            if (method_exists($svc, 'entryStateForRecord')) { foreach ([['AA_JEE', $AA[0]], ['AA_NEET', $AA[1]], ['NON_AA', '11-JEE-OTHER-2099']] as $pair) { $rec = (object) ['batch_name' => $pair[1], 'batch' => $pair[1], 'batch_label' => $pair[1]]; try { $r = $svc->entryStateForRecord($s, $rec); out('GATE_' . $pair[0] . '=' . json_encode($r)); } catch (Throwable $e) { out('GATE_' . $pair[0] . '_ERR=' . $e->getMessage()); } } } else { out('GATE_METHOD_MISSING'); }
+            examLines($svc, $tid);
+            $after = snapshot($svc, $tid); out('SNAPSHOT_AFTER_HASH=' . $after['hash']);
+            if (file_exists('/tmp/jeefpot2_before.json')) { $before = json_decode(file_get_contents('/tmp/jeefpot2_before.json'), true); out('SNAPSHOT_BEFORE_HASH=' . ($before['hash'] ?? '')); if (($before['hash'] ?? '') !== $after['hash']) { $fail[] = 'other_exams_settings_changed'; $bmap = []; foreach (($before['rows'] ?? []) as $r) $bmap[$r['track'] . '-' . $r['id']] = json_encode($r); foreach ($after['rows'] as $r) { $k = $r['track'] . '-' . $r['id']; if (($bmap[$k] ?? null) !== json_encode($r)) out('CHANGED_OTHER_EXAM ' . $k . ' before=' . ($bmap[$k] ?? 'NEW') . ' after=' . json_encode($r)); } } else { out('OTHER_EXAMS_UNTOUCHED=1'); } }
+            if ($fail) { out('VERIFY_FAIL=' . implode(';', $fail)); exit(1); }
+            out('VERIFY_OK'); exit(0);
+          }
+          out('ERROR unknown mode ' . $mode); exit(1);
+          PHP_EOF
+          echo "=== pre-deploy state ==="
+          for APP in "$BASE" "$SCHOOL"; do echo "APP=$APP"; cd "$APP"; git log -1 --oneline || true; if [ -f .env ]; then echo "ENV_HASH16=$(sha256sum .env | cut -c1-16)"; grep -E '^DB_(CONNECTION|DATABASE)=' .env || true; else echo "ENV_MISSING"; fi; done
+          TS=$(date +%Y%m%d%H%M%S)
+          BK="$CURRENT/storage/backups/jeefpot2-$TS"
+          mkdir -p "$BK"
+          [ -f "$BASE/.env" ] && cp -a "$BASE/.env" "$BK/env.public_html"
+          [ -f "$SCHOOL/.env" ] && cp -a "$SCHOOL/.env" "$BK/env.school"
+          DBFILE=$(grep -E '^DB_DATABASE=' "$BASE/.env" | tail -1 | cut -d= -f2- | tr -d '"\r' || true)
+          echo "DBFILE=$DBFILE REAL_DB=$REAL_DB BACKUP=$BK"
+          for F in "$DBFILE" "$REAL_DB"; do if [ -n "$F" ] && [ -f "$F" ]; then cp -a "$F" "$BK/$(basename "$F").bak"; [ -f "$F-wal" ] && cp -a "$F-wal" "$BK/$(basename "$F")-wal.bak" || true; [ -f "$F-shm" ] && cp -a "$F-shm" "$BK/$(basename "$F")-shm.bak" || true; ls -lh "$F"; fi; done
+          chmod 600 "$BK"/* 2>/dev/null || true
+          ls -lh "$BK"
+          ENV_BASE_BEFORE=""; [ -f "$BASE/.env" ] && ENV_BASE_BEFORE=$(sha256sum "$BASE/.env" | cut -c1-16)
+          ENV_SCHOOL_BEFORE=""; [ -f "$SCHOOL/.env" ] && ENV_SCHOOL_BEFORE=$(sha256sum "$SCHOOL/.env" | cut -c1-16)
+          echo "=== snapshot before (other exams) ==="
+          cd "$BASE" && php /tmp/jeefpot2.php before
+          deploy_app() {
+            APP="$1"
+            echo "=== deploy $APP ==="
+            cd "$APP"
+            git fetch origin '+refs/heads/main:refs/remotes/origin/main'
+            git reset --hard origin/main
+            git log -1 --oneline
+            if [ ! -f .env ]; then echo "ENV missing, restoring from academyos-current"; cp "$CURRENT/.env" .env; fi
+            grep -E '^DB_(CONNECTION|DATABASE)=' .env || true
+            composer install --no-dev --optimize-autoloader --no-interaction --no-scripts
+            php artisan package:discover --ansi
+            php artisan migrate --force --no-interaction
+            php artisan optimize:clear || true
+            php artisan config:cache
+            php artisan route:cache
+            php artisan view:cache
+            mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+            chmod -R ug+rwX storage bootstrap/cache 2>/dev/null || true
+          }
+          deploy_app "$BASE"
+          deploy_app "$SCHOOL"
+          echo "=== env preservation check ==="
+          if [ -n "$ENV_BASE_BEFORE" ]; then NOW=$(sha256sum "$BASE/.env" | cut -c1-16); echo "ENV_BASE before=$ENV_BASE_BEFORE after=$NOW"; if [ "$NOW" != "$ENV_BASE_BEFORE" ]; then echo "ENV_BASE changed, restoring backup"; cp -a "$BK/env.public_html" "$BASE/.env"; cd "$BASE" && php artisan config:cache; fi; fi
+          if [ -n "$ENV_SCHOOL_BEFORE" ]; then NOW=$(sha256sum "$SCHOOL/.env" | cut -c1-16); echo "ENV_SCHOOL before=$ENV_SCHOOL_BEFORE after=$NOW"; if [ "$NOW" != "$ENV_SCHOOL_BEFORE" ]; then echo "ENV_SCHOOL changed, restoring backup"; cp -a "$BK/env.school" "$SCHOOL/.env"; cd "$SCHOOL" && php artisan config:cache; fi; fi
+          echo "=== publish JEE FP2 dry-run ==="
+          cd "$BASE" && php artisan mock:publish-jee-fpot2 simplify --dry-run
+          echo "PUBLISH_DRY_OK"
+          echo "=== publish JEE FP2 real ==="
+          cd "$BASE" && php artisan mock:publish-jee-fpot2 simplify
+          echo "PUBLISH_REAL_OK"
+          echo "=== open JEE FP2 AA only (targeted settings, no blanket open) ==="
+          cd "$BASE" && php /tmp/jeefpot2.php open
+          echo "=== verify student gate + open exams (public_html) ==="
+          cd "$BASE" && php /tmp/jeefpot2.php verify
+          echo "=== verify student gate + open exams (school) ==="
+          cd "$SCHOOL" && php /tmp/jeefpot2.php verify
+          echo "=== deployed commits ==="
+          cd "$BASE" && git log -1 --oneline
+          cd "$SCHOOL" && git log -1 --oneline
+          echo "DEPLOY_PUBLISH_OPEN_VERIFY_OK backup=$BK"
+          REMOTE
+      - name: Verify live sites
+        run: |
+          set -euo pipefail
+          for base in https://simplifyconnect.in https://simplifyconnect.in/school; do
+            for path in / /mock-tests /login /my-results /jee /neet /dashboard; do
+              code=$(curl -L -s -o /dev/null -w '%{http_code}' "$base$path")
+              echo "$base$path -> $code"
+              test "$code" = "200"
+            done
+            echo "FP_OT_2_mentions_on_mock_tests $base: $(curl -Ls "$base/mock-tests" | grep -c 'FP OT 2' || true)"
+          done
+          echo "LIVE_SITES_OK"
