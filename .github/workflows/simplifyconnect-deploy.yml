@@ -1,0 +1,58 @@
+name: simplifyconnect-deploy
+on:
+  push:
+    branches: [tmp/jeefpot2-20261229]
+permissions:
+  contents: write
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tmp branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Extract and inspect jeefpot2 zip
+        run: |
+          set -euo pipefail
+          test -f jeefpot2.zip
+          rm -rf _tmpzip
+          mkdir -p _tmpzip
+          unzip -q jeefpot2.zip -d _tmpzip
+          echo "=== extracted files ==="
+          (cd _tmpzip && find . -type f | sort)
+          echo "=== publish command refs ==="
+          grep -RIn -E "publish-jee-fpot2|publish-jee|JeeFpot2|jee-fpot2" _tmpzip/app _tmpzip/tests _tmpzip/database _tmpzip/docs 2>/dev/null | head -n 200 || true
+          echo "=== open AA refs ==="
+          grep -RIn -E "entry_batch_rules|open.*AA|AA only|restrict.*Aa|restrict.*AA" _tmpzip/app _tmpzip/tests _tmpzip/docs 2>/dev/null | head -n 200 || true
+          if [ -d _tmpzip/AcademyOS ]; then echo "Nested AcademyOS folder found"; exit 1; fi
+          BAD=$(find _tmpzip \( -name '.env' -o -name 'database.sqlite' \) -print)
+          if [ -n "$BAD" ]; then echo "Refusing zip with env/db:"; echo "$BAD"; exit 1; fi
+          rm -f _tmpzip/.github/workflows/simplifyconnect-deploy.yml _tmpzip/jeefpot2.zip
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: _main
+          fetch-depth: 0
+      - name: Publish extracted files to main
+        run: |
+          set -euo pipefail
+          rsync -a --exclude='.git/' --exclude='.env' --exclude='database/database.sqlite' --exclude='jeefpot2.zip' --exclude='.github/workflows/simplifyconnect-deploy.yml' _tmpzip/ _main/
+          cd _main
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          echo "=== changes to main ==="
+          git status --short
+          git diff --cached --stat
+          if git diff --cached --quiet; then
+            echo "No changes to publish to main"
+          else
+            git commit -m "feat(mock): JEE FP OT 2 package (jeefpot2)"
+            git push origin HEAD:main
+          fi
+          echo "main HEAD $(git rev-parse HEAD)"
