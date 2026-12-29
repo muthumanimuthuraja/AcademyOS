@@ -1,0 +1,116 @@
+name: simplifyconnect-deploy
+on:
+  push:
+    branches: [tmp-gr11-aa-corrected-20261229]
+permissions:
+  contents: write
+concurrency:
+  group: simplifyconnect-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate corrected GR11 JSON
+        run: |
+          cp resources/analytics/gr11-aa-evalbee-corrected-2026-12-29.json /tmp/corrected-gr11-aa.json
+          python3 - <<'PY'
+          import json, collections, hashlib, pathlib
+          p=pathlib.Path('/tmp/corrected-gr11-aa.json')
+          raw=p.read_text()
+          d=json.loads(raw)
+          print('bytes',p.stat().st_size)
+          print('sha256',hashlib.sha256(p.read_bytes()).hexdigest())
+          print('top_keys',sorted(d.keys()))
+          print('generated',d.get('generated'))
+          print('source',d.get('source'))
+          print('britney295_in_file','britney295' in raw.lower())
+          students=d.get('students') or []
+          print('students',len(students))
+          print('tracks',dict(collections.Counter(s.get('track') for s in students)))
+          print('student_keys',sorted({k for s in students for k in s.keys()}))
+          print('objective_keys',sorted({k for s in students for o in (s.get('objective') or []) for k in o.keys()}))
+          print('subjective_keys',sorted({k for s in students for o in (s.get('subjective') or []) for k in o.keys()}))
+          print('objective_total_entries',sum(len(s.get('objective') or []) for s in students))
+          print('subjective_total_entries',sum(len(s.get('subjective') or []) for s in students))
+          rolls=[s.get('roll') for s in students]
+          assert d.get('generated')=='2026-12-29', d.get('generated')
+          assert len(students)==81, len(students)
+          assert len(set(rolls))==len(rolls), 'duplicate rolls'
+          for s in students:
+              for k in ('roll','name','batch','track','objective','subjective'):
+                  assert k in s, (s.get('roll'),k)
+              labels=[o.get('label') for o in s['objective']]
+              assert len(set(labels))==len(labels), (s['roll'],'duplicate objective labels')
+              for o in s['objective']:
+                  assert o.get('label') and 'total' in o and 'max' in o, (s['roll'],o)
+          b=next((s for s in students if s.get('roll')=='AA-11215'),None)
+          assert b, 'AA-11215 missing'
+          print('britney_roll',b['roll'],'name',b.get('name'),'batch',b.get('batch'),'track',b.get('track'))
+          print('britney_objective',[(o.get('label'),o.get('total'),o.get('max'),o.get('rank'),o.get('absent')) for o in b['objective']])
+          print('britney_subjective',[(o.get('label'),o.get('total'),o.get('max')) for o in b['subjective']])
+          print('britney_summary',b.get('summary'))
+          assert any(o.get('label') in ('OT-9','OT-09') for o in b['objective']), 'Britney OT-9 missing'
+          print('VALIDATION_OK')
+          PY
+      - name: Publish corrected file to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          cp /tmp/corrected-gr11-aa.json resources/analytics/gr11-aa.json
+          git add resources/analytics/gr11-aa.json
+          if git diff --cached --quiet; then
+            echo "main already has corrected gr11-aa.json"
+          else
+            git commit -m "Publish corrected gr11 aa analytics (EvalBee 2026-12-29)"
+            git push origin main
+          fi
+          echo "main_sha=$(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum resources/analytics/gr11-aa.json
+          tar -czf /tmp/gr11-aa-corrected.tgz resources/analytics/gr11-aa.json
+      - name: Deploy to both live copies and dry-run import
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$HOSTINGER_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$HOSTINGER_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          scp -o StrictHostKeyChecking=no /tmp/gr11-aa-corrected.tgz "$HOSTINGER_USER@$HOSTINGER_HOST:~/gr11-aa-corrected.tgz"
+          EXPECTED_SHA=$(sha256sum /tmp/corrected-gr11-aa.json | cut -d' ' -f1)
+          echo "expected_sha256=$EXPECTED_SHA"
+          ssh -o StrictHostKeyChecking=no "$HOSTINGER_USER@$HOSTINGER_HOST" "EXPECTED_SHA=$EXPECTED_SHA bash -s" <<'REMOTE'
+          set -euo pipefail
+          deployed=0
+          for dir in \
+            "$HOME/domains/simplifyconnect.in/academyos-current" \
+            "$HOME/domains/exam.simplifyconnect.in/exam-current" \
+            "$HOME/domains/simplifyconnect.in/exam-current" \
+            "$HOME/domains/exam.simplifyconnect.in/academyos-current" \
+            "$HOME/domains/simplifyconnect.in/public_html"; do
+            if [ -f "$dir/artisan" ] && [ -f "$dir/resources/analytics/gr11-aa.json" ]; then
+              echo "== $dir"
+              cp -a "$dir/resources/analytics/gr11-aa.json" "$dir/resources/analytics/gr11-aa.json.bak-20261229-$(date +%H%M%S)"
+              tar -xzf "$HOME/gr11-aa-corrected.tgz" -C "$dir"
+              actual=$(sha256sum "$dir/resources/analytics/gr11-aa.json" | cut -d' ' -f1)
+              echo "sha256=$actual bytes=$(wc -c < "$dir/resources/analytics/gr11-aa.json")"
+              test "$actual" = "$EXPECTED_SHA"
+              cd "$dir"
+              php artisan view:clear || true
+              php artisan mock:import-gr11-analytics simplify --dry-run
+              deployed=$((deployed+1))
+            fi
+          done
+          echo "deployed_copies=$deployed"
+          test "$deployed" -ge 1
+          REMOTE
+          curl -fsS -o /dev/null -w "simplifyconnect login %{http_code}\n" https://simplifyconnect.in/login
+          curl -fsS -o /dev/null -w "exam login %{http_code}\n" https://exam.simplifyconnect.in/login
