@@ -1,0 +1,55 @@
+name: tmp FP OT result spec v99 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy99.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: FP OT result spec v99
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/mock-tests/submitted.blade.php
+          python3 <<'PY'
+          import pathlib
+          q=pathlib.Path('resources/views/mock-tests/submitted.blade.php');t=q.read_text()
+          spec="""<div id="fp-ot-spec-v99" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:18px 0"><div style="background:linear-gradient(135deg,#38bdf833,#16233f 62%);border:none;border-radius:16px;padding:14px;text-align:center;color:#fff"><strong>Physics</strong><br>45 questions<br>180 marks</div><div style="background:linear-gradient(135deg,#a78bfa33,#16233f 62%);border:none;border-radius:16px;padding:14px;text-align:center;color:#fff"><strong>Chemistry</strong><br>45 questions<br>180 marks</div><div style="background:linear-gradient(135deg,#34d39933,#16233f 62%);border:none;border-radius:16px;padding:14px;text-align:center;color:#fff"><strong>Biology</strong><br>90 questions<br>360 marks</div><div style="background:linear-gradient(135deg,#fbbf2433,#16233f 62%);border:none;border-radius:16px;padding:14px;text-align:center;color:#fff"><strong>Total</strong><br>180 questions<br>720 marks<br>+4 / -1</div></div>"""
+          if 'fp-ot-spec-v99' not in t:
+              t=t.replace('@endisset', '@endisset'+spec, 1)
+          q.write_text(t);print('spec','fp-ot-spec-v99' in t)
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched && cp -r resources /tmp/patched/
+          rm -rf resources
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/mock-tests/submitted.blade.php
+          git commit -m 'FP OT result spec v99' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/mock-tests/submitted.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'fp-ot-spec-v99' "$root/resources/views/mock-tests/submitted.blade.php" && echo OK; rm -f "$root/storage/framework/views/"*.php 2>/dev/null || true; fi
+          done
+          EOS
