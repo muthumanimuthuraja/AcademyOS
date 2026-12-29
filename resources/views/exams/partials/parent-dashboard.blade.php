@@ -46,8 +46,8 @@
         </div>
     </div>
     <nav class="pd-cats" aria-label="Result categories">
-        @foreach(['Summary','Visuals','Objective','Subjective','All Metrics','Full Details'] as $category)
-            <a href="#ga-{{ str_replace(' ', '-', strtolower($category)) }}" onclick="var t=document.querySelector('[data-tab=&quot;{{ strtolower(str_replace(' ', '-', $category)) }}&quot;],[data-ga-tab=&quot;{{ strtolower(str_replace(' ', '-', $category)) }}&quot;]'); if(t){t.click();}">{{ $category }}</a>
+        @foreach(['All Metrics'=>'metrics','Full Details'=>'details'] as $category=>$tabKey)
+            <a href="#" onclick="var x=document.querySelector('[data-g11tab=&quot;{{ $tabKey }}&quot;]');if(x){x.click();x.scrollIntoView({behavior:'smooth',block:'start'});}return false;">{{ $category }}</a>
         @endforeach
     </nav>
     <div class="pd-kpis">
@@ -149,5 +149,5 @@
 @media(max-width:900px){.pd-kpis{grid-template-columns:repeat(2,1fr)}.pd-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.pd{padding:16px}.pd-kpis{grid-template-columns:1fr}.pd-ring{margin:auto}}
 @media print{.pd-cats{display:none}}
-</style>
+/* myresults-glass-v1 equal aligned boxes, heading colours */ .pd article{height:100%} .pd h3{color:#7dd3fc} .pd article:nth-of-type(2) h3{color:#f0abfc} .pd article:nth-of-type(3) h3{color:#86efac} .pd article:nth-of-type(4) h3{color:#fcd34d}</style>
 @endif

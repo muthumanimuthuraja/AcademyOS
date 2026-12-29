@@ -62,6 +62,33 @@
 .g11-easy small{opacity:.9}.g11-easy b{display:block;font-size:36px;margin:6px 0}
 .g11-easy table{width:100%;border-collapse:collapse}.g11-easy td,.g11-easy th{padding:8px 4px;text-align:left}
 @media(max-width:640px){.g11-nums b{font-size:23px}.g11-row{flex-direction:column;gap:2px}.g11-row b{text-align:left}}
+
+/* myresults-glass-v1 website style, no excel look, no grey, compact aligned */
+.g11-tabs{gap:8px!important;flex-wrap:wrap}
+.g11 [data-g11panel]{background:linear-gradient(155deg,rgba(255,255,255,.97),rgba(239,248,255,.90))!important;color:#17233b!important;border:1px solid rgba(255,255,255,.95);border-radius:22px;padding:20px;box-shadow:0 18px 45px rgba(2,6,23,.22);backdrop-filter:blur(16px) saturate(1.2)}
+.g11 [data-g11panel] h2{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+.g11 [data-g11panel=summary] h2{color:#0f766e}.g11 [data-g11panel=visuals] h2{color:#6d28d9}.g11 [data-g11panel=objective] h2{color:#b45309}.g11 [data-g11panel=subjective] h2{color:#15803d}.g11 [data-g11panel=metrics] h2{color:#0369a1}.g11 [data-g11panel=details] h2{color:#be185d}
+.g11 [data-g11panel] h3{color:#6d28d9;margin:18px 0 10px}
+.g11 .g11-card,.g11 .g11-metric{background:rgba(255,255,255,.78)!important;border:1px solid rgba(148,163,184,.35)!important;color:#17233b!important;border-radius:18px;box-shadow:0 10px 28px rgba(15,23,42,.09)}
+.g11 .g11-grid{align-items:stretch;gap:12px}.g11 .g11-grid>*{height:100%}
+.g11 [data-g11panel=visuals] .g11-easy{display:none!important}
+.g11 [data-g11panel=visuals] .g11-card:has(.g11-donut){background:transparent!important;border:0!important;box-shadow:none!important;padding:4px}
+.g11 .g11-donut b{background:#fff!important;color:#17233b!important;box-shadow:inset 0 0 0 1px rgba(148,163,184,.35)}
+.g11 [data-g11panel] table{border-collapse:separate;border-spacing:0 6px;width:100%}
+.g11 [data-g11panel] th{color:#0369a1;text-align:left;padding:8px 10px}
+.g11 [data-g11panel] td{background:rgba(255,255,255,.75);color:#17233b;padding:9px 10px;border-top:1px solid rgba(148,163,184,.25);border-bottom:1px solid rgba(148,163,184,.25)}
+.g11 [data-g11panel] td:first-child{border-radius:12px 0 0 12px;font-weight:700}.g11 [data-g11panel] td:last-child{border-radius:0 12px 12px 0}
+.g11-heat-legend{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.g11-heat-legend span{color:#fff;font-weight:800;font-size:12px;padding:6px 10px;border-radius:999px}
+.g11 [data-g11panel=visuals] span[title]{width:44px!important;height:38px!important;border-radius:12px!important;font-size:13px!important;font-weight:800;box-shadow:0 4px 12px rgba(15,23,42,.14)}
+.g11-mhide{display:none!important}
+.g11 [data-g11panel=metrics] details{background:transparent!important;border:0!important;padding:0!important;margin:0 0 18px!important}
+.g11 [data-g11panel=metrics] summary{font-size:20px;font-weight:900;list-style:none;cursor:pointer;margin:14px 0 10px}
+.g11-mobj summary{color:#b45309}.g11-msub summary{color:#15803d}
+.g11 [data-g11panel=metrics] ol{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));grid-auto-rows:1fr;gap:10px;list-style:none;padding:0;margin:0}
+.g11 [data-g11panel=metrics] li{min-height:96px;height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:linear-gradient(150deg,rgba(255,255,255,.94),rgba(224,242,254,.78))!important;border:1px solid rgba(255,255,255,.95);border-radius:18px;padding:14px;color:#17233b;box-shadow:0 10px 26px rgba(15,23,42,.10);backdrop-filter:blur(12px)}
+.g11-msub li{background:linear-gradient(150deg,rgba(255,255,255,.94),rgba(220,252,231,.82))!important}
+.g11 [data-g11panel=metrics] li b,.g11 [data-g11panel=metrics] li strong{font-size:22px;color:#0369a1}
+@media(max-width:640px){.g11 [data-g11panel]{padding:14px}.g11 [data-g11panel=metrics] ol{grid-template-columns:repeat(2,1fr)}}
 </style>
 
 <div class="g11 g11-simple">
@@ -196,7 +223,7 @@
  @foreach($vis['subject_matrix'] as $m)<tr><td>{{ $m['subject'] }}</td><td>{{ $m['avg'] }}%</td><td>{{ $m['class_avg']??'—' }}%</td><td>{{ $m['gap']===null?'—':(($m['gap']>=0?'+':'').$m['gap'].'%') }}</td><td>{{ $m['trend']===null?'—':(($m['trend']>=0?'+':'').$m['trend'].'%') }}</td><td>{{ $m['best']??'—' }}%</td><td>{{ $m['worst']??'—' }}%</td><td>{{ $m['board_avg']??'—' }}%</td></tr>@endforeach
  </tbody></table></div>
 
- <h3>Objective heatmap matrix — subject × test</h3>
+ <h3>Objective heatmap matrix — subject × test</h3><div class="g11-heat-legend"><span style="background:#16a34a">60+ strong</span><span style="background:#f59e0b">40-59 ok</span><span style="background:#dc2626">below 40 focus</span><span style="background:#64748b">AB absent</span></div>
  @foreach($gr11['heatmap'] as $subj=>$cells)<p><strong>{{ $subj }}</strong></p><div style="display:flex;gap:4px;flex-wrap:wrap">@foreach($cells as $c)<span class="g11-heat" title="{{ $c['label'] }} {{ $c['percent']??'AB' }}%" style="width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:10px;color:#fff;background:hsl(209 80% {{ $c['percent']===null?18:max(20,min(62,$c['percent']*.7)) }}%/.62)">{{ $c['percent']===null?'AB':round($c['percent']) }}</span>@endforeach</div>@endforeach
 
  <h3>Subjective heatmap matrix — subject × exam</h3>
@@ -241,11 +268,11 @@
 
 <section class="panel g11-tabpanel" data-g11panel="metrics">
  <h2>All Metrics</h2><p><small>Duplicate merge panniyachu. Ella metric-um inga list-la irukku.</small></p>
- <details open><summary>Objective metrics ({{ count($gr11['objective_cards']) }})</summary>
+ <details open class="g11-mobj"><summary>Objective metrics ({{ count($gr11['objective_cards']) }})</summary>
  @foreach($gr11['objective_cards'] as $i=>[$title,$value,$meaning,$hue])<div class="g11-row"><span>{{ $i+1 }}. {{ $title }}<small>{{ $meaning }}</small></span><b>{{ $value }}</b></div>@endforeach</details>
- <details><summary>Subjective metrics ({{ count($gr11['subjective_cards']) }})</summary>
+ <details open class="g11-msub"><summary>Subjective metrics ({{ count($gr11['subjective_cards']) }})</summary>
  @foreach($gr11['subjective_cards'] as $i=>[$title,$value,$meaning,$hue])<div class="g11-row"><span>{{ $i+1 }}. {{ $title }}<small>{{ $meaning }}</small></span><b>{{ $value }}</b></div>@endforeach</details>
- <details><summary>Metrics list ({{ $gr11['metrics_total'] }})</summary><ol>@foreach($gr11['metrics_catalog'] as $m)<li>{{ $m }}</li>@endforeach</ol></details>
+ <details class="g11-mhide"><summary>Metrics list ({{ $gr11['metrics_total'] }})</summary><ol>@foreach($gr11['metrics_catalog'] as $m)<li>{{ $m }}</li>@endforeach</ol></details>
 </section>
 
 <section class="panel g11-tabpanel" data-g11panel="details">
