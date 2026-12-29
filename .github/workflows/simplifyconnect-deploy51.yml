@@ -1,0 +1,67 @@
+name: tmp theme deep fix v51 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy51.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Theme deep fix v51
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/layouts/workspace.blade.php resources/views/home.blade.php
+          python3 <<'PY'
+          import pathlib
+          snippet='''<style>/* theme-deep-fix-v51 */
+          html.sc-light main nav a,html.sc-dark main nav a,html.sc-light [role=tab],html.sc-dark [role=tab]{background:#6d28d9!important;color:#ffffff!important}
+          html.sc-light input,html.sc-light textarea,html.sc-light select{background:#ffffff!important;color:#0f172a!important}
+          html.sc-dark input,html.sc-dark textarea,html.sc-dark select{background:#0b142b!important;color:#ffffff!important}
+          </style>
+          <script>/* theme-deep-fix-v51-js */(function(){function lum(el){var cs=getComputedStyle(el);var s=(cs.backgroundImage||'')+' '+(cs.backgroundColor||'');var m=s.match(/rgba?\(\s*([0-9.]+)[, ]+([0-9.]+)[, ]+([0-9.]+)(?:[,/ ]+([0-9.]+))?\)/);if(!m)return null;if(m[4]!==undefined&&parseFloat(m[4])<0.15&&s.indexOf('gradient')<0)return null;return (0.2126*m[1]+0.7152*m[2]+0.0722*m[3])/255;}
+          function paint(){document.querySelectorAll('a,button,[role=tab],summary,label').forEach(function(el){var L=lum(el);if(L===null)return;var c=L<0.55?'#ffffff':'#0f172a';el.style.setProperty('color',c,'important');el.querySelectorAll('*').forEach(function(n){if(n.tagName!=='IMG')n.style.setProperty('color',c,'important');});});}
+          function run(){paint();var n=0;var iv=setInterval(function(){paint();if(++n>8)clearInterval(iv);},500);}
+          if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+          document.addEventListener('click',function(){setTimeout(run,50);},true);
+          new MutationObserver(function(){setTimeout(paint,60);setTimeout(paint,350);}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});})();</script>'''
+          for name in ['resources/views/layouts/workspace.blade.php','resources/views/home.blade.php']:
+              p=pathlib.Path(name);s=p.read_text()
+              if 'theme-deep-fix-v51' not in s:
+                  s=s.replace('</body>',snippet+chr(10)+'</body>',1) if '</body>' in s else s.rstrip()+chr(10)+snippet+chr(10)
+              p.write_text(s);print(name,'ok')
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/layouts
+          cp resources/views/layouts/workspace.blade.php /tmp/patched/resources/views/layouts/
+          cp resources/views/home.blade.php /tmp/patched/resources/views/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/layouts/workspace.blade.php resources/views/home.blade.php
+          git commit -m 'Theme deep fix buttons links v51' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/layouts/workspace.blade.php resources/views/home.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'theme-deep-fix-v51' "$root/resources/views/layouts/workspace.blade.php" && echo marker-theme-v51-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
