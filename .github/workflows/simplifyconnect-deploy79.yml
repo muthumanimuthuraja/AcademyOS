@@ -1,0 +1,89 @@
+name: tmp green remove result attendance v79 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy79.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Green remove result attendance v79
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/home.blade.php resources/views/layouts/workspace.blade.php resources/views/exams/partials/academic-progress-sections.blade.php resources/views/mock-tests/submitted.blade.php app/Http/Controllers/NeetMockStudentController.php app/Http/Controllers/JeeMockStudentController.php app/Http/Controllers/PrimeMockStudentController.php storage/app/attendance/attendance-v2.json storage/app/attendance/gr11-aa-attendance-2026-12-29.json
+          sed -n '1,30p' resources/views/exams/partials/academic-progress-sections.blade.php | cut -c1-220
+          sed -n '60,110p' app/Http/Controllers/NeetMockStudentController.php | cut -c1-220
+          python3 <<'PY'
+          import pathlib,json,re
+          def norm(x): return re.sub(r'[^A-Z0-9]','',str(x or '').upper())
+          v2=json.load(open('storage/app/attendance/attendance-v2.json'))
+          old=json.load(open('storage/app/attendance/gr11-aa-attendance-2026-12-29.json'))
+          print('v2names',[s.get('name') for s in v2.get('students',[])])
+          merged={norm(s.get('name')):s for s in old.get('students',[]) if norm(s.get('name'))}
+          for s in v2.get('students',[]):
+              if norm(s.get('name')): merged[norm(s.get('name'))]=s
+          v2['students']=list(merged.values())
+          json.dump(v2,open('storage/app/attendance/attendance-v2.json','w'))
+          print('merged students',len(v2['students']))
+          p=pathlib.Path('resources/views/exams/partials/academic-progress-sections.blade.php');s=p.read_text()
+          loop="/*att-loop-v79*/ foreach (($attData['students'] ?? []) as $r) { $rc=strtoupper(trim((string)($r['roll'] ?? ''))); $nc=preg_replace('/[^A-Z0-9]/','',strtoupper((string)($r['name'] ?? ''))); if (($rc!=='' && in_array($rc,$rollCandidates ?? [],true)) || ($nc!=='' && in_array($nc,$nameCandidates ?? [],true))) { $attRec=$r; break; } } "
+          if 'att-loop-v79' not in s:
+              s2=re.sub(r'if\s*\(\s*\$attRec',loop+'if ($attRec',s,count=1)
+              print('loop inserted',s2!=s);s=s2
+          p.write_text(s)
+          css="<style id=\"green-remove-v79\">body *{box-shadow:none!important;text-shadow:none!important}main article,main details,main section{background:#1f2a44!important;border-color:rgba(148,163,184,.35)!important}main article::before,main article::after,main section::before,main section::after,main details::before,main details::after{box-shadow:none!important;border:none!important;background:transparent!important}main section article:nth-of-type(-n+4){border:none!important;background:#1f2a44!important}html[data-box=light] main article,html[data-box=light] main details,html[data-box=light] main section{background:#ffffff!important}html[data-box=light] main section article:nth-of-type(-n+4){background:#ffffff!important;border:none!important}nav a,main a{box-shadow:none!important}</style>"
+          for f in ['resources/views/layouts/workspace.blade.php','resources/views/home.blade.php']:
+              q=pathlib.Path(f);t=q.read_text()
+              if 'green-remove-v79' not in t:
+                  t=t.replace('</head>',css+'</head>',1) if '</head>' in t else t+css
+              if 'home' in f and 'landing-cards-v79' not in t:
+                  lc="<style id=\"landing-cards-v79\">main nav a{background:#1f2a44!important;border:1px solid rgba(148,163,184,.35)!important;box-shadow:none!important;outline:none!important}main nav a:hover{border-color:rgba(249,115,22,.85)!important;box-shadow:0 0 0 2px rgba(249,115,22,.85),0 0 18px rgba(249,115,22,.55)!important}</style>"
+                  t=t.replace('</head>',lc+'</head>',1) if '</head>' in t else t+lc
+              q.write_text(t);print(f,'green-remove-v79' in t)
+          sub='''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Submitted - {{ $exam->title }}</title>@include('layouts.brand-head')<style>body{font-family:system-ui,sans-serif;background:#0b142b;color:#fff;margin:0;padding:24px}.box{max-width:640px;margin:8vh auto;background:#1f2a44;border:1px solid rgba(148,163,184,.35);border-radius:20px;padding:28px}a{color:#7dd3fc}.score{font-size:2rem;font-weight:800}.sub{display:flex;gap:12px;flex-wrap:wrap}.sub div{background:#16233f;border-radius:14px;padding:12px 16px}</style></head><body><div class="box"><h1>Your result</h1><p><strong>{{ $exam->title }}</strong> - submitted.</p>@php $sched = app(\\App\\Services\\MockExamSettings::class)->scheduleLabel($exam); @endphp @isset($ownScore)<p class="score">Score: {{ $ownScore }} / {{ $ownMax }}</p>@endisset @if(!empty($ownSubjects))<div class="sub">@foreach($ownSubjects as $k=>$v)<div><strong>{{ ucfirst($k) }}</strong><br>{{ is_array($v) ? ($v['marks'] ?? $v['score'] ?? '') : $v }}</div>@endforeach</div>@endif<p>Rank, answers and solutions will appear here after your faculty publishes the result.@if($sched) {{ $sched }}.@endif</p><p><a href="{{ route('student.results.index') }}">All my exam results</a></p></div></body></html>'''
+          pathlib.Path('resources/views/mock-tests/submitted.blade.php').write_text(sub)
+          for f in ['app/Http/Controllers/NeetMockStudentController.php','app/Http/Controllers/JeeMockStudentController.php','app/Http/Controllers/PrimeMockStudentController.php']:
+              q=pathlib.Path(f);t=q.read_text()
+              if 'ownSubjects' not in t:
+                  t=t.replace("'ownMax' =>","'ownSubjects' => $own['subjects'] ?? $own['subject_marks'] ?? $own['subjectMarks'] ?? null, 'ownMax' =>",1)
+              q.write_text(t);print(f,'ownSubjects' in t)
+          PY
+          php -l app/Http/Controllers/NeetMockStudentController.php
+          php -l app/Http/Controllers/JeeMockStudentController.php
+          php -l app/Http/Controllers/PrimeMockStudentController.php
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched
+          cp -r resources app storage /tmp/patched/ 2>/dev/null || true
+          rm -rf resources app storage
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources /tmp/patched/app .
+          mkdir -p storage/app/attendance && cp /tmp/patched/storage/app/attendance/attendance-v2.json storage/app/attendance/
+          git add -f resources/views/home.blade.php resources/views/layouts/workspace.blade.php resources/views/exams/partials/academic-progress-sections.blade.php resources/views/mock-tests/submitted.blade.php app/Http/Controllers/NeetMockStudentController.php app/Http/Controllers/JeeMockStudentController.php app/Http/Controllers/PrimeMockStudentController.php storage/app/attendance/attendance-v2.json
+          git commit -m 'Green remove result attendance v79' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/home.blade.php resources/views/layouts/workspace.blade.php resources/views/exams/partials/academic-progress-sections.blade.php resources/views/mock-tests/submitted.blade.php app/Http/Controllers/NeetMockStudentController.php app/Http/Controllers/JeeMockStudentController.php app/Http/Controllers/PrimeMockStudentController.php storage/app/attendance/attendance-v2.json
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'green-remove-v79' "$root/resources/views/home.blade.php" && echo OK; rm -f "$root/storage/framework/views/"*.php 2>/dev/null || true; fi
+          done
+          EOS
