@@ -60,5 +60,16 @@
 
     </main>
     <footer class="entry-wrap sc-footer"><img src="{{ route('brand.asset', ['file' => 'square'], false) }}" width="44" height="44" alt="Simplify Connect"></footer>
+<style>/* every-page-theme-button-v44 */
+#sc-theme-button{position:fixed;right:16px;bottom:16px;z-index:99998;border:1px solid rgba(125,211,252,.7);background:#6d28d9;color:#fff;border-radius:999px;padding:12px 18px;font-weight:800;cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.35)}
+html.sc-light #sc-theme-button{background:#111827;color:#fff}
+html.sc-light body{background:#f8fafc!important;color:#0f172a!important}
+html.sc-dark body{background:#0b142b;color:#fff}
+</style>
+<script>/* every-page-theme-button-v44-js */(function(){function existing(){return Array.prototype.slice.call(document.querySelectorAll('button')).find(function(b){return b.id!=='sc-theme-button'&&/dark mode|light mode/i.test(b.textContent);});}function isLight(){var b=existing();if(b)return /dark mode/i.test(b.textContent);return document.documentElement.classList.contains('sc-light');}function paint(){var light=isLight();document.documentElement.classList.toggle('sc-light',light);document.documentElement.classList.toggle('sc-dark',!light);var btn=document.getElementById('sc-theme-button');if(btn)btn.textContent=light?'Dark mode':'Light mode';document.querySelectorAll('main span,main div').forEach(function(el){var t=(el.textContent||'').trim();if(light&&/^(AA-|NEET -|Strong:|Focus:)/.test(t)&&el.children.length===0){el.style.setProperty('color','#1e3a8a','important');el.style.setProperty('background','#eff6ff','important');el.style.setProperty('border-color','#bfdbfe','important');}});}
+function run(){if(!document.getElementById('sc-theme-button')){var btn=document.createElement('button');btn.id='sc-theme-button';btn.type='button';btn.setAttribute('aria-label','Toggle light and dark mode');btn.onclick=function(){var b=existing();if(b){b.click();}else{var light=!isLight();document.documentElement.classList.toggle('sc-light',light);document.documentElement.classList.toggle('sc-dark',!light);try{localStorage.setItem('sc-theme',light?'light':'dark');}catch(e){}}setTimeout(function(){try{localStorage.setItem('sc-theme',isLight()?'light':'dark');}catch(e){}paint();},150);};document.body.appendChild(btn);}
+try{var saved=localStorage.getItem('sc-theme');var b=existing();if(saved==='light'&&b&&/light mode/i.test(b.textContent))b.click();if(saved==='dark'&&b&&/dark mode/i.test(b.textContent))b.click();if(!b&&saved){document.documentElement.classList.toggle('sc-light',saved==='light');document.documentElement.classList.toggle('sc-dark',saved!=='light');}}catch(e){}
+paint();}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,600);document.addEventListener('click',function(){setTimeout(paint,150);},true);})();</script>
 </body>
 </html>
