@@ -1,0 +1,64 @@
+name: tmp 3d double v21 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy21.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Mobile logo remove circle 3D double boxes
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/parent-dashboard.blade.php resources/views/layouts/workspace.blade.php
+          python3 <<'PY'
+          import pathlib
+          snippet='''<style>/* creative-3d-double-v21 */
+          main article{position:relative;transform:perspective(900px) rotateX(1deg);transition:transform .25s ease,box-shadow .25s ease;box-shadow:14px 18px 0 rgba(14,165,233,.16),0 24px 45px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.28)!important;border:1px solid rgba(125,211,252,.6)!important;outline:1px solid rgba(125,211,252,.3);outline-offset:-9px;border-radius:22px!important}
+          main article:hover{transform:perspective(900px) translateY(-4px) rotateY(-1deg);box-shadow:18px 24px 0 rgba(14,165,233,.2),0 32px 55px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.35)!important}
+          main h1,main h2{text-shadow:0 2px 0 #0369a1,0 4px 0 rgba(0,0,0,.35),0 10px 22px rgba(0,0,0,.55)}
+          #mobile-right-logo{display:none;position:fixed;top:8px;right:10px;height:42px;width:auto;max-width:130px;object-fit:contain;z-index:9999;background:#fff;border-radius:10px;padding:4px;box-shadow:6px 8px 0 rgba(14,165,233,.25),0 14px 28px rgba(0,0,0,.45)}
+          @media(max-width:900px){#mobile-right-logo{display:block}header{padding-right:145px!important}}
+          </style>
+          <script>/* creative-3d-double-v21-js */(function(){function logo(){if(document.getElementById('mobile-right-logo'))return;var img=document.querySelector('aside img,nav img,header img,img');if(!img||!img.src)return;var c=document.createElement('img');c.id='mobile-right-logo';c.src=img.src;c.alt=img.alt||'Simplify Connect';document.body.appendChild(c);}function circle(){var els=Array.prototype.slice.call(document.querySelectorAll('div,article,section'));var hits=els.filter(function(e){var t=e.innerText||'';var r=e.getBoundingClientRect();return t.indexOf('Objective average')>-1&&t.indexOf('Class')>-1&&r.width>=110&&r.width<=290&&r.height>=110&&r.height<=290;});hits.sort(function(a,b){return a.getBoundingClientRect().width*a.getBoundingClientRect().height-b.getBoundingClientRect().width*b.getBoundingClientRect().height;});if(hits[0]){var el=hits[0];while(el.parentElement&&el.parentElement.getBoundingClientRect().width<=300&&el.parentElement.getBoundingClientRect().height<=300&&(el.parentElement.innerText||'').indexOf('Objective average')>-1){el=el.parentElement;}el.style.display='none';}}function run(){logo();circle();}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,600);})();</script>'''
+          for name in ['resources/views/exams/partials/parent-dashboard.blade.php','resources/views/layouts/workspace.blade.php']:
+              p=pathlib.Path(name);s=p.read_text()
+              if 'creative-3d-double-v21' not in s:
+                  s=s.rstrip()+chr(10)+snippet+chr(10)
+              p.write_text(s);print(name,'ok')
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials /tmp/patched/resources/views/layouts
+          cp resources/views/exams/partials/parent-dashboard.blade.php /tmp/patched/resources/views/exams/partials/
+          cp resources/views/layouts/workspace.blade.php /tmp/patched/resources/views/layouts/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/exams/partials/parent-dashboard.blade.php resources/views/layouts/workspace.blade.php
+          git commit -m 'Mobile header right logo, remove objective circle, creative 3D double boxes' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/exams/partials/parent-dashboard.blade.php resources/views/layouts/workspace.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'creative-3d-double-v21' "$root/resources/views/layouts/workspace.blade.php" && echo marker-3d-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
