@@ -1,0 +1,21 @@
+name: tmp attendance structure v72
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy72.yml']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect attendance v2 structure
+        run: |
+          pip install -q openpyxl
+          python3 <<'PY'
+          from openpyxl import load_workbook
+          wb=load_workbook('storage/app/attendance/MVM_XI_Monthly_Attendance_Summary-v2_0_i5z1.xlsx',data_only=True)
+          for ws in wb.worksheets:
+              print('SHEET',ws.title,ws.max_row,ws.max_column,'merged',list(ws.merged_cells.ranges)[:10])
+              for i,row in enumerate(ws.iter_rows(min_row=1,max_row=12,values_only=True),1):
+                  print(i,[str(c)[:40] if c is not None else None for c in row])
+          PY
