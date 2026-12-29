@@ -82,5 +82,6 @@
 <style>/* scroll-drag-v57 */html{scroll-behavior:auto!important}body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto;touch-action:pan-x pan-y}</style>
 
 
+<style>/* no-blue-shadow-v60 */main article,main section,main details,main div,main nav a,main button,main [role=tab]{box-shadow:none!important}main h1,main h2,main h3,main h4{text-shadow:none!important}</style>
 </body>
 </html>
