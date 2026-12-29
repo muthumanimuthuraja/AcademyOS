@@ -42,4 +42,4 @@ body{margin:0;min-height:100vh;padding:24px;background:radial-gradient(ellipse a
 <p><a href="{{ route('login') }}">Back to sign in</a></p>
 </main>
 
-</body></html>
+<script id="right-box-v81">(function(){function paint(){var light=document.documentElement.getAttribute('data-box')==='light';var bg=light?'#ffffff':'#16233f';document.querySelectorAll('main nav a,main article,main details,main section').forEach(function(e){e.style.setProperty('background',bg,'important');e.style.setProperty('background-image','none','important');e.style.setProperty('box-shadow','none','important');e.style.setProperty('border-color','rgba(148,163,184,.35)','important');e.style.setProperty('outline','none','important')});document.querySelectorAll('main article').forEach(function(e,i){if(i<4)e.style.setProperty('border','none','important')})}paint();document.addEventListener('DOMContentLoaded',paint);window.addEventListener('load',paint);document.addEventListener('click',function(){setTimeout(paint,80);setTimeout(paint,400)});setInterval(paint,1500)})();</script></body></html>
