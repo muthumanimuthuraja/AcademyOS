@@ -1,0 +1,108 @@
+name: tmp myresults glass deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch My Results files from latest main
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/partials/parent-dashboard.blade.php
+          python3 <<'PY'
+          import pathlib, re
+          G=pathlib.Path('resources/views/exams/partials/gr11-analytics.blade.php')
+          P=pathlib.Path('resources/views/exams/partials/parent-dashboard.blade.php')
+          s=G.read_text(); t=P.read_text()
+          def rep(src,old,new,name):
+              assert old in src, 'missing '+name
+              return src.replace(old,new,1)
+          if "'All Metrics'=>'metrics'" not in t:
+              t=rep(t,"@foreach(['Summary','Visuals','Objective','Subjective','All Metrics','Full Details'] as $category)","@foreach(['All Metrics'=>'metrics','Full Details'=>'details'] as $category=>$tabKey)",'categories')
+              t,n=re.subn(r'<a href="#ga-.*?\{\{ \$category \}\}</a>', "<a href=\"#\" onclick=\"var x=document.querySelector('[data-g11tab=&quot;{{ $tabKey }}&quot;]');if(x){x.click();x.scrollIntoView({behavior:'smooth',block:'start'});}return false;\">{{ $category }}</a>", t, count=1)
+              assert n==1, 'shortcut anchor'
+          s,n=re.subn(r'<details(\s[^>]*)?>\s*<summary([^>]*)>Objective metrics','<details open class="g11-mobj"><summary>Objective metrics',s,count=1); assert n==1,'objective metrics'
+          s,n=re.subn(r'<details(\s[^>]*)?>\s*<summary([^>]*)>Subjective metrics','<details open class="g11-msub"><summary>Subjective metrics',s,count=1); assert n==1,'subjective metrics'
+          s,n=re.subn(r'<details(\s[^>]*)?>\s*<summary([^>]*)>Metrics list','<details class="g11-mhide"><summary>Metrics list',s,count=1); assert n==1,'metrics list'
+          if 'g11-heat-legend' not in s:
+              legend='<div class="g11-heat-legend"><span style="background:#16a34a">60+ strong</span><span style="background:#f59e0b">40-59 ok</span><span style="background:#dc2626">below 40 focus</span><span style="background:#64748b">AB absent</span></div>'
+              s,n=re.subn(r'(<h[23][^>]*>[^<]*Objective heatmap[^<]*</h[23]>)', r'\1'+legend, s, count=1)
+              print('legend inserted',n)
+          css='''
+          /* myresults-glass-v1 website style, no excel look, no grey, compact aligned */
+          .g11-tabs{gap:8px!important;flex-wrap:wrap}
+          .g11 [data-g11panel]{background:linear-gradient(155deg,rgba(255,255,255,.97),rgba(239,248,255,.90))!important;color:#17233b!important;border:1px solid rgba(255,255,255,.95);border-radius:22px;padding:20px;box-shadow:0 18px 45px rgba(2,6,23,.22);backdrop-filter:blur(16px) saturate(1.2)}
+          .g11 [data-g11panel] h2{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+          .g11 [data-g11panel=summary] h2{color:#0f766e}.g11 [data-g11panel=visuals] h2{color:#6d28d9}.g11 [data-g11panel=objective] h2{color:#b45309}.g11 [data-g11panel=subjective] h2{color:#15803d}.g11 [data-g11panel=metrics] h2{color:#0369a1}.g11 [data-g11panel=details] h2{color:#be185d}
+          .g11 [data-g11panel] h3{color:#6d28d9;margin:18px 0 10px}
+          .g11 .g11-card,.g11 .g11-metric{background:rgba(255,255,255,.78)!important;border:1px solid rgba(148,163,184,.35)!important;color:#17233b!important;border-radius:18px;box-shadow:0 10px 28px rgba(15,23,42,.09)}
+          .g11 .g11-grid{align-items:stretch;gap:12px}.g11 .g11-grid>*{height:100%}
+          .g11 [data-g11panel=visuals] .g11-easy{display:none!important}
+          .g11 [data-g11panel=visuals] .g11-card:has(.g11-donut){background:transparent!important;border:0!important;box-shadow:none!important;padding:4px}
+          .g11 .g11-donut b{background:#fff!important;color:#17233b!important;box-shadow:inset 0 0 0 1px rgba(148,163,184,.35)}
+          .g11 [data-g11panel] table{border-collapse:separate;border-spacing:0 6px;width:100%}
+          .g11 [data-g11panel] th{color:#0369a1;text-align:left;padding:8px 10px}
+          .g11 [data-g11panel] td{background:rgba(255,255,255,.75);color:#17233b;padding:9px 10px;border-top:1px solid rgba(148,163,184,.25);border-bottom:1px solid rgba(148,163,184,.25)}
+          .g11 [data-g11panel] td:first-child{border-radius:12px 0 0 12px;font-weight:700}.g11 [data-g11panel] td:last-child{border-radius:0 12px 12px 0}
+          .g11-heat-legend{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.g11-heat-legend span{color:#fff;font-weight:800;font-size:12px;padding:6px 10px;border-radius:999px}
+          .g11 [data-g11panel=visuals] span[title]{width:44px!important;height:38px!important;border-radius:12px!important;font-size:13px!important;font-weight:800;box-shadow:0 4px 12px rgba(15,23,42,.14)}
+          .g11-mhide{display:none!important}
+          .g11 [data-g11panel=metrics] details{background:transparent!important;border:0!important;padding:0!important;margin:0 0 18px!important}
+          .g11 [data-g11panel=metrics] summary{font-size:20px;font-weight:900;list-style:none;cursor:pointer;margin:14px 0 10px}
+          .g11-mobj summary{color:#b45309}.g11-msub summary{color:#15803d}
+          .g11 [data-g11panel=metrics] ol{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));grid-auto-rows:1fr;gap:10px;list-style:none;padding:0;margin:0}
+          .g11 [data-g11panel=metrics] li{min-height:96px;height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:linear-gradient(150deg,rgba(255,255,255,.94),rgba(224,242,254,.78))!important;border:1px solid rgba(255,255,255,.95);border-radius:18px;padding:14px;color:#17233b;box-shadow:0 10px 26px rgba(15,23,42,.10);backdrop-filter:blur(12px)}
+          .g11-msub li{background:linear-gradient(150deg,rgba(255,255,255,.94),rgba(220,252,231,.82))!important}
+          .g11 [data-g11panel=metrics] li b,.g11 [data-g11panel=metrics] li strong{font-size:22px;color:#0369a1}
+          @media(max-width:640px){.g11 [data-g11panel]{padding:14px}.g11 [data-g11panel=metrics] ol{grid-template-columns:repeat(2,1fr)}}
+          '''
+          if 'myresults-glass-v1' not in s:
+              s=rep(s,'</style>',css+'</style>','gr11 style')
+          pdcss='''/* myresults-glass-v1 equal aligned boxes, heading colours */ .pd article{height:100%} .pd h3{color:#7dd3fc} .pd article:nth-of-type(2) h3{color:#f0abfc} .pd article:nth-of-type(3) h3{color:#86efac} .pd article:nth-of-type(4) h3{color:#fcd34d}'''
+          if 'myresults-glass-v1' not in t and '</style>' in t:
+              t=t.replace('</style>',pdcss+'</style>',1)
+          G.write_text(s); P.write_text(t)
+          print('patched ok', 'myresults-glass-v1' in s, 'g11-mhide' in s)
+          PY
+          git diff --stat
+      - name: Publish to main and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials
+          cp resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/partials/parent-dashboard.blade.php /tmp/patched/resources/views/exams/partials/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/partials/parent-dashboard.blade.php
+          git diff --cached --stat
+          git commit -m 'My Results: glass metric boxes, frosted visuals, easy heatmap, beautified details' || echo 'no change to publish'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/partials/parent-dashboard.blade.php
+          ls -lh /tmp/myresults.tgz
+      - name: Deploy to all roots and verify
+        run: |
+          test -n "$SSH_KEY" && test -n "$SSH_HOST" && test -n "$SSH_USER"
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "${SSH_PORT:-22}" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q myresults-glass-v1 "$root/resources/views/exams/partials/gr11-analytics.blade.php" && echo marker-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          curl -s -o /dev/null -w 'my-results http %{http_code}\n' https://simplifyconnect.in/my-results || true
+          EOS
