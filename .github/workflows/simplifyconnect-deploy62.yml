@@ -1,0 +1,62 @@
+name: tmp subtext contrast v62 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy62.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Subtext contrast v62
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/layouts/workspace.blade.php resources/views/home.blade.php
+          python3 <<'PY'
+          import pathlib
+          snippet='''<script>/* white-mode-subtext-v62 */(function(){function lum(el){var cs=getComputedStyle(el);var s=(cs.backgroundColor||'')+' '+(cs.backgroundImage||'');var ms=s.match(/rgba?\([^)]+\)/g);if(!ms)return null;for(var i=0;i<ms.length;i++){var m=ms[i].match(/[0-9.]+/g);if(!m||m.length<3)continue;if(m.length>3&&parseFloat(m[3])<0.2)continue;return (0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255;}return null;}
+          function bgLum(el){var n=el;while(n&&n!==document.documentElement){var L=lum(n);if(L!==null)return L;n=n.parentElement;}return 0;}
+          function paint(){document.querySelectorAll('main *').forEach(function(el){var direct='';el.childNodes.forEach(function(n){if(n.nodeType===3)direct+=n.textContent;});if(!direct.trim())return;var L=bgLum(el);var m=(getComputedStyle(el).color||'').match(/[0-9.]+/g);if(!m)return;var cl=(0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255;if(Math.abs(cl-L)<0.5)el.style.setProperty('color',L<0.55?'#e2e8f0':'#334155','important');});}
+          function run(){paint();setTimeout(paint,80);setTimeout(paint,300);}
+          if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+          document.addEventListener('click',function(){setTimeout(run,60);},true);})();</script>'''
+          for name in ['resources/views/layouts/workspace.blade.php','resources/views/home.blade.php']:
+              p=pathlib.Path(name);s=p.read_text()
+              if 'white-mode-subtext-v62' not in s:
+                  s=s.replace('</body>',snippet+chr(10)+'</body>',1) if '</body>' in s else s.rstrip()+chr(10)+snippet+chr(10)
+              p.write_text(s);print(name,'ok')
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/layouts
+          cp resources/views/layouts/workspace.blade.php /tmp/patched/resources/views/layouts/
+          cp resources/views/home.blade.php /tmp/patched/resources/views/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/layouts/workspace.blade.php resources/views/home.blade.php
+          git commit -m 'White mode subtext visible v62' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/layouts/workspace.blade.php resources/views/home.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'white-mode-subtext-v62' "$root/resources/views/layouts/workspace.blade.php" && echo marker-v62-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
