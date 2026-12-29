@@ -11,7 +11,7 @@ Artisan::command('academyos:about', function () {
 \Illuminate\Support\Facades\Artisan::command('neet:finalize', function () {
     app(\App\Services\NeetMockAttempts::class)->finalizeExpired();
 });
-\Illuminate\Support\Facades\Schedule::command('neet:finalize')->everyMinute()->withoutOverlapping();
+\Illuminate\Support\Facades\Schedule::command('neet:finalize')->everyMinute()->withoutOverlapping(); \Illuminate\Support\Facades\Artisan::command('prime:finalize', function () { app(\App\Services\PrimeMockAttempts::class)->finalizeExpired(); }); \Illuminate\Support\Facades\Schedule::command('prime:finalize')->everyMinute()->withoutOverlapping();
 
 \Illuminate\Support\Facades\Artisan::command(
     'mock:replace-gt10 {tenant : Tenant slug or id} {--track=both : jee, neet or both} {--grade=12} {--all-grades} {--no-publish} {--batches= : Comma-separated batch ids; default auto-selects eligible batches} {--dry-run} {--force}',
