@@ -1,0 +1,75 @@
+name: tmp dark light boxes v42 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy42.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Dark light full theme boxes no overlay gaps v42
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/parent-dashboard.blade.php resources/views/exams/partials/gr11-analytics.blade.php
+          python3 <<'PY'
+          import pathlib
+          snippet='''<style>/* dark-light-boxes-v42 */
+          main article,main section,#parent-ai{border-radius:20px!important;box-sizing:border-box!important;outline:none!important;transform:none!important}
+          main article{padding:20px!important}
+          #parent-ai{margin:16px 0!important;padding:20px!important}
+          .pai-chips{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+          .pai-row{display:flex!important;flex-wrap:wrap!important;gap:8px!important;align-items:center!important}
+          main [class*=grid]{gap:16px!important;align-items:stretch!important}
+          html.sc-dark main article,html.sc-dark #parent-ai{background:#16233f!important;color:#fff!important;border:1px solid rgba(125,211,252,.45)!important;box-shadow:0 14px 30px rgba(0,0,0,.35)!important}
+          html.sc-dark main article h2,html.sc-dark main article h3,html.sc-dark #parent-ai h3{color:#fff!important;text-shadow:none!important}
+          html.sc-dark main article p,html.sc-dark #parent-ai p{color:#cbd5e1!important}
+          html.sc-light main article,html.sc-light #parent-ai{background:#ffffff!important;color:#0f172a!important;border:1px solid #dbeafe!important;box-shadow:0 12px 28px rgba(15,23,42,.10)!important}
+          html.sc-light main article h2,html.sc-light main article h3,html.sc-light #parent-ai h3,html.sc-light main h1,html.sc-light main h2{color:#0f172a!important;text-shadow:none!important}
+          html.sc-light main article p,html.sc-light #parent-ai p,html.sc-light main p{color:#475569!important}
+          html.sc-light main article strong,html.sc-light #parent-ai strong{color:#0f172a!important}
+          html.sc-light #pai-input{background:#fff!important;color:#0f172a!important;border:1px solid #cbd5e1!important}
+          html.sc-light .pai-bot{background:#eff6ff!important;color:#0f172a!important;border:1px solid #bfdbfe!important}
+          html.sc-light .pai-chips button,html.sc-light #pai-mic,html.sc-light #pai-listen{background:#eff6ff!important;color:#1e3a8a!important;border:1px solid #bfdbfe!important}
+          @media(max-width:900px){main article,#parent-ai{padding:16px!important;border-radius:18px!important}main [class*=grid]{gap:12px!important}}
+          </style>
+          <script>/* dark-light-boxes-v42-js */(function(){function lum(c){var m=(c||'').match(/[0-9.]+/g);if(!m||m.length<3)return 0;return (0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255;}function run(){var bg=getComputedStyle(document.body).backgroundColor;var main=document.querySelector('main');if(main){var mb=getComputedStyle(main).backgroundColor;if(mb&&mb!=='rgba(0, 0, 0, 0)'&&mb!=='transparent')bg=mb;}var light=lum(bg)>0.55;document.documentElement.classList.toggle('sc-light',light);document.documentElement.classList.toggle('sc-dark',!light);}
+          if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,400);document.addEventListener('click',function(){setTimeout(run,120);setTimeout(run,500);},true);})();</script>'''
+          for name in ['resources/views/exams/partials/parent-dashboard.blade.php','resources/views/exams/partials/gr11-analytics.blade.php']:
+              p=pathlib.Path(name);s=p.read_text()
+              if 'dark-light-boxes-v42' not in s:s=s.rstrip()+chr(10)+snippet+chr(10)
+              p.write_text(s);print(name,'ok')
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials
+          cp resources/views/exams/partials/parent-dashboard.blade.php resources/views/exams/partials/gr11-analytics.blade.php /tmp/patched/resources/views/exams/partials/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/exams/partials/parent-dashboard.blade.php resources/views/exams/partials/gr11-analytics.blade.php
+          git commit -m 'Dark light full theme boxes no overlay gaps v42' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/exams/partials/parent-dashboard.blade.php resources/views/exams/partials/gr11-analytics.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'dark-light-boxes-v42' "$root/resources/views/exams/partials/parent-dashboard.blade.php" && echo marker-theme-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
