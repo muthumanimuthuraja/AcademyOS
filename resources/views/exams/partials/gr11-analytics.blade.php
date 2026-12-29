@@ -130,6 +130,12 @@ section.panel[data-g11panel=metrics] summary{font-size:20px;font-weight:900;list
 .g11-mobj .g11-row,.g11-msub .g11-row{display:inline-flex!important;width:calc(25% - 12px);margin:0 8px 10px 0;vertical-align:top;min-height:138px;height:138px;box-sizing:border-box;overflow:hidden}
 @media(max-width:900px){.g11-mobj .g11-row,.g11-msub .g11-row{width:calc(50% - 12px)}}
 @media(max-width:520px){.g11-mobj .g11-row,.g11-msub .g11-row{width:100%;margin-right:0}}
+
+/* myresults-glass-v5 polish no grey rectangles */
+.g11-mobj .g11-row b,.g11-msub .g11-row b{white-space:normal!important;font-size:18px;overflow-wrap:anywhere}
+section.panel[data-g11panel=visuals] div:has(>.g11-donut){background:transparent!important;border:0!important;box-shadow:none!important}
+section.panel .g11-donut{border-radius:50%!important;background:transparent!important;box-shadow:none!important}
+section.panel svg{background:rgba(255,255,255,.85)!important;border-radius:16px}
 </style>
 
 <div class="g11 g11-simple">
@@ -317,7 +323,7 @@ section.panel[data-g11panel=metrics] summary{font-size:20px;font-weight:900;list
 </section>
 
 <section class="panel g11-tabpanel" data-g11panel="details">
- <h2>Full Details — Excel</h2>
+ <h2>Full Details</h2>
  <details open><summary>Objective — ella test-um</summary>
  <div style="overflow-x:auto"><table><thead><tr><th>Test</th><th>Date</th>@foreach(array_keys($gr11['objective'][0]['subjects']) as $subj)<th>{{ $subj }}</th>@endforeach<th>Total</th><th>%</th><th>Rank</th></tr></thead><tbody>
  @foreach($gr11['objective'] as $o)<tr><td><strong>{{ $o['label'] }}</strong></td><td>{{ $o['date']??'—' }}</td>@foreach($o['subjects'] as $k=>$v)<td>{{ $v===null?'AB':$v.'/'.$o['subject_max'][$k] }}</td>@endforeach<td>{{ $o['absent']?'AB':$o['total'].'/'.$o['max'] }}</td><td>{{ $o['percent']??'AB' }}</td><td>{{ $o['rank']??'—' }}</td></tr>@endforeach
