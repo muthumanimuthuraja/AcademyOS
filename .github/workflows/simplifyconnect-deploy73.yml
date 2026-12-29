@@ -1,0 +1,70 @@
+name: tmp attendance long v73 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy73.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Import attendance v2 long format v73
+        run: |
+          pip install -q openpyxl
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/academic-progress-sections.blade.php
+          grep -n -i -E 'attendance|rollCandidates|students' resources/views/exams/partials/academic-progress-sections.blade.php | head -60
+          python3 <<'PY'
+          import json, re, pathlib
+          from openpyxl import load_workbook
+          wb=load_workbook('storage/app/attendance/MVM_XI_Monthly_Attendance_Summary-v2_0_i5z1.xlsx',data_only=True)
+          ws=wb['Monthly Summary']
+          grouped={}
+          for row in ws.iter_rows(min_row=6,values_only=True):
+              if not row or not row[1] or not row[2] or not row[4]: continue
+              admn=str(row[1]).strip(); name=str(row[2]).strip(); month=str(row[4]).strip().lower()[:3]
+              total=row[5]; present=row[6]
+              if total is None or present is None: continue
+              total=int(total); present=int(present); percent=round(present/total*100,1) if total else 0
+              rec=grouped.setdefault(admn,{'roll':admn,'admn_no':admn,'name':name,'months':{}})
+              rec['months'][month]={'present':present,'present_days':present,'total':total,'total_days':total,'percent':percent,'percentage':percent}
+          students=list(grouped.values())
+          print('students',len(students))
+          for s in students:
+              if 'VARSHITHA' in s['name'].upper() or 'BRITNEY' in s['name'].upper(): print('match',s)
+          out={'generated_at':'2026-12-30','source':'attendance-v2','months':['nov','dec'],'students':students}
+          pathlib.Path('storage/app/attendance/attendance-v2.json').write_text(json.dumps(out,indent=1))
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/storage/app/attendance
+          cp storage/app/attendance/attendance-v2.json /tmp/patched/storage/app/attendance/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/storage .
+          git add storage/app/attendance/attendance-v2.json
+          git commit -m 'Import attendance v2 long format per student v73' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz storage/app/attendance/attendance-v2.json
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; test -f "$root/storage/app/attendance/attendance-v2.json" && echo marker-v73-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
