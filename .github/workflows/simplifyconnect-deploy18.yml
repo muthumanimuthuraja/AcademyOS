@@ -1,0 +1,84 @@
+name: tmp mobile responsive v18 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy18.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Mobile responsive all app
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php
+          python3 <<'PY'
+          import pathlib
+          css='''
+          /* mobile-responsive-v18 all app */
+          *{box-sizing:border-box}html,body{max-width:100%;overflow-x:hidden}img,svg,video,canvas{max-width:100%;height:auto}
+          @media(max-width:900px){
+            main{padding-left:14px!important;padding-right:14px!important}
+            h1{font-size:30px!important;line-height:1.15}h2{font-size:24px!important;line-height:1.2}h3{font-size:19px!important}
+            nav,[role=tablist]{overflow-x:auto;flex-wrap:nowrap!important;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+            nav::-webkit-scrollbar,[role=tablist]::-webkit-scrollbar{display:none}
+            table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap}
+            button,a.btn,input,select,textarea{min-height:44px;font-size:16px}
+            section,article,.panel,.card,.tile{max-width:100%!important}
+            [class*=grid]{grid-template-columns:1fr!important}
+            .g11-mobj .g11-row,.g11-msub .g11-row,section.panel[data-g11panel=summary] .g11-row{width:calc(50% - 10px)!important;margin-right:6px}
+            section.panel[data-g11panel=visuals] .g11-grid{grid-template-columns:1fr!important}
+            .pd article{min-height:0}
+          }
+          @media(max-width:560px){
+            main{padding-left:10px!important;padding-right:10px!important}
+            h1{font-size:26px!important}h2{font-size:21px!important}
+            .g11-mobj .g11-row,.g11-msub .g11-row,section.panel[data-g11panel=summary] .g11-row{width:100%!important;margin-right:0;height:auto!important;min-height:120px}
+            section.panel[data-g11panel]{padding:14px!important}
+            section.panel span[title]{width:38px!important;height:34px!important;font-size:12px!important}
+            #g11HeatPop{left:12px!important;right:12px!important;transform:translateY(-50%)!important;min-width:0!important}
+          }
+          '''
+          for f in ['resources/views/layouts/workspace.blade.php','resources/views/layouts/portal-styles.blade.php','resources/views/layouts/visual-styles.blade.php']:
+              p=pathlib.Path(f)
+              if not p.exists(): print('skip',f); continue
+              s=p.read_text()
+              if 'mobile-responsive-v18' in s: continue
+              if '</style>' in s: s=s.replace('</style>',css+'</style>',1)
+              elif '</head>' in s: s=s.replace('</head>','<style>'+css+'</style></head>',1)
+              else: s=s+'<style>'+css+'</style>'
+              p.write_text(s); print('responsive',f)
+          PY
+      - name: Publish to main and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/layouts
+          cp resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php /tmp/patched/resources/views/layouts/ 2>/dev/null || true
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php
+          git commit -m 'Mobile responsive fixes across the app' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php
+      - name: Deploy to all roots and verify
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q mobile-responsive-v18 "$root/resources/views/layouts/workspace.blade.php" && echo marker-responsive-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
