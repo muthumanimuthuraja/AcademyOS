@@ -1,0 +1,73 @@
+name: tmp attendance fix v16 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy16.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rebuild attendance section cleanly
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/academic-progress-sections.blade.php storage/app/attendance/gr11-aa-attendance-2026-12-29.json
+          python3 <<'PY'
+          import pathlib, json, re
+          att=pathlib.Path('storage/app/attendance/gr11-aa-attendance-2026-12-29.json')
+          data=json.loads(att.read_text()); rows=data.get('students') or []
+          print('students',len(rows))
+          if rows: print('months sample',rows[0].get('months'))
+          p=pathlib.Path('resources/views/exams/partials/academic-progress-sections.blade.php'); s=p.read_text()
+          chart=pathlib.Path('/tmp/chart.txt')
+          start=s.find('<h2>My Attendance</h2>')
+          end=s.find("@if($att['total']",start)
+          print('segment',start,end)
+          assert start>=0 and end>start
+          seg=s[start:end]
+          # keep only the v15 chart block inside segment, drop orphan remainder after its @endif
+          cstart=seg.find('{{-- attendance-month-chart-v15')
+          assert cstart>=0
+          chart_block=seg[cstart:]
+          # chart block ends at the @endif that closes @if($attRec && $attMonths): find '@endforeach' then following '@endif' twice (inner present endif is before endforeach)
+          fe=chart_block.find('@endforeach')
+          ee=chart_block.find('@endif',fe)
+          assert fe>=0 and ee>fe
+          chart_block=chart_block[:ee+len('@endif')]
+          s=s[:start]+'<h2>My Attendance</h2>\n'+chart_block+'\n'+s[end:]
+          p.write_text(s); print('attendance section rebuilt')
+          PY
+      - name: Publish to main and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials
+          cp resources/views/exams/partials/academic-progress-sections.blade.php /tmp/patched/resources/views/exams/partials/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/exams/partials/academic-progress-sections.blade.php
+          git commit -m 'Attendance: rebuild month chart section cleanly' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/exams/partials/academic-progress-sections.blade.php storage/app/attendance/gr11-aa-attendance-2026-12-29.json
+      - name: Deploy to all roots and verify
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q attendance-month-chart-v15 "$root/resources/views/exams/partials/academic-progress-sections.blade.php" && echo marker-attendance-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          curl -s -o /dev/null -w 'my-results http %{http_code}\n' https://simplifyconnect.in/my-results || true
+          EOS
