@@ -1,0 +1,64 @@
+name: tmp myresults v8 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy8.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: All Metrics larger aligned, Full Details blue boxes
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/gr11-analytics.blade.php
+          python3 <<'PY'
+          import pathlib
+          g=pathlib.Path('resources/views/exams/partials/gr11-analytics.blade.php'); s=g.read_text()
+          css='''
+          /* myresults-v8 all metrics alignment larger letters, full details blue boxes */
+          section.panel[data-g11panel=metrics] summary{font-size:24px!important;text-align:left}
+          .g11-mobj .g11-row,.g11-msub .g11-row{min-height:154px;height:154px;padding:18px;text-align:left;align-items:flex-start}
+          .g11-mobj .g11-row span,.g11-msub .g11-row span{font-size:17px;line-height:1.4;color:#fff!important}
+          .g11-mobj .g11-row small,.g11-msub .g11-row small{font-size:14px;line-height:1.4;color:#bfdbfe!important}
+          .g11-mobj .g11-row b,.g11-msub .g11-row b{font-size:24px;line-height:1.3;color:#fff!important}
+          section.panel[data-g11panel=details] .g11-card,section.panel[data-g11panel=details] .g11-row{background:linear-gradient(150deg,rgba(59,130,246,.45),rgba(30,58,138,.58))!important;border:1px solid rgba(125,211,252,.45)!important;color:#fff!important;border-radius:18px;box-shadow:0 10px 28px rgba(2,6,23,.30);backdrop-filter:blur(14px)}
+          section.panel[data-g11panel=details] td{background:linear-gradient(150deg,rgba(59,130,246,.42),rgba(30,58,138,.55))!important;color:#fff!important;font-size:16px;padding:12px}
+          section.panel[data-g11panel=details] th{color:#bae6fd!important;font-size:15px}
+          '''
+          if 'myresults-v8' not in s: s=s.replace('</style>',css+'</style>',1)
+          g.write_text(s); print('v8 patched')
+          PY
+      - name: Publish to main and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials
+          cp resources/views/exams/partials/gr11-analytics.blade.php /tmp/patched/resources/views/exams/partials/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/exams/partials/gr11-analytics.blade.php
+          git commit -m 'My Results: larger aligned All Metrics, Full Details blue boxes' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/exams/partials/gr11-analytics.blade.php
+      - name: Deploy to all roots and verify
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q myresults-v8 "$root/resources/views/exams/partials/gr11-analytics.blade.php" && echo marker-v8-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
