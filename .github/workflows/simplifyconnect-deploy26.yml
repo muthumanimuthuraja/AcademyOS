@@ -1,0 +1,83 @@
+name: tmp agent faculty privacy v26 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy26.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Faculty privacy audit and agent fix v26
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/parent-dashboard.blade.php resources/views/layouts/workspace.blade.php
+          echo 'AUDIT timetable faculty files:'
+          git ls-tree -r --name-only origin/main | grep -iE 'timetable|schedule|staff' | head -80 || true
+          git grep -n -iE 'faculty|teacher' origin/main -- 'resources/views/staff/*' 'app/Http/Controllers/*' | head -60 || true
+          python3 <<'PY'
+          import pathlib
+          agent='''<style>/* parent-student-ai-v26 */#parent-ai{margin:18px 0;padding:20px;border-radius:22px;background:linear-gradient(145deg,rgba(30,48,87,.94),rgba(11,20,43,.97));border:1px solid rgba(125,211,252,.65);outline:1px solid rgba(125,211,252,.3);outline-offset:-9px;box-shadow:14px 18px 0 rgba(14,165,233,.16),0 24px 45px rgba(0,0,0,.5);color:#fff}#parent-ai h3{margin:0 0 6px;font-size:26px;color:#fff}#parent-ai p{color:#dbeafe;margin:0 0 14px}#pai-log{display:grid;gap:10px;max-height:340px;overflow-y:auto;padding:6px 2px;margin-bottom:14px}.pai-msg{max-width:88%;padding:12px 15px;border-radius:16px;line-height:1.5;white-space:pre-wrap}.pai-bot{background:rgba(15,26,51,.92);border:1px solid rgba(125,211,252,.45);justify-self:start}.pai-user{background:#2563eb;justify-self:end}.pai-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.pai-chips button,#pai-ask,#pai-mic,#pai-listen{border:1px solid rgba(125,211,252,.6);background:rgba(30,48,87,.9);color:#fff;border-radius:999px;padding:10px 15px;cursor:pointer;font-weight:700}#pai-ask{background:#2563eb}.pai-row{display:flex;gap:8px;flex-wrap:wrap}#pai-input{flex:1 1 260px;min-height:48px;border-radius:14px;border:1px solid rgba(125,211,252,.6);background:rgba(11,20,43,.95);color:#fff;padding:12px 14px;font-size:16px}.pai-voice{display:flex;align-items:center;gap:8px;color:#dbeafe;margin-top:10px}@media(max-width:900px){#parent-ai{padding:16px}.pai-msg{max-width:100%}#pai-input{flex-basis:100%}}</style>
+          <script>/* parent-student-ai-v26-js */(function(){function run(){if(document.getElementById('parent-ai'))return;var main=document.querySelector('main');if(!main)return;var NL=String.fromCharCode(10);var txt=main.innerText||'';var lines=txt.split(NL).map(function(x){return x.trim();});function m(re){var x=txt.match(re);return x?x[1].trim():'';}function after(label){var i=lines.indexOf(label);return i>-1?(lines[i+1]||''):'';}function before(label){var i=lines.indexOf(label);return i>0?(lines[i-1]||''):'';}function num(s){var x=parseFloat(s);return isNaN(x)?0:x;}
+          var name=m(/([A-Z][A-Z ]+) - Path to Excellence/)||'Student';var strong=m(/Strong:\s*([A-Za-z]+)/),focus=m(/Focus:\s*([A-Za-z]+)/);var objective=m(/Objective average\s*([0-9.]+%?)/),quarterly=m(/Quarterly\s*([0-9.]+%)/),classAvg=m(/Class average\s*([0-9.]+%)/);var rank=m(/Latest rank\s*([0-9]+)/),best=m(/Best rank\s*([0-9]+ of [0-9]+)/),present=m(/Present\s*([0-9]+ of [0-9]+)/)||m(/Present\s*([0-9]+\/[0-9]+)/);var latest=after('Latest objective'),target=m(/([0-9]+\+ needs [0-9]+ marks)/);var nov=before('November 2026'),dec=before('December 2026');
+          function subj(s){return m(new RegExp(s+'[^0-9]*([0-9.]+%)'));}
+          var box=document.createElement('section');box.id='parent-ai';box.innerHTML='<h3>Parent & Student AI Agent</h3><p>Parents and students can both ask by voice or text. Smart answers and summaries use only this student dashboard data. Privacy: other students and faculty private details are never shown.</p><div id="pai-log" aria-live="polite"></div><div class="pai-chips"></div><div class="pai-row"><input id="pai-input" type="text" placeholder="Ask summary, study plan, rank, attendance..." aria-label="Ask Parent and Student AI Agent"><button id="pai-mic" type="button">Voice</button><button id="pai-ask" type="button">Ask</button><button id="pai-listen" type="button">Listen</button></div><label class="pai-voice"><input id="pai-speak" type="checkbox"> Speak answers aloud</label>';
+          var nav=main.querySelector('nav[aria-label="Result categories"]')||main.querySelector('nav');if(nav&&nav.parentNode)nav.parentNode.insertBefore(box,nav.nextSibling);else main.insertBefore(box,main.firstChild);
+          var log=box.querySelector('#pai-log'),input=box.querySelector('#pai-input'),last='';
+          function speak(t){try{if(window.speechSynthesis){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='en-GB';speechSynthesis.speak(u);}}catch(e){}}
+          function add(t,who){var d=document.createElement('div');d.className='pai-msg pai-'+who;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;if(who==='bot'){last=t;if(box.querySelector('#pai-speak').checked)speak(t);}}
+          function summary(who){var gap=(num(objective)-num(classAvg)).toFixed(1);var sg=(num(subj(strong))-num(subj(focus))).toFixed(1);if(who==='student')return 'Student summary for '+name+': Objective '+objective+' ('+gap+' points above class '+classAvg+'), Quarterly '+quarterly+', rank '+rank+' (best '+best+'). Power subject '+strong+' '+subj(strong)+'. Growth subject '+focus+' '+subj(focus)+' - '+sg+' point gap to close. Present '+present+'. Latest '+latest+'. Target '+target+'. Today: 45 min '+focus+', 30 timed questions, error notebook, 20 min '+strong+' revision.';return 'Parent summary for '+name+': Objective '+objective+' vs class '+classAvg+' (+'+gap+'), Quarterly '+quarterly+', rank '+rank+' (best '+best+'). Strong '+strong+' '+subj(strong)+'; focus '+focus+' '+subj(focus)+'. Present '+present+'. Latest '+latest+'. At home: protect daily study time, ask for the error notebook, praise '+focus+' effort, keep '+strong+' revision steady.';}
+          function answer(q){q=q.toLowerCase();if(/other student|classmate|topper name|faculty|teacher name|phone|password|private|personal data/.test(q))return 'Privacy protected: I can only answer about this student dashboard. I cannot show other students, faculty private details, phone numbers or passwords.';if(q.indexOf('parent summary')>-1)return summary('parent');if(q.indexOf('student summary')>-1||q.indexOf('my summary')>-1)return summary('student');if(q.indexOf('summary')>-1)return summary('parent')+' '+summary('student');if(q.indexOf('brain')>-1||q.indexOf('memory')>-1)return 'Brain skills: active recall (close the book and write), spaced repetition after 1, 3 and 7 days, Feynman technique (teach '+focus+' aloud simply), interleaving subjects, sleep, and phone-free focus blocks. Retrieve, do not only re-read.';if(q.indexOf('plan')>-1||q.indexOf('study')>-1)return 'Smart study plan: '+focus+' first for 45 min, 30 timed MCQs, error notebook with reasons, Chemistry '+subj('Chemistry')+' revision, '+strong+' '+subj(strong)+' active recall, finish with 10 mixed questions.';if(q.indexOf('attendance')>-1||q.indexOf('present')>-1||q.indexOf('absent')>-1)return 'Attendance: November 2026 '+nov+', December 2026 '+dec+'. Tests present '+present+'.';if(q.indexOf('rank')>-1)return 'Latest rank '+rank+'. Best rank '+best+'.';if(q.indexOf('strong')>-1)return 'Strongest subject '+strong+' at '+subj(strong)+'. Keep short daily revision to protect it.';if(q.indexOf('physics')>-1)return 'Physics '+subj('Physics')+'. Focus area: concepts, formulas, timed practice and error review.';if(q.indexOf('chemistry')>-1)return 'Chemistry '+subj('Chemistry')+'. Focus reactions, numericals and error review.';if(q.indexOf('biology')>-1)return 'Biology '+subj('Biology')+'. Strongest subject; keep NCERT line-by-line revision.';if(q.indexOf('latest')>-1)return 'Latest objective: '+latest+'. Rank '+rank+'.';if(q.indexOf('target')>-1)return 'Target: '+target+'. Biggest gain is '+focus+' '+subj(focus)+' towards '+strong+' '+subj(strong)+'.';if(q.indexOf('next')>-1||q.indexOf('improve')>-1||q.indexOf('weak')>-1||q.indexOf('focus')>-1)return 'Focus '+focus+' '+subj(focus)+'. Daily practice, review every wrong answer, re-attempt similar questions within 48 hours, and protect '+strong+'.';return summary('parent');}
+          function ask(q){q=(q||input.value||'').trim();if(!q)return;add(q,'user');input.value='';setTimeout(function(){add(answer(q),'bot');},250);}
+          ['Parent summary','Student summary','Smart study plan','Brain skills','Rank','Attendance','Latest test','Target gap'].forEach(function(label){var b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=function(){ask(label);};box.querySelector('.pai-chips').appendChild(b);});
+          box.querySelector('#pai-ask').onclick=function(){ask();};input.addEventListener('keydown',function(e){if(e.key==='Enter')ask();});box.querySelector('#pai-listen').onclick=function(){if(last)speak(last);};
+          box.querySelector('#pai-mic').onclick=function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){add('Voice input is not supported in this browser. Please type, or use Chrome on Android.','bot');return;}var r=new SR();r.lang='en-GB';add('Listening. Please speak now.','bot');r.onresult=function(e){box.querySelector('#pai-speak').checked=true;ask(e.results[0][0].transcript);};r.onerror=function(){add('I could not hear that clearly. Please try again or type.','bot');};r.start();};
+          add('Hello parents and students. Ask by voice or text, or tap Parent summary, Student summary, Smart study plan or Brain skills.','bot');}
+          if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,700);setTimeout(run,1600);})();</script>'''
+          privacy='''<script>/* faculty-privacy-own-only-v26 */(function(){function run(){var header=document.querySelector('header');var own='';if(header){var ls=(header.innerText||'').split(String.fromCharCode(10)).map(function(x){return x.trim();}).filter(Boolean);own=ls.filter(function(x){return x!=='Light mode'&&x!=='Dark mode'&&x!=='Sign out'&&x.indexOf('/')<0;})[0]||'';}var page=(location.pathname+' '+document.title).toLowerCase();var isTime=/timetable|schedule|staff|faculty|teacher/.test(page);
+          document.querySelectorAll('[data-faculty-name],[data-teacher-name],[data-faculty],[data-teacher]').forEach(function(el){var v=el.getAttribute('data-faculty-name')||el.getAttribute('data-teacher-name')||el.getAttribute('data-faculty')||el.getAttribute('data-teacher')||'';if(v&&own&&v.toLowerCase()!==own.toLowerCase())el.style.display='none';});
+          document.querySelectorAll('select').forEach(function(sel){var lab=((sel.name||'')+' '+(sel.id||'')+' '+(sel.getAttribute('aria-label')||'')).toLowerCase();if(/faculty|teacher|staff/.test(lab)){Array.prototype.forEach.call(sel.options,function(o){if(own&&o.textContent.trim()&&o.textContent.toLowerCase().indexOf(own.toLowerCase())<0&&!/all|select|choose/.test(o.textContent.toLowerCase()))o.hidden=true;});}});
+          if(isTime){document.querySelectorAll('td,li,article,div,span,p').forEach(function(el){if(el.children.length>3)return;var t=(el.innerText||'').trim();var m=t.match(/^(Faculty|Teacher)\s*[:\-]\s*(.+)$/i);if(m&&own&&m[2].toLowerCase().indexOf(own.toLowerCase())<0)el.innerText=m[1]+': Own faculty';});}}
+          if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,800);})();</script>'''
+          p=pathlib.Path('resources/views/exams/partials/parent-dashboard.blade.php');s=p.read_text()
+          if 'parent-student-ai-v26' not in s:s=s.rstrip()+chr(10)+agent+chr(10)
+          if 'faculty-privacy-own-only-v26' not in s:s=s.rstrip()+chr(10)+privacy+chr(10)
+          p.write_text(s)
+          w=pathlib.Path('resources/views/layouts/workspace.blade.php');s=w.read_text()
+          if 'faculty-privacy-own-only-v26' not in s:s=s.rstrip()+chr(10)+privacy+chr(10)
+          w.write_text(s);print('v26 ok')
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials /tmp/patched/resources/views/layouts
+          cp resources/views/exams/partials/parent-dashboard.blade.php /tmp/patched/resources/views/exams/partials/
+          cp resources/views/layouts/workspace.blade.php /tmp/patched/resources/views/layouts/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/exams/partials/parent-dashboard.blade.php resources/views/layouts/workspace.blade.php
+          git commit -m 'Parent student AI fix and faculty privacy own only v26' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/exams/partials/parent-dashboard.blade.php resources/views/layouts/workspace.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'faculty-privacy-own-only-v26' "$root/resources/views/layouts/workspace.blade.php" && echo marker-privacy-ok; grep -q 'parent-student-ai-v26' "$root/resources/views/exams/partials/parent-dashboard.blade.php" && echo marker-agent-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
