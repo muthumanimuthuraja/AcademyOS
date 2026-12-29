@@ -1,4 +1,4 @@
-@if(!empty($gr11))
+@if(!empty($gr11))@include('exams.partials.parent-dashboard')
 <style>
 .g11{perspective:1200px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif}
 .g11-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
