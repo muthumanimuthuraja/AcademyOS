@@ -1,0 +1,86 @@
+name: tmp phone chrome v31 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy31.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Phone Chrome mobile view scroll alignment v31
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/layouts/workspace.blade.php resources/views/exams/partials/parent-dashboard.blade.php resources/views/exams/partials/gr11-analytics.blade.php
+          grep -n 'name="viewport"' resources/views/layouts/workspace.blade.php || true
+          python3 <<'PY'
+          import pathlib
+          snippet='''<style>/* phone-chrome-mobile-v31 */
+          @media(max-width:900px){
+          html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+          html,body{width:100%!important;max-width:100%!important;overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;min-height:100dvh!important;position:static!important;touch-action:pan-x pan-y!important}
+          body{display:block!important;margin:0!important}
+          body>*{display:block!important;width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;grid-template-columns:1fr!important}
+          [class*=shell],[class*=layout],[class*=workspace],[class*=app-]{display:block!important;grid-template-columns:1fr!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important}
+          aside{position:static!important;width:100%!important;max-width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;padding:10px 12px!important;box-sizing:border-box!important}
+          aside nav{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch;gap:8px!important;padding-bottom:6px}
+          aside nav a{flex:0 0 auto!important;white-space:nowrap!important}
+          header{position:static!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;padding:10px 118px 10px 12px!important}
+          #mobile-right-logo{position:absolute!important;top:8px!important;right:10px!important;height:36px!important;max-width:104px!important;pointer-events:none!important}
+          main{display:block!important;width:100%!important;max-width:100%!important;margin:0!important;padding:12px 12px 36px!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:visible!important;height:auto!important;max-height:none!important}
+          main *{min-width:0!important;box-sizing:border-box!important}
+          main section,main article{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;padding:16px!important;border-radius:18px!important;outline-offset:-6px!important;box-shadow:6px 8px 0 rgba(14,165,233,.16),0 18px 34px rgba(0,0,0,.45)!important;transform:none!important}
+          main [class*=grid]{grid-template-columns:1fr!important}
+          main .pai-circles{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important;justify-items:center!important}
+          [role=tablist]{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;max-width:100%!important;padding-bottom:6px!important}
+          [role=tablist] [role=tab],[role=tablist] button{flex:0 0 auto!important;min-width:112px!important;white-space:nowrap!important;scroll-snap-align:start}
+          main h1{font-size:28px!important;line-height:1.15!important}main h2{font-size:23px!important;line-height:1.2!important}main h3{font-size:20px!important}
+          input,select,textarea{font-size:16px!important;max-width:100%!important}
+          button,a{min-height:42px}
+          main img,main svg,main canvas,main video{max-width:100%!important;height:auto!important}
+          main table{display:block!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+          [class*=heatmap],[class*=matrix],[class*=merge-box]{max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+          }
+          @media(max-width:420px){main{padding-left:10px!important;padding-right:10px!important}header{padding-right:104px!important}[role=tablist] [role=tab],[role=tablist] button{min-width:100px!important}}
+          </style>
+          <script>/* phone-chrome-mobile-v31-js */(function(){function run(){var meta=document.querySelector('meta[name="viewport"]');if(meta&&meta.content.indexOf('viewport-fit')<0)meta.content='width=device-width, initial-scale=1, viewport-fit=cover';if(window.innerWidth>900)return;var main=document.querySelector('main');var el=main;while(el&&el!==document.body){el.style.setProperty('width','100%','important');el.style.setProperty('max-width','100%','important');el.style.setProperty('margin-left','0','important');el.style.setProperty('overflow-y','visible','important');el.style.setProperty('height','auto','important');el=el.parentElement;}document.querySelectorAll('aside,header,main').forEach(function(e){e.style.setProperty('position','static','important');});}
+          if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,600);window.addEventListener('resize',run);window.addEventListener('orientationchange',function(){setTimeout(run,300);});})();</script>'''
+          for name in ['resources/views/layouts/workspace.blade.php','resources/views/exams/partials/parent-dashboard.blade.php','resources/views/exams/partials/gr11-analytics.blade.php']:
+              p=pathlib.Path(name);s=p.read_text()
+              if 'phone-chrome-mobile-v31' not in s:s=s.rstrip()+chr(10)+snippet+chr(10)
+              p.write_text(s);print(name,'ok')
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials /tmp/patched/resources/views/layouts
+          cp resources/views/exams/partials/parent-dashboard.blade.php resources/views/exams/partials/gr11-analytics.blade.php /tmp/patched/resources/views/exams/partials/
+          cp resources/views/layouts/workspace.blade.php /tmp/patched/resources/views/layouts/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/layouts/workspace.blade.php resources/views/exams/partials/parent-dashboard.blade.php resources/views/exams/partials/gr11-analytics.blade.php
+          git commit -m 'Phone Chrome mobile view scroll alignment v31' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/layouts/workspace.blade.php resources/views/exams/partials/parent-dashboard.blade.php resources/views/exams/partials/gr11-analytics.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'phone-chrome-mobile-v31' "$root/resources/views/layouts/workspace.blade.php" && echo marker-phone-chrome-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
