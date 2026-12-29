@@ -1,0 +1,86 @@
+name: tmp myresults v10 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy10.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Final English and heatmap rank
+        run: |
+          git fetch origin main
+          git checkout origin/main -- app/Services/Gr11Analytics.php resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/gr11-analytics.blade.php
+          python3 <<'PY'
+          import pathlib
+          files=['app/Services/Gr11Analytics.php','resources/views/exams/partials/gr11-analytics.blade.php','resources/views/exams/gr11-analytics.blade.php']
+          rep={
+          'Duplicate merge panniyachu. Ella metric-um inga list-la irukku.':'Duplicates merged. All metrics are listed here.',
+          'Plus na improvement, minus na drop.':'Plus is improvement, minus is a drop.',
+          'Latest from the total kanakku.':'Calculated from the latest total.',
+          'Latest total-la irundhu kanakku.':'Calculated from the latest total.',
+          'Plus na rank improve aayirukku.':'Plus means the rank improved.',
+          'Present tests-la count.':'Count among present tests.',
+          'Average-la lowest subject.':'Lowest subject by average.',
+          'Half-Yearly incomplete, count pannala.':'Half-Yearly incomplete, not counted.',
+          'Naduvula varra score.':'Middle score.',
+          'Latest-la from continuous count.':'Continuous count from the latest test.',
+          'Latest-la irundhu continuous count.':'Continuous count from the latest test.',
+          'Oru test-la from adutha test change.':'Change from one test to the next.',
+          'Oru test-la irundhu adutha test change.':'Change from one test to the next.',
+          'Worst test-ku adutha test change.':'Change in the test after the worst test.',
+          'Own NEET among students position.':'Position among NEET students.',
+          'First complete exam-la from Quarterly vara.':'From the first complete exam to Quarterly.',
+          'First complete exam-la irundhu Quarterly vara.':'From the first complete exam to Quarterly.',
+          'Complete UT+Quarterly average. Half-Yearly illa.':'Complete UT + Quarterly average. Half-Yearly not included.',
+          '-ku keela':' below','Excel-la.':'in Excel.','panniyachu':'done','inga list-la irukku':'listed here','kanakku':'calculation','aayirukku':'has improved','pannala':'not counted','adutha':'next','vara.':'until.','illa.':'not included.',
+          }
+          for f in files:
+              p=pathlib.Path(f)
+              if not p.exists(): continue
+              s=p.read_text()
+              for a,b in sorted(rep.items(),key=lambda x:-len(x[0])): s=s.replace(a,b)
+              p.write_text(s); print('english v10',f)
+          g=pathlib.Path('resources/views/exams/partials/gr11-analytics.blade.php'); s=g.read_text()
+          js='''<script>/* myresults-heat-rank-v10 */
+          document.addEventListener('click',function(e){setTimeout(function(){var pop=document.getElementById('g11HeatPop');if(!pop||pop.innerText.indexOf('Rank:')>=0)return;var code=(pop.querySelector('h3')||{}).innerText||'';var hm=document.documentElement.innerHTML.match(new RegExp(code+'[^<]{0,70}?Rank\\s*(\\d+)'));if(hm){var p=document.createElement('p');p.innerHTML='<b>Rank:</b> '+hm[1];var ps=pop.querySelectorAll('p');if(ps[0])ps[0].after(p);}},30);},true);
+          </script>'''
+          if 'myresults-heat-rank-v10' not in s: s=s.rstrip()+'\n'+js+'\n'
+          g.write_text(s); print('v10 patched')
+          PY
+      - name: Publish to main and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/app/Services /tmp/patched/resources/views/exams/partials
+          cp app/Services/Gr11Analytics.php /tmp/patched/app/Services/
+          cp resources/views/exams/partials/gr11-analytics.blade.php /tmp/patched/resources/views/exams/partials/
+          cp resources/views/exams/gr11-analytics.blade.php /tmp/patched/resources/views/exams/ 2>/dev/null || true
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/app /tmp/patched/resources .
+          git add app/Services/Gr11Analytics.php resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/gr11-analytics.blade.php
+          git commit -m 'My Results: final English and heatmap rank popup' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz app/Services/Gr11Analytics.php resources/views/exams/partials/gr11-analytics.blade.php
+      - name: Deploy to all roots and verify
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q myresults-heat-rank-v10 "$root/resources/views/exams/partials/gr11-analytics.blade.php" && echo marker-v10-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
