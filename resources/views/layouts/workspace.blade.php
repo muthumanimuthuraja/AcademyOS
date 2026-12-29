@@ -160,6 +160,19 @@ main nav a{color:#ffffff!important}
 </style>
 <script>/* zero-error-audit-v45-js */(function(){function run(){var main=document.querySelector('main');if(!main)return;var present=(main.innerText.match(/Present\s*(\d+)\s*(?:of|\/)\s*(\d+)/)||[]);var p=present[1]||'19',t=present[2]||'20';var pct=t?Math.round(p/t*100):95;var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT);var n;while(n=walker.nextNode()){if(n.parentElement&&/STYLE|SCRIPT/.test(n.parentElement.tagName))continue;var v=n.nodeValue;v=v.replace('-/-',p+'/'+t).replace('Tests attended (-%)','Tests attended ('+pct+'%)').replace('- of -',p+' of '+t).replace('objective tests (-%)','objective tests ('+pct+'%)').replace('Own NEET position among students.','Your NEET percentile position in your track.');if(v!==n.nodeValue)n.nodeValue=v;}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,600);setTimeout(run,1500);})();</script>
+<style>/* scroll-anywhere-v46 */
+html,body{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto!important}
+body,main,main article,main section{touch-action:pan-x pan-y!important}
+.sc-loading,#sc-loading{pointer-events:none!important}
+</style>
+<script>/* scroll-anywhere-v46-js */(function(){if(window.__scrollAnywhere)return;window.__scrollAnywhere=1;function skip(el){return !el||el.closest('input,textarea,select,option,[contenteditable],#pai-log,[role=tablist],table,.sc-loading');}
+document.addEventListener('wheel',function(e){if(skip(e.target))return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){window.scrollBy(0,e.deltaY);e.preventDefault();}},{passive:false});
+var down=false,startY=0,startX=0,scrollY=0,moved=false;
+document.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;if(skip(e.target)||e.target.closest('a,button,summary,label'))return;down=true;moved=false;startY=e.clientY;startX=e.clientX;scrollY=window.scrollY;},{passive:true});
+document.addEventListener('pointermove',function(e){if(!down)return;var dy=startY-e.clientY;var dx=startX-e.clientX;if(Math.abs(dy)>6&&Math.abs(dy)>Math.abs(dx)){moved=true;window.scrollTo(0,scrollY+dy);e.preventDefault();}},{passive:false});
+document.addEventListener('pointerup',function(){down=false;},{passive:true});
+document.addEventListener('pointercancel',function(){down=false;},{passive:true});
+document.addEventListener('click',function(e){if(moved){e.preventDefault();e.stopPropagation();moved=false;}},true);})();</script>
 </body></html>
 <script>/* circle-remove-v22 */(function(){function run(){var els=Array.prototype.slice.call(document.querySelectorAll('main *'));var hits=els.filter(function(e){var t=(e.innerText||'').trim();var r=e.getBoundingClientRect();return t.indexOf('Objective average')>-1&&t.indexOf('Class')>-1&&t.length<80&&r.width>=60&&r.width<=340&&r.height>=40&&r.height<=340;});hits.sort(function(a,b){return a.getBoundingClientRect().width*a.getBoundingClientRect().height-b.getBoundingClientRect().width*b.getBoundingClientRect().height;});if(hits[0]){var el=hits[0];for(var i=0;i<6;i++){var p=el.parentElement;if(!p)break;var r=p.getBoundingClientRect();var t=(p.innerText||'').trim();if(r.width<=340&&r.height<=340&&t.length<120){el=p;}else break;}el.style.display='none';}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,500);setTimeout(run,1500);})();</script>
 <style>/* creative-3d-double-v21 */

@@ -71,5 +71,18 @@ function run(){if(!document.getElementById('sc-theme-button')){var btn=document.
 try{var saved=localStorage.getItem('sc-theme');var b=existing();if(saved==='light'&&b&&/light mode/i.test(b.textContent))b.click();if(saved==='dark'&&b&&/dark mode/i.test(b.textContent))b.click();if(!b&&saved){document.documentElement.classList.toggle('sc-light',saved==='light');document.documentElement.classList.toggle('sc-dark',saved!=='light');}}catch(e){}
 paint();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,600);document.addEventListener('click',function(){setTimeout(paint,150);},true);})();</script>
+<style>/* scroll-anywhere-v46 */
+html,body{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto!important}
+body,main,main article,main section{touch-action:pan-x pan-y!important}
+.sc-loading,#sc-loading{pointer-events:none!important}
+</style>
+<script>/* scroll-anywhere-v46-js */(function(){if(window.__scrollAnywhere)return;window.__scrollAnywhere=1;function skip(el){return !el||el.closest('input,textarea,select,option,[contenteditable],#pai-log,[role=tablist],table,.sc-loading');}
+document.addEventListener('wheel',function(e){if(skip(e.target))return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){window.scrollBy(0,e.deltaY);e.preventDefault();}},{passive:false});
+var down=false,startY=0,startX=0,scrollY=0,moved=false;
+document.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;if(skip(e.target)||e.target.closest('a,button,summary,label'))return;down=true;moved=false;startY=e.clientY;startX=e.clientX;scrollY=window.scrollY;},{passive:true});
+document.addEventListener('pointermove',function(e){if(!down)return;var dy=startY-e.clientY;var dx=startX-e.clientX;if(Math.abs(dy)>6&&Math.abs(dy)>Math.abs(dx)){moved=true;window.scrollTo(0,scrollY+dy);e.preventDefault();}},{passive:false});
+document.addEventListener('pointerup',function(){down=false;},{passive:true});
+document.addEventListener('pointercancel',function(){down=false;},{passive:true});
+document.addEventListener('click',function(e){if(moved){e.preventDefault();e.stopPropagation();moved=false;}},true);})();</script>
 </body>
 </html>
