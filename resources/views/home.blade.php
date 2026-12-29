@@ -166,5 +166,11 @@ document.querySelectorAll('body *').forEach(function(el){var r=el.getBoundingCli
 function run(){paint();var n=0;var iv=setInterval(function(){paint();if(++n>14)clearInterval(iv);},600);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 document.addEventListener('click',function(){setTimeout(run,80);},true);})();</script>
+<script>/* theme-observer-v56 */(function(){function paint(){var light=document.documentElement.classList.contains('sc-light');var c=light?'#0f172a':'#ffffff';var m=light?'#334155':'#cbd5e1';
+document.querySelectorAll('main h1').forEach(function(el){el.style.setProperty('color',c,'important');var p=el.nextElementSibling;if(p)p.style.setProperty('color',m,'important');});
+document.querySelectorAll('body *').forEach(function(el){var r=el.getBoundingClientRect();if(r.top>=-5&&r.top<80&&r.height>0&&r.height<80&&el.children.length<=2&&(el.textContent||'').trim()){el.style.setProperty('color',light?'#0f172a':'#e2e8f0','important');}});}
+function run(){paint();setTimeout(paint,200);setTimeout(paint,600);setTimeout(paint,1200);setTimeout(paint,2500);}
+new MutationObserver(run).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();})();</script>
 </body>
 </html>
