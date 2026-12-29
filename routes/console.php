@@ -587,6 +587,49 @@ Artisan::command('academyos:about', function () {
 )->purpose('Publish NEET FP OT 2 Class 11 AA NEET+faculty, entry LOCKED for faculty proofread (idempotent)');
 
 \Illuminate\Support\Facades\Artisan::command(
+    'mock:publish-jee-fpot2 {tenant : Tenant slug or id} {--dry-run}',
+    function () {
+        $tenant = \App\Models\Tenant::query()
+            ->where('slug', $this->argument('tenant'))
+            ->orWhere('id', is_numeric($this->argument('tenant')) ? (int) $this->argument('tenant') : 0)
+            ->first();
+        if (!$tenant) { $this->error('Tenant not found.'); return 1; }
+        $dry = (bool) $this->option('dry-run');
+        // JEE FP OT 2, Class 11 (Muthu 2026-12-29): AA only
+        // (11-JEE + 11-NEET) + faculty/demo, Sets A-E by roll,
+        // results Post later/not posted, entry LOCKED initially;
+        // open only on Muthu's order. Other exams untouched.
+        $aa = \Illuminate\Support\Facades\DB::table('student_records as s')
+            ->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')
+            ->join('branches as br', 'br.id', '=', 'b.branch_id')
+            ->where('br.tenant_id', $tenant->id)
+            ->whereIn('b.name', ['11-JEE-(2026-2027)', '11-NEET-2026-2027'])
+            ->orderBy('s.id')->pluck('s.id')->map(fn ($i) => (int) $i)->all();
+        $faculty = \App\Services\MockFacultyDemo::demoRecordIds($tenant->id);
+        $candidates = array_values(array_unique(array_merge($aa, $faculty)));
+        $settings = ['order' => 'abcde_roll', 'entry_closed' => true,
+            'exam_date' => '2026-12-29', 'start_time' => '00:00', 'end_time' => null,
+            'entry_batch_rules' => [],
+            'result_mode' => 'later', 'result_posted' => false,
+            'result_publish_mode' => null, 'result_publish_at' => null];
+        try {
+            $result = app(\App\Services\MockGtPaperPublisher::class)
+                ->publish($tenant->id, ['jee'], 'fpot2', null, null, $dry, $settings, $candidates, 11, 'JEE FP OT 2');
+        } catch (\Throwable $exception) { $this->error($exception->getMessage()); return 1; }
+        $mockId = $result['published']['jee'] ?? null;
+        $this->info('JEE FP OT 2 (Class 11): '.($dry ? 'dry run, ' : '')
+            ."bank inserted {$result['inserted']['jee']}, updated {$result['updated']['jee']}, "
+            .'candidates '.count($candidates).' (AA '.count($aa)
+            .' + faculty '.count($faculty).'), '
+            .($mockId ? 'mock #'.$mockId : 'mock not published')
+            .', entry LOCKED, exam_date 2026-12-29, results Post later/not posted, Sets A-E');
+        foreach ($result['warnings'] as $warning) $this->warn($warning);
+        $this->line('Other exams untouched; attempts/results untouched; faculty proofread preview anytime.');
+        return 0;
+    }
+)->purpose('Publish JEE FP OT 2 Class 11 AA+faculty, entry LOCKED (idempotent)');
+
+\Illuminate\Support\Facades\Artisan::command(
     'mock:publish-prime-ot08 {tenant : Tenant slug or id} {--dry-run}',
     function () {
         $tenant = \App\Models\Tenant::query()

@@ -61,6 +61,9 @@ class MockGtPaperPublisher
             ] : ($gt === 'gt11' ? [
                 'JEE GT-11 answer key DOCX was blank; answers came from solutions (NEET answers match the NEET key).',
                 'Faculty-verify GT-11 corrections: JEE Q22/Q25, NEET Q42/Q58/Q90/Q97/Q108/Q147/Q171/Q178 (see gt11 README).',
+            ] : ($gt === 'fpot2' && in_array('jee', $tracks, true) ? [
+                'JEE FP OT 2 is 75 MCQ (25 per subject); solutions letter-only.',
+                'Faculty-verify JEE FP OT 2: source key mismatched derived answers Q1/Q2/Q4-Q9/Q15/Q16/Q18-Q25/Q43/Q64/Q65 (derived applied), Q34/Q60 duplicate options, Q64 option D missing in source (see fpot2 FACULTY-VERIFY.md).',
             ] : ($gt === 'fpot2' ? [
                 'NEET FP OT 2 is 180 MCQ (Physics 45 / Chemistry 45 / Biology 90); Biology solutions are short key notes.',
                 'Faculty-verify NEET FP OT 2: Q21 solution missing in source (answer derived A), solutions numbering shifted (Q22-28/Q81-90 content-matched), Q64 duplicate ethanol options A/D, Q59 figure moved to Q60, solutions header date 29.11.2026 vs QP 29.12.2026 (see fpot2 FACULTY-VERIFY.md).',
@@ -70,7 +73,7 @@ class MockGtPaperPublisher
             ] : ($gt === 'fpot1' ? [
                 'FP OT 1 is 75 MCQ (25 per subject, no numerical section); Chemistry solutions are letter-only.',
                 'Faculty-verify FP OT 1: Q2/Q74/Q75 solutions mismatched in source (answers derived), Q58 defective options, Q70 option C (see fpot1 FACULTY-VERIFY.md).',
-            ] : []))))];
+            ] : [])))) )];
 
         $work = function () use ($tenantId, $tracks, $papers, $label, $batchIds, $dryRun, $settings, $candidateOverride, $grade, $titleOverride, &$result) {
             foreach ($tracks as $track) {
