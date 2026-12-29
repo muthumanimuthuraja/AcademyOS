@@ -274,7 +274,7 @@ html { scroll-behavior:smooth; }
         if (pending.size) sessionStorage.setItem(offlineKey, JSON.stringify(Array.from(pending.entries())));
         else sessionStorage.removeItem(offlineKey);
     }
-    const now = () => serverTime + (performance.now() - start) / 1000;
+    let flushTimer = null; let lastFlushAt = 0; let finalFlushAt = 0; let lastDeadlineAt = 0; function scheduleFlush(delay = 3000) { if (flushTimer || finished || demo) return; flushTimer = setTimeout(() => { flushTimer = null; retryPending(true); }, delay); } const now = () => serverTime + (performance.now() - start) / 1000;
 
     function refreshPalette() {
         let answered = 0, visible = 0;
@@ -505,7 +505,6 @@ html { scroll-behavior:smooth; }
             save({focus:current}, true); // learn resume/extend/unlock from server
         } else if (active && !document.hidden) {
             retryPending(); save({focus:current}, true);
-            save({focus:current}, true);
         } else if (!demo && (active || ending) && (pending.size || deadline - now() <= 120)) {
             retryPending(); save({focus:current}, true);
         }
