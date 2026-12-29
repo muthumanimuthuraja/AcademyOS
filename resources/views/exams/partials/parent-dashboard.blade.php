@@ -333,3 +333,9 @@ if(window.speechSynthesis&&!speechSynthesis.__tnWrapped){var orig=speechSynthesi
 function run(){var box=document.getElementById('parent-ai');if(box){var p=box.querySelector('p');if(p&&p.textContent.indexOf('Tamil Nadu English')<0)p.textContent=p.textContent+' Voice: Tamil Nadu English accent (en-IN), not American.';}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,900);})();</script>
 <!-- language-detect-fix-v34 -->
+<style>/* all-views-alignment-v35 */
+main section,main article{box-sizing:border-box}
+@media(min-width:1201px){main{max-width:1600px;margin-left:auto;margin-right:auto}[role=tablist]{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pai-circles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;justify-items:center;align-items:start}}
+@media(min-width:901px) and (max-width:1200px){main{padding-left:18px!important;padding-right:18px!important;max-width:100%!important}aside{max-width:220px}main [class*=grid]{grid-template-columns:1fr 1fr!important}.pai-circles{display:grid!important;grid-template-columns:1fr 1fr!important;gap:14px!important;justify-items:center!important}[role=tablist]{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch}[role=tablist] [role=tab],[role=tablist] button{flex:0 0 auto!important;min-width:118px!important;white-space:nowrap!important}main section,main article{max-width:100%!important;margin-left:0!important;margin-right:0!important}main table{display:block!important;max-width:100%!important;overflow-x:auto!important}}
+@media(max-width:900px){main [class*=grid]{grid-template-columns:1fr!important}.pai-circles{display:grid!important;grid-template-columns:1fr 1fr!important;gap:12px!important;justify-items:center!important}main section,main article{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important}}
+</style>
