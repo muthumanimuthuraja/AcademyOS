@@ -206,6 +206,17 @@ document.addEventListener('click',function(){setTimeout(paint,200);setTimeout(pa
 function run(){paint();var n=0;var iv=setInterval(function(){paint();if(++n>6)clearInterval(iv);},700);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 document.addEventListener('click',function(){setTimeout(paint,200);setTimeout(paint,600);setTimeout(paint,1200);},true);})();</script>
+<style>/* theme-deep-fix-v51 */
+html.sc-light main nav a,html.sc-dark main nav a,html.sc-light [role=tab],html.sc-dark [role=tab]{background:#6d28d9!important;color:#ffffff!important}
+html.sc-light input,html.sc-light textarea,html.sc-light select{background:#ffffff!important;color:#0f172a!important}
+html.sc-dark input,html.sc-dark textarea,html.sc-dark select{background:#0b142b!important;color:#ffffff!important}
+</style>
+<script>/* theme-deep-fix-v51-js */(function(){function lum(el){var cs=getComputedStyle(el);var s=(cs.backgroundImage||'')+' '+(cs.backgroundColor||'');var m=s.match(/rgba?\(\s*([0-9.]+)[, ]+([0-9.]+)[, ]+([0-9.]+)(?:[,/ ]+([0-9.]+))?\)/);if(!m)return null;if(m[4]!==undefined&&parseFloat(m[4])<0.15&&s.indexOf('gradient')<0)return null;return (0.2126*m[1]+0.7152*m[2]+0.0722*m[3])/255;}
+function paint(){document.querySelectorAll('a,button,[role=tab],summary,label').forEach(function(el){var L=lum(el);if(L===null)return;var c=L<0.55?'#ffffff':'#0f172a';el.style.setProperty('color',c,'important');el.querySelectorAll('*').forEach(function(n){if(n.tagName!=='IMG')n.style.setProperty('color',c,'important');});});}
+function run(){paint();var n=0;var iv=setInterval(function(){paint();if(++n>8)clearInterval(iv);},500);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+document.addEventListener('click',function(){setTimeout(run,50);},true);
+new MutationObserver(function(){setTimeout(paint,60);setTimeout(paint,350);}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});})();</script>
 </body></html>
 <script>/* circle-remove-v22 */(function(){function run(){var els=Array.prototype.slice.call(document.querySelectorAll('main *'));var hits=els.filter(function(e){var t=(e.innerText||'').trim();var r=e.getBoundingClientRect();return t.indexOf('Objective average')>-1&&t.indexOf('Class')>-1&&t.length<80&&r.width>=60&&r.width<=340&&r.height>=40&&r.height<=340;});hits.sort(function(a,b){return a.getBoundingClientRect().width*a.getBoundingClientRect().height-b.getBoundingClientRect().width*b.getBoundingClientRect().height;});if(hits[0]){var el=hits[0];for(var i=0;i<6;i++){var p=el.parentElement;if(!p)break;var r=p.getBoundingClientRect();var t=(p.innerText||'').trim();if(r.width<=340&&r.height<=340&&t.length<120){el=p;}else break;}el.style.display='none';}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,500);setTimeout(run,1500);})();</script>
 <style>/* creative-3d-double-v21 */
