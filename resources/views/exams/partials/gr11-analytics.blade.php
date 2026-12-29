@@ -162,6 +162,16 @@ section.panel[data-g11panel=metrics] summary{color:#fff!important}
 section.panel div:has(.g11-donut){background:transparent!important;border:0!important;box-shadow:none!important}
 [data-g11tab=subjective]{display:none!important}section.panel[data-g11panel=subjective]{display:none!important}
 section.panel span[title]{cursor:pointer}
+
+/* myresults-v8 all metrics alignment larger letters, full details blue boxes */
+section.panel[data-g11panel=metrics] summary{font-size:24px!important;text-align:left}
+.g11-mobj .g11-row,.g11-msub .g11-row{min-height:154px;height:154px;padding:18px;text-align:left;align-items:flex-start}
+.g11-mobj .g11-row span,.g11-msub .g11-row span{font-size:17px;line-height:1.4;color:#fff!important}
+.g11-mobj .g11-row small,.g11-msub .g11-row small{font-size:14px;line-height:1.4;color:#bfdbfe!important}
+.g11-mobj .g11-row b,.g11-msub .g11-row b{font-size:24px;line-height:1.3;color:#fff!important}
+section.panel[data-g11panel=details] .g11-card,section.panel[data-g11panel=details] .g11-row{background:linear-gradient(150deg,rgba(59,130,246,.45),rgba(30,58,138,.58))!important;border:1px solid rgba(125,211,252,.45)!important;color:#fff!important;border-radius:18px;box-shadow:0 10px 28px rgba(2,6,23,.30);backdrop-filter:blur(14px)}
+section.panel[data-g11panel=details] td{background:linear-gradient(150deg,rgba(59,130,246,.42),rgba(30,58,138,.55))!important;color:#fff!important;font-size:16px;padding:12px}
+section.panel[data-g11panel=details] th{color:#bae6fd!important;font-size:15px}
 </style>
 
 <div class="g11 g11-simple">
