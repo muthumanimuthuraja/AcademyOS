@@ -19,19 +19,15 @@ jobs:
         run: |
           cp resources/analytics/gr11-aa-evalbee-corrected-2026-12-29.json /tmp/corrected-gr11-aa.json
           python3 - <<'PY'
-          import json, collections, hashlib, pathlib
+          import json, hashlib, pathlib
           p=pathlib.Path('/tmp/corrected-gr11-aa.json')
           d=json.loads(p.read_text())
           print('bytes',p.stat().st_size)
           print('sha256',hashlib.sha256(p.read_bytes()).hexdigest())
-          print('generated',d.get('generated'))
-          print('source',d.get('source'))
-          students=d.get('students') or []
-          print('students',len(students))
-          print('tracks',dict(collections.Counter(s.get('track') for s in students)))
+          print('generated',d.get('generated'),'students',len(d.get('students') or []))
           assert d.get('generated')=='2026-12-29'
-          assert len(students)==81
-          b=next(s for s in students if s.get('roll')=='AA-11215')
+          assert len(d.get('students') or [])==81
+          b=next(s for s in d['students'] if s.get('roll')=='AA-11215')
           ot9=next(o for o in b['objective'] if o.get('label') in ('OT-9','OT-09'))
           print('britney',b['roll'],b.get('name'),'ot9_total',ot9.get('total'),'rank',ot9.get('rank'))
           assert ot9.get('total')==295
@@ -91,7 +87,7 @@ jobs:
               cd "$dir"
               php artisan view:clear || true
               php artisan tinker --execute='foreach(DB::table("tenants")->select("id","slug")->orderBy("id")->get() as $t){echo "tenant ".$t->id." ".$t->slug."\n";}'
-              slugs=$(php artisan tinker --execute='$rows=DB::table("student_records as sr")->join("batches as b","b.id","=","sr.batch_id")->join("branches as br","br.id","=","b.branch_id")->join("tenants as t","t.id","=","br.tenant_id")->where("sr.roll","AA-11215")->select("t.slug")->distinct()->get(); foreach($rows as $r){echo $r->slug."\n";}' | tr -d '\r' | grep -E '^[A-Za-z0-9-]+$' || true)
+              slugs=$(php artisan tinker --execute='$rows=DB::table("student_records as s")->join("academic_batches as b","b.id","=","s.academic_batch_id")->join("branches","branches.id","=","b.branch_id")->join("tenants as t","t.id","=","branches.tenant_id")->where("s.roll","AA-11215")->select("t.slug")->distinct()->get(); foreach($rows as $r){echo $r->slug."\n";}' | tr -d '\r' | grep -E '^[A-Za-z0-9-]+$' || true)
               echo "britney_tenant_slugs=$slugs"
               if [ -z "$slugs" ]; then
                 echo "no tenant with AA-11215 in this copy; import skipped here"
@@ -103,7 +99,7 @@ jobs:
                   imported=$((imported+1))
                 done
               fi
-              php artisan tinker --execute='$rows=DB::table("student_records as sr")->join("batches as b","b.id","=","sr.batch_id")->join("branches as br","br.id","=","b.branch_id")->join("tenants as t","t.id","=","br.tenant_id")->where("sr.roll","AA-11215")->select("t.id as tenant_id","t.slug","sr.id as record_id")->get(); if($rows->isEmpty()){echo "britney_record none\n";} foreach($rows as $r){$o=DB::table("objective_marks")->where("tenant_id",$r->tenant_id)->where("student_record_id",$r->record_id); $ot9=(clone $o)->whereIn("label",["OT-9","OT-09"])->first(); $s=DB::table("subjective_marks")->where("tenant_id",$r->tenant_id)->where("student_record_id",$r->record_id)->count(); $to=DB::table("objective_marks")->where("tenant_id",$r->tenant_id)->count(); $ts=DB::table("subjective_marks")->where("tenant_id",$r->tenant_id)->count(); echo "britney tenant=".$r->slug." record=".$r->record_id." objective_rows=".(clone $o)->count()." present=".(clone $o)->where("absent",0)->count()." absent=".(clone $o)->where("absent",1)->count()." subjective_rows=".$s." tenant_objective_rows=".$to." tenant_subjective_rows=".$ts." ot9=".($ot9 ? $ot9->label." ".$ot9->total."/".$ot9->max." rank=".($ot9->rank ?? "-")." absent=".$ot9->absent : "missing")."\n"; if(!$ot9 || (int)$ot9->total!==295){exit(1);} }'
+              php artisan tinker --execute='$rows=DB::table("student_records as s")->join("academic_batches as b","b.id","=","s.academic_batch_id")->join("branches","branches.id","=","b.branch_id")->join("tenants as t","t.id","=","branches.tenant_id")->where("s.roll","AA-11215")->select("t.id as tenant_id","t.slug","s.id as record_id")->get(); if($rows->isEmpty()){echo "britney_record none\n";} foreach($rows as $r){$o=DB::table("objective_marks")->where("tenant_id",$r->tenant_id)->where("student_record_id",$r->record_id); $ot9=(clone $o)->whereIn("label",["OT-9","OT-09"])->first(); $s=DB::table("subjective_marks")->where("tenant_id",$r->tenant_id)->where("student_record_id",$r->record_id)->count(); $to=DB::table("objective_marks")->where("tenant_id",$r->tenant_id)->count(); $ts=DB::table("subjective_marks")->where("tenant_id",$r->tenant_id)->count(); echo "britney tenant=".$r->slug." record=".$r->record_id." objective_rows=".(clone $o)->count()." present=".(clone $o)->where("absent",0)->count()." absent=".(clone $o)->where("absent",1)->count()." subjective_rows=".$s." tenant_objective_rows=".$to." tenant_subjective_rows=".$ts." ot9=".($ot9 ? $ot9->label." ".$ot9->total."/".$ot9->max." rank=".($ot9->rank ?? "-")." absent=".$ot9->absent : "missing")."\n"; if(!$ot9 || (int)$ot9->total!==295){exit(1);} }'
               deployed=$((deployed+1))
             fi
           done
