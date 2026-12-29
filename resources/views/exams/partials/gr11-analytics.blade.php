@@ -89,6 +89,30 @@
 .g11-msub li{background:linear-gradient(150deg,rgba(255,255,255,.94),rgba(220,252,231,.82))!important}
 .g11 [data-g11panel=metrics] li b,.g11 [data-g11panel=metrics] li strong{font-size:22px;color:#0369a1}
 @media(max-width:640px){.g11 [data-g11panel]{padding:14px}.g11 [data-g11panel=metrics] ol{grid-template-columns:repeat(2,1fr)}}
+
+/* myresults-glass-v2 correct panel selectors, frosted white no grey */
+section.panel[data-g11panel]{background:linear-gradient(155deg,rgba(255,255,255,.97),rgba(239,248,255,.92))!important;color:#17233b!important;border:1px solid rgba(255,255,255,.95);border-radius:22px;padding:20px;box-shadow:0 18px 45px rgba(2,6,23,.22);backdrop-filter:blur(16px) saturate(1.2)}
+section.panel[data-g11panel] h2{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}
+section.panel[data-g11panel=summary] h2{color:#0f766e}section.panel[data-g11panel=visuals] h2{color:#6d28d9}section.panel[data-g11panel=objective] h2{color:#b45309}section.panel[data-g11panel=subjective] h2{color:#15803d}section.panel[data-g11panel=metrics] h2{color:#0369a1}section.panel[data-g11panel=details] h2{color:#be185d}
+section.panel[data-g11panel] h3{color:#6d28d9;margin:18px 0 10px}
+section.panel[data-g11panel] p,section.panel[data-g11panel] small{color:#475569!important}
+section.panel .g11-card,section.panel .g11-metric{background:rgba(255,255,255,.82)!important;border:1px solid rgba(148,163,184,.35)!important;color:#17233b!important;border-radius:18px;box-shadow:0 10px 28px rgba(15,23,42,.09)}
+section.panel .g11-grid{align-items:stretch;gap:12px}section.panel .g11-grid>*{height:100%}
+section.panel[data-g11panel=visuals] .g11-easy{display:none!important}
+section.panel[data-g11panel=visuals] .g11-card:has(.g11-donut){background:transparent!important;border:0!important;box-shadow:none!important;padding:4px}
+section.panel .g11-donut b{background:#fff!important;color:#17233b!important;box-shadow:inset 0 0 0 1px rgba(148,163,184,.35)}
+section.panel table{border-collapse:separate;border-spacing:0 6px;width:100%}
+section.panel th{color:#0369a1!important;text-align:left;padding:8px 10px;background:transparent!important}
+section.panel td{background:rgba(255,255,255,.78)!important;color:#17233b!important;padding:9px 10px;border-top:1px solid rgba(148,163,184,.25);border-bottom:1px solid rgba(148,163,184,.25)}
+section.panel td:first-child{border-radius:12px 0 0 12px;font-weight:700}section.panel td:last-child{border-radius:0 12px 12px 0}
+section.panel[data-g11panel=visuals] span[title]{width:44px!important;height:38px!important;border-radius:12px!important;font-size:13px!important;font-weight:800;box-shadow:0 4px 12px rgba(15,23,42,.14)}
+section.panel[data-g11panel=metrics] details{background:transparent!important;border:0!important;padding:0!important;margin:0 0 18px!important}
+section.panel[data-g11panel=metrics] summary{font-size:20px;font-weight:900;list-style:none;cursor:pointer;margin:14px 0 10px}
+.g11-mobj ol,.g11-msub ol{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));grid-auto-rows:1fr;gap:10px;list-style:none;padding:0;margin:0}
+.g11-mobj li,.g11-msub li{min-height:96px;height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(224,242,254,.80))!important;border:1px solid rgba(255,255,255,.95)!important;border-radius:18px;padding:14px;color:#17233b!important;box-shadow:0 10px 26px rgba(15,23,42,.10);backdrop-filter:blur(12px)}
+.g11-msub li{background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(220,252,231,.85))!important}
+.g11-mobj li b,.g11-msub li b,.g11-mobj li strong,.g11-msub li strong{font-size:22px;color:#0369a1}
+@media(max-width:640px){section.panel[data-g11panel]{padding:14px}.g11-mobj ol,.g11-msub ol{grid-template-columns:repeat(2,1fr)}}
 </style>
 
 <div class="g11 g11-simple">
