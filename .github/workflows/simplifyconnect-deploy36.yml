@@ -1,0 +1,73 @@
+name: tmp splash scroll v36 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy36.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Splash CSS leak and every page scroll v36
+        run: |
+          git fetch origin main
+          FILES='resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php resources/views/layouts/app-loading.blade.php'
+          git checkout origin/main -- $FILES
+          for f in $FILES; do echo "== $f"; grep -c '<style' $f || true; grep -c '</style>' $f || true; grep -n 'sc-loading' $f | head -20 || true; done
+          python3 <<'PY'
+          import pathlib, re
+          # CSS-only partials must not contain style tags (they are included inside a style block; tags leak CSS as text)
+          for name in ['resources/views/layouts/portal-styles.blade.php','resources/views/layouts/visual-styles.blade.php']:
+              p=pathlib.Path(name);s=p.read_text();before=s
+              s=re.sub(r'</?style[^>]*>','',s)
+              if 'splash-scroll-v36' not in s:
+                  s=s.rstrip()+chr(10)+'/* splash-scroll-v36 */ style,script{display:none!important} .sc-loading,#sc-loading{position:fixed!important;inset:0!important;z-index:99999!important} html,body{overflow-y:auto!important;height:auto!important}'+chr(10)
+              p.write_text(s);print(name,'style tags removed',before!=s)
+          snippet='''<style>/* splash-scroll-v36 */
+          style,script{display:none!important}
+          .sc-loading,#sc-loading{position:fixed!important;inset:0!important;z-index:99999!important;width:100%!important;height:100dvh!important;max-height:none!important;overflow:hidden!important}
+          .sc-loading.is-hidden,.sc-loading.done,.sc-loading.hidden,#sc-loading.is-hidden{display:none!important;opacity:0!important;pointer-events:none!important}
+          html,body{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;min-height:100dvh!important;position:static!important;touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch}
+          main{overflow-y:visible!important;height:auto!important;max-height:none!important}
+          </style>
+          <script>/* splash-scroll-v36-js */(function(){function clean(){try{var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var bad=[];var n;while(n=walker.nextNode()){var t=n.nodeValue||'';if(t.length>90&&t.indexOf('{')>-1&&t.indexOf('}')>-1&&t.indexOf(':')>-1&&t.indexOf(';')>-1&&/[.#][A-Za-z]/.test(t))bad.push(n);}bad.forEach(function(x){x.nodeValue='';});}catch(e){}}
+          function hideSplash(){document.querySelectorAll('.sc-loading,#sc-loading').forEach(function(el){el.classList.add('is-hidden');el.style.setProperty('display','none','important');});document.documentElement.style.setProperty('overflow-y','auto','important');document.body.style.setProperty('overflow-y','auto','important');document.body.style.setProperty('height','auto','important');}
+          function run(){clean();setTimeout(hideSplash,900);setTimeout(clean,1200);}
+          if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();window.addEventListener('load',function(){setTimeout(hideSplash,500);clean();});})();</script>'''
+          p=pathlib.Path('resources/views/layouts/workspace.blade.php');s=p.read_text()
+          if 'splash-scroll-v36' not in s:s=s.rstrip()+chr(10)+snippet+chr(10)
+          p.write_text(s);print('workspace splash scroll ok')
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/layouts
+          cp resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php /tmp/patched/resources/views/layouts/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php
+          git commit -m 'Splash CSS leak and every page scroll fix v36' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'splash-scroll-v36' "$root/resources/views/layouts/workspace.blade.php" && echo marker-splash-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
