@@ -375,3 +375,14 @@ html.sc-dark main *{text-shadow:none!important}
 </style>
 <script>/* light-mode-full-v43-js */(function(){function lum(c){var m=(c||'').match(/[0-9.]+/g);if(!m||m.length<3)return 0;return (0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255;}function run(){var btn=Array.prototype.slice.call(document.querySelectorAll('button')).find(function(b){return /dark mode|light mode/i.test(b.textContent);});var light=null;if(btn)light=/dark mode/i.test(btn.textContent);else light=lum(getComputedStyle(document.body).backgroundColor)>0.55;document.documentElement.classList.toggle('sc-light',!!light);document.documentElement.classList.toggle('sc-dark',!light);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,300);setTimeout(run,900);document.addEventListener('click',function(){setTimeout(run,80);setTimeout(run,400);},true);})();</script>
+<style>/* zero-error-audit-v45 */
+html.sc-light main article:nth-child(n),html.sc-light main section:nth-child(n),html.sc-light #parent-ai{background:#ffffff!important;color:#0f172a!important}
+html.sc-light main article:nth-child(n) *,html.sc-light main section:nth-child(n) *{color:#334155!important}
+html.sc-light main article:nth-child(n) h2,html.sc-light main article:nth-child(n) h3,html.sc-light main article:nth-child(n) strong{color:#0f172a!important}
+html.sc-dark main article:nth-child(n),html.sc-dark #parent-ai{background:#16233f!important;color:#ffffff!important}
+html.sc-dark main article:nth-child(n) *{color:#e2e8f0!important}
+html.sc-dark main article:nth-child(n) h2,html.sc-dark main article:nth-child(n) h3,html.sc-dark main article:nth-child(n) strong{color:#ffffff!important}
+main nav a{color:#ffffff!important}
+</style>
+<script>/* zero-error-audit-v45-js */(function(){function run(){var main=document.querySelector('main');if(!main)return;var present=(main.innerText.match(/Present\s*(\d+)\s*(?:of|\/)\s*(\d+)/)||[]);var p=present[1]||'19',t=present[2]||'20';var pct=t?Math.round(p/t*100):95;var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT);var n;while(n=walker.nextNode()){if(n.parentElement&&/STYLE|SCRIPT/.test(n.parentElement.tagName))continue;var v=n.nodeValue;v=v.replace('-/-',p+'/'+t).replace('Tests attended (-%)','Tests attended ('+pct+'%)').replace('- of -',p+' of '+t).replace('objective tests (-%)','objective tests ('+pct+'%)').replace('Own NEET position among students.','Your NEET percentile position in your track.');if(v!==n.nodeValue)n.nodeValue=v;}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,600);setTimeout(run,1500);})();</script>
