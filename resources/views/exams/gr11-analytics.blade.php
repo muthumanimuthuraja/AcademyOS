@@ -3,12 +3,12 @@
 <div class="workspace-hero"><h1>Grade 11 Analytics — Executive Dashboard</h1><p>{{ $class['students'] }} AA students · Board + JEE/NEET OT · {{ $class['half_note'] }}</p></div>
 <form method="get"><label>Student AA roll <input name="roll" placeholder="AA-11101" value="{{ request('roll') }}"></label><button>View report card</button></form>
 <section class="panel"><h2>School / JEE / NEET Summary (Excel only)</h2>
-<p>8 Excel files-la irundhu mattum. Live/website exam marks mix pannala.</p>
+<p>8 Excel files-la from only. Live/website exam marks mix pannala.</p>
 @foreach($class['extra']['levels'] as $level=>$v)<p><strong>{{ $level }}</strong> ({{ $v['n'] }} students)@isset($v['ot_avg']) · OT avg {{ $v['ot_avg'] }}%@endisset · Board avg {{ $v['board_avg'] }}% · Quarterly bands: @foreach($v['bands'] as $st=>$n) {{ $st }} {{ $n }} ·@endforeach</p>@endforeach</section>
-<section class="panel"><h2>1 · OBJECTIVE — OT 1–16 + CT 1–4 mattum</h2><h3>KPI</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
+<section class="panel"><h2>1 · OBJECTIVE — OT 1–16 + CT 1–4 only</h2><h3>KPI</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
 @foreach([['Objective mean',$class['objective']['mean']??'—',209],['Board mean',$class['board']['mean']??'—',155],['Objective topper avg',$class['objective']['max']??'—',209],['Board pass %',$class['board']['pass']??'—',29]] as [$l,$v,$hue])
 <div style="--hue:{{ $hue }};border-radius:22px;padding:18px;color:#fff;border:1px solid rgba(255,255,255,.38);background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.05) 45%),linear-gradient(155deg,hsl(var(--hue) 85% 46%/.62),hsl(var(--hue) 72% 20%/.58));-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 12px 32px rgba(0,0,0,.22)"><small>{{ $l }}</small><h2>{{ $v }}%</h2></div>@endforeach</div>
-<h2>2 · SUBJECTIVE — UT 1–4 + Quarterly + Half-Yearly serthu</h2><h3>Exam KPI table (ella subjective exam-um)</h3><table><thead><tr><th>Exam</th><th>Mean%</th><th>Median</th><th>Top</th><th>SD</th><th>Pass%</th><th>Absent/Incomplete</th></tr></thead><tbody>
+<h2>2 · SUBJECTIVE — UT 1–4 + Quarterly + Half-Yearly serthu</h2><h3>Exam KPI table (all subjective exam-um)</h3><table><thead><tr><th>Exam</th><th>Mean%</th><th>Median</th><th>Top</th><th>SD</th><th>Pass%</th><th>Absent/Incomplete</th></tr></thead><tbody>
 @foreach($class['exams'] as $lab=>$e)<tr><td>{{ $lab }}</td><td>{{ $e['mean']??'—' }}</td><td>{{ $e['median']??'—' }}</td><td>{{ $e['max']??'—' }}</td><td>{{ $e['sd']??'—' }}</td><td>{{ $e['pass']??'—' }}</td><td>{{ $e['absent_incomplete'] }}</td></tr>@endforeach</tbody></table>
 <h3>Performance bands</h3>@foreach($class['bands'] as $k=>$v)<p><strong>{{ $v }}</strong> — {{ $k }}</p>@endforeach
 <h3>Subject class average (strong → bottleneck)</h3>@foreach($class['subject_class_avg'] as $k=>$v)<p>{{ $k }}: <strong>{{ $v }}%</strong></p>@endforeach</section>

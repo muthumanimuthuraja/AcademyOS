@@ -136,6 +136,27 @@ section.panel[data-g11panel=metrics] summary{font-size:20px;font-weight:900;list
 section.panel[data-g11panel=visuals] div:has(>.g11-donut){background:transparent!important;border:0!important;box-shadow:none!important}
 section.panel .g11-donut{border-radius:50%!important;background:transparent!important;box-shadow:none!important}
 section.panel svg{background:rgba(255,255,255,.85)!important;border-radius:16px}
+
+/* myresults-blue-v6 frosted landing blue blurred, white words, no white boxes */
+section.panel[data-g11panel]{background:linear-gradient(155deg,rgba(30,64,175,.78),rgba(2,132,199,.58))!important;color:#fff!important;border:1px solid rgba(255,255,255,.35);border-radius:22px;padding:20px;box-shadow:0 18px 45px rgba(2,6,23,.35);backdrop-filter:blur(18px) saturate(1.3)}
+section.panel[data-g11panel] h2,section.panel[data-g11panel] h3,section.panel[data-g11panel] h4{color:#fff!important}
+section.panel[data-g11panel] p,section.panel[data-g11panel] small,section.panel[data-g11panel] span,section.panel[data-g11panel] li{color:#e0f2fe!important}
+section.panel .g11-card,section.panel .g11-metric,section.panel .g11-row{background:linear-gradient(150deg,rgba(59,130,246,.42),rgba(30,64,175,.42))!important;border:1px solid rgba(255,255,255,.35)!important;color:#fff!important;border-radius:18px;box-shadow:0 10px 28px rgba(2,6,23,.28);backdrop-filter:blur(14px)}
+section.panel .g11-row:nth-of-type(even),section.panel .g11-card:nth-of-type(even){background:linear-gradient(150deg,rgba(15,23,42,.45),rgba(30,58,138,.55))!important}
+section.panel[data-g11panel=summary] .g11-row{display:inline-flex!important;width:calc(25% - 12px);margin:0 8px 10px 0;vertical-align:top;min-height:138px;height:138px;box-sizing:border-box;overflow:hidden;flex-direction:column;justify-content:space-between;gap:8px;padding:14px}
+section.panel .g11-row b,section.panel .g11-card b{color:#fff!important}
+section.panel table{border-collapse:separate;border-spacing:0 6px;width:100%}
+section.panel th{color:#bae6fd!important;background:transparent!important;text-align:left;padding:8px 10px}
+section.panel td{background:rgba(30,64,175,.45)!important;color:#fff!important;padding:9px 10px;border-top:1px solid rgba(255,255,255,.25);border-bottom:1px solid rgba(255,255,255,.25)}
+section.panel td:first-child{border-radius:12px 0 0 12px;font-weight:700}section.panel td:last-child{border-radius:0 12px 12px 0}
+section.panel .g11-donut b{background:rgba(30,64,175,.85)!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+section.panel svg{background:rgba(30,64,175,.35)!important;border-radius:16px}
+section.panel[data-g11panel=metrics] summary{color:#fff!important}
+.g11-mobj .g11-row,.g11-msub .g11-row{background:linear-gradient(150deg,rgba(59,130,246,.45),rgba(30,64,175,.48))!important;color:#fff!important}
+.g11-mobj .g11-row:nth-of-type(even),.g11-msub .g11-row:nth-of-type(even){background:linear-gradient(150deg,rgba(15,23,42,.48),rgba(30,58,138,.58))!important}
+.g11-mobj .g11-row b,.g11-msub .g11-row b{color:#fff!important}
+@media(max-width:900px){section.panel[data-g11panel=summary] .g11-row{width:calc(50% - 12px)}}
+@media(max-width:520px){section.panel[data-g11panel=summary] .g11-row{width:100%;margin-right:0}}
 </style>
 
 <div class="g11 g11-simple">
@@ -148,7 +169,7 @@ section.panel svg{background:rgba(255,255,255,.85)!important;border-radius:16px}
   <div><small>{{ $gr11['track'] }} Objective avg</small><b>{{ $gr11['ot_percent']??'—' }}%</b><small>{{ $gr11['obj_present'] }}/20 tests present</small></div>
   <div><small>Strong / Focus</small><b style="font-size:21px;padding-top:6px">{{ $gr11['strong'] }} / {{ $gr11['weak'] }}</b><small>subject average</small></div>
  </div>
- <small>{{ $gr11['source_note'] }} Detail venumna keela tab click pannunga.</small>
+ <small>{{ $gr11['source_note'] }} Click a tab below for details.</small>
 </section>
 
 <nav class="g11-tabs" role="tablist" aria-label="My Results sections">
@@ -188,7 +209,7 @@ section.panel svg{background:rgba(255,255,255,.85)!important;border-radius:16px}
   @endforeach
  </div>
  <div class="g11-row"><span>Growth — first 4 → last 4 tests</span><b>{{ ($gr11['improvement']??0)>=0?'+':'' }}{{ $gr11['improvement']??'—' }}%</b></div>
- <div class="g11-row"><span>Score spread (SD — kammi na steady)</span><b>{{ $gr11['obj_stats']['sd']??'—' }}%</b></div>
+ <div class="g11-row"><span>Score spread (SD — lower na steady)</span><b>{{ $gr11['obj_stats']['sd']??'—' }}%</b></div>
 
  <div class="g11-vgrid">
   <div class="g11-vcard"><h3>Subject vs {{ $gr11['track'] }} class average</h3>
@@ -282,7 +303,7 @@ section.panel svg{background:rgba(255,255,255,.85)!important;border-radius:16px}
 <section class="panel g11-tabpanel" data-g11panel="objective" id="objective-head">
  <h2>Objective — OT 1–16 + CT 1–4</h2>
  <div class="g11-row"><span>Objective average<small>Class average {{ $gr11['class_obj_mean']??'—' }}%</small></span><b>{{ $gr11['ot_percent']??'—' }}%</b></div>
- <div class="g11-row"><span>Percentile ({{ $gr11['track'] }} students-kulla)<small>Best rank {{ $gr11['best_rank']??'—' }} · Latest rank {{ $gr11['latest_rank']??'—' }}</small></span><b>{{ $gr11['percentile_ot']??'—' }}</b></div>
+ <div class="g11-row"><span>Percentile ({{ $gr11['track'] }} among students)<small>Best rank {{ $gr11['best_rank']??'—' }} · Latest rank {{ $gr11['latest_rank']??'—' }}</small></span><b>{{ $gr11['percentile_ot']??'—' }}</b></div>
  <div class="g11-row"><span>OT vs CT<small>CT average {{ $gr11['ct_avg']??'—' }}%</small></span><b>OT {{ $gr11['ot_avg']??'—' }}%</b></div>
  <div class="g11-row"><span>Improvement (last 4 − first 4)</span><b>{{ $gr11['improvement']??'—' }}%</b></div>
  <div class="g11-row"><span>Best / weakest test</span><b>{{ $gr11['best_test']['label']??'—' }} {{ $gr11['best_test']['percent']??'' }}% / {{ $gr11['worst_test']['label']??'—' }} {{ $gr11['worst_test']['percent']??'' }}%</b></div>
@@ -324,11 +345,11 @@ section.panel svg{background:rgba(255,255,255,.85)!important;border-radius:16px}
 
 <section class="panel g11-tabpanel" data-g11panel="details">
  <h2>Full Details</h2>
- <details open><summary>Objective — ella test-um</summary>
+ <details open><summary>Objective — all tests</summary>
  <div style="overflow-x:auto"><table><thead><tr><th>Test</th><th>Date</th>@foreach(array_keys($gr11['objective'][0]['subjects']) as $subj)<th>{{ $subj }}</th>@endforeach<th>Total</th><th>%</th><th>Rank</th></tr></thead><tbody>
  @foreach($gr11['objective'] as $o)<tr><td><strong>{{ $o['label'] }}</strong></td><td>{{ $o['date']??'—' }}</td>@foreach($o['subjects'] as $k=>$v)<td>{{ $v===null?'AB':$v.'/'.$o['subject_max'][$k] }}</td>@endforeach<td>{{ $o['absent']?'AB':$o['total'].'/'.$o['max'] }}</td><td>{{ $o['percent']??'AB' }}</td><td>{{ $o['rank']??'—' }}</td></tr>@endforeach
  </tbody></table></div></details>
- <details><summary>Subjective — ella exam, ella subject-um</summary>
+ <details><summary>Subjective — all exams, all subjects</summary>
  @foreach($gr11['subjective'] as $e)<h3>{{ $e['label'] }} — {{ $e['complete']?$e['percent'].'%':'incomplete / pending' }}</h3>
  @if($e['subjects'])<div style="overflow-x:auto"><table><thead><tr><th>Subject</th><th>Marks</th><th>%</th></tr></thead><tbody>
  @foreach($e['subjects'] as $k=>$v)<tr><td>{{ $k }}</td><td>{{ $v['marks'] }}/{{ $v['max'] }}</td><td>{{ $v['percent'] }}%</td></tr>@endforeach
