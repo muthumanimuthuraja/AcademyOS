@@ -157,6 +157,11 @@ section.panel[data-g11panel=metrics] summary{color:#fff!important}
 .g11-mobj .g11-row b,.g11-msub .g11-row b{color:#fff!important}
 @media(max-width:900px){section.panel[data-g11panel=summary] .g11-row{width:calc(50% - 12px)}}
 @media(max-width:520px){section.panel[data-g11panel=summary] .g11-row{width:100%;margin-right:0}}
+
+/* myresults-v7 remove rectangle behind circles only, remove subjective tab, heatmap popup */
+section.panel div:has(.g11-donut){background:transparent!important;border:0!important;box-shadow:none!important}
+[data-g11tab=subjective]{display:none!important}section.panel[data-g11panel=subjective]{display:none!important}
+section.panel span[title]{cursor:pointer}
 </style>
 
 <div class="g11 g11-simple">
@@ -364,3 +369,6 @@ document.querySelectorAll('[data-g11tab]').forEach(function(b){b.addEventListene
 });});
 </script>
 @endif
+<script>/* myresults-heat-popup-v7 objective and subjective */
+document.addEventListener('click',function(e){var c=e.target.closest('section.panel span[title]');var pop=document.getElementById('g11HeatPop');if(!c){if(pop&&!e.target.closest('#g11HeatPop'))pop.remove();return;}var title=c.getAttribute('title')||'';var m=title.match(/^(\S+)\s+(.+?)\s+(-?[\d.]+)\/(\d+)/);var code=m?m[1]:title;var rows=[],total=0,max=0;document.querySelectorAll('section.panel span[title]').forEach(function(x){var t=x.getAttribute('title')||'';var mm=t.match(/^(\S+)\s+(.+?)\s+(-?[\d.]+)\/(\d+)/);if(mm&&mm[1]===code){var r=mm[2]+': '+mm[3]+'/'+mm[4];if(rows.indexOf(r)<0){rows.push(r);total+=parseFloat(mm[3]);max+=parseFloat(mm[4]);}}});var rank='';var rm=document.body.innerText.match(new RegExp(code.replace(/[.*+?^${}()|[\]\]/g,'\$&')+'[^\n]{0,90}?Rank\s*(\d+)','i'));if(rm)rank=rm[1];if(pop)pop.remove();pop=document.createElement('div');pop.id='g11HeatPop';pop.innerHTML='<button aria-label="Close" style="float:right;background:transparent;border:0;color:#fff;font-size:22px;cursor:pointer">×</button><h3 style="margin:0 0 10px;color:#fff">'+code+'</h3><p><b>Total:</b> '+total+'/'+max+(max?' ('+(total/max*100).toFixed(1)+'%)':'')+'</p>'+(rank?'<p><b>Rank:</b> '+rank+'</p>':'')+'<p><b>Subject marks</b></p><ul style="margin:6px 0;padding-left:18px">'+rows.map(function(r){return '<li>'+r+'</li>';}).join('')+'</ul>';pop.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;min-width:290px;max-width:92vw;background:linear-gradient(155deg,rgba(30,58,138,.90),rgba(2,132,199,.74));color:#fff;border:1px solid rgba(255,255,255,.42);border-radius:20px;padding:20px;box-shadow:0 24px 60px rgba(2,6,23,.55);backdrop-filter:blur(18px)';pop.querySelector('button').onclick=function(){pop.remove();};document.body.appendChild(pop);});
+</script>
