@@ -1,0 +1,96 @@
+name: tmp myresults v9 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy9.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Remaining English, exact website blue, popup percent format
+        run: |
+          git fetch origin main
+          git checkout origin/main -- app/Services/Gr11Analytics.php resources/views/layouts/workspace.blade.php resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/gr11-analytics.blade.php
+          python3 <<'PY'
+          import pathlib
+          files=['app/Services/Gr11Analytics.php','resources/views/exams/partials/gr11-analytics.blade.php','resources/views/exams/gr11-analytics.blade.php']
+          rep={
+          'Excel-la illa \u2014 adhanaala kaatala.':'not in Excel, so it is not shown.',
+          'Ella chart-um Excel marks-la from only.':'All charts use Excel marks only.',
+          'Ella chart-um Excel marks-la irundhu mattum.':'All charts use Excel marks only.',
+          'lower na steady':'lower is steadier','keela na better':'lower is better',
+          'Orange = indha student irukkura group':'Orange = this student group',
+          'Orange periya dot = indha student':'Large orange dot = this student',
+          'Mela = improving trend \u00b7 Keela-left = focus first':'Up = improving trend \u00b7 Bottom-left = focus first',
+          'Half-Yearly incomplete \u2014 pending-nu kaaturadhu, average-la illa.':'Half-Yearly incomplete \u2014 shown as pending, not included in the average.',
+          'Own NEET among students position.':'Position among NEET students.',
+          'indha student':'this student','periya':'large','irukkura':'','kaaturadhu':'shown','pending-nu':'as pending',
+          'adhanaala kaatala':'so it is not shown','chart-um':'charts','Excel-la illa':'not in Excel','average-la illa':'not in the average',
+          }
+          for f in files:
+              p=pathlib.Path(f)
+              if not p.exists(): continue
+              s=p.read_text()
+              for a,b in sorted(rep.items(),key=lambda x:-len(x[0])): s=s.replace(a,b)
+              p.write_text(s); print('english v9',f)
+          css='''
+          /* myresults-v9 exact existing website navy blue only */
+          section.panel[data-g11panel]{background:linear-gradient(155deg,rgba(22,35,63,.94),rgba(18,36,77,.90))!important;color:#fff!important;border-color:rgba(125,211,252,.28)!important}
+          section.panel .g11-card,section.panel .g11-metric,section.panel .g11-row,.g11-mobj .g11-row,.g11-msub .g11-row{background:linear-gradient(150deg,rgba(30,48,87,.82),rgba(22,35,63,.88))!important;border-color:rgba(125,211,252,.30)!important;color:#fff!important}
+          section.panel .g11-row:nth-of-type(even),section.panel .g11-card:nth-of-type(even),.g11-mobj .g11-row:nth-of-type(even),.g11-msub .g11-row:nth-of-type(even){background:linear-gradient(150deg,rgba(15,26,51,.90),rgba(18,36,77,.88))!important}
+          section.panel td,section.panel[data-g11panel=details] td{background:rgba(30,48,87,.78)!important;color:#fff!important}
+          section.panel svg{background:rgba(22,35,63,.85)!important}
+          section.panel .g11-donut{clip-path:circle(50%);overflow:hidden;background:transparent!important}
+          section.panel div:has(.g11-donut){background:transparent!important;border:0!important;box-shadow:none!important}
+          section.panel .g11-row b{white-space:normal!important;overflow-wrap:anywhere;text-align:left}
+          .pd{background:linear-gradient(155deg,rgba(22,35,63,.94),rgba(18,36,77,.90))!important}.pd article{background:linear-gradient(150deg,rgba(30,48,87,.82),rgba(22,35,63,.88))!important}.pd article:nth-of-type(even){background:linear-gradient(150deg,rgba(15,26,51,.90),rgba(18,36,77,.88))!important}
+          '''
+          g=pathlib.Path('resources/views/exams/partials/gr11-analytics.blade.php'); s=g.read_text()
+          if 'myresults-v9' not in s: s=s.replace('</style>',css+'</style>',1)
+          js='''<script>/* myresults-heat-popup-v9 */
+          document.addEventListener('click',function(e){var c=e.target.closest('section.panel span[title]');if(!c)return;e.stopPropagation();var title=c.getAttribute('title')||'';var m=title.match(/^(.+?)\s+(-?[\d.]+)%$/);var code=m?m[1]:title;var cells=[];document.querySelectorAll('section.panel span[title]').forEach(function(x){var t=x.getAttribute('title')||'';var mm=t.match(/^(.+?)\s+(-?[\d.]+)%$/);if(mm&&mm[1]===code)cells.push(parseFloat(mm[2]));});var isObj=/^(OT|CT)-/.test(code);var subjects=isObj?['Physics','Chemistry','Biology']:['Maths','Physics','Chemistry','Biology','English','Pet'];var maxes=isObj?[180,180,360]:[];var rows=[],total=0,max=0;cells.forEach(function(pct,i){var sub=subjects[i]||('Subject '+(i+1));if(isObj&&maxes[i]){var mk=Math.round(pct/100*maxes[i]);rows.push(sub+': '+mk+'/'+maxes[i]+' ('+pct+'%)');total+=mk;max+=maxes[i];}else{rows.push(sub+': '+pct+'%');total+=pct;}});var rank='';document.querySelectorAll('[aria-label]').forEach(function(x){var a=x.getAttribute('aria-label')||'';var rm=a.match(new RegExp('^'+code+'[^0-9]*[Rr]ank\\s*(\\d+)'));if(rm)rank=rm[1];});var pop=document.getElementById('g11HeatPop');if(pop)pop.remove();pop=document.createElement('div');pop.id='g11HeatPop';var totalTxt=isObj?(total+'/'+max+' ('+(max?(total/max*100).toFixed(1):0)+'%)'):(cells.length?(total/cells.length).toFixed(1)+'% average':'');pop.innerHTML='<button aria-label="Close" style="float:right;background:transparent;border:0;color:#fff;font-size:22px;cursor:pointer">\u00d7</button><h3 style="margin:0 0 10px;color:#fff">'+code+'</h3><p><b>Total:</b> '+totalTxt+'</p>'+(rank?'<p><b>Rank:</b> '+rank+'</p>':'')+'<p><b>Subject marks</b></p><ul style="margin:6px 0;padding-left:18px">'+rows.map(function(r){return '<li>'+r+'</li>';}).join('')+'</ul>';pop.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;min-width:290px;max-width:92vw;background:linear-gradient(155deg,rgba(22,35,63,.96),rgba(18,36,77,.94));color:#fff;border:1px solid rgba(125,211,252,.4);border-radius:20px;padding:20px;box-shadow:0 24px 60px rgba(2,6,23,.55);backdrop-filter:blur(18px)';pop.querySelector('button').onclick=function(){pop.remove();};document.body.appendChild(pop);},true);
+          </script>'''
+          if 'myresults-heat-popup-v9' not in s: s=s.rstrip()+'\n'+js+'\n'
+          g.write_text(s)
+          w=pathlib.Path('resources/views/layouts/workspace.blade.php'); t=w.read_text()
+          gcss='''/* site-blue-v9 exact existing website navy */ body{background:radial-gradient(900px 500px at 85% -10%,rgba(30,58,138,.55),transparent),linear-gradient(160deg,#0b142b,#12244d)!important;color:#fff!important} section,article,.panel,.card,.tile,details{background:linear-gradient(150deg,rgba(30,48,87,.72),rgba(22,35,63,.86))!important;color:#fff!important;border-color:rgba(125,211,252,.30)!important;backdrop-filter:blur(16px)}'''
+          if 'site-blue-v9' not in t: t=t.replace('</style>',gcss+'</style>',1); w.write_text(t)
+          print('v9 patched')
+          PY
+      - name: Publish to main and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/app/Services /tmp/patched/resources/views/layouts /tmp/patched/resources/views/exams/partials
+          cp app/Services/Gr11Analytics.php /tmp/patched/app/Services/
+          cp resources/views/layouts/workspace.blade.php /tmp/patched/resources/views/layouts/
+          cp resources/views/exams/partials/gr11-analytics.blade.php /tmp/patched/resources/views/exams/partials/
+          cp resources/views/exams/gr11-analytics.blade.php /tmp/patched/resources/views/exams/ 2>/dev/null || true
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/app /tmp/patched/resources .
+          git add app/Services/Gr11Analytics.php resources/views/layouts/workspace.blade.php resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/gr11-analytics.blade.php
+          git commit -m 'My Results: exact website navy blue, remaining English, heatmap popup fix' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz app/Services/Gr11Analytics.php resources/views/layouts/workspace.blade.php resources/views/exams/partials/gr11-analytics.blade.php
+      - name: Deploy to all roots and verify
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q myresults-v9 "$root/resources/views/exams/partials/gr11-analytics.blade.php" && echo marker-v9-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
