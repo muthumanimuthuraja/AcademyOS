@@ -1,0 +1,84 @@
+name: tmp site blue v7 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy7.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Whole site landing blue, circle rectangle, heatmap popup, remove subjective tab
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php resources/views/exams/partials/gr11-analytics.blade.php
+          python3 <<'PY'
+          import pathlib
+          global_css='''
+          /* site-blue-v7 exact landing colours only, no white bg, letters adapt */
+          :root,html[data-theme=light],html[data-theme=dark]{--bg:#0b142b;--panel:rgba(30,58,138,.45);--ink:#ffffff;--muted:#cbd5e1;--line:rgba(125,211,252,.35);--accent:#7dd3fc;--nav:#0b142b}
+          body{background:radial-gradient(900px 500px at 85% -10%,rgba(59,130,246,.45),transparent),linear-gradient(160deg,#0b142b,#12244d)!important;color:#fff!important}
+          section,article,.panel,.card,.tile{background:linear-gradient(150deg,rgba(59,130,246,.28),rgba(30,58,138,.45))!important;color:#fff!important;border-color:rgba(125,211,252,.35)!important;backdrop-filter:blur(16px)}
+          h1,h2,h3,h4{color:#fff!important}p,li,label,small{color:#e2e8f0}a{color:#7dd3fc}
+          input,select,textarea{background:rgba(11,20,43,.78)!important;color:#fff!important;border-color:rgba(125,211,252,.4)!important}
+          table td{background:rgba(30,58,138,.42)!important;color:#fff!important}table th{color:#bae6fd!important;background:transparent!important}
+          '''
+          for f in ['resources/views/layouts/workspace.blade.php','resources/views/layouts/portal-styles.blade.php','resources/views/layouts/visual-styles.blade.php']:
+              p=pathlib.Path(f)
+              if not p.exists(): print('skip',f); continue
+              s=p.read_text()
+              if 'site-blue-v7' in s: continue
+              if '</style>' in s: s=s.replace('</style>',global_css+'</style>',1)
+              elif '</head>' in s: s=s.replace('</head>','<style>'+global_css+'</style></head>',1)
+              else: s=s+'<style>'+global_css+'</style>'
+              p.write_text(s); print('global blue',f)
+          g=pathlib.Path('resources/views/exams/partials/gr11-analytics.blade.php'); s=g.read_text()
+          css='''
+          /* myresults-v7 remove rectangle behind circles only, remove subjective tab, heatmap popup */
+          section.panel div:has(.g11-donut){background:transparent!important;border:0!important;box-shadow:none!important}
+          [data-g11tab=subjective]{display:none!important}section.panel[data-g11panel=subjective]{display:none!important}
+          section.panel span[title]{cursor:pointer}
+          '''
+          if 'myresults-v7' not in s: s=s.replace('</style>',css+'</style>',1)
+          js='''<script>/* myresults-heat-popup-v7 objective and subjective */
+          document.addEventListener('click',function(e){var c=e.target.closest('section.panel span[title]');var pop=document.getElementById('g11HeatPop');if(!c){if(pop&&!e.target.closest('#g11HeatPop'))pop.remove();return;}var title=c.getAttribute('title')||'';var m=title.match(/^(\S+)\s+(.+?)\s+(-?[\d.]+)\/(\d+)/);var code=m?m[1]:title;var rows=[],total=0,max=0;document.querySelectorAll('section.panel span[title]').forEach(function(x){var t=x.getAttribute('title')||'';var mm=t.match(/^(\S+)\s+(.+?)\s+(-?[\d.]+)\/(\d+)/);if(mm&&mm[1]===code){var r=mm[2]+': '+mm[3]+'/'+mm[4];if(rows.indexOf(r)<0){rows.push(r);total+=parseFloat(mm[3]);max+=parseFloat(mm[4]);}}});var rank='';var rm=document.body.innerText.match(new RegExp(code.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'[^\\n]{0,90}?Rank\\s*(\\d+)','i'));if(rm)rank=rm[1];if(pop)pop.remove();pop=document.createElement('div');pop.id='g11HeatPop';pop.innerHTML='<button aria-label="Close" style="float:right;background:transparent;border:0;color:#fff;font-size:22px;cursor:pointer">\u00d7</button><h3 style="margin:0 0 10px;color:#fff">'+code+'</h3><p><b>Total:</b> '+total+'/'+max+(max?' ('+(total/max*100).toFixed(1)+'%)':'')+'</p>'+(rank?'<p><b>Rank:</b> '+rank+'</p>':'')+'<p><b>Subject marks</b></p><ul style="margin:6px 0;padding-left:18px">'+rows.map(function(r){return '<li>'+r+'</li>';}).join('')+'</ul>';pop.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;min-width:290px;max-width:92vw;background:linear-gradient(155deg,rgba(30,58,138,.90),rgba(2,132,199,.74));color:#fff;border:1px solid rgba(255,255,255,.42);border-radius:20px;padding:20px;box-shadow:0 24px 60px rgba(2,6,23,.55);backdrop-filter:blur(18px)';pop.querySelector('button').onclick=function(){pop.remove();};document.body.appendChild(pop);});
+          </script>'''
+          if 'myresults-heat-popup-v7' not in s: s=s.rstrip()+'\n'+js+'\n'
+          g.write_text(s); print('v7 patched')
+          PY
+          git diff --stat
+      - name: Publish to main and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/layouts /tmp/patched/resources/views/exams/partials
+          cp resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php /tmp/patched/resources/views/layouts/ 2>/dev/null || true
+          cp resources/views/exams/partials/gr11-analytics.blade.php /tmp/patched/resources/views/exams/partials/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/layouts/visual-styles.blade.php resources/views/exams/partials/gr11-analytics.blade.php
+          git diff --cached --stat
+          git commit -m 'Site: exact landing blue frosted theme, heatmap popup, remove subjective tab' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/layouts/workspace.blade.php resources/views/layouts/portal-styles.blade.php resources/views/exams/partials/gr11-analytics.blade.php
+      - name: Deploy to all roots and verify
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q site-blue-v7 "$root/resources/views/layouts/workspace.blade.php" && echo marker-site-blue-ok; grep -q myresults-heat-popup-v7 "$root/resources/views/exams/partials/gr11-analytics.blade.php" && echo marker-popup-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
