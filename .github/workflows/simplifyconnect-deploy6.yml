@@ -1,0 +1,130 @@
+name: tmp myresults english blue v6 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy6.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tanglish to English and blue frosted theme
+        run: |
+          git fetch origin main
+          git checkout origin/main -- app/Services/Gr11Analytics.php resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/gr11-analytics.blade.php resources/views/exams/partials/parent-dashboard.blade.php
+          python3 <<'PY'
+          import pathlib, re
+          files=['app/Services/Gr11Analytics.php','resources/views/exams/partials/gr11-analytics.blade.php','resources/views/exams/gr11-analytics.blade.php','resources/views/exams/partials/parent-dashboard.blade.php']
+          rep={
+          'Objective \u2014 ella test-um':'Objective \u2014 all tests',
+          'Subjective \u2014 ella exam, ella subject-um':'Subjective \u2014 all exams, all subjects',
+          'Detail venumna keela tab click pannunga.':'Click a tab below for details.',
+          'Objective subject average-la irundhu.':'From the objective subject average.',
+          'Absent average-la seraadhu.':'Absences are not counted in the average.',
+          'Own average vida ':'Difference from own average: ',
+          'Subject averages-kulla difference.':'Difference between subject averages.',
+          'Rank Excel-la irundhu.':'Rank from the Excel file.',
+          'Kammi na scores close-a irukku.':'Lower means the scores are close together.',
+          'Subjective subject average-la lowest.':'Lowest subjective subject average.',
+          'Subjective subject average-la highest.':'Highest subjective subject average.',
+          'Plus na last tests average adhigam.':'Plus means the recent tests average is higher.',
+          'Excel subject score zero-ku keela irundha count. Wrong-answer count Excel-la illa.':'Count of subject scores below zero in Excel. Wrong-answer count is not in Excel.',
+          'Latest total-la irundhu. Target tier neenga kuduthadhu.':'From the latest total. Target tier set by you.',
+          'Excel-la AB / blank.':'AB / blank in Excel.',
+          'Rendum complete irundha mattum.':'Only when both are complete.',
+          'Own NEET students-kulla position.':'Position among NEET students.',
+          'Plus na track average vida mela.':'Plus means above the track average.',
+          'Track avg vida ':'Above track average by ',
+          'Topper avg vida ':'Behind topper average by ',
+          ' pinnadi':'',
+          '+ ku ':'+ needs ',
+          'ella test-um':'all tests','ella exam':'all exams','ella subject-um':'all subjects',
+          'average-la irundhu':'from the average','Excel-la irundhu':'from Excel','total-la irundhu':'from the total',
+          'average-la seraadhu':'not counted in the average','average-la lowest':'average is lowest','average-la highest':'average is highest',
+          'students-kulla':'among students','averages-kulla':'between averages','zero-ku keela':'below zero',
+          'close-a irukku':'are close together','complete irundha mattum':'only when complete',
+          'neenga kuduthadhu':'set by you','venumna':'if needed','pannunga':'please','keela tab':'tab below',
+          'adhigam':'higher','Kammi':'Lower','kammi':'lower','mattum':'only','irundhu':'from','vida':'than','ella':'all',
+          }
+          for f in files:
+              p=pathlib.Path(f)
+              if not p.exists(): print('skip',f); continue
+              s=p.read_text(); orig=s
+              for a,b in sorted(rep.items(),key=lambda x:-len(x[0])):
+                  s=s.replace(a,b)
+              if s!=orig: p.write_text(s); print('translated',f)
+          # scan remaining tanglish candidates
+          words=['irundhu','venumna','pannunga','seraadhu','kuduthadhu','adhigam','pinnadi','mattum','irukku','keela','mela ','-la ','-ku ','-kulla','ella ']
+          for f in files:
+              p=pathlib.Path(f)
+              if not p.exists(): continue
+              for i,line in enumerate(p.read_text().splitlines(),1):
+                  if any(w in line for w in words) and 'myresults' not in line:
+                      print('REMAIN',f,i,line.strip()[:220])
+          # blue frosted theme, white words, no white boxes, all sections
+          css='''
+          /* myresults-blue-v6 frosted landing blue blurred, white words, no white boxes */
+          section.panel[data-g11panel]{background:linear-gradient(155deg,rgba(30,64,175,.78),rgba(2,132,199,.58))!important;color:#fff!important;border:1px solid rgba(255,255,255,.35);border-radius:22px;padding:20px;box-shadow:0 18px 45px rgba(2,6,23,.35);backdrop-filter:blur(18px) saturate(1.3)}
+          section.panel[data-g11panel] h2,section.panel[data-g11panel] h3,section.panel[data-g11panel] h4{color:#fff!important}
+          section.panel[data-g11panel] p,section.panel[data-g11panel] small,section.panel[data-g11panel] span,section.panel[data-g11panel] li{color:#e0f2fe!important}
+          section.panel .g11-card,section.panel .g11-metric,section.panel .g11-row{background:linear-gradient(150deg,rgba(59,130,246,.42),rgba(30,64,175,.42))!important;border:1px solid rgba(255,255,255,.35)!important;color:#fff!important;border-radius:18px;box-shadow:0 10px 28px rgba(2,6,23,.28);backdrop-filter:blur(14px)}
+          section.panel .g11-row:nth-of-type(even),section.panel .g11-card:nth-of-type(even){background:linear-gradient(150deg,rgba(15,23,42,.45),rgba(30,58,138,.55))!important}
+          section.panel[data-g11panel=summary] .g11-row{display:inline-flex!important;width:calc(25% - 12px);margin:0 8px 10px 0;vertical-align:top;min-height:138px;height:138px;box-sizing:border-box;overflow:hidden;flex-direction:column;justify-content:space-between;gap:8px;padding:14px}
+          section.panel .g11-row b,section.panel .g11-card b{color:#fff!important}
+          section.panel table{border-collapse:separate;border-spacing:0 6px;width:100%}
+          section.panel th{color:#bae6fd!important;background:transparent!important;text-align:left;padding:8px 10px}
+          section.panel td{background:rgba(30,64,175,.45)!important;color:#fff!important;padding:9px 10px;border-top:1px solid rgba(255,255,255,.25);border-bottom:1px solid rgba(255,255,255,.25)}
+          section.panel td:first-child{border-radius:12px 0 0 12px;font-weight:700}section.panel td:last-child{border-radius:0 12px 12px 0}
+          section.panel .g11-donut b{background:rgba(30,64,175,.85)!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+          section.panel svg{background:rgba(30,64,175,.35)!important;border-radius:16px}
+          section.panel[data-g11panel=metrics] summary{color:#fff!important}
+          .g11-mobj .g11-row,.g11-msub .g11-row{background:linear-gradient(150deg,rgba(59,130,246,.45),rgba(30,64,175,.48))!important;color:#fff!important}
+          .g11-mobj .g11-row:nth-of-type(even),.g11-msub .g11-row:nth-of-type(even){background:linear-gradient(150deg,rgba(15,23,42,.48),rgba(30,58,138,.58))!important}
+          .g11-mobj .g11-row b,.g11-msub .g11-row b{color:#fff!important}
+          @media(max-width:900px){section.panel[data-g11panel=summary] .g11-row{width:calc(50% - 12px)}}
+          @media(max-width:520px){section.panel[data-g11panel=summary] .g11-row{width:100%;margin-right:0}}
+          '''
+          g=pathlib.Path('resources/views/exams/partials/gr11-analytics.blade.php'); s=g.read_text()
+          if 'myresults-blue-v6' not in s: s=s.replace('</style>',css+'</style>',1); g.write_text(s)
+          pd='''/* myresults-blue-v6 parent blue frosted white words, what-to-do-next equal top box */ .pd{background:linear-gradient(155deg,rgba(30,64,175,.78),rgba(2,132,199,.58))!important;color:#fff!important;backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.35)} .pd h2,.pd h3,.pd h4{color:#fff!important} .pd p,.pd li,.pd span,.pd small{color:#e0f2fe!important} .pd div:has(>article){align-items:stretch!important} .pd article{background:linear-gradient(150deg,rgba(59,130,246,.42),rgba(30,64,175,.45))!important;border:1px solid rgba(255,255,255,.35)!important;color:#fff!important;border-radius:18px;box-shadow:0 10px 28px rgba(2,6,23,.28);backdrop-filter:blur(14px);height:100%!important;min-height:168px;box-sizing:border-box} .pd article:nth-of-type(even){background:linear-gradient(150deg,rgba(15,23,42,.45),rgba(30,58,138,.55))!important}'''
+          p=pathlib.Path('resources/views/exams/partials/parent-dashboard.blade.php'); t=p.read_text()
+          if 'myresults-blue-v6' not in t and '</style>' in t: t=t.replace('</style>',pd+'</style>',1); p.write_text(t)
+          print('blue v6 patched')
+          PY
+          git diff --stat
+      - name: Publish to main and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/app/Services /tmp/patched/resources/views/exams/partials
+          cp app/Services/Gr11Analytics.php /tmp/patched/app/Services/
+          cp resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/partials/parent-dashboard.blade.php /tmp/patched/resources/views/exams/partials/
+          cp resources/views/exams/gr11-analytics.blade.php /tmp/patched/resources/views/exams/ 2>/dev/null || true
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/app /tmp/patched/resources .
+          git add app/Services/Gr11Analytics.php resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/partials/parent-dashboard.blade.php resources/views/exams/gr11-analytics.blade.php
+          git diff --cached --stat
+          git commit -m 'My Results: English text, frosted blue theme, white words' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz app/Services/Gr11Analytics.php resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/partials/parent-dashboard.blade.php
+      - name: Deploy to all roots and verify
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q myresults-blue-v6 "$root/resources/views/exams/partials/gr11-analytics.blade.php" && echo marker-blue-v6-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
