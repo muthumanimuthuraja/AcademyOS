@@ -34,6 +34,23 @@ class StaffScheduleController
             ->get(['id','emp_id','name','department','is_schedule_creator','user_id']);
         $names = $allStaff->pluck('name','id')->all();
         $data = $this->withYearlyTeachers($tenant->id, $date, $data, $allStaff);
+        // faculty-own-only-v29: linked faculty (non-editor) sees own timetable only.
+        if (!$canEdit && $staff) {
+            $ownId = (int) $staff->id;
+            foreach (($data['sections'] ?? []) as $si => $section) {
+                $isTeachers = stripos((string) ($section['title'] ?? ''), 'teacher') !== false;
+                foreach (($section['rows'] ?? []) as $ri => $row) {
+                    if ($isTeachers && strcasecmp(trim((string) ($row['label'] ?? '')), trim((string) $staff->name)) !== 0) { unset($data['sections'][$si]['rows'][$ri]); continue; }
+                    foreach (($row['cells'] ?? []) as $ci => $cell) {
+                        if (isset($cell['teachers']) && is_array($cell['teachers'])) $data['sections'][$si]['rows'][$ri]['cells'][$ci]['teachers'] = array_values(array_filter($cell['teachers'], fn ($id) => (int) $id === $ownId));
+                        if (isset($cell['teacher_text'])) $data['sections'][$si]['rows'][$ri]['cells'][$ci]['teacher_text'] = stripos((string) $cell['teacher_text'], (string) $staff->name) !== false ? (string) $staff->name : '';
+                    }
+                }
+                if (isset($data['sections'][$si]['rows'])) $data['sections'][$si]['rows'] = array_values($data['sections'][$si]['rows']);
+            }
+            $allStaff = $allStaff->where('id', $ownId)->values();
+            $names = [$ownId => $staff->name];
+        }
         // Free Period Finder / auto-suggest for Prime 6-10.
         $finderTeacher = (int) $request->query('finder_teacher', 0);
         $finderClass = $request->query('finder_class', '6 PRIME');

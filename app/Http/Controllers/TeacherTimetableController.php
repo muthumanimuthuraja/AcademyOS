@@ -33,8 +33,8 @@ class TeacherTimetableController
         if (!isset(TeacherTimetable::WEEKDAYS[$weekday])) $weekday = 1;
         return response()->view('staff.yearly-timetable', [
             'tenant'=>$tenant,'weekday'=>$weekday,'canEdit'=>$canEdit,'isAdmin'=>$isAdmin,
-            'allStaff'=>$this->staffList($tenant->id),
-            'map'=>TeacherTimetable::forWeekday($tenant->id,$weekday),
+            'allStaff'=>!$canEdit&&$staff?$this->staffList($tenant->id)->where('id',(int)$staff->id)->values():$this->staffList($tenant->id), // faculty-own-only-v29
+            'map'=>!$canEdit&&$staff?array_intersect_key(TeacherTimetable::forWeekday($tenant->id,$weekday),[(int)$staff->id=>true]):TeacherTimetable::forWeekday($tenant->id,$weekday),
             'periods'=>TeacherTimetable::PERIODS,'weekdays'=>TeacherTimetable::WEEKDAYS,
         ])->header('Cache-Control','private, no-store');
     }
@@ -80,10 +80,10 @@ class TeacherTimetableController
 
     public function download(Request $request, Tenant $tenant, MockPdfExcelWriter $writer)
     {
-        $this->actor($request,$tenant);
+        [$staff,$isAdmin,$canEdit]=$this->actor($request,$tenant);
         $headers = array_merge(['Emp ID','Name','Weekday'], TeacherTimetable::columnLabels());
         $rows = [];
-        foreach ($this->staffList($tenant->id) as $s) {
+        foreach ((!$canEdit&&$staff?$this->staffList($tenant->id)->where('id',(int)$staff->id):$this->staffList($tenant->id)) as $s) {
             foreach (TeacherTimetable::WEEKDAYS as $wd=>$dayName) {
                 $map = TeacherTimetable::forWeekday($tenant->id,$wd)[$s->id] ?? [];
                 $row = [$s->emp_id,$s->name,$dayName];
