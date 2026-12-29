@@ -1,10 +1,1 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Submitted · {{ $exam->title }}</title>@include('layouts.brand-head')</head>
-<body style="font-family:system-ui,sans-serif;max-width:640px;margin:10vh auto;padding:24px">
-<h1>Exam submitted</h1>
-<p>Your answers for <strong>{{ $exam->title }}</strong> are submitted.</p>
-@php $sched = app(\App\Services\MockExamSettings::class)->scheduleLabel($exam); @endphp
-@isset($ownScore)<p style="font-size:1.4rem"><strong>Your score: {{ $ownScore }} / {{ $ownMax }}</strong></p>@endisset
-<p>Rank, answers and solutions will appear here after your faculty publishes the result.@if($sched) {{ $sched }}.@endif</p>
-<p><a href="{{ route('student.results.index') }}">← All my exam results</a></p>
-</body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Submitted - {{ $exam->title }}</title>@include('layouts.brand-head')<style>body{font-family:system-ui,sans-serif;background:#0b142b;color:#fff;margin:0;padding:24px}.box{max-width:640px;margin:8vh auto;background:#1f2a44;border:1px solid rgba(148,163,184,.35);border-radius:20px;padding:28px}a{color:#7dd3fc}.score{font-size:2rem;font-weight:800}.sub{display:flex;gap:12px;flex-wrap:wrap}.sub div{background:#16233f;border-radius:14px;padding:12px 16px}</style></head><body><div class="box"><h1>Your result</h1><p><strong>{{ $exam->title }}</strong> - submitted.</p>@php $sched = app(\App\Services\MockExamSettings::class)->scheduleLabel($exam); @endphp @isset($ownScore)<p class="score">Score: {{ $ownScore }} / {{ $ownMax }}</p>@endisset @if(!empty($ownSubjects))<div class="sub">@foreach($ownSubjects as $k=>$v)<div><strong>{{ ucfirst($k) }}</strong><br>{{ is_array($v) ? ($v['marks'] ?? $v['score'] ?? '') : $v }}</div>@endforeach</div>@endif<p>Rank, answers and solutions will appear here after your faculty publishes the result.@if($sched) {{ $sched }}.@endif</p><p><a href="{{ route('student.results.index') }}">All my exam results</a></p></div></body></html>

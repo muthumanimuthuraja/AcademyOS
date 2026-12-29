@@ -17,7 +17,7 @@
     @include('layouts.portal-styles')
     @include('layouts.visual-styles')
     @include('layouts.brand-head')
-</head>
+<style id="green-remove-v79">body *{box-shadow:none!important;text-shadow:none!important}main article,main details,main section{background:#1f2a44!important;border-color:rgba(148,163,184,.35)!important}main article::before,main article::after,main section::before,main section::after,main details::before,main details::after{box-shadow:none!important;border:none!important;background:transparent!important}main section article:nth-of-type(-n+4){border:none!important;background:#1f2a44!important}html[data-box=light] main article,html[data-box=light] main details,html[data-box=light] main section{background:#ffffff!important}html[data-box=light] main section article:nth-of-type(-n+4){background:#ffffff!important;border:none!important}nav a,main a{box-shadow:none!important}</style><style id="landing-cards-v79">main nav a{background:#1f2a44!important;border:1px solid rgba(148,163,184,.35)!important;box-shadow:none!important;outline:none!important}main nav a:hover{border-color:rgba(249,115,22,.85)!important;box-shadow:0 0 0 2px rgba(249,115,22,.85),0 0 18px rgba(249,115,22,.55)!important}</style></head>
 <body class="entry-page">@include('layouts.app-loading')
     <a class="entry-skip" href="#main">Skip to content</a>
     <header class="entry-header entry-wrap">
