@@ -105,5 +105,13 @@ if(dark&&L>0.82){el.style.setProperty('background','#16233f','important');el.sty
 function run(){paint();setTimeout(paint,400);setTimeout(paint,1200);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 document.addEventListener('click',function(){setTimeout(paint,250);setTimeout(paint,700);},true);})();</script>
+<script>/* parents-ready-gradient-v49 */(function(){function lum(el){var cs=getComputedStyle(el);var s=(cs.backgroundImage||'')+' '+(cs.backgroundColor||'');var m=s.match(/rgba?\(\s*([0-9.]+)[, ]+([0-9.]+)[, ]+([0-9.]+)(?:[,/ ]+([0-9.]+))?\)/);if(!m)return null;if(m[4]!==undefined&&parseFloat(m[4])<0.15&&s.indexOf('gradient')<0)return null;return (0.2126*m[1]+0.7152*m[2]+0.0722*m[3])/255;}
+function paint(){var light=document.documentElement.classList.contains('sc-light');var dark=document.documentElement.classList.contains('sc-dark');if(!light&&!dark)return;
+document.querySelectorAll('main div,main article,main section,main details,main li').forEach(function(el){var r=el.getBoundingClientRect();if(r.width<90||r.height<42)return;var cls=(el.className||'').toString().toLowerCase();if(/heat|bar|chart|tablist|progress|fill|track|circle|ring/.test(cls))return;if(el.querySelector('svg,canvas,table'))return;var L=lum(el);if(L===null)return;
+if(light&&L<0.4){el.style.setProperty('background','#ffffff','important');el.style.setProperty('background-image','none','important');el.style.setProperty('color','#0f172a','important');el.querySelectorAll('*').forEach(function(n){n.style.setProperty('color','#334155','important');});}
+if(dark&&L>0.82){el.style.setProperty('background','#16233f','important');el.style.setProperty('background-image','none','important');el.style.setProperty('color','#ffffff','important');el.querySelectorAll('*').forEach(function(n){n.style.setProperty('color','#e2e8f0','important');});}});}
+function run(){paint();var n=0;var iv=setInterval(function(){paint();if(++n>6)clearInterval(iv);},700);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+document.addEventListener('click',function(){setTimeout(paint,200);setTimeout(paint,600);setTimeout(paint,1200);},true);})();</script>
 </body>
 </html>
