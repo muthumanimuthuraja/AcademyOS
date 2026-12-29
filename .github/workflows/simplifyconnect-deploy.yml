@@ -50,7 +50,7 @@ jobs:
           echo "main_sha=$(git rev-parse HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
           sha256sum resources/analytics/gr11-aa.json
           tar -czf /tmp/gr11-aa-corrected.tgz resources/analytics/gr11-aa.json
-      - name: Deploy both live copies, import and verify Britney
+      - name: Deploy live copies, import and verify Britney
         env:
           SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
           SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
@@ -86,7 +86,6 @@ jobs:
               test "$actual" = "$EXPECTED_SHA"
               cd "$dir"
               php artisan view:clear || true
-              php artisan tinker --execute='foreach(DB::table("tenants")->select("id","slug")->orderBy("id")->get() as $t){echo "tenant ".$t->id." ".$t->slug."\n";}'
               slugs=$(php artisan tinker --execute='$rows=DB::table("student_records as s")->join("academic_batches as b","b.id","=","s.academic_batch_id")->join("branches","branches.id","=","b.branch_id")->join("tenants as t","t.id","=","branches.tenant_id")->where("s.roll","AA-11215")->select("t.slug")->distinct()->get(); foreach($rows as $r){echo $r->slug."\n";}' | tr -d '\r' | grep -E '^[A-Za-z0-9-]+$' || true)
               echo "britney_tenant_slugs=$slugs"
               if [ -z "$slugs" ]; then
@@ -99,12 +98,12 @@ jobs:
                   imported=$((imported+1))
                 done
               fi
-              php artisan tinker --execute='$rows=DB::table("student_records as s")->join("academic_batches as b","b.id","=","s.academic_batch_id")->join("branches","branches.id","=","b.branch_id")->join("tenants as t","t.id","=","branches.tenant_id")->where("s.roll","AA-11215")->select("t.id as tenant_id","t.slug","s.id as record_id")->get(); if($rows->isEmpty()){echo "britney_record none\n";} foreach($rows as $r){$o=DB::table("objective_marks")->where("tenant_id",$r->tenant_id)->where("student_record_id",$r->record_id); $ot9=(clone $o)->whereIn("label",["OT-9","OT-09"])->first(); $s=DB::table("subjective_marks")->where("tenant_id",$r->tenant_id)->where("student_record_id",$r->record_id)->count(); $to=DB::table("objective_marks")->where("tenant_id",$r->tenant_id)->count(); $ts=DB::table("subjective_marks")->where("tenant_id",$r->tenant_id)->count(); echo "britney tenant=".$r->slug." record=".$r->record_id." objective_rows=".(clone $o)->count()." present=".(clone $o)->where("absent",0)->count()." absent=".(clone $o)->where("absent",1)->count()." subjective_rows=".$s." tenant_objective_rows=".$to." tenant_subjective_rows=".$ts." ot9=".($ot9 ? $ot9->label." ".$ot9->total."/".$ot9->max." rank=".($ot9->rank ?? "-")." absent=".$ot9->absent : "missing")."\n"; if(!$ot9 || (int)$ot9->total!==295){exit(1);} }'
+              php artisan tinker --execute='$rows=DB::table("student_records as s")->join("academic_batches as b","b.id","=","s.academic_batch_id")->join("branches","branches.id","=","b.branch_id")->join("tenants as t","t.id","=","branches.tenant_id")->where("s.roll","AA-11215")->select("t.id as tenant_id","t.slug","s.id as record_id")->get(); if($rows->isEmpty()){echo "britney_record none\n";} foreach($rows as $r){$o=DB::table("objective_marks")->where("tenant_id",$r->tenant_id)->where("student_record_id",$r->record_id); $ot9=(clone $o)->whereIn("label",["OT-9","OT-09"])->first(); $s=DB::table("subjective_marks")->where("tenant_id",$r->tenant_id)->where("student_record_id",$r->record_id)->count(); $to=DB::table("objective_marks")->where("tenant_id",$r->tenant_id)->count(); $ts=DB::table("subjective_marks")->where("tenant_id",$r->tenant_id)->count(); echo "britney tenant=".$r->slug." record=".$r->record_id." objective_rows=".(clone $o)->count()." present=".(clone $o)->where("absent",0)->count()." absent=".(clone $o)->where("absent",1)->count()." subjective_rows=".$s." tenant_objective_rows=".$to." tenant_subjective_rows=".$ts." ot9=".($ot9 ? $ot9->label." ".$ot9->total."/".$ot9->max_marks." rank=".($ot9->rank ?? "-")." absent=".$ot9->absent : "missing")."\n"; if(!$ot9 || (int)$ot9->total!==295){exit(1);} }'
               deployed=$((deployed+1))
             fi
           done
           echo "deployed_copies=$deployed imported_tenants=$imported"
-          test "$deployed" -eq 2
+          test "$deployed" -eq 3
           test "$imported" -ge 1
           REMOTE
           curl -fsS -o /dev/null -w "simplifyconnect login %{http_code}\n" https://simplifyconnect.in/login
