@@ -1,0 +1,92 @@
+name: tmp december admn match v84 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy84.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: December admn match all v84
+        run: |
+          git fetch origin main
+          git checkout origin/main -- storage/app/attendance/gr11-aa-attendance-2026-12-29.json
+          pip install -q openpyxl
+          python3 <<'PY'
+          import json,re,glob,openpyxl
+          def norm(x): return re.sub(r'[^A-Z0-9]','',str(x or '').upper())
+          def num(x):
+              try: return float(x)
+              except: return None
+          old=json.load(open('storage/app/attendance/gr11-aa-attendance-2026-12-29.json'))
+          students=[];by_admn={};by_name={}
+          for s in old.get('students',[]):
+              m={}
+              for k,v in (s.get('months') or {}).items():
+                  if not isinstance(v,dict): continue
+                  present=num(v.get('present_days',v.get('present')));total=num(v.get('working_days',v.get('total')));percent=num(v.get('percent'))
+                  if percent is None and present is not None and total: percent=round(present*100/total,1)
+                  if present is not None or percent is not None:
+                      m['dec' if 'dec' in str(k).lower() else 'nov']={'present':present,'total':total,'percent':percent}
+              s=dict(s);s['months']=m;students.append(s)
+              if s.get('admn_no'): by_admn[norm(s['admn_no'])]=s
+              by_name[norm(s.get('attendance_name'))]=s;by_name[norm(s.get('name'))]=s
+          print('base students',len(students))
+          x=glob.glob('storage/app/attendance/*.xlsx')[0]
+          wb=openpyxl.load_workbook(x,data_only=True);ws=wb.worksheets[0]
+          matched=added=0
+          for row in ws.iter_rows(values_only=True):
+              cells=[str(c).strip() if c is not None else '' for c in row]
+              mi=[i for i,c in enumerate(cells) if 'nov' in c.lower() or 'dec' in c.lower()]
+              if not mi or len(cells)<3: continue
+              mi=mi[0];key='dec' if 'dec' in cells[mi].lower() else 'nov'
+              admn=cells[1];name=cells[2]
+              total=num(cells[mi+1]) if len(cells)>mi+1 else None
+              present=num(cells[mi+2]) if len(cells)>mi+2 else None
+              if present is None: continue
+              s=by_admn.get(norm(admn)) or by_name.get(norm(name))
+              if s is None:
+                  s={'name':name,'attendance_name':name,'admn_no':admn,'roll':'','months':{}};students.append(s);by_admn[norm(admn)]=s;by_name[norm(name)]=s;added+=1
+              else: matched+=1
+              s.setdefault('months',{})[key]={'present':present,'total':total,'percent':round(present*100/total,1) if total else None}
+              if admn and not s.get('admn_no'): s['admn_no']=admn
+          print('xlsx matched',matched,'added',added,'total students',len(students))
+          print('with dec',sum(1 for s in students if (s.get('months') or {}).get('dec')),'with nov',sum(1 for s in students if (s.get('months') or {}).get('nov')))
+          for tag in ['VARSHITHA','BRITNEY']:
+              print(tag,[(s.get('name'),s.get('admn_no'),s.get('months')) for s in students if tag in str(s.get('name','')).upper()])
+          json.dump({'students':students},open('storage/app/attendance/attendance-v2.json','w'))
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched && cp storage/app/attendance/attendance-v2.json /tmp/patched/
+          rm -rf storage
+          git fetch origin main
+          git checkout -B main origin/main
+          mkdir -p storage/app/attendance && cp /tmp/patched/attendance-v2.json storage/app/attendance/
+          git add -f storage/app/attendance/attendance-v2.json
+          git commit -m 'December admn match all v84' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz storage/app/attendance/attendance-v2.json
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; ls -l "$root/storage/app/attendance/attendance-v2.json"; rm -f "$root/storage/framework/views/"*.php 2>/dev/null || true; fi
+          done
+          EOS
