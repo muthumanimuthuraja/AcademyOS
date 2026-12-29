@@ -1,0 +1,96 @@
+name: tmp attendance months v15 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy15.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Read nested attendance months
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/academic-progress-sections.blade.php storage/app/attendance/gr11-aa-attendance-2026-12-29.json
+          python3 <<'PY'
+          import pathlib, json, re
+          att=pathlib.Path('storage/app/attendance/gr11-aa-attendance-2026-12-29.json')
+          data=json.loads(att.read_text()); rows=data.get('students') or []
+          print('students',len(rows),'first keys',list(rows[0].keys()) if rows else [])
+          if rows: print('months sample type',type(rows[0].get('months')).__name__, rows[0].get('months'))
+          p=pathlib.Path('resources/views/exams/partials/academic-progress-sections.blade.php'); s=p.read_text()
+          old_start=s.find('{{-- attendance-month-chart-v13')
+          old_end=s.find('@endif',old_start)
+          assert old_start>=0 and old_end>old_start
+          chart='''{{-- attendance-month-chart-v15 Nov Dec month names --}}
+          @php
+            $attFile = storage_path('app/attendance/gr11-aa-attendance-2026-12-29.json');
+            $attRec = null; $attMonths = [];
+            if (file_exists($attFile)) {
+              $attData = json_decode(file_get_contents($attFile), true);
+              $attRows = $attData['students'] ?? $attData['records'] ?? $attData['data'] ?? $attData;
+              $rollCandidates = array_filter([data_get($gr11 ?? [], 'student.roll'), data_get($gr11 ?? [], 'roll'), optional(auth()->user())->roll_number, optional(optional(auth()->user())->studentRecord)->roll_number]);
+              foreach ((array) $attRows as $r) { if (!is_array($r)) continue; $rr = $r['roll'] ?? $r['roll_number'] ?? $r['aa_roll'] ?? null; if ($rr && in_array((string) $rr, array_map('strval', $rollCandidates), true)) { $attRec = $r; break; } }
+            }
+            if ($attRec) {
+              $monthsRaw = $attRec['months'] ?? [];
+              foreach ((array) $monthsRaw as $mKey => $mv) {
+                if (!is_array($mv)) $mv = ['percent' => $mv];
+                $label = $mv['month'] ?? $mv['name'] ?? $mKey;
+                $labelMap = ['nov'=>'November','november'=>'November','2026-11'=>'November','11'=>'November','dec'=>'December','december'=>'December','2026-12'=>'December','12'=>'December'];
+                $mName = $labelMap[strtolower((string) $label)] ?? (preg_match('/^\d{4}-(\d{2})$/', (string) $label, $mm) ? date('F', mktime(0,0,0,(int)$mm[1],1)) : (string) $label);
+                $present = $mv['present'] ?? $mv['present_days'] ?? $mv['days_present'] ?? null;
+                $total = $mv['total'] ?? $mv['working_days'] ?? $mv['total_days'] ?? $mv['days'] ?? null;
+                $pct = $mv['percent'] ?? $mv['percentage'] ?? $mv['pct'] ?? (($present !== null && $total) ? round($present / $total * 100, 1) : null);
+                $attMonths[] = ['name'=>$mName,'present'=>$present,'total'=>$total,'percent'=>$pct];
+              }
+            }
+          @endphp
+          @if($attRec && $attMonths)
+          <div style="display:flex;gap:28px;align-items:flex-end;margin:18px 0;padding:20px;background:linear-gradient(150deg,rgba(30,48,87,.82),rgba(22,35,63,.90));border:1px solid rgba(125,211,252,.32);border-radius:20px;color:#fff;backdrop-filter:blur(14px)">
+            @foreach($attMonths as $m)
+            <div style="text-align:center;min-width:110px">
+              <div style="font-weight:800;font-size:20px">{{ $m['percent'] !== null ? $m['percent'].'%' : '-' }}</div>
+              <div style="height:150px;display:flex;align-items:flex-end;justify-content:center;margin:10px 0"><div style="width:58px;border-radius:14px 14px 6px 6px;background:linear-gradient(180deg,#7dd3fc,#2563eb);height:{{ max(4, min(100, (float)($m['percent'] ?? 0))) }}%"></div></div>
+              <div style="font-weight:800">{{ $m['name'] }}</div>
+              @if($m['present'] !== null)<div style="color:#bfdbfe;font-size:14px">{{ $m['present'] }}{{ $m['total'] ? ' / '.$m['total'].' days' : ' days present' }}</div>@endif
+            </div>
+            @endforeach
+          </div>
+          @endif'''
+          s=s[:old_start]+chart+s[old_end+len('@endif'):]
+          p.write_text(s); print('attendance months v15 patched')
+          PY
+      - name: Publish to main and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials
+          cp resources/views/exams/partials/academic-progress-sections.blade.php /tmp/patched/resources/views/exams/partials/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/exams/partials/academic-progress-sections.blade.php
+          git commit -m 'Attendance: read nested Nov Dec months for dashboard chart' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/exams/partials/academic-progress-sections.blade.php storage/app/attendance/gr11-aa-attendance-2026-12-29.json
+      - name: Deploy to all roots and verify
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q attendance-month-chart-v15 "$root/resources/views/exams/partials/academic-progress-sections.blade.php" && echo marker-attendance-v15-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
