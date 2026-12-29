@@ -1,0 +1,2311 @@
+{
+  "generated": "2026-12-29",
+  "source": "MVM_XI_Monthly_Attendance_Summary.xlsx",
+  "months": [
+    "November 2026",
+    "December 2026"
+  ],
+  "note": "December present days blank in source; November 23 working days",
+  "matched": 81,
+  "aa_total": 81,
+  "unmatched_attendance": [
+    {
+      "section": "XI - A1",
+      "admn_no": "SS748",
+      "name": "BALA DINESH (B)",
+      "present_nov": 23
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS749",
+      "name": "BALAJI (KM)",
+      "present_nov": 23
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS762",
+      "name": "KAVIN (K)",
+      "present_nov": 21
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS763",
+      "name": "KAVIN SANJEEV (A)",
+      "present_nov": 20
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS750",
+      "name": "NAGHUL PRANAV (AS)",
+      "present_nov": 21
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS767",
+      "name": "NAVIN (E)",
+      "present_nov": 18
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS751",
+      "name": "PRABANJAN (P)",
+      "present_nov": 23
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS752",
+      "name": "PRASANNAA (SB)",
+      "present_nov": 20
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS753",
+      "name": "SAI PRAVEEN KUMAR (V)",
+      "present_nov": 21
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS747",
+      "name": "SANJIV KUMAR (S)",
+      "present_nov": 23
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS754",
+      "name": "SUJITH (R)",
+      "present_nov": 20
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS755",
+      "name": "AKSHAYA KAMATCHI (S)",
+      "present_nov": 21
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS756",
+      "name": "HARINI (V)",
+      "present_nov": 21
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS759",
+      "name": "RITHIKA JEYASRI (S)",
+      "present_nov": 18
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS757",
+      "name": "SABRINA (M)",
+      "present_nov": 20
+    },
+    {
+      "section": "XI - A1",
+      "admn_no": "SS758",
+      "name": "SAIDHARSHINI (MS)",
+      "present_nov": 22
+    },
+    {
+      "section": "XI - A2",
+      "admn_no": "SS760",
+      "name": "HARISH (R)",
+      "present_nov": 19
+    },
+    {
+      "section": "XI - A2",
+      "admn_no": null,
+      "name": "ANBUARASU (M)",
+      "present_nov": 15
+    }
+  ],
+  "aa_without_attendance": [],
+  "students": [
+    {
+      "roll": "AA-11101",
+      "name": "BHOOPENDRAN S R",
+      "track": "JEE",
+      "section": "XI - A1",
+      "admn_no": "SS674",
+      "attendance_name": "BHOOPENDRAN (SR)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11102",
+      "name": "GOPALA KRISHNAN S",
+      "track": "JEE",
+      "section": "XI - A1",
+      "admn_no": "SS676",
+      "attendance_name": "GOPALAKRISHNAN (S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 18,
+          "absent_days": 5,
+          "percent": 78.26
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11103",
+      "name": "HEMANTH J",
+      "track": "JEE",
+      "section": "XI - A1",
+      "admn_no": "SS677",
+      "attendance_name": "HEMANTH (J)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11104",
+      "name": "MUTHU MADHAVA SUDHAN M",
+      "track": "JEE",
+      "section": "XI - A1",
+      "admn_no": "SS681",
+      "attendance_name": "MUTHU MADHAVA SUDHAN (M)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11105",
+      "name": "SANJAY KUMAR R",
+      "track": "JEE",
+      "section": "XI - A1",
+      "admn_no": "SS684",
+      "attendance_name": "SANJAY KUMAR (R)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11106",
+      "name": "YATHRA J",
+      "track": "JEE",
+      "section": "XI - A1",
+      "admn_no": "SS689",
+      "attendance_name": "YATHRA (J)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11108",
+      "name": "AARON SAM S",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS715",
+      "attendance_name": "AARON SAM (S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11109",
+      "name": "ABISHEK R",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS716",
+      "attendance_name": "ABISHEK (R)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11110",
+      "name": "ARAVINTH ESWAR S",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS717",
+      "attendance_name": "ARAVINTH ESWAR (S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11111",
+      "name": "ASHWIN R",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS718",
+      "attendance_name": "ASHWIN (R)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11112",
+      "name": "BHAVESH S R",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS719",
+      "attendance_name": "BHAVESH (SR)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11113",
+      "name": "DHILEEP T",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS720",
+      "attendance_name": "DHILEEP (T)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11114",
+      "name": "HARI KRISHNAN R",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS765",
+      "attendance_name": "HARI KRISHNAN (R)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11115",
+      "name": "HARI KIRUPA R",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS721",
+      "attendance_name": "HARI KIRUPA (R)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 18,
+          "absent_days": 5,
+          "percent": 78.26
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11116",
+      "name": "HARISH R",
+      "track": "JEE",
+      "section": "XI - A1",
+      "admn_no": "SS761",
+      "attendance_name": "HARISH (R)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 20,
+          "absent_days": 3,
+          "percent": 86.96
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11117",
+      "name": "HEMANTHRAJ V B",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS678",
+      "attendance_name": "HEMANTH RAJ (VB)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11118",
+      "name": "JAIKRISH GPR",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS722",
+      "attendance_name": "JAIKRISH (GPR)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 18,
+          "absent_days": 5,
+          "percent": 78.26
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11119",
+      "name": "JOSE ALAN J",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS723",
+      "attendance_name": "JOSE ALAN (J)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 20,
+          "absent_days": 3,
+          "percent": 86.96
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11120",
+      "name": "KARUNYAN M",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS729",
+      "attendance_name": "KARUNYAN (M)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11121",
+      "name": "KESAVAN N",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS724",
+      "attendance_name": "KESAVAN (N)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11122",
+      "name": "KISHORE N",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS725",
+      "attendance_name": "KISHORE (N)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 18,
+          "absent_days": 5,
+          "percent": 78.26
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11123",
+      "name": "LAKSHMANAN S",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS726",
+      "attendance_name": "LAKSHMANAN (S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11124",
+      "name": "MANOJ KUMAR V",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS727",
+      "attendance_name": "MANOJ KUMAR (V)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11125",
+      "name": "MONISH KUMARAN R S",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS728",
+      "attendance_name": "MONISH KUMARAN (RS)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11126",
+      "name": "NARENDRA KRISHNAN R",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS764",
+      "attendance_name": "NARENDRA KRISHNAN (R)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 20,
+          "absent_days": 3,
+          "percent": 86.96
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11127",
+      "name": "NETHIL ANTONY D",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS730",
+      "attendance_name": "NETHIL ANTONY (D)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11128",
+      "name": "NISHANTH K",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS731",
+      "attendance_name": "NISHANTH (K)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11129",
+      "name": "PARTHA SARATHY S",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS732",
+      "attendance_name": "PARTHA SARATHY (S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11130",
+      "name": "PRAVEEN R",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS733",
+      "attendance_name": "PRAVEEN (R)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11131",
+      "name": "RAGHURAM PRABHU A R",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS734",
+      "attendance_name": "RAGHURAM PRABHU (AR)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11132",
+      "name": "RISHWANTH M G [NEW]",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS682",
+      "attendance_name": "RISHWANTH (MG)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 20,
+          "absent_days": 3,
+          "percent": 86.96
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11134",
+      "name": "SARAN B",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS735",
+      "attendance_name": "SARAN (B)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11135",
+      "name": "SRI SUJITH S",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS737",
+      "attendance_name": "SRI SUJITH (S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11136",
+      "name": "SRIDHAR V",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS736",
+      "attendance_name": "SRIDHAR (V)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11137",
+      "name": "THANGAMARI A",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS770",
+      "attendance_name": "THANGA MARI (A)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11138",
+      "name": "THARUNESH R S",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS738",
+      "attendance_name": "THARUNESH (R.S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 19,
+          "absent_days": 4,
+          "percent": 82.61
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11139",
+      "name": "DEVASENAA B",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS739",
+      "attendance_name": "DEVASENAA (R)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 20,
+          "absent_days": 3,
+          "percent": 86.96
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11140",
+      "name": "GHAIYATRI P",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS740",
+      "attendance_name": "BHAIYATRI (P)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11141",
+      "name": "KANISHKA S",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS741",
+      "attendance_name": "KANISHKA (S)",
+      "match": "exact-initial",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11142",
+      "name": "MONIKA SRI A",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS706",
+      "attendance_name": "MONIKA SRI (A)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11143",
+      "name": "RADHA B",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS748",
+      "attendance_name": "RADHA (B)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 17,
+          "absent_days": 6,
+          "percent": 73.91
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11144",
+      "name": "SAHANA D",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS743",
+      "attendance_name": "SAHANA (D)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11145",
+      "name": "SASMETHA S S",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS744",
+      "attendance_name": "SASMETHA (S.S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11146",
+      "name": "SOWNDHARYA G R",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS745",
+      "attendance_name": "SOWNDARYA (GR)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 20,
+          "absent_days": 3,
+          "percent": 86.96
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11147",
+      "name": "THANYA SRI S",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS687",
+      "attendance_name": "THANYA SRI (S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11148",
+      "name": "VEDHASHRI R",
+      "track": "JEE",
+      "section": "XI - A2",
+      "admn_no": "SS746",
+      "attendance_name": "VEDHA SHRI (R)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11201",
+      "name": "ARJUMANTH S",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS673",
+      "attendance_name": "S. ARJUNANTH (S)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11202",
+      "name": "DEVANATHAN M",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS675",
+      "attendance_name": "DEVANATHAN (M)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11203",
+      "name": "KALAI PRAJAN J",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS680",
+      "attendance_name": "KALAI PRAJAN (J)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 17,
+          "absent_days": 6,
+          "percent": 73.91
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11204",
+      "name": "KAVIN K",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS679",
+      "attendance_name": "KAVIN (K)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 18,
+          "absent_days": 5,
+          "percent": 78.26
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11205",
+      "name": "RISHI VARSHAN V",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS766",
+      "attendance_name": "RISHI VARSHAN (V)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11206",
+      "name": "SABARIDHARSAN M S",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS683",
+      "attendance_name": "SABARIDHARSHAN (M.S)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 18,
+          "absent_days": 5,
+          "percent": 78.26
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11207",
+      "name": "SHANKAR K",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS685",
+      "attendance_name": "SHANKAR (K)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 19,
+          "absent_days": 4,
+          "percent": 82.61
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11208",
+      "name": "SUDALAI KARTHIKEYAN R",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS768",
+      "attendance_name": "SUDALAI KARTHIKEYAN (R)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11209",
+      "name": "VARNESH C K",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS688",
+      "attendance_name": "VARNESH (CK)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11210",
+      "name": "ADHIRA PRAVEEN",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS690",
+      "attendance_name": "ADHIRA PRAVEEN (M)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 20,
+          "absent_days": 3,
+          "percent": 86.96
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11211",
+      "name": "ADHVAITHA M",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS691",
+      "attendance_name": "ADHVAITHA (A)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11212",
+      "name": "AGARSHANA A",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS692",
+      "attendance_name": "AGARSHANA (M)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 17,
+          "absent_days": 6,
+          "percent": 73.91
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11213",
+      "name": "AKSHAYA S",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS693",
+      "attendance_name": "AKSHAYA (S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11214",
+      "name": "ASITHA SAHANA SHREE S",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS694",
+      "attendance_name": "ASITHA SAHANA SHREE (S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 19,
+          "absent_days": 4,
+          "percent": 82.61
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11215",
+      "name": "BRITNEY M",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS695",
+      "attendance_name": "BRITNEY (M)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11216",
+      "name": "DHARSHWANA G",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS696",
+      "attendance_name": "DHARSHANA (G)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11217",
+      "name": "DIVYA DHARSHINI L",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS697",
+      "attendance_name": "DIVYA DHARSHINI (L)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11218",
+      "name": "GUNAHARSHINI S",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS698",
+      "attendance_name": "GUNA HARSHINI (S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 17,
+          "absent_days": 6,
+          "percent": 73.91
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11219",
+      "name": "JASWANTHIKKA A",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS699",
+      "attendance_name": "JASWANTHIKKA (A)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11220",
+      "name": "JESSICA X",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS700",
+      "attendance_name": "JESSICA (K)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11221",
+      "name": "KANISHIKA S",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS701",
+      "attendance_name": "KANISHKA (S)",
+      "match": "variant-section",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11222",
+      "name": "KANISHKA K",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS769",
+      "attendance_name": "KANISHKA (K)",
+      "match": "exact-initial",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11223",
+      "name": "KAVIMINHA ALAGARSAMY",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS702",
+      "attendance_name": "KAVIMINA (A)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11224",
+      "name": "MAHATHI S",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS703",
+      "attendance_name": "MAHATHI (S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11225",
+      "name": "MATHIVATHANI S",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS704",
+      "attendance_name": "MATHIVATHANI (S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11226",
+      "name": "MEHA T",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS705",
+      "attendance_name": "MEHA (T)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11227",
+      "name": "NIDHARSSANAA B",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS707",
+      "attendance_name": "NIDHARSSANA (B)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11228",
+      "name": "SAHANAA SRI A",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS708",
+      "attendance_name": "SAHANA SRI (A)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 19,
+          "absent_days": 4,
+          "percent": 82.61
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11229",
+      "name": "SANJANA S",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS709",
+      "attendance_name": "SANJANA (S)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 19,
+          "absent_days": 4,
+          "percent": 82.61
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11230",
+      "name": "SIVA SUGA SRI A R",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS711",
+      "attendance_name": "SIVA SUDHA SRI (AR)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 20,
+          "absent_days": 3,
+          "percent": 86.96
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11231",
+      "name": "SIVASHRI S",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS712",
+      "attendance_name": "SIVA SHRI (S)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 22,
+          "absent_days": 1,
+          "percent": 95.65
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11232",
+      "name": "SOWMIYA DOSS V",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS713",
+      "attendance_name": "SOWMIYA DOSS (V)",
+      "match": "exact",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11233",
+      "name": "SUBA HARINI S A",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS686",
+      "attendance_name": "SUBA HARINI (SA)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11234",
+      "name": "VARSHITHA M J",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS714",
+      "attendance_name": "VARSHITHA (MT)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 21,
+          "absent_days": 2,
+          "percent": 91.3
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    },
+    {
+      "roll": "AA-11235",
+      "name": "SANTHANA SABARI KARTHIGA A",
+      "track": "NEET",
+      "section": "XI - A1",
+      "admn_no": "SS710",
+      "attendance_name": "SANTHANA SABARI KARTHIKA (S)",
+      "match": "name-variant",
+      "months": [
+        {
+          "month": "November 2026",
+          "month_short": "Nov 2026",
+          "working_days": 23,
+          "present_days": 23,
+          "absent_days": 0,
+          "percent": 100.0
+        },
+        {
+          "month": "December 2026",
+          "month_short": "Dec 2026",
+          "working_days": 25,
+          "present_days": null,
+          "absent_days": null,
+          "percent": null
+        }
+      ]
+    }
+  ]
+}
