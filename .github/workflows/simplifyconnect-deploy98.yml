@@ -1,0 +1,55 @@
+name: tmp lock design top glow v98 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy98.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Lock design top buttons theme glow v98
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/layouts/workspace.blade.php
+          python3 <<'PY'
+          import pathlib
+          q=pathlib.Path('resources/views/layouts/workspace.blade.php');t=q.read_text()
+          css="""<style id="lock-design-v98">/* DESIGN LOCKED v98: colourful inside, no border, white text, landing old */header button,header a,main [role=tab],main button{transition:box-shadow .18s ease,transform .18s ease!important}header button:hover,header a:hover,main [role=tab]:hover,main button:hover{box-shadow:0 0 0 2px rgba(249,115,22,.9),0 0 22px rgba(167,139,250,.75)!important}main [role=tab][aria-selected=true]{box-shadow:0 0 0 2px rgba(56,189,248,.9),0 0 22px rgba(167,139,250,.8)!important}header button:focus-visible,header a:focus-visible,main [role=tab]:focus-visible{box-shadow:0 0 0 3px rgba(56,189,248,.95),0 0 24px rgba(249,115,22,.7)!important;outline:none!important}</style>"""
+          if 'lock-design-v98' not in t:
+              t=t.replace('</body>',css+'</body>',1) if '</body>' in t else t+css
+          q.write_text(t);print('locked','lock-design-v98' in t)
+          PY
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched && cp -r resources /tmp/patched/
+          rm -rf resources
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/layouts/workspace.blade.php
+          git commit -m 'Lock design top glow v98' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/layouts/workspace.blade.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q 'lock-design-v98' "$root/resources/views/layouts/workspace.blade.php" && echo OK; rm -f "$root/storage/framework/views/"*.php 2>/dev/null || true; fi
+          done
+          EOS
