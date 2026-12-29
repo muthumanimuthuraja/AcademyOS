@@ -128,5 +128,12 @@ function run(){paint();var n=0;var iv=setInterval(function(){paint();if(++n>8)cl
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 document.addEventListener('click',function(){setTimeout(run,50);},true);
 new MutationObserver(function(){setTimeout(paint,60);setTimeout(paint,350);}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});})();</script>
+<script>/* theme-ancestor-v52 */(function(){function lum(el){var cs=getComputedStyle(el);var s=(cs.backgroundImage||'')+' '+(cs.backgroundColor||'');var m=s.match(/rgba?\(\s*([0-9.]+)[, ]+([0-9.]+)[, ]+([0-9.]+)(?:[,/ ]+([0-9.]+))?\)/);if(!m)return null;if(m[4]!==undefined&&parseFloat(m[4])<0.2)return null;return (0.2126*m[1]+0.7152*m[2]+0.0722*m[3])/255;}
+function bgLum(el){var n=el;while(n&&n!==document.documentElement){var L=lum(n);if(L!==null)return L;n=n.parentElement;}return document.documentElement.classList.contains('sc-light')?1:0;}
+function paint(){document.querySelectorAll('a,button,[role=tab],summary,label,h1,h2,h3,h4,p,span,li,td,th').forEach(function(el){if(el.children.length>3&&!/^(A|BUTTON)$/.test(el.tagName))return;var L=bgLum(el);var c=L<0.55?'#ffffff':'#0f172a';var cur=getComputedStyle(el).color;var m=cur.match(/[0-9.]+/g);if(!m)return;var cl=(0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255;if(Math.abs(cl-L)<0.45){el.style.setProperty('color',c,'important');}});}
+function run(){paint();var n=0;var iv=setInterval(function(){paint();if(++n>8)clearInterval(iv);},500);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+document.addEventListener('click',function(){setTimeout(run,50);},true);
+new MutationObserver(function(){setTimeout(paint,60);setTimeout(paint,350);setTimeout(paint,900);}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});})();</script>
 </body>
 </html>
