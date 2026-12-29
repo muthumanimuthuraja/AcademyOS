@@ -1,0 +1,65 @@
+name: tmp same colour green stroke v80 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy80.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Same colour green stroke v80
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views app/Http/Controllers/NeetMockStudentController.php app/Http/Controllers/JeeMockStudentController.php app/Http/Controllers/PrimeMockStudentController.php
+          grep -rln 'Choose your workspace' resources/views | head
+          grep -n "own =\|own=\|'marks'" app/Http/Controllers/NeetMockStudentController.php | head -20
+          python3 <<'PY'
+          import pathlib
+          css="<style id=\"same-colour-v80\">body main nav a[href]{background:#1f2a44!important;background-image:none!important;border:1px solid rgba(148,163,184,.35)!important;box-shadow:none!important;outline:none!important}body main nav a[href]:hover{border-color:rgba(249,115,22,.85)!important;box-shadow:0 0 0 2px rgba(249,115,22,.85),0 0 18px rgba(249,115,22,.55)!important}body *{box-shadow:none!important;text-shadow:none!important}body main article,body main details,body main section{background:#1f2a44!important;background-image:none!important;border-color:rgba(148,163,184,.35)!important}body main section article:nth-of-type(-n+4),body main article:nth-of-type(-n+4){background:#1f2a44!important;background-image:none!important;border:none!important;box-shadow:none!important;outline:none!important}html[data-box=light] body main article,html[data-box=light] body main details,html[data-box=light] body main section{background:#ffffff!important}html[data-box=light] body main section article:nth-of-type(-n+4){background:#ffffff!important;border:none!important}</style>"
+          for q in pathlib.Path('resources/views').rglob('*.blade.php'):
+              t=q.read_text(errors='ignore')
+              if ('Choose your workspace' in t or q.name=='workspace.blade.php') and 'same-colour-v80' not in t:
+                  t=t.replace('</body>',css+'</body>',1) if '</body>' in t else t+css
+                  q.write_text(t);print('patched',q)
+          for f in ['app/Http/Controllers/NeetMockStudentController.php','app/Http/Controllers/JeeMockStudentController.php','app/Http/Controllers/PrimeMockStudentController.php']:
+              q=pathlib.Path(f);t=q.read_text()
+              old="'ownSubjects' => $own['subjects'] ?? $own['subject_marks'] ?? $own['subjectMarks'] ?? null,"
+              new="'ownSubjects' => $own['subjects'] ?? $own['subject_marks'] ?? array_filter(['Physics'=>$own['physics'] ?? null,'Chemistry'=>$own['chemistry'] ?? null,'Biology'=>$own['biology'] ?? null,'Maths'=>$own['maths'] ?? $own['mathematics'] ?? null], fn($v)=>$v!==null),"
+              if old in t: t=t.replace(old,new,1)
+              q.write_text(t);print(f,'physics' in t)
+          PY
+          php -l app/Http/Controllers/NeetMockStudentController.php
+      - name: Publish and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched && cp -r resources app /tmp/patched/
+          rm -rf resources app
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources /tmp/patched/app .
+          git add resources/views app/Http/Controllers/NeetMockStudentController.php app/Http/Controllers/JeeMockStudentController.php app/Http/Controllers/PrimeMockStudentController.php
+          git commit -m 'Same colour green stroke v80' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views app/Http/Controllers/NeetMockStudentController.php app/Http/Controllers/JeeMockStudentController.php app/Http/Controllers/PrimeMockStudentController.php
+      - name: Deploy all roots
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -rq 'same-colour-v80' "$root/resources/views" && echo OK; rm -f "$root/storage/framework/views/"*.php 2>/dev/null || true; fi
+          done
+          EOS
