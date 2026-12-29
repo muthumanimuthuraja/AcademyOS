@@ -1,0 +1,70 @@
+name: tmp visuals pattern v14 deploy
+on:
+  push:
+    branches: [tmp-myresults-glass-20261229]
+    paths: ['.github/workflows/simplifyconnect-deploy14.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Visuals merge boxes pattern
+        run: |
+          git fetch origin main
+          git checkout origin/main -- resources/views/exams/partials/gr11-analytics.blade.php
+          python3 <<'PY'
+          import pathlib
+          g=pathlib.Path('resources/views/exams/partials/gr11-analytics.blade.php'); s=g.read_text()
+          css='''
+          /* visuals-pattern-v12 merge boxes one pattern, equal aligned, compact */
+          section.panel[data-g11panel=visuals]{padding:18px}
+          section.panel[data-g11panel=visuals] .g11-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:1fr;gap:14px!important;align-items:stretch;margin:14px 0}
+          section.panel[data-g11panel=visuals] .g11-card{height:100%!important;min-height:340px;display:flex;flex-direction:column;justify-content:flex-start;padding:18px;box-sizing:border-box}
+          section.panel[data-g11panel=visuals] .g11-card h3{margin:0 0 12px;font-size:19px;line-height:1.3}
+          section.panel[data-g11panel=visuals] .g11-card svg{width:100%;height:auto;max-height:250px;flex:1}
+          section.panel[data-g11panel=visuals] .g11-card p{margin-top:auto;padding-top:10px}
+          .g11-merge-box{background:linear-gradient(150deg,rgba(30,48,87,.82),rgba(22,35,63,.90));border:1px solid rgba(125,211,252,.32);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 10px 28px rgba(2,6,23,.30);backdrop-filter:blur(14px);color:#fff;overflow-x:auto}
+          .g11-merge-box h3{margin:0 0 12px!important;color:#fff!important}
+          @media(max-width:1000px){section.panel[data-g11panel=visuals] .g11-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+          @media(max-width:640px){section.panel[data-g11panel=visuals] .g11-grid{grid-template-columns:1fr!important}section.panel[data-g11panel=visuals] .g11-card{min-height:0}}
+          '''
+          if 'visuals-pattern-v12' not in s: s=s.replace('</style>',css+'</style>',1)
+          js='''<script>/* visuals-merge-v12 */
+          (function(){var panel=document.querySelector('section.panel[data-g11panel="visuals"]');if(!panel)return;panel.querySelectorAll('h3').forEach(function(h){var t=h.innerText.trim();if(t.indexOf('Subject matrix')!==0&&t.indexOf('Objective heatmap')!==0&&t.indexOf('Subjective heatmap')!==0)return;if(h.parentElement.classList.contains('g11-merge-box'))return;var box=document.createElement('div');box.className='g11-merge-box';h.parentNode.insertBefore(box,h);var n=h;while(n){var next=n.nextSibling;box.appendChild(n);if(next&&next.nodeType===1&&next.tagName==='H3')break;n=next;}});})();
+          </script>'''
+          if 'visuals-merge-v12' not in s: s=s.rstrip()+'\n'+js+'\n'
+          g.write_text(s); print('v14 patched')
+          PY
+      - name: Publish to main and pack
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          mkdir -p /tmp/patched/resources/views/exams/partials
+          cp resources/views/exams/partials/gr11-analytics.blade.php /tmp/patched/resources/views/exams/partials/
+          git fetch origin main
+          git checkout -B main origin/main
+          cp -r /tmp/patched/resources .
+          git add resources/views/exams/partials/gr11-analytics.blade.php
+          git commit -m 'Visuals: merge boxes into one equal pattern layout' || echo 'no change'
+          git push origin main
+          tar -czf /tmp/myresults.tgz resources/views/exams/partials/gr11-analytics.blade.php
+      - name: Deploy to all roots and verify
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          scp -i ~/.ssh/id_deploy -P "${SSH_PORT:-22}" -o StrictHostKeyChecking=no /tmp/myresults.tgz "$SSH_USER@$SSH_HOST:~/myresults.tgz"
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" 'bash -s' <<'EOS'
+          set -e
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam"; do
+            if [ -d "$root" ]; then echo "== $root"; tar -xzf "$HOME/myresults.tgz" -C "$root"; grep -q visuals-pattern-v12 "$root/resources/views/exams/partials/gr11-analytics.blade.php" && echo marker-v12-ok; (cd "$root" && php artisan view:clear >/dev/null 2>&1 || true); fi
+          done
+          EOS
