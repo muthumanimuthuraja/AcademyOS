@@ -492,3 +492,19 @@ html.sc-light .pai-chips button,html.sc-light #pai-mic,html.sc-light #pai-listen
 </style>
 <script>/* dark-light-boxes-v42-js */(function(){function lum(c){var m=(c||'').match(/[0-9.]+/g);if(!m||m.length<3)return 0;return (0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255;}function run(){var bg=getComputedStyle(document.body).backgroundColor;var main=document.querySelector('main');if(main){var mb=getComputedStyle(main).backgroundColor;if(mb&&mb!=='rgba(0, 0, 0, 0)'&&mb!=='transparent')bg=mb;}var light=lum(bg)>0.55;document.documentElement.classList.toggle('sc-light',light);document.documentElement.classList.toggle('sc-dark',!light);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,400);document.addEventListener('click',function(){setTimeout(run,120);setTimeout(run,500);},true);})();</script>
+<style>/* light-mode-full-v43 */
+html.sc-light main *{text-shadow:none!important}
+html.sc-light main section,html.sc-light main article,html.sc-light main details,html.sc-light #parent-ai{background:#ffffff!important;color:#0f172a!important;border:1px solid #dbeafe!important;border-radius:20px!important;box-shadow:0 12px 28px rgba(15,23,42,.10)!important;outline:none!important}
+html.sc-light main h1,html.sc-light main h2,html.sc-light main h3,html.sc-light main h4,html.sc-light main strong{color:#0f172a!important}
+html.sc-light main p,html.sc-light main li,html.sc-light main span,html.sc-light main div{color:#334155}
+html.sc-light main section>span,html.sc-light main section>div>span{background:#eff6ff!important;color:#1e3a8a!important;border-color:#bfdbfe!important}
+html.sc-light .pai-bot,html.sc-light .pai-msg.pai-bot{background:#eff6ff!important;color:#0f172a!important;border:1px solid #bfdbfe!important}
+html.sc-light .pai-user{background:#6d28d9!important;color:#fff!important}
+html.sc-light table,html.sc-light th,html.sc-light td{background:#ffffff!important;color:#0f172a!important;border-color:#e2e8f0!important}
+html.sc-light input,html.sc-light select,html.sc-light textarea{background:#ffffff!important;color:#0f172a!important;border:1px solid #cbd5e1!important}
+html.sc-light [role=tablist] button,html.sc-light [role=tab]{background:#eef2ff!important;color:#312e81!important;border:1px solid #c7d2fe!important}
+html.sc-light [role=tab][aria-selected=true]{background:#6d28d9!important;color:#ffffff!important}
+html.sc-dark main *{text-shadow:none!important}
+</style>
+<script>/* light-mode-full-v43-js */(function(){function lum(c){var m=(c||'').match(/[0-9.]+/g);if(!m||m.length<3)return 0;return (0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255;}function run(){var btn=Array.prototype.slice.call(document.querySelectorAll('button')).find(function(b){return /dark mode|light mode/i.test(b.textContent);});var light=null;if(btn)light=/dark mode/i.test(btn.textContent);else light=lum(getComputedStyle(document.body).backgroundColor)>0.55;document.documentElement.classList.toggle('sc-light',!!light);document.documentElement.classList.toggle('sc-dark',!light);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,300);setTimeout(run,900);document.addEventListener('click',function(){setTimeout(run,80);setTimeout(run,400);},true);})();</script>
