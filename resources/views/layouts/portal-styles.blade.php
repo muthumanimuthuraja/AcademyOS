@@ -100,4 +100,10 @@ table td{background:rgba(30,58,138,.42)!important;color:#fff!important}table th{
   #g11HeatPop{left:12px!important;right:12px!important;transform:translateY(-50%)!important;min-width:0!important}
 }
 /* splash-scroll-v36 */ style,script{display:none!important} .sc-loading,#sc-loading{position:fixed!important;inset:0!important;z-index:99999!important} html,body{overflow-y:auto!important;height:auto!important}
+/* workspaces-scroll-v38 */
+html,body{overflow-x:hidden!important;overflow-y:auto!important;height:auto!important;min-height:100dvh!important;position:static!important;touch-action:pan-x pan-y!important;-webkit-overflow-scrolling:touch}
+.entry-page{height:auto!important;min-height:100dvh!important;max-height:none!important;overflow-y:visible!important;overflow-x:hidden!important;position:static!important}
+.entry-page main,.entry-page section{height:auto!important;max-height:none!important;overflow:visible!important}
+.sc-loading,#sc-loading{pointer-events:none!important}
+@media(max-width:900px){.entry-page{padding:12px!important}.entry-page main{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important}.entry-page nav{width:100%!important;max-width:100%!important}.entry-page nav a{width:100%!important;max-width:100%!important;box-sizing:border-box!important}}
 </style>
