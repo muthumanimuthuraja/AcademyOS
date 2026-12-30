@@ -948,3 +948,10 @@ body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:none}
 /* Live exam console untouched: instant scroll, no smooth interference */
 .jee-exam-shell,.neet-exam-shell,.jee-exam-shell *,.neet-exam-shell *{scroll-behavior:auto!important}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* My Results v102: Objective rows no overlap/cut, square Q boxes 2026-12-30 */
+html body .g11-mobj .g11-row,html body .g11-msubj .g11-row,html body .g11-metrics .g11-row{height:auto!important;min-height:172px!important;overflow:visible!important;width:auto!important;max-width:100%!important;box-sizing:border-box!important;margin:0!important}
+html body .g11-mobj,html body .g11-msubj{gap:14px!important;overflow:visible!important}
+html body .g11-row b,html body .g11-row span{overflow-wrap:anywhere!important;white-space:normal!important}
+html body [data-g11-panel="objective"] .g11-row,html body [data-g11-panel="objective"] [class*="subject"],html body [data-g11-panel="objective"] [class*="subj"]{height:auto!important;min-height:64px!important;overflow:visible!important;box-sizing:border-box!important;margin-bottom:12px!important}
+html body .jee-palette-btn,html body .neet-palette-btn,html body [class*="palette"] button,html body [class*="qbox"],html body .dr-q,html body .q-btn,html body .question-btn{aspect-ratio:1/1!important;width:100%!important;height:auto!important;min-height:0!important;box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
