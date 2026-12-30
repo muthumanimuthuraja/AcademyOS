@@ -1,7 +1,7 @@
 @extends('layouts.workspace')
 @section('title', 'JEE mock results')
 @section('content')
-@include('jee.style')
+@include('jee.style') @include('exams.partials.old-result-style')
 @include('jee.math')
 @php
     $standingsUrl = !empty($adminPreview) ? route('tenant.jee.exam.results.preview', [$tenant, $exam->id, $record, 'format' => 'standings']) : route('jee.attempt', [$exam->id, $record, 'format' => 'standings']);
