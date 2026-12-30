@@ -243,7 +243,7 @@ section.panel[data-g11panel=visuals] .g11-card p{margin-top:auto;padding-top:10p
  </div>
 
  <div class="g11-rings">
-  @foreach([['Objective avg',$gr11['ot_percent']??0,209],['Quarterly',$gr11['board_percent']??0,155],['Percentile ('.$gr11['track'].')',$gr11['percentile_ot']??0,209],['Tests present',round($gr11['obj_present']/20*100),155]] as [$lab,$val,$hue])
+  @foreach([['Objective avg',$gr11['ot_percent']??0,209],['Quarterly',$gr11['board_percent']??0,155],['Percentile ('.$gr11['track'].')',$gr11['percentile_ot']??0,209],['Tests present',round($gr11['obj_present']/20*100),24]] as [$lab,$val,$hue])
   <div><div class="g11-ring"><svg viewBox="0 0 118 118" width="118" height="118"><circle cx="59" cy="59" r="50" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="12"/><circle cx="59" cy="59" r="50" fill="none" stroke="hsl({{ $hue }} 85% 52%)" stroke-width="12" stroke-linecap="round" stroke-dasharray="{{ round(314*max(0,min(100,$val))/100) }} 314"/></svg><b>{{ $val }}%</b></div><small>{{ $lab }}</small></div>
   @endforeach
  </div>
