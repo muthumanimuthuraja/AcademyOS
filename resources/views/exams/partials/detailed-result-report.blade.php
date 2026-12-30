@@ -8,7 +8,7 @@ $drOmitted = collect($drSubjects)->sum(fn($s) => (int)($s['omitted'] ?? 0));
 $drAttempted = $drCorrect + $drWrong;
 $drAccuracy = $drAttempted > 0 ? round($drCorrect / $drAttempted * 100, 1) : 0;
 @endphp
-<section class="panel dr-report" aria-label="Detailed result report">
+<section id="cbt-result" class="panel dr-report" aria-label="CBT Result">
 <style>
 .dr-report{margin:18px 0;color:#fff;background:linear-gradient(135deg,#0b1e4b,#123a7a 55%,#0ea5e9);border:0;box-shadow:none;border-radius:18px;padding:18px}
 .dr-report h2,.dr-report h3{color:#fff;text-align:center;margin:6px 0 14px}
@@ -27,7 +27,7 @@ $drAccuracy = $drAttempted > 0 ? round($drCorrect / $drAttempted * 100, 1) : 0;
 .dr-priority div{border-radius:14px;padding:12px;text-align:center;color:#fff;background:linear-gradient(135deg,#7c3aed,#db2777);border:0;box-shadow:none}
 .topic-heatmap{grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr))!important;gap:14px!important;align-items:start}.topic-card{min-width:0;overflow:hidden;transform:none!important}.topic-card:hover{transform:none!important}.topic-card h3,.topic-card p,.topic-count,.topic-card-heading strong{color:#fff!important;overflow-wrap:anywhere}.topic-card p{color:#e8eefc!important}.topic-questions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.topic-questions button{min-width:38px;min-height:38px;padding:5px 6px;text-align:center;font-variant-numeric:tabular-nums;color:#fff!important}.dr-report td:first-child{font-variant-numeric:tabular-nums}@media(max-width:640px){.dr-grid{grid-template-columns:repeat(2,1fr);gap:10px}.dr-report{padding:14px}.dr-report th,.dr-report td{padding:7px 5px;font-size:12px}.topic-heatmap{grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr))!important}.topic-questions button{min-width:34px;min-height:34px}}
 </style>
-<h2>Detailed report</h2>
+<h2>CBT Result</h2>
 <div class="dr-grid">
 <div class="dr-box"><b>{{ $drCorrect }}</b><span>Correct</span></div>
 <div class="dr-box"><b>{{ $drWrong }}</b><span>Wrong</span></div>
