@@ -17,6 +17,7 @@
         <a href="#neet-revision">Revision priorities</a>
     </nav>
     <div class="neet-hero"><h1>{{ $exam->title }} results</h1><p>Class {{ $exam->grade }} · Set {{ $attempt->paper_set }}</p></div>
+    @include('exams.partials.detailed-result-report')
     <section>
         <h2>Scorecard</h2>
         <div class="actions">
