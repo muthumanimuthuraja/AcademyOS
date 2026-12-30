@@ -44,6 +44,11 @@ class MockAssetController
         return $this->gt('gt15', $track, $file);
     }
 
+public function gt16(string $track, string $file)
+    {
+        return $this->gt('gt16', $track, $file);
+    }
+
     public function fpot1(string $track, string $file)
     {
         return $this->gt('fpot1', $track, $file);
