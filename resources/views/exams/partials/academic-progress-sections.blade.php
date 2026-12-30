@@ -11,7 +11,21 @@
     $nameCandidates = array_filter([data_get($gr11 ?? [], 'student.name'), optional(auth()->user())->name, optional(optional(auth()->user())->studentRecord)->name]); foreach ((array) $attRows as $r) { if (!is_array($r)) continue; $rr = $r['roll'] ?? $r['roll_number'] ?? $r['aa_roll'] ?? null; if (($rr && in_array((string) $rr, array_map('strval', $rollCandidates), true)) || (!empty($r['name']) && in_array(preg_replace('/[^A-Z0-9]/', '', strtoupper((string) $r['name'])), array_map(fn($n) => preg_replace('/[^A-Z0-9]/', '', strtoupper((string) $n)), $nameCandidates), true))) { $attRec = $r; break; } }
   }
   /*att-loop-v79*/ foreach (($attData['students'] ?? []) as $r) { $rc=strtoupper(trim((string)($r['roll'] ?? ''))); $nc=preg_replace('/[^A-Z0-9]/','',strtoupper((string)($r['name'] ?? ''))); if (($rc!=='' && in_array($rc,$rollCandidates ?? [],true)) || ($nc!=='' && in_array($nc,$nameCandidates ?? [],true))) { $attRec=$r; break; } } if ($attRec) {
-    $monthsRaw = $attRec['months'] ?? [];
+    $dF=storage_path('app/attendance/attendance-v2-december.csv');
+  if(is_file($dF)):
+  $dA=strtoupper(trim((string)($attRec['admn_no']??'')));
+  $dN=array_map(fn($n)=>preg_replace('/[^A-Z0-9]/','',strtoupper((string)$n)),$nameCandidates??[]);
+  $dN[]=preg_replace('/[^A-Z0-9]/','',strtoupper((string)($attRec['name']??'')));
+  foreach(array_map('str_getcsv',file($dF)) as $i=>$row):
+  if($i<1||count($row)<7)continue;
+    $cA=strtoupper(trim($row[2]));
+    $cN=preg_replace('/[^A-Z0-9]/','',strtoupper($row[3]));
+    if(($dA!==''&&$cA===$dA)||in_array($cN,$dN,true)||in_array(preg_replace('/S$/','',$cN),$dN,true)):
+    $attRec=$attRec??['months'=>[]];
+    $attRec['section']=trim($row[0]);
+    $attRec['months']['2026-12']=['present'=>(float)$row[6],'total'=>(float)$row[5],'percent'=>(float)$row[5]>0?round((float)$row[6]/(float)$row[5]*100,1):null];
+    break;endif;endforeach;endif;
+  $monthsRaw = $attRec['months'] ?? [];
     foreach ((array) $monthsRaw as $mKey => $mv) {
       if (!is_array($mv)) $mv = ['percent' => $mv];
       $label = $mv['month'] ?? $mv['name'] ?? $mKey;
@@ -24,7 +38,8 @@
     }
   }
 @endphp
-@if($attRec && $attMonths)
+@if(!empty($attRec['section']))<p style="color:#fff;text-align:center;font-weight:800">Section: @php echo e($attRec['section']); @endphp</p>p>@endif
+    @if($attRec && $attMonths)
 <div style="display:flex;gap:28px;align-items:flex-end;margin:18px 0;padding:20px;background:linear-gradient(150deg,rgba(30,48,87,.82),rgba(22,35,63,.90));border:1px solid rgba(125,211,252,.32);border-radius:20px;color:#fff;backdrop-filter:blur(14px)">
   @foreach($attMonths as $m)
   <div style="text-align:center;min-width:110px">
