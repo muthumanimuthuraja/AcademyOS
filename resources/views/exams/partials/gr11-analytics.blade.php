@@ -60,6 +60,19 @@
 .g11-easy{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:14px 0}
 .g11-easy>div{padding:20px;border-radius:24px;color:#fff;border:1px solid rgba(255,255,255,.42);background:linear-gradient(135deg,rgba(255,255,255,.20),rgba(255,255,255,.05));-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 16px 38px rgba(0,0,0,.20)}
 .g11-easy small{opacity:.9}.g11-easy b{display:block;font-size:36px;margin:6px 0}
+
+<style>
+/* v95 gaps, ring-only circles, mobile test trend letters */
+.g11-grid,.g11-rings,.g11-vgrid,.g11-easy{gap:16px!important}
+.g11 section,.g11 .panel{margin:0 0 16px!important}
+.g11-rings>div,.g11-ring,.g11-ring svg{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.g11-ring circle{fill:none!important}
+.g11-ring b{color:#fff!important;text-align:center}
+.g11-bars{gap:10px!important;align-items:flex-end!important}
+.g11-bar{text-align:center!important}
+.g11-bar span,.g11-bar small{display:block;text-align:center!important;letter-spacing:0!important;line-height:1.15!important}
+@media(max-width:640px){.g11-grid,.g11-rings,.g11-vgrid,.g11-easy{gap:12px!important}.g11-rings{grid-template-columns:repeat(2,1fr)!important}.g11-bars{gap:8px!important;overflow-x:hidden!important;padding:10px 0!important}.g11-bar{flex:1 1 0!important;min-width:0!important}.g11-bar span,.g11-bar small{white-space:normal!important;word-break:break-word!important;font-size:11px!important}}
+</style>
 .g11-easy table{width:100%;border-collapse:collapse}.g11-easy td,.g11-easy th{padding:8px 4px;text-align:left}
 @media(max-width:640px){.g11-nums b{font-size:23px}.g11-row{flex-direction:column;gap:2px}.g11-row b{text-align:left}}
 
@@ -480,3 +493,15 @@ main section,main article{box-sizing:border-box}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();setTimeout(run,600);setTimeout(run,1500);})();</script>
 
 
+
+<style>
+/* v95 final: gaps, 4 circle boxes ring only, test trend mobile letters */
+.g11-grid,.g11-rings,.g11-vgrid,.g11-easy,.pai-circles{gap:16px!important}
+.pai-circles>*,.g11-rings>div,.g11-ring,.g11-donut,.g11-donut b,.g11-ring b{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.pai-circles svg,.g11-ring svg{background:transparent!important}
+.pai-circles circle,.g11-ring circle,.g11-donut circle{fill:none!important}
+.pai-circles b,.pai-circles span,.g11-ring b,.g11-donut b{color:#fff!important;text-align:center!important}
+.g11-bars{gap:10px!important;align-items:flex-end!important}
+.g11-bar{text-align:center!important}.g11-bar span,.g11-bar small{display:block;text-align:center!important;letter-spacing:0!important;line-height:1.15!important}
+@media(max-width:640px){.pai-circles,.g11-rings{grid-template-columns:repeat(2,1fr)!important;gap:12px!important}.g11-grid,.g11-vgrid,.g11-easy{gap:12px!important}.g11-bars{gap:8px!important;overflow-x:hidden!important;padding:10px 0!important}.g11-bar{flex:1 1 0!important;min-width:0!important}.g11-bar span,.g11-bar small{white-space:normal!important;word-break:break-word!important;font-size:11px!important}}
+</style>
