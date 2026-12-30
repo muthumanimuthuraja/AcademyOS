@@ -79,7 +79,7 @@
                 <span>{{ $track === 'prime' ? '50 questions · 50 marks' : ($track === 'jee' ? '75 questions · 300 marks' : '180 questions · 720 marks') }} &nbsp;
                     @if($entryClosed) 🔒 Entry closed
                     @elseif(($attemptStatus ?? '') === 'in_progress') ▶ Resume exam →
-                    @elseif(($attemptStatus ?? '') === 'submitted') @if(preg_match('/GT[-\s]*\d+/i', $mock->title))<span style="display:inline-block;margin-top:.45rem;padding:.5rem 1rem;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.18);font-weight:800">📊 CBT Result</span>@else ✅ Submitted · Open → @endif
+                    @elseif(($attemptStatus ?? '') === 'submitted') @if(preg_match('/(GT[-\s]*\d+|FP\s*OT\s*\d+)/i', $mock->title))<span style="display:inline-block;margin-top:.45rem;padding:.5rem 1rem;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.18);font-weight:800">📊 CBT Result</span>@else ✅ Submitted · Open → @endif
                     @else Open mock → @endif</span>
             @if($entryClosed)</div>@else</a>@endif</li>
         @empty
