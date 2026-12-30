@@ -21,7 +21,7 @@ jobs:
         run: |
           grep -q 'contrast-option-wrap-v100' resources/views/layouts/workspace.blade.php
           ! grep -q 'white-mode-text-v61' resources/views/layouts/workspace.blade.php
-          tar czf /tmp/v100.tgz resources/views/layouts/workspace.blade.php resources/views/portal/home.blade.php
+          tar czf /tmp/v100.tgz resources/views/layouts/workspace.blade.php resources/views/home.blade.php
           tar tzf /tmp/v100.tgz
           umask 077; ssh_dir="$(mktemp -d)"; trap 'rm -rf "$ssh_dir"' EXIT
           printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"; chmod 600 "$ssh_dir/key"
