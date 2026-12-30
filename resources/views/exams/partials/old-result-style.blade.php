@@ -74,3 +74,5 @@ html[data-theme] body.sc-workspace main .dr-report .dr-pill.correct{background:#
 html[data-theme] body.sc-workspace main .dr-report .dr-pill.wrong{background:#9f1239!important;color:#fff!important}
 html[data-theme] body.sc-workspace main .dr-report .dr-pill.omitted{background:#92400e!important;color:#fff!important}
 </style>
+
+<style>/* v101g topbar toggle contrast */body:has(.jee-result-play,.neet-result-play) .topbar button{background:#1f2a44!important;color:#fff!important;border:1px solid rgba(255,255,255,.4)!important}</style>
