@@ -483,9 +483,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 
 <style>
-/* v95 final: gaps, 4 circle boxes ring only, test trend mobile letters */
+<style>/* v96 final: gaps, 4 circle boxes ring only, test trend mobile letters */ section.panel .g11-ring svg,section.panel .pai-circles svg,.g11 .g11-ring svg{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}.g11-rings>div,.pai-circles>*{background:transparent!important;border:0!important;box-shadow:none!important}.g11-bar span,.g11-bar small{display:block;text-align:center;letter-spacing:0;word-break:break-word;line-height:1.25}@media(max-width:640px){.g11-bars{gap:8px;padding:10px 4px}.g11-bar{min-width:30px}.g11-bar span,.g11-bar small{font-size:11px}}
 .g11-grid,.g11-rings,.g11-vgrid,.g11-easy,.pai-circles{gap:16px!important}
-.pai-circles>*,.g11-rings>div,.g11-ring,.g11-donut,.g11-donut b,.g11-ring b{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.pai-circles>*,.g11-rings>div,.g11-ring,.g11-donut b,.g11-ring b{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .pai-circles svg,.g11-ring svg{background:transparent!important}
 .pai-circles circle,.g11-ring circle,.g11-donut circle{fill:none!important}
 .pai-circles b,.pai-circles span,.g11-ring b,.g11-donut b{color:#fff!important;text-align:center!important}
