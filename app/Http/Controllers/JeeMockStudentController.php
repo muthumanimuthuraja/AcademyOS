@@ -94,7 +94,7 @@ class JeeMockStudentController
         $state = json_decode($attempt->state, true, flags: JSON_THROW_ON_ERROR);
         $paper = $attempts->paper($exam, $attempt);
         if ($attempt->submitted_at !== null) {
-            if (!$demo && !app(\App\Services\MockExamSettings::class)->resultVisibleFor($exam, (int) $attempt->submitted_at) && !str_contains(strtoupper((string) $exam->title), 'FP OT')) {
+            if (!$demo && !app(\App\Services\MockExamSettings::class)->resultVisibleFor($exam, (int) $attempt->submitted_at) && !(str_contains(strtoupper((string) $exam->title), 'FP OT') || str_contains(strtoupper((string) $exam->title), 'GT'))) {
                 $own = app(\App\Services\MockStudentResult::class)->data('jee', $exam, $attempt)['result']['totals'];
                 return response()->view('mock-tests.submitted', ['exam' => $exam, 'ownScore' => $own['marks'], 'ownSubjects' => $own['subjects'] ?? $own['subject_marks'] ?? array_filter(['Physics'=>$own['physics'] ?? null,'Chemistry'=>$own['chemistry'] ?? null,'Biology'=>$own['biology'] ?? null,'Maths'=>$own['maths'] ?? $own['mathematics'] ?? null], fn($v)=>$v!==null), 'ownMax' => 300])->header('Cache-Control', 'private, no-store');
             }
@@ -126,7 +126,7 @@ class JeeMockStudentController
         $attempt = $attempts->get($exam, $record);
         abort_unless($attempt && $attempt->submitted_at !== null, 403);
         abort_unless(MockFacultyDemo::isFacultyDemoRecord($record)
-            || app(\App\Services\MockExamSettings::class)->resultVisibleFor($exam, (int) $attempt->submitted_at) || str_contains(strtoupper((string) $exam->title), 'FP OT'), 403);
+            || app(\App\Services\MockExamSettings::class)->resultVisibleFor($exam, (int) $attempt->submitted_at) || (str_contains(strtoupper((string) $exam->title), 'FP OT') || str_contains(strtoupper((string) $exam->title), 'GT')), 403);
         return app(\App\Services\MockSolutionPdf::class)->download('jee', $exam);
     }
 
