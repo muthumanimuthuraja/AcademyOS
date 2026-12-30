@@ -46,7 +46,7 @@
         </div>
     </div>
     <nav class="pd-cats" aria-label="Result categories">
-        @foreach(['All Metrics'=>'metrics','Full Details'=>'details'] as $category=>$tabKey)
+        @foreach(['All Metrics'=>'metrics','Full Details'=>'details','CBT Result'=>'cbt'] as $category=>$tabKey)
             <a href="#" onclick="var x=document.querySelector('[data-g11tab=&quot;{{ $tabKey }}&quot;]');if(x){x.click();x.scrollIntoView({behavior:'smooth',block:'start'});}return false;">{{ $category }}</a>
         @endforeach
     </nav>
