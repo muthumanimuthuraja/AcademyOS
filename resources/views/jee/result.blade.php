@@ -17,7 +17,7 @@
         <a href="#jee-revision">Revision priorities</a>
     </nav>
     <div class="jee-hero"><h1>{{ $exam->title }} results</h1><p>Class {{ $exam->grade }} · Set {{ $attempt->paper_set }}</p></div>
-    @include('exams.partials.detailed-result-report')
+    {{-- OT old type detailed report: extra addon at end --}}
     <section>
         <h2>Scorecard</h2>
         <div class="actions">
@@ -151,4 +151,4 @@ document.querySelectorAll('.jee-result-play [data-open]').forEach(button => {
 });
 </script>
 @include('mock-tests.inline-confirm')
-@endsection
+@include('exams.partials.detailed-result-report') @endsection
