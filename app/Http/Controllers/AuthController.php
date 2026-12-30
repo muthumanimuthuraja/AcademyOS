@@ -325,7 +325,7 @@ class AuthController extends Controller
         }
         if ($memberships->contains(fn ($m) => in_array($m->role,
                 ['faculty', 'teacher', MockFacultyDemo::ROLE], true))) {
-            return redirect()->intended(route($track.'.index'));
+            return redirect()->intended(url('/my-results'));
         }
         return redirect()->intended(route('dashboard'));
     }
