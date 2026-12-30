@@ -1,27 +1,53 @@
 name: tmp myresults deploy v102
 on:
-  push:
-    paths:
-      - '.github/workflows/tmp-myresults-deploy-v102.yml'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tmp-myresults-deploy-v102.yml']
+permissions:
+  contents: write
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
     steps:
       - uses: actions/checkout@v4
-      - name: Deploy My Results v102 and December attendance
-        env:
-          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
-          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
-          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
-          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
-          HOSTINGER_APP_PATH: ${{ secrets.HOSTINGER_APP_PATH }}
+      - name: Deploy v102 files with retries
         run: |
-          set -euo pipefail
-          mkdir -p ~/.ssh
-          printf '%s\n' "$HOSTINGER_SSH_KEY" > ~/.ssh/hostinger
-          chmod 600 ~/.ssh/hostinger
-          PORT="${HOSTINGER_PORT:-22}"
-          tar -czf /tmp/sc-v102.tgz resources/brand/simplify-connect.css resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/partials/academic-progress-sections.blade.php resources/data/attendance-v2-december-correct.csv storage/app/attendance
-          scp -P "$PORT" -o StrictHostKeyChecking=no -o BatchMode=yes -i ~/.ssh/hostinger /tmp/sc-v102.tgz "$HOSTINGER_USER@$HOSTINGER_HOST:/tmp/sc-v102.tgz"
-          ssh -p "$PORT" -o StrictHostKeyChecking=no -o BatchMode=yes -i ~/.ssh/hostinger "$HOSTINGER_USER@$HOSTINGER_HOST" "APP=\"\${HOSTINGER_APP_PATH:-$HOME/domains/simplifyconnect.in/laravel}\"; mkdir -p \"\$APP/resources/data\" \"\$APP/storage/app/attendance\"; tar -xzf /tmp/sc-v102.tgz -C \"\$APP\"; grep -q 'My Results v102' \"\$APP/resources/brand/simplify-connect.css\"; ls -l \"\$APP/resources/data/attendance-v2-december-correct.csv\"; rm -f \"\$APP/storage/framework/views/\"*.php; cd \"\$APP\" && php artisan view:clear || true; echo V102_DEPLOYED"
+          grep -q 'My Results v102' resources/brand/simplify-connect.css
+          ls -l resources/data/attendance-v2-december-correct.csv
+          tar czf /tmp/v102.tgz resources/brand/simplify-connect.css resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/partials/academic-progress-sections.blade.php resources/data/attendance-v2-december-correct.csv
+          tar tzf /tmp/v102.tgz
+          umask 077; ssh_dir="$(mktemp -d)"; trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"; chmod 600 "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          opts="-o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o ConnectTimeout=30 -i $ssh_dir/key -P ${SSH_PORT:-22}"
+          cat > /tmp/remote.sh <<'EOS'
+          set -uo pipefail
+          ok=0
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html"; do
+            if [ -f "$root/artisan" ]; then
+              echo "== $root"
+              mkdir -p "$root/resources/data" || continue
+              tar xzf /tmp/v102.tgz -C "$root" || continue
+              cd "$root"
+              php artisan view:clear || true
+              php artisan cache:clear || true
+              ls -l resources/data/attendance-v2-december-correct.csv
+              if grep -q 'My Results v102' resources/brand/simplify-connect.css; then ok=1; echo "VERIFY OK $root"; fi
+            fi
+          done
+          test "$ok" = 1
+          EOS
+          done_ok=0
+          for i in 1 2 3; do
+            echo "attempt $i"
+            if scp $opts /tmp/v102.tgz "$SSH_USER@$SSH_HOST:/tmp/v102.tgz" && ssh $opts "$SSH_USER@$SSH_HOST" 'bash -s' < /tmp/remote.sh; then done_ok=1; break; fi
+            sleep 20
+          done
+          test "$done_ok" = 1
