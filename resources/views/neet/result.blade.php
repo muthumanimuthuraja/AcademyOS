@@ -1,7 +1,7 @@
 @extends('layouts.workspace')
 @section('title', 'NEET mock results')
 @section('content')
-@include('neet.style')
+@include('neet.style') @include('exams.partials.old-result-style')
 @include('jee.math')
 @php
     $standingsUrl = !empty($adminPreview) ? route('tenant.neet.exam.results.preview', [$tenant, $exam->id, $record, 'format' => 'standings']) : route('neet.attempt', [$exam->id, $record, 'format' => 'standings']);
