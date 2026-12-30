@@ -96,8 +96,9 @@ Route::get('/mock-assets/gt13/{track}/{file}', [MockAssetController::class, 'gt1
 Route::get('/mock-assets/gt14/{track}/{file}', [MockAssetController::class, 'gt14'])
     ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt14');
 Route::get('/mock-assets/gt15/{track}/{file}', [MockAssetController::class, 'gt15'])
-Route::get('/mock-assets/gt16/{track}/{file}', [MockAssetController::class, 'gt16'])
     ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt15');
+Route::get('/mock-assets/gt16/{track}/{file}', [MockAssetController::class, 'gt16'])
+    ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt16');
 Route::get('/mock-assets/fpot1/{track}/{file}', [MockAssetController::class, 'fpot1'])
     ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.fpot1');
 Route::get('/mock-assets/fpot2/{track}/{file}', [MockAssetController::class, 'fpot2'])
