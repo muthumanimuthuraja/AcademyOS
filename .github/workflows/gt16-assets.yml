@@ -1,0 +1,127 @@
+name: gt16-assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gt16-assets.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix console duplication and add gt16 to asset allowlists
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          # 1) console.php: keep only GT16 command, drop duplicated altered chunk
+          p = pathlib.Path('routes/console.php'); code = p.read_text()
+          print('publish-gt16 count', code.count('mock:publish-gt16'), 'publish-fpot1 count', code.count('mock:publish-fpot1'))
+          if code.count('mock:publish-fpot1') > 1:
+              gi = code.index('mock:publish-gt16')
+              gstart = code.rfind('Artisan::command(', 0, gi)
+              # GT16 command ends at its purpose line
+              pend = code.index("->purpose('Publish JEE GT-16", gi)
+              gend = code.index(';', pend) + 1
+              gt16cmd = code[gstart:gend]
+              print('gt16 cmd chars', len(gt16cmd))
+              assert '2026-12-31' in gt16cmd and "'entry_closed' => true" in gt16cmd
+              # original fpot1 is the second occurrence
+              first = code.index('mock:publish-fpot1')
+              second = code.index('mock:publish-fpot1', first+1)
+              ostart = code.rfind('Artisan::command(', 0, second)
+              # include leading backslash namespace if present
+              if code[ostart-1] == '\\':
+                  ns = code.rfind('\\Illuminate', 0, ostart)
+                  if ns != -1 and ostart-ns < 60: ostart = ns
+              code = code[:gstart] + gt16cmd + '\n\n' + code[ostart:]
+              p.write_text(code)
+              print('after: gt16', code.count('mock:publish-gt16'), 'fpot1', code.count('mock:publish-fpot1'), 'chars', len(code))
+          assert code.count('mock:publish-gt16') == 1
+          # 2) asset allowlists / route / controller
+          changed = []
+          def patch(path, fn):
+              t = path.read_text(); n = fn(t)
+              if n != t:
+                  path.write_text(n); changed.append(str(path)); print('patched', path)
+          # routes/web.php duplicate gt15 asset route line
+          web = pathlib.Path('routes/web.php')
+          def fixweb(t):
+              if 'mock-assets/gt16' in t: return t
+              lines = t.splitlines(True); out=[]
+              for line in lines:
+                  out.append(line)
+                  if 'mock-assets/gt15' in line:
+                      out.append(line.replace('gt15','gt16'))
+              return ''.join(out)
+          patch(web, fixweb)
+          # controller duplicate gt15 method
+          for cand in pathlib.Path('app').rglob('MockAssetController.php'):
+              def fixctl(t):
+                  if 'function gt16' in t: return t
+                  m = re.search(r'(public function gt15\b.*?)(?=\n    public function |\n})', t, re.S)
+                  if not m:
+                      print('gt15 method not found, head:', t[:2000]); return t
+                  block = m.group(1).replace('gt15','gt16')
+                  return t[:m.end(1)] + '\n' + block + t[m.end(1):]
+              patch(cand, fixctl)
+          # allowlist files
+          names = {'MockRichContent.php','MockQuestionValidator.php','MockSolutionPdf.php','MockSetAnswerKey.php'}
+          for cand in pathlib.Path('app').rglob('*.php'):
+              if cand.name not in names: continue
+              def fixallow(t):
+                  if 'gt16' in t: return t
+                  t = t.replace('gt15|', 'gt15|gt16|')
+                  t = t.replace("'gt15'", "'gt15', 'gt16'")
+                  t = t.replace('"gt15"', '"gt15", "gt16"')
+                  return t
+              patch(cand, fixallow)
+          print('changed', changed)
+          pathlib.Path('/tmp/changed.txt').write_text('\n'.join(changed))
+          PY
+          git diff --stat
+      - name: Commit fixes
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add routes/console.php routes/web.php app
+          git status --short
+          if git diff --cached --quiet; then echo 'nothing to commit'; else git commit -m 'GT16 assets route and console cleanup' && git push; fi
+      - name: Deploy fixes and re-publish GT16
+        run: |
+          set -euo pipefail
+          tar czf /tmp/gt16fix.tgz routes/console.php routes/web.php app resources/question-banks/gt16
+          umask 077; ssh_dir="$(mktemp -d)"; trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"; chmod 600 "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          opts="-o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o ConnectTimeout=15 -i $ssh_dir/key -P ${SSH_PORT:-22}"
+          scp $opts /tmp/gt16fix.tgz "$SSH_USER@$SSH_HOST:/tmp/gt16fix.tgz"
+          cat > /tmp/remote.sh <<'EOS'
+          set -uo pipefail
+          ok=0
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html"; do
+            if [ -f "$root/artisan" ]; then
+              echo "== $root"
+              tar xzf /tmp/gt16fix.tgz -C "$root" || continue
+              cd "$root" || continue
+              php artisan route:clear || true
+              php artisan view:clear || true
+              php artisan cache:clear || true
+              if php artisan mock:publish-gt16 simplify --no-interaction; then ok=1; echo "PUBLISH OK $root"; else echo "PUBLISH FAILED $root"; fi
+            fi
+          done
+          test "$ok" = 1
+          EOS
+          ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 -l "$SSH_USER" -- "$SSH_HOST" 'bash -s' < /tmp/remote.sh
+      - name: Verify GT16 figure loads
+        run: |
+          img=$(ls resources/question-banks/gt16/media/jee/qp-*.png | head -1 | xargs -n1 basename)
+          echo "image $img"
+          for base in https://simplifyconnect.in https://chakraa.online; do echo "$base"; curl -sS -m 20 -o /dev/null -w '%{http_code} %{content_type}\n' "$base/mock-assets/gt16/jee/$img" || true; done
