@@ -320,8 +320,8 @@ class AuthController extends Controller
             // dashboard intended URL must never win (audit 2026-12-28).
             $intended = (string) $request->session()->pull('url.intended', '');
             $path = (string) parse_url($intended, PHP_URL_PATH);
-            return redirect(preg_match('#^/(jee|neet|prime|my-results)(/|$)#', $path)
-                ? $intended : route($track.'.index'));
+            return redirect(preg_match('#^/(my-results)(/|$)#', $path)
+                ? $intended : url('/my-results'));
         }
         if ($memberships->contains(fn ($m) => in_array($m->role,
                 ['faculty', 'teacher', MockFacultyDemo::ROLE], true))) {
