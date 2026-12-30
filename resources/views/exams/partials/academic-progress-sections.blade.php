@@ -11,7 +11,7 @@
     $nameCandidates = array_filter([data_get($gr11 ?? [], 'student.name'), optional(auth()->user())->name, optional(optional(auth()->user())->studentRecord)->name]); foreach ((array) $attRows as $r) { if (!is_array($r)) continue; $rr = $r['roll'] ?? $r['roll_number'] ?? $r['aa_roll'] ?? null; if (($rr && in_array((string) $rr, array_map('strval', $rollCandidates), true)) || (!empty($r['name']) && in_array(preg_replace('/[^A-Z0-9]/', '', strtoupper((string) $r['name'])), array_map(fn($n) => preg_replace('/[^A-Z0-9]/', '', strtoupper((string) $n)), $nameCandidates), true))) { $attRec = $r; break; } }
   }
   /*att-loop-v79*/ foreach (($attData['students'] ?? []) as $r) { $rc=strtoupper(trim((string)($r['roll'] ?? ''))); $nc=preg_replace('/[^A-Z0-9]/','',strtoupper((string)($r['name'] ?? ''))); if (($rc!=='' && in_array($rc,$rollCandidates ?? [],true)) || ($nc!=='' && in_array($nc,$nameCandidates ?? [],true))) { $attRec=$r; break; } } if ($attRec) {
-    $dF=storage_path('app/attendance/attendance-v2-december-correct.csv');
+    } $dF=resource_path('data/attendance-v2-december-correct.csv'); if(!is_file($dF)){$dF=storage_path('app/attendance/attendance-v2-december-correct.csv');}
   if(is_file($dF)):
   $dA=strtoupper(trim((string)($attRec['admn_no']??'')));
   $dN=array_map(fn($n)=>preg_replace('/[^A-Z0-9]/','',strtoupper((string)$n)),$nameCandidates??[]);
@@ -54,7 +54,7 @@
 @if($att['total'])<p><strong>{{ $att['percent'] }}%</strong> · Present {{ $att['present'] }} · Absent {{ $att['absent'] }} · Total days {{ $att['total'] }}</p>
 <div class="g11-track" style="height:14px;border-radius:9px"><div class="g11-fill" style="height:100%;width:{{ $att['percent'] }}%;background:linear-gradient(90deg,hsl(155 85% 46%/.85),hsl(155 72% 26%/.80))"></div></div>
 <p>@foreach($att['recent'] as $a)<span title="{{ $a->attendance_date }} {{ $a->status }}">{{ $a->status==='absent'?'🔴':'🟢' }}</span>@endforeach</p>
-@else<p>No attendance marked yet. Once your class attendance is entered, it will appear here.</p>@endif</section>
+@else <p>No attendance marked yet. Once your class attendance is entered, it will appear here.</p>@endif </section>
 
 @if(empty($gr11) && collect($slots)->contains(fn($s)=>$s['result']))
 <section class="panel"><h2>🎯 Objective Test Portal — OT 1 to OT 16</h2>
