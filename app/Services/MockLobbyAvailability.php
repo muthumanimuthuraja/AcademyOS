@@ -42,7 +42,7 @@ class MockLobbyAvailability
             $status = $attempt === null ? 'not_started'
                 : ($attempt->submitted_at !== null ? 'submitted' : 'in_progress');
             $row[] = $status;
-            if ($status === 'submitted' && ! $seeAll) {
+            if ($status === 'submitted' && ! $seeAll && ! str_contains(strtoupper((string) ($row[0]->title ?? '')), 'GT')) {
                 $hidden++;
                 continue;
             }
