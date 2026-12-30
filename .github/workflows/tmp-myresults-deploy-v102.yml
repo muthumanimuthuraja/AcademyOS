@@ -1,0 +1,27 @@
+name: tmp myresults deploy v102
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-myresults-deploy-v102.yml'
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy My Results v102 and December attendance
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_APP_PATH: ${{ secrets.HOSTINGER_APP_PATH }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$HOSTINGER_SSH_KEY" > ~/.ssh/hostinger
+          chmod 600 ~/.ssh/hostinger
+          PORT="${HOSTINGER_PORT:-22}"
+          tar -czf /tmp/sc-v102.tgz resources/brand/simplify-connect.css resources/views/exams/partials/gr11-analytics.blade.php resources/views/exams/partials/academic-progress-sections.blade.php resources/data/attendance-v2-december-correct.csv storage/app/attendance
+          scp -P "$PORT" -o StrictHostKeyChecking=no -o BatchMode=yes -i ~/.ssh/hostinger /tmp/sc-v102.tgz "$HOSTINGER_USER@$HOSTINGER_HOST:/tmp/sc-v102.tgz"
+          ssh -p "$PORT" -o StrictHostKeyChecking=no -o BatchMode=yes -i ~/.ssh/hostinger "$HOSTINGER_USER@$HOSTINGER_HOST" "APP=\"\${HOSTINGER_APP_PATH:-$HOME/domains/simplifyconnect.in/laravel}\"; mkdir -p \"\$APP/resources/data\" \"\$APP/storage/app/attendance\"; tar -xzf /tmp/sc-v102.tgz -C \"\$APP\"; grep -q 'My Results v102' \"\$APP/resources/brand/simplify-connect.css\"; ls -l \"\$APP/resources/data/attendance-v2-december-correct.csv\"; rm -f \"\$APP/storage/framework/views/\"*.php; cd \"\$APP\" && php artisan view:clear || true; echo V102_DEPLOYED"
