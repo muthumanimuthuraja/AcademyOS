@@ -164,7 +164,7 @@ Pending publish: <strong>{{ count($d['pending_results']) }}</strong>.</p>
 <a href="{{ route('tenant.schedule.yearly',$tenant) }}">Yearly timetable</a>
 <a href="{{ route('tenant.team.index',$tenant) }}">Team channels</a>
 <a href="{{ route('tenant.system-health.index',$tenant) }}">System health</a>
-<a href="{{ route('dashboard') }}">Institutions</a>
+<a href="{{ route('dashboard') }}">Progress</a>
 </div>
 @if($d['audit'])
 <h3>Recent emergency actions (audit)</h3>
