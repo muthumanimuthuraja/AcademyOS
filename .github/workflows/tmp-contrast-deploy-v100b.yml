@@ -1,0 +1,58 @@
+name: tmp contrast deploy v100b
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tmp-contrast-deploy-v100b.yml']
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy v100 files with retries
+        run: |
+          grep -q 'contrast-option-wrap-v100' resources/views/layouts/workspace.blade.php
+          ! grep -q 'white-mode-text-v61' resources/views/layouts/workspace.blade.php
+          tar czf /tmp/v100.tgz resources/views/layouts/workspace.blade.php resources/views/portal/home.blade.php
+          tar tzf /tmp/v100.tgz
+          umask 077; ssh_dir="$(mktemp -d)"; trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"; chmod 600 "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          opts="-o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o ConnectTimeout=30 -i $ssh_dir/key -P ${SSH_PORT:-22}"
+          cat > /tmp/remote.sh <<'EOS'
+          set -uo pipefail
+          ok=0
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html"; do
+            if [ -f "$root/artisan" ]; then
+              echo "== $root"
+              tar xzf /tmp/v100.tgz -C "$root" || continue
+              cd "$root"
+              php artisan view:clear || true
+              php artisan cache:clear || true
+              if grep -q 'contrast-option-wrap-v100' resources/views/layouts/workspace.blade.php && ! grep -q 'white-mode-text-v61' resources/views/layouts/workspace.blade.php; then ok=1; echo "VERIFY OK $root"; else echo "VERIFY FAILED $root"; fi
+            fi
+          done
+          test "$ok" = 1
+          EOS
+          done_ok=0
+          for i in 1 2 3; do
+            echo "attempt $i"
+            if scp $opts /tmp/v100.tgz "$SSH_USER@$SSH_HOST:/tmp/v100.tgz" && ssh $opts "$SSH_USER@$SSH_HOST" 'bash -s' < /tmp/remote.sh; then done_ok=1; break; fi
+            sleep 20
+          done
+          test "$done_ok" = 1
+      - name: Remove tmp workflow
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -q .github/workflows/tmp-contrast-deploy-v100b.yml
+          git commit -m 'Remove tmp contrast deploy workflow'
+          git push origin HEAD:main
