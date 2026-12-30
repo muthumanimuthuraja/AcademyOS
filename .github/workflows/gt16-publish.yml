@@ -1,0 +1,134 @@
+name: gt16-publish
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gt16-publish.yml']
+permissions:
+  contents: write
+concurrency:
+  group: gt16-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and proofread GT16 bundle, clone GT15 publish command
+        run: |
+          python3 - <<'PY'
+          import zipfile, json, re, shutil, pathlib, collections, sys
+          dest = pathlib.Path('resources/question-banks/gt16')
+          zpath = pathlib.Path('gt16-bundle.zip')
+          if zpath.exists():
+              with zipfile.ZipFile(zpath) as z:
+                  print('zip contents:')
+                  [print(' ', n) for n in z.namelist()]
+                  z.extractall('/tmp/gt16bundle')
+              hits = list(pathlib.Path('/tmp/gt16bundle').rglob('jee-gt16.json'))
+              assert hits, 'jee-gt16.json not found in bundle'
+              src = hits[0].parent
+              print('bundle root:', src)
+              if dest.exists(): shutil.rmtree(dest)
+              shutil.copytree(src, dest)
+          assert (dest/'jee-gt16.json').exists(), 'gt16 json missing after unpack'
+          text = (dest/'jee-gt16.json').read_text()
+          fixed = text.replace('mock-assets/gt15/', 'mock-assets/gt16/').replace('"GT 15"', '"GT 16"')
+          if fixed != text:
+              print('fixed gt15 refs in json')
+              (dest/'jee-gt16.json').write_text(fixed); text = fixed
+          rows = json.loads(text)
+          print('questions:', len(rows))
+          print('subjects:', dict(collections.Counter(r.get('subject') for r in rows)))
+          print('types:', dict(collections.Counter(r.get('type') or r.get('question_type') for r in rows)))
+          print('keys:', sorted(rows[0].keys()))
+          assert len(rows) == 75, 'expected 75 questions'
+          for s in ('Physics','Chemistry','Mathematics'):
+              assert sum(1 for r in rows if r.get('subject')==s) == 25, s
+          refs = sorted(set(re.findall(r'\[\[image:mock-assets/gt16/jee/([^\]]+)\]\]', text)))
+          print('image refs:', len(refs), refs)
+          missing = [r for r in refs if not (dest/'media'/'jee'/r).exists() or (dest/'media'/'jee'/r).stat().st_size==0]
+          assert not missing, f'missing media: {missing}'
+          media = sorted(p.name for p in (dest/'media'/'jee').glob('*')) if (dest/'media'/'jee').exists() else []
+          print('media files:', len(media), media)
+          for i,r in enumerate(rows,1):
+              ans = r.get('answer', r.get('correct_answer', r.get('answer_key')))
+              if ans in (None,''): print('WARN no answer Q', i)
+              if not (r.get('solution') or r.get('explanation')): print('WARN no solution Q', i)
+              opts = r.get('options')
+              if isinstance(opts,(list,dict)) and len(opts) not in (0,4): print('WARN options count Q', i, len(opts))
+          print('bundle files:')
+          [print(' ', p) for p in sorted(dest.rglob('*')) if p.is_file()]
+          # Clone GT15 publish command -> GT16: 31 Dec, entry locked, publish 4pm
+          cpath = pathlib.Path('routes/console.php')
+          code = cpath.read_text()
+          if 'mock:publish-gt16' not in code:
+              idx = code.index("mock:publish-gt15")
+              start = code.rfind('// GT-15', 0, idx)
+              if start == -1: start = code.rfind('Artisan::command', 0, idx)
+              nxt = code.find("\nArtisan::command(", idx)
+              end = nxt if nxt != -1 else len(code)
+              block = code[start:end].rstrip() + '\n'
+              print('GT15 block chars:', len(block))
+              carbon = 'Carbon' if 'Carbon::' in code else '\\Illuminate\\Support\\Carbon'
+              new = block.replace('gt15','gt16').replace('GT-15','GT-16').replace('GT 15','GT 16')
+              new = new.replace('2026-12-27','2026-12-31').replace('27 Dec','31 Dec')
+              assert "'entry_closed' => false" in new, 'entry_closed false not found in GT15 block'
+              new = new.replace("'entry_closed' => false", "'entry_closed' => true")
+              assert "'result_publish_at' => null" in new, 'result_publish_at null not found'
+              new = new.replace("'result_publish_at' => null", "'result_publish_at' => " + carbon + "::parse('2026-12-31 16:00', 'Asia/Kolkata')")
+              assert '2026-12-31' in new and 'publish-gt16' in new
+              code = code[:end].rstrip() + '\n\n' + new + code[end:]
+              cpath.write_text(code)
+              print('added publish-gt16 command')
+          else:
+              print('publish-gt16 already present')
+          PY
+      - name: Commit bundle to main
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -f --ignore-unmatch gt16-bundle.zip
+          git add resources/question-banks/gt16 routes/console.php
+          git status --short
+          if git diff --cached --quiet; then echo 'nothing to commit'; else git commit -m 'Publish GT16 bundle (31 Dec, locked, publish 4pm)' && git push; fi
+      - name: Deploy to live roots and publish GT16
+        run: |
+          set -euo pipefail
+          test -n "$SSH_KEY" && test -n "$SSH_HOST" && test -n "$SSH_USER"
+          tar czf /tmp/gt16.tgz resources/question-banks/gt16 routes/console.php
+          umask 077; ssh_dir="$(mktemp -d)"; trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"; chmod 600 "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          opts="-o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o ConnectTimeout=15 -i $ssh_dir/key -P ${SSH_PORT:-22}"
+          scp $opts /tmp/gt16.tgz "$SSH_USER@$SSH_HOST:/tmp/gt16.tgz"
+          cat > /tmp/remote.sh <<'EOS'
+          set -uo pipefail
+          ok=0
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/exam" "$HOME/academyos/current"; do
+            if [ -f "$root/artisan" ]; then
+              echo "== $root"
+              tar xzf /tmp/gt16.tgz -C "$root" || { echo "extract failed $root"; continue; }
+              cd "$root" || continue
+              ls resources/question-banks/gt16
+              grep -c 'publish-gt16' routes/console.php || true
+              if php artisan mock:publish-gt16 simplify --no-interaction; then ok=1; echo "PUBLISH OK $root"; else echo "PUBLISH FAILED $root"; fi
+              php artisan view:clear || true
+              php artisan cache:clear || true
+            else
+              echo "skip $root"
+            fi
+          done
+          echo "publish_ok=$ok"
+          test "$ok" = 1
+          EOS
+          ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 -l "$SSH_USER" -- "$SSH_HOST" 'bash -s' < /tmp/remote.sh
+      - name: Verify live health
+        run: |
+          for u in https://simplifyconnect.in/healthz https://simplifyconnect.in/up https://chakraa.online/healthz; do echo "$u"; curl -sS -m 20 -o /dev/null -w '%{http_code}\n' "$u" || true; done
