@@ -11,7 +11,7 @@
     $nameCandidates = array_filter([data_get($gr11 ?? [], 'student.name'), optional(auth()->user())->name, optional(optional(auth()->user())->studentRecord)->name]); foreach ((array) $attRows as $r) { if (!is_array($r)) continue; $rr = $r['roll'] ?? $r['roll_number'] ?? $r['aa_roll'] ?? null; if (($rr && in_array((string) $rr, array_map('strval', $rollCandidates), true)) || (!empty($r['name']) && in_array(preg_replace('/[^A-Z0-9]/', '', strtoupper((string) $r['name'])), array_map(fn($n) => preg_replace('/[^A-Z0-9]/', '', strtoupper((string) $n)), $nameCandidates), true))) { $attRec = $r; break; } }
   }
   /*att-loop-v79*/ foreach (($attData['students'] ?? []) as $r) { $rc=strtoupper(trim((string)($r['roll'] ?? ''))); $nc=preg_replace('/[^A-Z0-9]/','',strtoupper((string)($r['name'] ?? ''))); if (($rc!=='' && in_array($rc,$rollCandidates ?? [],true)) || ($nc!=='' && in_array($nc,$nameCandidates ?? [],true))) { $attRec=$r; break; } } if ($attRec) {
-    $dF=storage_path('app/attendance/attendance-v2-december.csv');
+    $dF=storage_path('app/attendance/attendance-v2-december-correct.csv');
   if(is_file($dF)):
   $dA=strtoupper(trim((string)($attRec['admn_no']??'')));
   $dN=array_map(fn($n)=>preg_replace('/[^A-Z0-9]/','',strtoupper((string)$n)),$nameCandidates??[]);
