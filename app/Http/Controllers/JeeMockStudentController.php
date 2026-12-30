@@ -185,7 +185,7 @@ class JeeMockStudentController
         if (is_array($scoped) && in_array($scoped['track'] ?? null, ['jee', 'neet'], true)) {
             abort_unless((int) ($scoped['student_record_id'] ?? 0) === $record, 404);
         }
-        $student = $this->records($request)->where('s.id', $record)->first(['s.id', 's.roll', 's.name', 't.id as tenant_id', 't.timezone']) ?? abort(404);
+        if ($request->isMethod('get') && $request->user()) { $adminExam = DB::table('jee_mocks')->find($mock); if ($adminExam && DB::table('tenant_memberships')->where('tenant_id', $adminExam->tenant_id)->where('user_id', $request->user()->id)->whereIn('role', ['owner', 'org_admin'])->exists()) { $adminStudent = DB::table('student_records as s')->join('academic_batches as b', 'b.id', '=', 's.academic_batch_id')->join('branches as campus', 'campus.id', '=', 'b.branch_id')->join('tenants as t', 't.id', '=', 'campus.tenant_id')->where('s.id', $record)->where('t.id', $adminExam->tenant_id)->first(['s.id', 's.roll', 's.name', 't.id as tenant_id', 't.name as institution', 't.slug as tenant_slug']); if ($adminStudent) return [$adminExam, $adminStudent]; } } $student = $this->records($request)->where('s.id', $record)->first(['s.id', 's.roll', 's.name', 't.id as tenant_id', 't.timezone']) ?? abort(404);
         $exam = DB::table('jee_mocks')->where('tenant_id', $student->tenant_id)->find($mock) ?? abort(404);
         $candidates = json_decode($exam->candidates, true, flags: JSON_THROW_ON_ERROR);
         abort_unless(MockFacultyDemo::isDemoRecord($record) || (in_array($record, $candidates, true)
