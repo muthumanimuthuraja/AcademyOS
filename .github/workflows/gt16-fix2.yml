@@ -1,0 +1,77 @@
+name: gt16-fix2
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gt16-fix2.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix gt15/gt16 asset routes and lint PHP
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('routes/web.php'); t=p.read_text()
+          broken="""Route::get('/mock-assets/gt15/{track}/{file}', [MockAssetController::class, 'gt15'])
+          Route::get('/mock-assets/gt16/{track}/{file}', [MockAssetController::class, 'gt16'])
+              ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt15');"""
+          fixed="""Route::get('/mock-assets/gt15/{track}/{file}', [MockAssetController::class, 'gt15'])
+              ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt15');
+          Route::get('/mock-assets/gt16/{track}/{file}', [MockAssetController::class, 'gt16'])
+              ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt16');"""
+          if broken in t:
+              t=t.replace(broken,fixed); p.write_text(t); print('web.php fixed')
+          else:
+              print('broken pattern not found'); print([l for l in t.splitlines() if 'mock-assets/gt1' in l])
+          PY
+          php -l routes/web.php && php -l routes/console.php
+          for f in $(git diff --name-only; git ls-files -m); do case "$f" in *.php) php -l "$f";; esac; done
+          grep -rn "function gt16" app/Http/Controllers/MockAssetController.php || echo 'NO gt16 METHOD'
+          grep -rn "gt16" app/Support app/Services routes/web.php | head -50
+      - name: Commit fix
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add routes/web.php
+          if git diff --cached --quiet; then echo 'nothing'; else git commit -m 'Fix GT16 asset route syntax' && git push; fi
+      - name: Deploy and re-publish GT16
+        run: |
+          set -euo pipefail
+          tar czf /tmp/gt16fix.tgz routes/console.php routes/web.php app resources/question-banks/gt16
+          umask 077; ssh_dir="$(mktemp -d)"; trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"; chmod 600 "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          opts="-o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o ConnectTimeout=15 -i $ssh_dir/key -P ${SSH_PORT:-22}"
+          scp $opts /tmp/gt16fix.tgz "$SSH_USER@$SSH_HOST:/tmp/gt16fix.tgz"
+          cat > /tmp/remote.sh <<'EOS'
+          set -uo pipefail
+          ok=0
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html"; do
+            if [ -f "$root/artisan" ]; then
+              echo "== $root"
+              tar xzf /tmp/gt16fix.tgz -C "$root" || continue
+              cd "$root" || continue
+              php -l routes/web.php || continue
+              php artisan route:clear || true
+              php artisan view:clear || true
+              php artisan cache:clear || true
+              if php artisan mock:publish-gt16 simplify --no-interaction; then ok=1; echo "PUBLISH OK $root"; else echo "PUBLISH FAILED $root"; fi
+            fi
+          done
+          test "$ok" = 1
+          EOS
+          ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 -l "$SSH_USER" -- "$SSH_HOST" 'bash -s' < /tmp/remote.sh
+      - name: Verify figure and health
+        run: |
+          img=$(ls resources/question-banks/gt16/media/jee/qp-*.png | head -1 | xargs -n1 basename); echo "$img"
+          for base in https://simplifyconnect.in https://chakraa.online; do echo "$base"; curl -sS -m 20 -o /dev/null -w 'figure %{http_code} %{content_type}\n' "$base/mock-assets/gt16/jee/$img"; curl -sS -m 20 -o /dev/null -w 'healthz %{http_code}\n' "$base/healthz" || true; done
