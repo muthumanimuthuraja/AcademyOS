@@ -212,7 +212,7 @@ section.panel[data-g11panel=visuals] .g11-card p{margin-top:auto;padding-top:10p
 </section>
 
 <nav class="g11-tabs" role="tablist" aria-label="My Results sections">
- @foreach(['summary'=>'Summary','visuals'=>'Visuals','objective'=>'Objective','subjective'=>'Subjective','metrics'=>'All Metrics','details'=>'Full Details'] as $id=>$label)
+ @foreach(['summary'=>'Summary','visuals'=>'Visuals','objective'=>'Objective','subjective'=>'Subjective','metrics'=>'All Metrics','details'=>'Full Details','cbt'=>'CBT Result'] as $id=>$label)
  <button type="button" role="tab" data-g11tab="{{ $id }}" aria-selected="{{ $id==='summary'?'true':'false' }}">{{ $label }}</button>
  @endforeach
 </nav>
@@ -393,11 +393,7 @@ section.panel[data-g11panel=visuals] .g11-card p{margin-top:auto;padding-top:10p
  @if($e['subjects'])<div style="overflow-x:auto"><table><thead><tr><th>Subject</th><th>Marks</th><th>%</th></tr></thead><tbody>
  @foreach($e['subjects'] as $k=>$v)<tr><td>{{ $k }}</td><td>{{ $v['marks'] }}/{{ $v['max'] }}</td><td>{{ $v['percent'] }}%</td></tr>@endforeach
  </tbody></table></div>@else<p>Marks entered illa / absent.</p>@endif
- @endforeach</details>
-</section>
-</div>
-<script>
-document.querySelectorAll('[data-g11tab]').forEach(function(b){b.addEventListener('click',function(){
+ @endforeach</details></section><section class="panel g11-tabpanel" data-g11panel="cbt"><h2>CBT Result</h2>@forelse($mockResults ?? [] as $mock)<div class="g11-row"><span>{{ $mock['title'] }}<small>{{ strtoupper($mock['track'] ?? 'CBT') }} · {{ $mock['submitted_label'] ?? '' }}@if(!empty($mock['published'])) · {{ $mock['score'] }}/{{ $mock['max'] }}@if(!empty($mock['rank'])) · Rank {{ $mock['rank'] }}@endif @endif</small></span><a class="button secondary" href="{{ $mock['url'] }}#cbt-result">Open report</a></div>@empty<p><small>No CBT result yet. Submitted CBT / mock tests will appear here.</small></p>@endforelse</section></div><script>document.querySelectorAll('[data-g11tab]').forEach(function(b){b.addEventListener('click',function(){
  document.querySelectorAll('[data-g11tab]').forEach(function(x){x.setAttribute('aria-selected',x===b?'true':'false')});
  document.querySelectorAll('[data-g11panel]').forEach(function(p){p.classList.toggle('active',p.dataset.g11panel===b.dataset.g11tab)});
 });});
