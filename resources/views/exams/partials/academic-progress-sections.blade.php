@@ -24,7 +24,7 @@
     $attRec=$attRec??['months'=>[]];
     $attRec['section']=trim($row[0]);
     $attRec['months']['2026-12']=['present'=>(float)$row[6],'total'=>(float)$row[5],'percent'=>(float)$row[5]>0?round((float)$row[6]/(float)$row[5]*100,1):null];
-    break;endif;endforeach;endif;
+    unset($attRec['months']['dec']);break;endif;endforeach;endif;
   $monthsRaw = $attRec['months'] ?? [];
     foreach ((array) $monthsRaw as $mKey => $mv) {
       if (!is_array($mv)) $mv = ['percent' => $mv];
