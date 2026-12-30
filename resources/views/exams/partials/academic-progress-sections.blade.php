@@ -16,15 +16,15 @@
   $dA=strtoupper(trim((string)($attRec['admn_no']??'')));
   $dN=array_map(fn($n)=>preg_replace('/[^A-Z0-9]/','',strtoupper((string)$n)),$nameCandidates??[]);
   $dN[]=preg_replace('/[^A-Z0-9]/','',strtoupper((string)($attRec['name']??'')));
-  foreach(array_map('str_getcsv',file($dF)) as $i=>$row):
+  $dBest=0;$dRow=null;foreach(array_map('str_getcsv',file($dF)) as $i=>$row):
   if($i<1||count($row)<7)continue;
     $cA=strtoupper(trim($row[2]));
     $cN=preg_replace('/[^A-Z0-9]/','',strtoupper($row[3]));
-    if(($dA!==''&&$cA===$dA)||in_array($cN,$dN,true)||in_array(preg_replace('/S$/','',$cN),$dN,true)):
+    $sc=($dA!==''&&$cA===$dA?2:0)+((in_array($cN,$dN,true)||in_array(preg_replace('/S$/','',$cN),$dN,true))?3:0);if($sc>$dBest){$dBest=$sc;$dRow=$row;}endforeach;if($dRow):$row=$dRow;
     $attRec=$attRec??['months'=>[]];
     $attRec['section']=trim($row[0]);
     $attRec['months']['2026-12']=['present'=>(float)$row[6],'total'=>(float)$row[5],'percent'=>(float)$row[5]>0?round((float)$row[6]/(float)$row[5]*100,1):null];
-    unset($attRec['months']['dec']);break;endif;endforeach;endif;
+    unset($attRec['months']['dec']);endif;endif;
   $monthsRaw = $attRec['months'] ?? [];
     foreach ((array) $monthsRaw as $mKey => $mv) {
       if (!is_array($mv)) $mv = ['percent' => $mv];
