@@ -1,4 +1,4 @@
-name: tmp result figure v101
+name: tmp result figure v101 sync
 on:
   push:
     paths: ['.github/workflows/tmp-result-figure-v101.yml']
@@ -6,15 +6,15 @@ on:
 permissions:
   contents: write
 jobs:
-  deploy:
+  sync:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Apply old colourful result and figure fix
+      - name: Sync live v101 fix into repo
         run: |
           python3 - <<'PY'
           import pathlib
-          P="html[data-theme] body .sc-workspace main :is(.jee-result-play,.neet-result-play,.old-result-model)"
+          P="html[data-theme] body.sc-workspace main :is(.jee-result-play,.neet-result-play,.old-result-model)"
           css=r'''<style>
           /* old-model-colourful-v101: locked colourful panels, white text, both themes. No white overlap boxes. */
           body:has(.jee-result-play,.neet-result-play) .topbar{background:#16233f!important;color:#fff!important}
@@ -61,14 +61,48 @@ jobs:
           __P__ :is([class*=progress],[class*=meter],[class*=track]){background:rgba(255,255,255,.28)!important;border-radius:999px!important;overflow:hidden!important}
           __P__ img.mock-figure,__P__ img[alt="Question figure"]{display:block!important;clear:both!important;margin:14px auto!important;max-width:min(100%,680px)!important;max-height:520px!important;width:auto!important;height:auto!important;object-fit:contain!important;background:#fff!important;padding:6px!important;border-radius:8px!important}
           @media(max-width:700px){__P__ section,__P__ :is(.jee-hero,.neet-hero){padding:16px!important;border-radius:14px!important}}
+          /* v101b status colours */
+          __P__ :is(button.correct,.correct){background:#065f46!important;color:#fff!important}
+          __P__ :is(button.wrong,.wrong){background:#9f1239!important;color:#fff!important}
+          __P__ :is(button.omitted,.omitted){background:#92400e!important;color:#fff!important}
+          __P__ .visual-bar-card{min-height:0!important}
+          __P__ :is(.visual-track,.visual-bar){display:flex!important;height:14px!important;border-radius:999px!important;overflow:hidden!important;background:rgba(255,255,255,.25)!important}
+          __P__ :is(.visual-track,.visual-bar)>span{display:block!important;height:100%!important}
+          /* v101c data-state tiles */
+          __P__ section button[data-state="correct"],__P__ section span[data-state="correct"]{background:#065f46!important;background-image:none!important;color:#fff!important}
+          __P__ section button[data-state="wrong"],__P__ section span[data-state="wrong"]{background:#9f1239!important;background-image:none!important;color:#fff!important}
+          __P__ section button[data-state="omitted"],__P__ section span[data-state="omitted"]{background:#92400e!important;background-image:none!important;color:#fff!important}
+          /* v101d revision grid no overlap */
+          __P__ .revision-topic-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))!important;gap:14px!important;background:transparent!important}
+          __P__ section.revision-topic-card{background:rgba(2,6,23,.58)!important;padding:16px!important;text-align:left!important;height:100%!important}
+          __P__ section.revision-topic-card h3{margin:0 0 8px!important;text-align:left!important}
+          __P__ section.revision-topic-card p{margin:0 0 12px!important}
+          /* v101e revision section grid */
+          __P__ section:has(>.revision-topic-card){display:grid!important;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))!important;gap:14px!important}
+          __P__ section:has(>.revision-topic-card)>:is(h2,p){grid-column:1/-1!important}
+          __P__ section.revision-topic-card{display:block!important;height:auto!important;min-height:0!important}
+          /* v101f CBT detailed report colourful white */
+          html[data-theme] body.sc-workspace main .dr-report{background:linear-gradient(135deg,#155e75,#082f49 58%,#111827)!important;color:#fff!important;border:0!important;border-radius:18px!important;padding:22px!important;box-shadow:none!important}
+          html[data-theme] body.sc-workspace main .dr-report :is(h2,h3,p,li,span,strong,small,td,th){color:#fff!important}
+          html[data-theme] body.sc-workspace main .dr-report table{background:transparent!important;border-collapse:collapse!important;width:100%!important}
+          html[data-theme] body.sc-workspace main .dr-report :is(th,td){background:rgba(2,6,23,.55)!important;border:1px solid rgba(255,255,255,.22)!important;padding:9px 11px!important}
+          html[data-theme] body.sc-workspace main .dr-report .dr-box{background:rgba(2,6,23,.58)!important;color:#fff!important;border:1px solid rgba(255,255,255,.24)!important}
+          html[data-theme] body.sc-workspace main .dr-report .dr-pill.correct{background:#065f46!important;color:#fff!important}
+          html[data-theme] body.sc-workspace main .dr-report .dr-pill.wrong{background:#9f1239!important;color:#fff!important}
+          html[data-theme] body.sc-workspace main .dr-report .dr-pill.omitted{background:#92400e!important;color:#fff!important}
           </style>
           '''.replace('__P__',P)
           pathlib.Path('resources/views/exams/partials/old-result-style.blade.php').write_text(css)
           ws=pathlib.Path('resources/views/layouts/workspace.blade.php'); s=ws.read_text()
           guard="if(document.querySelector('.jee-result-play,.neet-result-play,.old-result-model'))return;"
           if guard not in s:
-              assert 'function paint(){try{' in s, 'paint function not found'
-              s=s.replace('function paint(){try{','function paint(){try{'+guard,1); ws.write_text(s)
+              if "(function(){if(location.pathname" in s:
+                  s=s.replace("(function(){if(location.pathname","(function(){"+guard+"if(location.pathname",1)
+              elif 'function paint(){try{' in s:
+                  s=s.replace('function paint(){try{','function paint(){try{'+guard,1)
+              else:
+                  raise SystemExit('painter start not found')
+              ws.write_text(s)
           fig="\n<style>/*mock-figure-v101 all figures block, no text overlap*/img.mock-figure,img[alt='Question figure']{display:block!important;clear:both!important;margin:14px auto!important;max-width:min(100%,680px)!important;max-height:520px!important;width:auto!important;height:auto!important;object-fit:contain!important;background:#fff!important;padding:6px!important;border-radius:8px!important}</style>\n"
           for name in ['resources/views/jee/style.blade.php','resources/views/neet/style.blade.php']:
               p=pathlib.Path(name)
@@ -78,35 +112,19 @@ jobs:
           new='display:block;clear:both;margin:14px auto;max-width:min(100%,680px);max-height:520px;width:auto;height:auto;object-fit:contain;background:#fff;padding:6px;border-radius:8px'
           if old in t: t=t.replace(old,new)
           if 'class="mock-figure"' not in t: t=t.replace('alt="Question figure"','class="mock-figure" alt="Question figure"')
-          assert 'mock-figure' in t and 'display:block;clear:both' in t, 'figure renderer not patched'
+          assert 'mock-figure' in t and 'display:block;clear:both' in t
           m.write_text(t)
-          print('patched result + figures')
+          print('V101_SYNC_OK')
           PY
           php -l app/Services/MockRichContent.php
           grep -q old-model-colourful-v101 resources/views/exams/partials/old-result-style.blade.php
           grep -q mock-figure-v101 resources/views/jee/style.blade.php
-      - name: Commit fix
+      - name: Commit synced fix
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add resources/views/exams/partials/old-result-style.blade.php resources/views/layouts/workspace.blade.php resources/views/jee/style.blade.php resources/views/neet/style.blade.php app/Services/MockRichContent.php
           git diff --cached --quiet && echo 'no changes' || { git commit -m 'Restore old colourful result design, fix figure overlap v101 [skip ci]'; git push; }
-      - name: Deploy to server
-        env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
-        run: |
-          mkdir -p ~/.ssh && printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-          tar -czf /tmp/v101.tgz resources/views/exams/partials/old-result-style.blade.php resources/views/layouts/workspace.blade.php resources/views/jee/style.blade.php resources/views/neet/style.blade.php app/Services/MockRichContent.php
-          ok=0
-          for i in 1 2 3 4 5 6; do
-            echo "deploy attempt $i"
-            if ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=no -o ConnectTimeout=25 "$DEPLOY_USER@$DEPLOY_HOST" 'cat > /tmp/v101.tgz && tar -xzf /tmp/v101.tgz -C /var/www/academyos && cd /var/www/academyos && php artisan view:clear && php artisan cache:clear && chown www-data:www-data resources/views/exams/partials/old-result-style.blade.php resources/views/layouts/workspace.blade.php resources/views/jee/style.blade.php resources/views/neet/style.blade.php app/Services/MockRichContent.php && grep -q old-model-colourful-v101 resources/views/exams/partials/old-result-style.blade.php && grep -q mock-figure app/Services/MockRichContent.php && echo DEPLOY_OK' < /tmp/v101.tgz; then ok=1; break; fi
-            sleep 20
-          done
-          test "$ok" = 1
-          curl -fsS -o /dev/null -w 'result page HTTP %{http_code}\n' https://simplifyconnect.in/jee/19/175
       - name: Remove temporary workflow
         run: |
           git rm .github/workflows/tmp-result-figure-v101.yml
