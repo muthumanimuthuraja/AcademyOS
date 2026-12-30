@@ -23,7 +23,7 @@
       + '<button id="sc-install-no" aria-label="Dismiss" style="padding:10px 12px;border:1px solid #3b4a6b;border-radius:11px;background:transparent;color:#edf3ff;font:inherit;cursor:pointer">Later</button>';
     document.body.appendChild(el);
     document.getElementById('sc-install-no').addEventListener('click', function () {
-      localStorage.setItem('sc-install-dismissed-at', String(Date.now())); el.remove();
+      localStorage.setItem('sc-install-dismissed-at', String(Date.now())); removeEl(el);
     });
     return el;
   }
@@ -35,7 +35,7 @@
       + '<button id="sc-install-yes" style="margin-top:6px;padding:9px 16px;border:0;border-radius:11px;background:#f47b36;color:#fff;font:inherit;font-weight:700;cursor:pointer">Install</button>');
     if (!el) return;
     document.getElementById('sc-install-yes').addEventListener('click', function () {
-      el.remove(); if (!deferredPrompt) return;
+      removeEl(el); if (!deferredPrompt) return;
       deferredPrompt.prompt();
       deferredPrompt.userChoice.then(function () { deferredPrompt = null; });
     });
@@ -48,8 +48,8 @@
       banner('<strong>Install Simplify Connect</strong><br><span style="color:#b9c6e4">Tap Share, then "Add to Home Screen".</span>');
     });
   }
-  window.addEventListener('appinstalled', function () {
-    var el = document.getElementById('sc-install-banner'); if (el) el.remove();
+  function removeEl(el) { if (el && el.parentNode) el.parentNode.removeChild(el); } function downloadShortcut() { var nl = String.fromCharCode(13, 10); var content = '[InternetShortcut]' + nl + 'URL=https://simplifyconnect.in/my-results' + nl + 'IconFile=https://simplifyconnect.in/icons/icon-192.png' + nl + 'IconIndex=0' + nl; try { var blob = new Blob([content], { type: 'application/internet-shortcut' }); if (window.navigator && window.navigator.msSaveBlob) { window.navigator.msSaveBlob(blob, 'Simplify Connect.url'); return; } var a = document.createElement('a'); a.href = window.URL.createObjectURL(blob); a.download = 'Simplify Connect.url'; document.body.appendChild(a); a.click(); removeEl(a); } catch (e) { window.location.href = 'data:application/internet-shortcut;charset=utf-8,' + encodeURIComponent(content); } } if (!isIos && !standalone) { window.addEventListener('load', function () { setTimeout(function () { if (deferredPrompt || document.getElementById('sc-install-banner')) return; var ua = navigator.userAgent || ''; var steps = 'Use your browser menu to add Simplify Connect to your home screen or favourites, or download the shortcut.'; if (/MSIE|Trident/i.test(ua)) steps = 'Internet Explorer cannot install apps. Download the Simplify Connect shortcut, or add this page to Favourites.'; else if (/Edg/i.test(ua)) steps = 'In Edge, open the ... menu, choose Apps, then Install this site as an app. Or download the shortcut.'; else if (/Firefox|FxiOS/i.test(ua)) steps = 'In Firefox, open the menu and choose Add to Home screen or Bookmark this page. Or download the shortcut.'; else if (/SamsungBrowser/i.test(ua)) steps = 'In Samsung Internet, open the menu and choose Add page to, then Home screen. Or download the shortcut.'; else if (/Safari/i.test(ua) && !/Chrome|Chromium|Edg/i.test(ua)) steps = 'In Safari, choose File, then Add to Dock, or bookmark this page. Or download the shortcut.'; banner('<strong>Install Simplify Connect</strong><br><span style="color:#b9c6e4">' + steps + '</span><br><button id="sc-install-download" style="margin-top:6px;padding:9px 16px;border:0;border-radius:11px;background:#f47b36;color:#fff;font:inherit;font-weight:700;cursor:pointer">Download shortcut</button>'); var d = document.getElementById('sc-install-download'); if (d) d.addEventListener('click', downloadShortcut); }, 3500); }); } window.addEventListener('appinstalled', function () {
+    var el = document.getElementById('sc-install-banner'); if (el) removeEl(el);
   });
 
   /* Notifications: button injected on lobby/login only. */
