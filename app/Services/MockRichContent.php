@@ -568,7 +568,7 @@ class MockRichContent
         foreach ($parts as $part) {
             if (preg_match('/\A\[\[image:([^\]]+)\]\]\z/', $part, $match)) {
                 $html .= '<img src="'.htmlspecialchars(self::versionAssetUrl($match[1]), ENT_QUOTES, 'UTF-8')
-                    .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto;background:#fff;padding:6px;border-radius:8px;box-sizing:border-box">';
+                    .'" class="mock-figure" alt="Question figure" loading="lazy" style="display:block;clear:both;margin:14px auto;max-width:min(100%,680px);max-height:520px;width:auto;height:auto;object-fit:contain;background:#fff;padding:6px;border-radius:8px;box-sizing:border-box">';
             } elseif (preg_match('/\A\[\[table:([A-Za-z0-9+\/=]+)\]\]\z/', $part, $match)) {
                 $html .= self::sanitize((string) base64_decode($match[1], true));
             } else {
@@ -713,7 +713,7 @@ class MockRichContent
         foreach ($parts as $part) {
             if (preg_match('/\A\[\[image:([^\]]+)\]\]\z/', $part, $match)) {
                 $html .= '<img src="'.htmlspecialchars(self::versionAssetUrl($match[1]), ENT_QUOTES, 'UTF-8')
-                    .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto;background:#fff;padding:6px;border-radius:8px;box-sizing:border-box">';
+                    .'" class="mock-figure" alt="Question figure" loading="lazy" style="display:block;clear:both;margin:14px auto;max-width:min(100%,680px);max-height:520px;width:auto;height:auto;object-fit:contain;background:#fff;padding:6px;border-radius:8px;box-sizing:border-box">';
             } else {
                 $html .= nl2br(htmlspecialchars($part, ENT_QUOTES, 'UTF-8'));
             }
@@ -746,7 +746,7 @@ class MockRichContent
                 }
 
                 return '<img src="'.htmlspecialchars($src, ENT_QUOTES, 'UTF-8')
-                    .'" alt="Question figure" loading="lazy" style="max-width:100%;height:auto;background:#fff;padding:6px;border-radius:8px;box-sizing:border-box">';
+                    .'" class="mock-figure" alt="Question figure" loading="lazy" style="display:block;clear:both;margin:14px auto;max-width:min(100%,680px);max-height:520px;width:auto;height:auto;object-fit:contain;background:#fff;padding:6px;border-radius:8px;box-sizing:border-box">';
             }
             if ($tag === 'table' && preg_match('/class\s*=\s*"(match-table)"/', $attrs)) {
                 return '<table class="match-table">';

@@ -246,3 +246,5 @@ html[data-theme=light] .neet-exam-shell .neet-dialog{background:#fff;color:var(-
 .neet-result-play [data-state=invalid]{background:#fef3c7;color:#92400e}
 .result-legend span[data-state=invalid] i{background:#f59e0b}
 </style>
+
+<style>/*mock-figure-v101 all figures block, no text overlap*/img.mock-figure,img[alt='Question figure']{display:block!important;clear:both!important;margin:14px auto!important;max-width:min(100%,680px)!important;max-height:520px!important;width:auto!important;height:auto!important;object-fit:contain!important;background:#fff!important;padding:6px!important;border-radius:8px!important}</style>
