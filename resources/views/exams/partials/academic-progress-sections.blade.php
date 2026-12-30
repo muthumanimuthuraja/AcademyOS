@@ -35,7 +35,7 @@
       $total = $mv['total'] ?? $mv['working_days'] ?? $mv['total_days'] ?? $mv['days'] ?? null;
       $pct = $mv['percent'] ?? $mv['percentage'] ?? $mv['pct'] ?? (($present !== null && $total) ? round($present / $total * 100, 1) : null);
       $attMonths[] = ['name'=>$mName,'present'=>$present,'total'=>$total,'percent'=>$pct];
-    }
+  
   }
 @endphp
 @if(!empty($attRec['section']))<p style="color:#fff;text-align:center;font-weight:800">Section: @php echo e($attRec['section']); @endphp</p>p>@endif
