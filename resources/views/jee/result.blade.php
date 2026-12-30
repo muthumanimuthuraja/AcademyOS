@@ -14,7 +14,7 @@
         @if(empty($adminPreview))<a href="{{ route('jee.index') }}">My mocks</a>@endif
         <a href="#jee-review">Question review</a>
         <a href="#jee-mastery">Topic heatmap</a>
-        <a href="#jee-revision">Revision priorities</a>
+        <a href="#jee-revision">Revision priorities</a><a href="#cbt-result">CBT Result</a>
     </nav>
     <div class="jee-hero"><h1>{{ $exam->title }} results</h1><p>Class {{ $exam->grade }} · Set {{ $attempt->paper_set }}</p></div>
     {{-- OT old type detailed report: extra addon at end --}}
