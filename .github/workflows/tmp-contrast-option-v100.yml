@@ -21,26 +21,24 @@ jobs:
         run: |
           python3 - <<'PY'
           import pathlib,re
-          changed=[];lum=0;guard=0
-          old="if(x.matches('input,select,textarea,img,svg,path'))return;"
-          new="if(x.matches('input,select,textarea,option,img,svg,path,pre,code'))return;if(x.closest('.jee-option,.neet-option,pre,code'))return;"
+          changed=[];lum=0;guard=0;dup=0
+          old="e.querySelectorAll('*').forEach(function(x){x.style.setProperty('color','#ffffff','important')})"
+          new="e.querySelectorAll('*').forEach(function(x){if(x.matches('input,select,textarea,option,pre,code')||x.closest('.jee-option,.neet-option,pre,code'))return;x.style.setProperty('color','#ffffff','important')})"
           for p in sorted(pathlib.Path('resources/views').rglob('*.blade.php')):
               t=p.read_text(errors='ignore');o=t
               t,a=re.subn(r'<script>/\* white-mode-text-v61 \*/.*?</script>','',t,flags=re.S)
               t,b=re.subn(r'<script>/\* white-mode-subtext-v62 \*/.*?</script>','',t,flags=re.S)
-              lum+=a+b
+              t,c=re.subn(r'<script id="rest-before-v96">.*?</script>','',t,flags=re.S)
+              lum+=a+b;dup+=c
               if old in t:
                   guard+=t.count(old);t=t.replace(old,new)
-              if 'rest-before-v95' in o:
-                  print('painter file',p,'guard found',old in o)
               if t!=o:
                   p.write_text(t);changed.append(str(p));print('changed',p)
-          print('lum scripts removed',lum,'painter guards patched',guard,'files',len(changed))
-          assert lum>=2,'lum markers not found, aborting'
-          assert guard>=1,'painter guard not found, aborting'
+          print('lum removed',lum,'dup v96 removed',dup,'painter guards',guard,'files',len(changed))
+          assert lum>=2 and dup>=1 and guard>=1,'markers missing, aborting'
           p=pathlib.Path('resources/views/layouts/workspace.blade.php')
           t=p.read_text()
-          assert 'white-mode-text-v61' not in t and 'white-mode-subtext-v62' not in t
+          assert 'white-mode-text-v61' not in t and 'rest-before-v96' not in t and 'rest-before-v95' in t
           css='<style id="contrast-option-wrap-v100">main .jee-options,main .neet-options{grid-template-columns:repeat(2,minmax(0,1fr))!important}main .jee-option,main .neet-option{align-items:flex-start!important;min-width:0!important;max-width:100%!important;text-align:left!important;white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important}main .jee-option-copy,main .neet-option-copy{flex:1 1 auto!important;min-width:0!important;max-width:100%!important;text-align:left!important;white-space:normal!important;overflow-wrap:break-word!important;word-break:normal!important;overflow-x:auto!important}main .jee-option-copy *,main .neet-option-copy *,main .jee-question-text *{text-align:left!important;overflow-wrap:normal!important;word-break:normal!important}main .jee-question-text,main .neet-question-text{text-align:left!important;overflow-wrap:break-word!important;word-break:normal!important}main select option{color:#0f172a!important;background:#ffffff!important}@media(max-width:760px){main .jee-options,main .neet-options{grid-template-columns:minmax(0,1fr)!important}main .jee-option,main .neet-option{width:100%!important}}</style>'
           assert 'contrast-option-wrap-v100' not in t and '</body>' in t
           t=t.replace('</body>',css+'</body>',1);p.write_text(t)
@@ -50,6 +48,7 @@ jobs:
           PY
           grep -c 'contrast-option-wrap-v100' resources/views/layouts/workspace.blade.php
           ! grep -rq 'white-mode-text-v61' resources/views
+          ! grep -rq 'rest-before-v96' resources/views
       - name: Commit fix
         run: |
           git config user.name 'github-actions[bot]'
