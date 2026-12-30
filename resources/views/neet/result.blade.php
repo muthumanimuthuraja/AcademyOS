@@ -14,7 +14,7 @@
         @if(empty($adminPreview))<a href="{{ route('neet.index') }}">My mocks</a>@endif
         <a href="#neet-review">Question review</a>
         <a href="#neet-mastery">Topic heatmap</a>
-        <a href="#neet-revision">Revision priorities</a>
+        <a href="#neet-revision">Revision priorities</a><a href="#cbt-result">CBT Result</a>
     </nav>
     <div class="neet-hero"><h1>{{ $exam->title }} results</h1><p>Class {{ $exam->grade }} · Set {{ $attempt->paper_set }}</p></div>
     {{-- OT old type detailed report: extra addon at end --}}
