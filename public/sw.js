@@ -3,7 +3,7 @@
    - NEVER cache exam answers, API, auth or any POST / non-GET request.
    - HTML pages: network-first, offline fallback page only.
    - Static assets (icons, KaTeX, brand css/js): cache-first. */
-const CACHE = 'simplify-static-v5';
+const CACHE = 'simplify-static-v107';
 const STATIC_ASSETS = [
   '/offline.html',
   '/manifest.webmanifest',
