@@ -1000,3 +1000,43 @@ html body .sc-table-scroll th:first-child,html body .sc-table-scroll td:first-ch
 html body .sc-table-scroll th *,html body .sc-table-scroll td *{word-break:normal!important;overflow-wrap:break-word!important}
 html body .sc-table-scroll td a,html body .sc-table-scroll td button,html body .sc-table-scroll td .badge{white-space:nowrap!important}
 }
+
+
+/* v105 light-mode invisible text, whole site 2027-01-01. Dark mode untouched:
+   every rule is scoped to html[data-theme="light"]. Layout <style> blocks and
+   inline styles still paint near-white text (#e2e8f0/#fff) and dark gradient
+   panels in light mode, so subtitles, legends, sidebar groups and gradient
+   card text vanish. In light mode only: content surfaces become light, text
+   becomes dark, links/inputs/tables/sidebar get readable colours. White text
+   is kept only on primary/danger/success buttons and the dark login hero. */
+html[data-theme="light"]{--g-ink:#111827;--g-muted:#475569;--g-line:#dbe2ee;--g-glass:#ffffff;--g-glass-strong:#ffffff;--ink:#111827;--muted:#475569;--line:#dbe2ee;--panel:#ffffff;color-scheme:light}
+html[data-theme="light"] body{background:#f7f8fc!important;color:#111827!important}
+html[data-theme="light"] body main :is(section,article,details,.panel,.card,[class*="card"],[class*="panel"],[class*="tile"],.stat,.metric){background:#ffffff!important;background-image:none!important;color:#111827!important;border-color:#dbe2ee!important}
+html[data-theme="light"] body main summary{background:#f1f5f9!important;background-image:none!important;color:#111827!important}
+html[data-theme="light"] body main :is(h1,h2,h3,h4,h5,h6){color:#0f172a!important}
+html[data-theme="light"] body main :is(p,li,div,strong,b,em,label,legend,dt,dd,figcaption,blockquote,summary,td,th){color:#1e293b!important}
+html[data-theme="light"] body main span:not(.badge):not(.chip):not(.pill):not(.tag){color:#1e293b!important}
+html[data-theme="light"] body main :is(small,.muted,[class*="muted"],[class*="subtitle"],[class*="caption"],[class*="hint"]){color:#475569!important}
+html[data-theme="light"] body main a:not(.btn):not(.button):not([class*="btn"]):not(.badge):not(.chip){color:#1d4ed8!important}
+html[data-theme="light"] body main :is(.chip,[class*="chip"],a[class*="pill"]){background:#eef2ff!important;color:#1e293b!important}
+html[data-theme="light"] body main table{background:#ffffff!important;color:#1e293b!important}
+html[data-theme="light"] body main thead th{background:#eef2f7!important;color:#0f172a!important}
+html[data-theme="light"] body main tbody tr{background:#ffffff!important;background-image:none!important}
+html[data-theme="light"] body main tbody tr:nth-child(even){background:#f8fafc!important}
+html[data-theme="light"] body main td{background:transparent!important;color:#1e293b!important}
+html[data-theme="light"] body :is(input,select,textarea){background:#ffffff!important;color:#111827!important;border-color:#cbd5e1!important}
+html[data-theme="light"] body :is(input,textarea)::placeholder{color:#64748b!important;opacity:1!important}
+html[data-theme="light"] body option{color:#111827!important;background:#ffffff!important}
+html[data-theme="light"] body aside:not(.hero){background:#f8fafc!important;background-image:none!important;color:#111827!important}
+html[data-theme="light"] body aside:not(.hero) :is(a,summary,button,span,div,p,strong,small){color:#1e293b!important}
+html[data-theme="light"] body aside:not(.hero) :is(details,nav a,summary){background:transparent!important;background-image:none!important}
+html[data-theme="light"] body aside:not(.hero) a:is(.active,[aria-current="page"]){background:#e0e7ff!important;color:#3730a3!important}
+html[data-theme="light"] body :is(header,footer,.topbar){background:#ffffff!important;background-image:none!important;color:#111827!important}
+html[data-theme="light"] body :is(header,footer,.topbar) :is(a,span,div,p,strong,small){color:#1e293b!important}
+html[data-theme="light"] body :is(.btn-primary,.primary,button[class*="primary"],a[class*="primary"]){background:#4f46e5!important;color:#ffffff!important}
+html[data-theme="light"] body :is(.btn-danger,button[class*="danger"],a[class*="danger"]){background:#dc2626!important;color:#ffffff!important}
+html[data-theme="light"] body :is(.btn-success,button[class*="success"],a[class*="success"]){background:#15803d!important;color:#ffffff!important}
+html[data-theme="light"] body :is(.btn-primary,.primary,.btn-danger,.btn-success) :is(span,strong,small){color:#ffffff!important}
+html[data-theme="light"] body main :is(pre,code){background:#0f172a!important;color:#e2e8f0!important}
+html[data-theme="light"] body.sc-login aside.hero :is(h1,h2,p,span,div,strong,small,a){color:#ffffff!important}
+html[data-theme="light"] body.sc-login aside.hero p{color:#dbeafe!important}
