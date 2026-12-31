@@ -1040,3 +1040,25 @@ html[data-theme="light"] body :is(.btn-primary,.primary,.btn-danger,.btn-success
 html[data-theme="light"] body main :is(pre,code){background:#0f172a!important;color:#e2e8f0!important}
 html[data-theme="light"] body.sc-login aside.hero :is(h1,h2,p,span,div,strong,small,a){color:#ffffff!important}
 html[data-theme="light"] body.sc-login aside.hero p{color:#dbeafe!important}
+
+
+/* v106 light-mode follow-up 2027-01-01: some layout/view rules outranked v105
+   (dark gradient hero/analytics/exam panels and white summary text stayed).
+   Same light-only scope, higher specificity. Dark mode still untouched. */
+html[data-theme="light"][data-theme="light"][data-theme="light"] body main :is(section,article,details,.panel,.card,[class*="card"],[class*="panel"],[class*="tile"],.stat,.metric,div[class*="hero"],div[class*="banner"],div[class*="pulse"],div[class*="stat"],.workspace-tiles>*,.analytics-grid>*){background:#ffffff!important;background-image:none!important;color:#111827!important;border-color:#dbe2ee!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body main summary{background:#f1f5f9!important;background-image:none!important;color:#0f172a!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body main summary :is(span,strong,small,div){color:#0f172a!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body main summary :is(.exam-badge,.badge){color:#ffffff!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body main :is(h1,h2,h3,h4,h5,h6,p,li,div,strong,b,em,label,legend,dt,dd,figcaption,blockquote,td,th){color:#1e293b!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body main span:not(.badge):not(.exam-badge):not(.chip):not(.pill):not(.tag){color:#1e293b!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body main :is(small,.muted,[class*="muted"],[class*="subtitle"],[class*="caption"],[class*="hint"],.exam-meta){color:#475569!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body main details a{background:#eef2ff!important;color:#1e293b!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body main a:not(.btn):not(.button):not([class*="btn"]):not(.badge):not(.chip){color:#1d4ed8!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body main details a:not(.btn):not([class*="btn"]){color:#1e293b!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body :is(.btn-primary,.primary,button[class*="primary"],a[class*="primary"]){background:#4f46e5!important;color:#ffffff!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body :is(.btn-danger,button[class*="danger"],a[class*="danger"]){background:#dc2626!important;color:#ffffff!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body :is(.btn-success,button[class*="success"],a[class*="success"]){background:#15803d!important;color:#ffffff!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body :is(.btn-primary,.primary,.btn-danger,.btn-success) :is(span,strong,small){color:#ffffff!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body main :is(pre,code){background:#0f172a!important;color:#e2e8f0!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body.sc-login aside.hero :is(h1,h2,p,span,div,strong,small,a){color:#ffffff!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body.sc-login aside.hero p{color:#dbeafe!important}
