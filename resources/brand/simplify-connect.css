@@ -978,3 +978,25 @@ html body .g11-row b,html body .g11-row span,html body .g11-row small{white-spac
 @media (hover:none){html body tr:hover,html body .g11-row:hover{transform:none!important}}
 
 @media (max-width:760px){html body .g11-mobj .g11-row,html body .g11-msubj .g11-row,html body .g11-metrics .g11-row,html body [data-g11-panel="objective"] .g11-row{min-height:0!important;height:auto!important}}
+
+
+/* v104 normal horizontal readable tables on phones 2027-01-01.
+   v103 made the table itself display:block;width:100%, so every column was
+   squeezed into the phone width and overflow-wrap:anywhere broke words into
+   vertical letters (answer-change flags table). Keep the table a real table
+   at its natural width inside a horizontally scrollable wrapper instead:
+   columns keep a readable minimum width, headers stay on one line, cell text
+   wraps at word boundaries, and wide tables scroll sideways. The wrapper is
+   added site-wide by session-refresh.js; the :has() rules are the no-JS
+   fallback for tables whose direct parent can scroll. */
+html body .sc-table-scroll{max-width:100%}
+@media(max-width:900px){
+html body .sc-table-scroll.sc-table-scroll{overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+html body :is(section,div,main,form,article):has(>table:not(.objective-table):not([data-no-table-scroll])){overflow-x:auto!important;max-width:100%!important;min-width:0!important;-webkit-overflow-scrolling:touch}
+html body .sc-table-scroll.sc-table-scroll>table:not(.objective-table):not([data-no-table-scroll]):not([hidden]):not(.hidden):not(.d-none),html body :is(section,div,main,form,article)>table:not(.objective-table):not([data-no-table-scroll]):not([hidden]):not(.hidden):not(.d-none){display:table!important;width:max-content!important;min-width:100%!important;max-width:none!important;table-layout:auto!important}
+html body .sc-table-scroll th,html body .sc-table-scroll td,html body :is(section,div,main,form,article)>table:not(.objective-table) th,html body :is(section,div,main,form,article)>table:not(.objective-table) td{white-space:normal!important;word-break:normal!important;overflow-wrap:break-word!important;min-width:4.5rem!important;max-width:18rem!important;vertical-align:top!important}
+html body .sc-table-scroll th,html body :is(section,div,main,form,article)>table:not(.objective-table) th{white-space:nowrap!important}
+html body .sc-table-scroll th:first-child,html body .sc-table-scroll td:first-child,html body :is(section,div,main,form,article)>table:not(.objective-table) th:first-child,html body :is(section,div,main,form,article)>table:not(.objective-table) td:first-child{min-width:2.75rem!important}
+html body .sc-table-scroll th *,html body .sc-table-scroll td *{word-break:normal!important;overflow-wrap:break-word!important}
+html body .sc-table-scroll td a,html body .sc-table-scroll td button,html body .sc-table-scroll td .badge{white-space:nowrap!important}
+}
