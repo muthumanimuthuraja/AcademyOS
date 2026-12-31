@@ -1,0 +1,25 @@
+name: tmp-tablefix-deploy-v103
+on:
+  push:
+    paths:
+      - '.github/workflows/tmp-tablefix-deploy-v103.yml'
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy stylesheet only
+        env:
+          KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          HOST: ${{ secrets.SSH_HOST }}
+          USER: ${{ secrets.SSH_USER }}
+          PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          set -e
+          grep -q 'v103 whole-site table' resources/brand/simplify-connect.css
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          tar czf /tmp/files.tgz resources/brand/simplify-connect.css
+          scp -P "${PORT:-22}" -i ~/.ssh/id -o StrictHostKeyChecking=no /tmp/files.tgz "$USER@$HOST:/tmp/files.tgz"
+          ssh -p "${PORT:-22}" -i ~/.ssh/id -o StrictHostKeyChecking=no "$USER@$HOST" 'set -e; cd ~/academos 2>/dev/null || cd ~/simplifyconnect 2>/dev/null || cd ~/public_html; tar xzf /tmp/files.tgz; if [ -f public/brand/simplify-connect.css ]; then cp resources/brand/simplify-connect.css public/brand/simplify-connect.css; fi; grep -q "v103 whole-site table" resources/brand/simplify-connect.css; php artisan view:clear; php artisan cache:clear; echo DEPLOYED_V103'
