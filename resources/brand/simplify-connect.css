@@ -1062,3 +1062,13 @@ html[data-theme="light"][data-theme="light"][data-theme="light"] body :is(.btn-p
 html[data-theme="light"][data-theme="light"][data-theme="light"] body main :is(pre,code){background:#0f172a!important;color:#e2e8f0!important}
 html[data-theme="light"][data-theme="light"][data-theme="light"] body.sc-login aside.hero :is(h1,h2,p,span,div,strong,small,a){color:#ffffff!important}
 html[data-theme="light"][data-theme="light"][data-theme="light"] body.sc-login aside.hero p{color:#dbeafe!important}
+
+
+/* v107 light-mode variables + gradient layers 2027-01-01. visual-styles set
+   --ink:#fff etc for light too; companion commit removes light from that
+   selector. Here light variables win with priority and .sc-layer gradient
+   panels become light surfaces with dark text. Dark mode untouched. */
+html[data-theme="light"]{--bg:#f7f8fc!important;--nav:#ffffff!important;--panel:#ffffff!important;--ink:#111827!important;--muted:#475569!important;--line:#dbe2ee!important;--accent:#4f46e5!important;--g-ink:#111827!important;--g-muted:#475569!important;--g-line:#dbe2ee!important;--g-glass:#ffffff!important;--g-glass-strong:#ffffff!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body main .sc-layer{background:#ffffff!important;background-image:none!important;color:#111827!important;border-color:#dbe2ee!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body main .sc-layer :is(h1,h2,h3,h4,p,div,span,strong,small,label){color:#1e293b!important}
+html[data-theme="light"][data-theme="light"][data-theme="light"] body main .sc-layer a:not(.btn):not([class*="btn"]){color:#1d4ed8!important}
