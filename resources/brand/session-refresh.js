@@ -112,3 +112,50 @@ document.addEventListener('submit', async event => {
   fromHash();
   if (!document.querySelector('.sa nav.chips a[aria-current="true"]') && chips[0]) set(chips[0].getAttribute('href').slice(1));
 })();
+
+
+/* v104 readable tables 2027-01-01: wrap every table in a horizontally
+   scrollable container so phone layouts keep normal horizontal columns
+   instead of squeezing words into vertical letters. CSS in
+   simplify-connect.css (.sc-table-scroll). Opt out per table with
+   class="objective-table" or data-no-table-scroll. */
+(() => {
+    const wrapTable = (table) => {
+        if (!table || table.closest('.sc-table-scroll')) return;
+        if (table.classList.contains('objective-table')) return;
+        if (table.hasAttribute('data-no-table-scroll')) return;
+        const parent = table.parentNode;
+        if (!parent) return;
+        const overflowX = parent.nodeType === 1
+            ? window.getComputedStyle(parent).overflowX
+            : '';
+        if (overflowX === 'auto' || overflowX === 'scroll') {
+            parent.classList.add('sc-table-scroll');
+            return;
+        }
+        const wrapper = document.createElement('div');
+        wrapper.className = 'sc-table-scroll';
+        parent.insertBefore(wrapper, table);
+        wrapper.appendChild(table);
+    };
+    const wrapWithin = (root) => {
+        if (!root || root.nodeType !== 1) return;
+        if (root.tagName === 'TABLE') wrapTable(root);
+        root.querySelectorAll('table').forEach(wrapTable);
+    };
+    const init = () => {
+        document.querySelectorAll('table').forEach(wrapTable);
+        if (!('MutationObserver' in window) || !document.body) return;
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                mutation.addedNodes.forEach(wrapWithin);
+            });
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
