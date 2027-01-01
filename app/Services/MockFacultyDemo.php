@@ -36,7 +36,7 @@ class MockFacultyDemo
     /** studentadminsimplify = exact original student (2026-12-28): all exams
      *  entry-open, but NO answers/solutions/proofread/editor/reset/skip;
      *  shuffled set, reading, timer, fullscreen violations like students. */
-    public static function isStudentDemoUser($user): bool { return self::isDemoUser($user) && ($user->username ?? null) === self::USERNAME || (self::isDemoUser($user) && ($user->username ?? null) === 'playreviewer')); }
+    public static function isStudentDemoUser($user): bool { return self::isDemoUser($user) && ($user->username ?? null) === self::USERNAME || (self::isDemoUser($user) && ($user->username ?? null) === 'playreviewer'); }
     public static function isFacultyDemoUser($user): bool { return self::isDemoUser($user) && !self::isStudentDemoUser($user); }
     public static function isStudentDemoRecord(int $id): bool { return DB::table('student_records')->where('id',$id)->value('roll') === self::ROLL || DB::table('student_records')->where('id', $id)->value('roll') === 'FAC-PLAYREVIEWER'; }
     public static function isFacultyDemoRecord(int $id): bool { return self::isDemoRecord($id) && !self::isStudentDemoRecord($id); }
