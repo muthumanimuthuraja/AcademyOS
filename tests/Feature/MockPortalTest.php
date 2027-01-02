@@ -38,6 +38,8 @@ class MockPortalTest extends TestCase
 
     public function test_assigned_mock_requires_password_and_rejects_the_other_programme(): void
     {
+        // Exercise regular access outside the Simplify-only exam day.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-13 09:00', 'Asia/Kolkata'));
         $tenant = Tenant::create(['name' => 'Fixture Academy', 'slug' => 'fixture', 'type' => 'academy']);
         $branch = $tenant->branches()->create(['code' => 'MAIN', 'name' => 'Main']);
         $batch = DB::table('academic_batches')->insertGetId([

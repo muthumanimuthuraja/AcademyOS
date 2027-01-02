@@ -55,6 +55,8 @@ class MockPdfImportTest extends TestCase
 
     public function test_jee_pdf_import_preview_excel_exact_publish_and_cbt_violations(): void
     {
+        // Exercise regular access outside the Simplify-only exam day.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-13 09:00', 'Asia/Kolkata'));
         [$tenant, $owner, $batch, $record, $learner] = $this->setupInstitute('Class 12 JEE', 'JEE-001');
         [$paper, $answers, $solutions] = $this->jeeTexts();
 
