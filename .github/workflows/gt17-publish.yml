@@ -1,0 +1,107 @@
+name: gt17-publish
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gt17-publish.yml']
+permissions:
+  contents: write
+concurrency:
+  group: gt17-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      SSH_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+      SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack GT17, clone GT16 publish, add gt17 assets
+        run: |
+          python3 - <<'PY'
+          import zipfile,json,re,shutil,pathlib,collections,base64
+          dest=pathlib.Path('resources/question-banks/gt17')
+          if pathlib.Path('gt17-bundle.zip.b64').exists():
+              pathlib.Path('/tmp/gt17.zip').write_bytes(base64.b64decode(pathlib.Path('gt17-bundle.zip.b64').read_text()))
+              with zipfile.ZipFile('/tmp/gt17.zip') as z: z.extractall('/tmp/gt17bundle')
+              src=list(pathlib.Path('/tmp/gt17bundle').rglob('jee-gt17.json'))[0].parent
+              if dest.exists(): shutil.rmtree(dest)
+              shutil.copytree(src,dest)
+          text=(dest/'jee-gt17.json').read_text(); rows=json.loads(text)
+          assert len(rows)==75
+          for s in ('Physics','Chemistry','Mathematics'): assert sum(r.get('subject')==s for r in rows)==25,s
+          refs=sorted(set(re.findall(r'\[\[image:mock-assets/gt17/jee/([^\]]+)\]\]',text)))
+          missing=[r for r in refs if not (dest/'media'/'jee'/r).exists()]
+          print('questions',len(rows),'refs',len(refs),'missing',missing); assert not missing
+          # asset route/controller/regex gt16 -> gt17 additions
+          def edit(path,fn):
+              p=pathlib.Path(path); c=p.read_text(); n=fn(c)
+              if n!=c: p.write_text(n); print('edited',path)
+          def ctrl(c):
+              if 'function gt17' in c: return c
+              return c.replace("public function gt16(string $track, string $file)\n    {\n        return $this->gt('gt16', $track, $file);\n    }",
+              "public function gt16(string $track, string $file)\n    {\n        return $this->gt('gt16', $track, $file);\n    }\n\npublic function gt17(string $track, string $file)\n    {\n        return $this->gt('gt17', $track, $file);\n    }")
+          edit('app/Http/Controllers/MockAssetController.php',ctrl)
+          def web(c):
+              if 'mock.assets.gt17' in c: return c
+              old="Route::get('/mock-assets/gt16/{track}/{file}', [MockAssetController::class, 'gt16'])\n    ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt16');"
+              assert old in c
+              return c.replace(old,old+"\nRoute::get('/mock-assets/gt17/{track}/{file}', [MockAssetController::class, 'gt17'])\n    ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt17');")
+          edit('routes/web.php',web)
+          for f in ['app/Services/MockSolutionPdf.php','app/Services/MockSetAnswerKey.php','app/Services/MockRichContent.php','app/Services/MockQuestionValidator.php']:
+              edit(f,lambda c:c.replace('gt15|gt16|','gt15|gt16|gt17|') if 'gt17|' not in c else c)
+          # clone publish command gt16 -> gt17
+          p=pathlib.Path('routes/console.php'); code=p.read_text()
+          if 'mock:publish-gt17' not in code:
+              idx=code.index('mock:publish-gt16')
+              start=code.rfind('Artisan::command',0,idx)
+              # include preceding comment if close
+              cs=code.rfind('//',0,start)
+              if cs!=-1 and start-cs<300: start=cs
+              nxt=code.find("\nArtisan::command(",idx); end=nxt if nxt!=-1 else len(code)
+              block=code[start:end].rstrip()+'\n'
+              new=(block.replace('gt16','gt17').replace('GT-16','GT-17').replace('GT 16','GT 17')
+                   .replace('2026-12-31','2027-01-03').replace('31 Dec','3 Jan').replace('2026-12-30','2027-01-02'))
+              assert 'publish-gt17' in new and '2027-01-03' in new
+              assert "'entry_closed' => true" in new, 'entry must stay locked'
+              code=code[:end].rstrip()+'\n\n'+new+code[end:]; p.write_text(code); print('added publish-gt17')
+          PY
+      - name: Commit to main
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -f --ignore-unmatch gt17-bundle.zip.b64
+          git add resources/question-banks/gt17 routes/console.php routes/web.php app/Http/Controllers/MockAssetController.php app/Services/MockSolutionPdf.php app/Services/MockSetAnswerKey.php app/Services/MockRichContent.php app/Services/MockQuestionValidator.php
+          git status --short
+          if git diff --cached --quiet; then echo nothing; else git commit -m 'Publish GT17 bundle (3 Jan, locked, publish 4pm)' && git push; fi
+      - name: Deploy school roots and publish GT17 locked
+        run: |
+          set -euo pipefail
+          test -n "$SSH_KEY" && test -n "$SSH_HOST" && test -n "$SSH_USER"
+          tar czf /tmp/gt17.tgz resources/question-banks/gt17 routes/console.php routes/web.php app/Http/Controllers/MockAssetController.php app/Services/MockSolutionPdf.php app/Services/MockSetAnswerKey.php app/Services/MockRichContent.php app/Services/MockQuestionValidator.php
+          umask 077; ssh_dir="$(mktemp -d)"; trap 'rm -rf "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$ssh_dir/key"; chmod 600 "$ssh_dir/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          opts="-o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o ConnectTimeout=15 -i $ssh_dir/key -P ${SSH_PORT:-22}"
+          scp $opts /tmp/gt17.tgz "$SSH_USER@$SSH_HOST:/tmp/gt17.tgz"
+          cat > /tmp/remote.sh <<'EOS'
+          set -uo pipefail
+          ok=0
+          for root in "$HOME/domains/simplifyconnect.in/academyos-current" "$HOME/domains/simplifyconnect.in/public_html" "$HOME/domains/simplifyconnect.in/academyos" "$HOME/domains/simplifyconnect.in/public_html/school"; do
+            if [ -f "$root/artisan" ]; then
+              echo "== $root"
+              tar xzf /tmp/gt17.tgz -C "$root" || continue
+              cd "$root" || continue
+              if php artisan mock:publish-gt17 simplify --no-interaction; then ok=1; echo "PUBLISH OK $root"; else echo "PUBLISH FAILED $root"; fi
+              php artisan view:clear || true; php artisan cache:clear || true
+            else echo "skip $root"; fi
+          done
+          echo "publish_ok=$ok"; test "$ok" = 1
+          EOS
+          ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 -l "$SSH_USER" -- "$SSH_HOST" 'bash -s' < /tmp/remote.sh
+      - name: Verify health
+        run: curl -sS -m 20 -o /dev/null -w '%{http_code}\n' https://simplifyconnect.in/up || true
