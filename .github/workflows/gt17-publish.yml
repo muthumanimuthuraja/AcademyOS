@@ -34,9 +34,9 @@ jobs:
           text=(dest/'jee-gt17.json').read_text(); rows=json.loads(text)
           assert len(rows)==75
           for s in ('Physics','Chemistry','Mathematics'): assert sum(r.get('subject')==s for r in rows)==25,s
-          refs=sorted(set(re.findall(r'\[\[image:mock-assets/gt17/jee/([^\]]+)\]\]',text)))
+          refs=sorted(set(re.findall(r'\[\[image:/mock-assets/gt17/jee/([^\]]+)\]\]',text)))
           missing=[r for r in refs if not (dest/'media'/'jee'/r).exists()]
-          print('questions',len(rows),'refs',len(refs),'missing',missing); assert not missing
+          print('questions',len(rows),'refs',len(refs),'missing',missing); assert not missing and len(refs)==42, refs
           # asset route/controller/regex gt16 -> gt17 additions
           def edit(path,fn):
               p=pathlib.Path(path); c=p.read_text(); n=fn(c)
