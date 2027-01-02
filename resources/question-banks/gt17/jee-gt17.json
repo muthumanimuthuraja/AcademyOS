@@ -7,7 +7,7 @@
   "difficulty": "medium",
   "kind": "mcq",
   "answer": "C",
-  "solution": "\\(C\\) Diameter of the ball\n    $$\\begin{matrix}\n     & = \\text{~MSR~} + \\text{~CSR \u00d7 ((east count) - zero error~} \\\n     & \\  = 0.5\\text{ }cm + 25 \\times 0.001 - ( - 0.004) \\\n     & \\  = 0.5 + 0.025 + 0.004 = 0.529\\text{ }cm\n    \\end{matrix}$$",
+  "solution": "\\(C\\) Diameter of the ball\n    $$\\begin{matrix}\n     & = \\text{~MSR~} + \\text{~CSR × ((least count) - zero error~} \\\n     & \\  = 0.5\\text{ }cm + 25 \\times 0.001 - ( - 0.004) \\\n     & \\  = 0.5 + 0.025 + 0.004 = 0.529\\text{ }cm\n    \\end{matrix}$$",
   "source_number": 1,
   "question": "A student measured the diameter of a small steel ball using a screw\n    gauge of least count 0.001 cm. The main scale reading is 5 mm and\n    zero of circular scale division coincides with 25 divisions above\n    the reference level. If screw gauge has a zero error of-0.004 cm,\n    the correct diameter of the ball is",
   "option_a": "0.521 cm",
@@ -41,7 +41,7 @@
   "answer": "C",
   "solution": "(C)\n    $$\\begin{matrix}\n     & V \\propto T \\Rightarrow \\frac{V_{1}}{V_{2}} = \\frac{T_{1}}{T_{2}} \\\n     & \\  \\Rightarrow \\frac{V}{V_{2}} = \\frac{(273 + 27)}{(273 + 327)} = \\frac{300}{600} = \\frac{1}{2} \\Rightarrow V_{2} = 2V\n    \\end{matrix}$$",
   "source_number": 3,
-  "question": "A perfect gas at 27\u00b0C is heated at constant pressure to\n    $327^{\\circ}C$. If original volume of gas at $27^{\\circ}C$ is V then\n    volume at 327\u00b0C is",
+  "question": "A perfect gas at 27°C is heated at constant pressure to\n    $327^{\\circ}C$. If original volume of gas at $27^{\\circ}C$ is V then\n    volume at 327°C is",
   "option_a": "V",
   "option_b": "3V",
   "option_c": "2V",
@@ -105,7 +105,7 @@
   "answer": "D",
   "solution": "\\(D\\) The angular speed of the disc when the balls reach the ends be\n    $\\omega$. From the law of conservation of angular momentum\n    $$\\frac{1}{2}mR^{2}\\omega_{0} = \\frac{1}{2}mR^{2}\\omega + \\frac{m}{2}R^{2}\\omega + \\frac{m}{2}R^{2}\\omega\n    $$or $\\omega = \\frac{\\omega_{0}}{3}$\n    The angular speed of the disc just after the balls leave the disc is\n    $\\omega = \\frac{\\omega_{0}}{3}$\n    Let the speed of each ball just after they leave the disc be v.\n    From principle of conservation of energy\n    $$\\frac{1}{2}\\left( \\frac{1}{2}mR^{2} \\right)\\omega_{0}^{2} = \\frac{1}{2}\\left( \\frac{1}{2}mR^{2} \\right)\\omega^{2} + \\frac{1}{2}\\left( \\frac{m}{2} \\right)v^{2} + \\frac{1}{2}\\left( \\frac{m}{2} \\right)v^{2}\n    $$By solving we get, $v = \\frac{2R\\omega_{0}}{3}$\n    Work done by all forces is equal to change in K.E.,\n    $$K_{f} - K_{i} = \\frac{1}{2}\\left( \\frac{m}{2} \\right)v^{2} = \\frac{mR^{2}\\omega_{0}^{2}}{9}$$",
   "source_number": 7,
-  "question": "[[image:/mock-assets/gt17/jee/qp-4e4f5ecc177a469f38d51664685896f618cf7c97.jpg]][[image:/mock-assets/gt17/jee/qp-eca8e074c3558857ca8229ceb978a10501ce11c7.jpg]]A disc of mass m and radius R is free\n    to rotate in horizontal plane about a vertical smooth fixed axis\n    passing through its centre. There is a smooth groove along the\n    diameter of the disc and two small balls of mass m/2 each are placed\n    in it on\n\n either side of the centre of the disc as shown in figure. The disc\n    is given initial angular velocity $\\omega_{0}$ and released. The net\n    work done by forces exerted by disc on one of the balls (for the\n    duration ball remains on the disc) is",
+  "question": "A disc of mass m and radius R is free\n    to rotate in horizontal plane about a vertical smooth fixed axis\n    passing through its centre. There is a smooth groove along the\n    diameter of the disc and two small balls of mass m/2 each are placed\n    in it on\n\n either side of the centre of the disc as shown in figure. The disc\n    is given initial angular velocity $\\omega_{0}$ and released. The net\n    work done by forces exerted by disc on one of the balls (for the\n    duration ball remains on the disc) is\n\n[[image:/mock-assets/gt17/jee/qp-eca8e074c3558857ca8229ceb978a10501ce11c7.jpg]]",
   "option_a": "$\\frac{2{mR}^{2}\\omega_{0}^{2}}{9}$",
   "option_b": "$\\frac{{mR}^{2}\\omega_{0}^{2}}{18}$",
   "option_c": "$\\frac{{mR}^{2}\\omega_{0}^{2}}{6}$",
@@ -135,7 +135,7 @@
   "difficulty": "medium",
   "kind": "mcq",
   "answer": "D",
-  "solution": "\\(D\\) Length of body diagonal $= \\sqrt{3}\\mathcal{l}$\n    \u2234 Distance of centre of cube from each corner\n    $$r = \\frac{\\sqrt{3}}{2}\\mathcal{l}\n    $$P.E. at centre $= 8 \\times$ Potential Energy due to A\n    $$= 8 \\times \\frac{Kq \\times ( - q)}{r} = 8 \\times \\frac{1}{4\\pi\\varepsilon_{0}\\sqrt{3}l} \\times 2 \\times q \\times ( - q) = \\frac{- 4q^{2}}{\\sqrt{3}\\pi\\varepsilon_{0}l}$$",
+  "solution": "\\(D\\) Length of body diagonal $= \\sqrt{3}\\mathcal{l}$\n    ∴ Distance of centre of cube from each corner\n    $$r = \\frac{\\sqrt{3}}{2}\\mathcal{l}\n    $$P.E. at centre $= 8 \\times$ Potential Energy due to A\n    $$= 8 \\times \\frac{Kq \\times ( - q)}{r} = 8 \\times \\frac{1}{4\\pi\\varepsilon_{0}\\sqrt{3}l} \\times 2 \\times q \\times ( - q) = \\frac{- 4q^{2}}{\\sqrt{3}\\pi\\varepsilon_{0}l}$$",
   "source_number": 9,
   "question": "Each corner of a cube of side $l$ has a negative charge, -q. The\n    electrostatic potential energy of a charge q at the centre of the\n    cube is",
   "option_a": "$- \\frac{4q^{2}}{\\sqrt{2}\\pi\\varepsilon_{0}l}$",
@@ -153,7 +153,7 @@
   "answer": "A",
   "solution": "\\(A\\)\n\n[[image:/mock-assets/gt17/jee/sol-0ef0b091945c81bf9f8383a67383d6e10fa62fcd.jpeg]]\n\nFrom the figure it is clear that the charge enclosed in the cubical\nsurface is $3C + 2C - 7C = - 2C$. Therefore the electric flux through\nthe cube is\n$\\phi = \\frac{q_{in}}{\\varepsilon_{0}} = \\frac{- 2C}{\\varepsilon_{0}}\\ \\left\\lbrack q_{in} = - 2C \\right\\rbrack$",
   "source_number": 10,
-  "question": "A disk of radius a / 4 having a uniformly distributed charge 6 C is\n    placed in the $x - y$ plane with its centre at $( - a/2,0,0)$. A rod\n    of length a carrying a uniformly distributed charge 8 C is placed on\n    the $x$ - axis from $x = a/4$ to $x = 5a/4$. Two point charges-7C\n    and 3 C are placed at $(a/4, - a/4,0)$ and $( - 3a/4,3a/4,0)$,\n    respectively. Consider a cubical surface formed by six surfaces\n    $x = \\pm a/2,y = \\pm a/2,z = \\pm a/2$. The electric flux through\n    this cubical surface is",
+  "question": "A disk of radius a / 4 having a uniformly distributed charge 6 C is\n    placed in the $x - y$ plane with its centre at $( - a/2,0,0)$. A rod\n    of length a carrying a uniformly distributed charge 8 C is placed on\n    the $x$ - axis from $x = a/4$ to $x = 5a/4$. Two point charges-7C\n    and 3 C are placed at $(a/4, - a/4,0)$ and $( - 3a/4,3a/4,0)$,\n    respectively. Consider a cubical surface formed by six surfaces\n    $x = \\pm a/2,y = \\pm a/2,z = \\pm a/2$. The electric flux through\n    this cubical surface is\n\n[[image:/mock-assets/gt17/jee/qp-4e4f5ecc177a469f38d51664685896f618cf7c97.jpg]]",
   "option_a": "$\\frac{- 2C}{\\varepsilon_{0}}$",
   "option_b": "$\\frac{2C}{\\varepsilon_{0}}$",
   "option_c": "$\\frac{10C}{\\varepsilon_{0}}$",
@@ -203,7 +203,7 @@
   "source_number": 13,
   "question": "Two stones are thrown up simultaneously from the edge of a cliff 240\n    m high with initial speed of 10 m/s and 40 m/s respectively. Which\n    of the following graph best represents the time variation of\n    relative position of the second stone with respect to the first ?\n    (Assume stones do not rebound after hitting the ground and neglect\n    air resistance, take $g = 10\\text{ }m/s^{2}$ )\n    (The figures are schematic and not drawn to scale)",
   "option_a": "[[image:/mock-assets/gt17/jee/qp-0f3489121ae736722f74a460efe1e730beb80320.jpg]]",
-  "option_b": "[[image:/mock-assets/gt17/jee/qp-b055c3123e1a146ce916e5bc6d20b79fdf4ea370.jpg]]\n\n[[image:/mock-assets/gt17/jee/qp-aa595425d0e91cd7d5ad8a5c6d614b1f620211b8.jpg]]",
+  "option_b": "[[image:/mock-assets/gt17/jee/qp-b055c3123e1a146ce916e5bc6d20b79fdf4ea370.jpg]]",
   "option_c": "[[image:/mock-assets/gt17/jee/qp-d9d7f35d52268f5b0e1fb90dd7f48e0d81a42c55.jpg]]",
   "option_d": "[[image:/mock-assets/gt17/jee/qp-6ab50711c61b655270c60dc2f104065e48c9d4d6.jpg]]"
  },
@@ -231,9 +231,9 @@
   "difficulty": "medium",
   "kind": "mcq",
   "answer": "D",
-  "solution": "\\(D\\)\n    $t = 2\\pi\\sqrt{\\frac{\\text{ }m}{\\text{ }K}} \\Rightarrow \\text{ }K =$\n    Const. $t^{- 2}$\n    Here the springs are joined in parallel. So $K_{0} = K_{1} + K_{2}$\n    where $K_{0}$ is resultant force constant\n    \u2234 Const. $t_{0}^{- 2} =$ Const. $t_{1}^{- 2} +$ Const.\n    $t_{2}^{- 2}$\n    or, $t_{0}^{- 2} = t_{1}^{- 2} + t_{2}^{- 2}$",
+  "solution": "\\(D\\)\n    $t = 2\\pi\\sqrt{\\frac{\\text{ }m}{\\text{ }K}} \\Rightarrow \\text{ }K =$\n    Const. $t^{- 2}$\n    Here the springs are joined in parallel. So $K_{0} = K_{1} + K_{2}$\n    where $K_{0}$ is resultant force constant\n    ∴ Const. $t_{0}^{- 2} =$ Const. $t_{1}^{- 2} +$ Const.\n    $t_{2}^{- 2}$\n    or, $t_{0}^{- 2} = t_{1}^{- 2} + t_{2}^{- 2}$",
   "source_number": 15,
-  "question": "[[image:/mock-assets/gt17/jee/qp-ba536d62eef845e71acb29fc89f8cdfcc02f28cb.jpg]]A body of mass M, executes vertical\n    SHM with periods and $t_{2}$, when separately attached to spring A\n    and spring respectively. The period of SHM, when the body execute\n    SHM, as shown in the figure is $t_{0}$. Then",
+  "question": "A body of mass M, executes vertical\n    SHM with periods and $t_{2}$, when separately attached to spring A\n    and spring respectively. The period of SHM, when the body execute\n    SHM, as shown in the figure is $t_{0}$. Then\n\n[[image:/mock-assets/gt17/jee/qp-ba536d62eef845e71acb29fc89f8cdfcc02f28cb.jpg]]",
   "option_a": "$t_{0}\\ ^{- 1} = t_{1}\\ ^{- 1} + t_{2}\\ ^{- 1}$",
   "option_b": "$t_{0} = t_{1} + t_{2}$",
   "option_c": "$t_{0}\\ ^{2} = t_{1}\\ ^{2} + t_{2}\\ ^{2}$",
@@ -281,7 +281,7 @@
   "answer": "D",
   "solution": "\\(D\\) When total internal reflection just takes place from lateral\n    surface $i = C$, i.e., $60^{\\circ} = C$\n    $$\\Rightarrow sin60^{\\circ} = sinC = \\frac{1}{\\mu} \\Rightarrow \\mu = \\frac{2}{\\sqrt{3}}\n    $$Time taken by light to traverse some distance in a\n    medium\n    $t = \\frac{\\mu x}{c} = \\frac{\\frac{2}{\\sqrt{3}} \\times 10^{3}}{3 \\times 10^{8}} = 3.85\\mu s$.",
   "source_number": 18,
-  "question": "A light ray from air is incident (as shown in figure) at one end of\n    a glass fiber (refractive index $\\mu = 1.5$ ) making an incidence\n    angle of 60\u00b0 on the lateral surface, so that it undergoes a total\n    internal reflection. How much time would it take to traverse the\n    straight fiber of length 1 km",
+  "question": "A light ray from air is incident (as shown in figure) at one end of\n    a glass fiber (refractive index $\\mu = 1.5$ ) making an incidence\n    angle of 60° on the lateral surface, so that it undergoes a total\n    internal reflection. How much time would it take to traverse the\n    straight fiber of length 1 km\n\n[[image:/mock-assets/gt17/jee/qp-aa595425d0e91cd7d5ad8a5c6d614b1f620211b8.jpg]]",
   "option_a": "$3.33\\mu\\text{ }s$",
   "option_b": "$6.67\\mu\\text{ }s$",
   "option_c": "$5.77\\mu\\text{ }s$",
@@ -341,7 +341,7 @@
   "answer": "80",
   "solution": "\\(80\\) $ms\\Delta T = \\frac{1}{2}\\left( \\frac{1}{2}mv^{2} \\right)$\n    $$\\Delta T = \\frac{v^{2}}{4s} = \\frac{(200)^{2}}{4 \\times 125} = \\frac{4 \\times 10^{4}}{4 \\times 125} = 80^{\\circ}C.$$",
   "source_number": 22,
-  "question": "A lead bullet strikes against a steel plate with a velocity\n    $200{\\text{ }ms}^{- 1}$. If the impact is perfectly inelastic and\n    the heat produced is equally shared between the bullet and the\n    target, then the rise in temperature of the bullet is (specific heat\n    capacity of lead $= 125{Jkg}^{- 1}{\\text{ }K}^{- 1}$ ) \\_\\_\\_\\_ \u00b0C."
+  "question": "A lead bullet strikes against a steel plate with a velocity\n    $200{\\text{ }ms}^{- 1}$. If the impact is perfectly inelastic and\n    the heat produced is equally shared between the bullet and the\n    target, then the rise in temperature of the bullet is (specific heat\n    capacity of lead $= 125{Jkg}^{- 1}{\\text{ }K}^{- 1}$ ) \\_\\_\\_\\_ °C."
  },
  {
   "subject": "Physics",
@@ -353,7 +353,7 @@
   "answer": "0",
   "solution": "$\\left( \\mathbf{3.424} \\times \\mathbf{10}^{- \\mathbf{5}} \\right)$\n    The field at C due to the straight parts of the conductor is\n    $B_{1} = \\frac{\\mu_{0}}{4\\pi} \\cdot \\frac{2i}{r}\\left\\lbrack \\because B = \\frac{\\mu_{0}i}{4\\pi}\\left( sin\\theta_{1} + sin\\theta_{2} \\right) \\right\\rbrack$\n    or\n    $B_{1} = \\frac{10^{- 7} \\times 2 \\times 8}{0.1} = 16 \\times 10^{- 6}wb/m^{2}$,\n    acting vertically downwards.\n    The field at C due to the circular part of the conductor is\n    $$\\begin{matrix}\n    B_{2} & \\  = \\frac{\\mu_{0}ni}{2r} = \\frac{4\\pi \\times 10^{- 7} \\times 1 \\times 8}{2 \\times 0.1} \\\n     & \\  = 16\\pi \\times 10^{- 6}wb/m^{2},\\text{~vertically upwards~}.\n    \\end{matrix}\n    $$Thus, the net field at C is\n    $B = \\left( 16\\pi \\times 10^{- 6} - 16 \\times 10^{- 6} \\right)wb/m^{2}$\n    vertically upwards. or $B = 3.424 \\times 10^{- 5}wb/m^{2}$\n    vertically upwards.",
   "source_number": 23,
-  "question": "[[image:/mock-assets/gt17/jee/qp-9e99e0242dd025c7d5ed27806fc5d446d72570ad.jpg]]A long, straight wire is turned into a\n    loop of radius 10 cm (as shown in figure). If a current of 8 ampere\n    is passed through the loop, then the value of the magnetic field B\n    at the centre C of the loop will be (in $Wb/m^{2}$ )"
+  "question": "A long, straight wire is turned into a\n    loop of radius 10 cm (as shown in figure). If a current of 8 ampere\n    is passed through the loop, then the value of the magnetic field B\n    at the centre C of the loop will be (in $Wb/m^{2}$ )\n\n[[image:/mock-assets/gt17/jee/qp-9e99e0242dd025c7d5ed27806fc5d446d72570ad.jpg]]"
  },
  {
   "subject": "Physics",
@@ -422,10 +422,10 @@
   "solution": "\\(B\\)\n\n[[image:/mock-assets/gt17/jee/sol-b331ac154838d647ef6f9753ad1c638760f22565.jpeg]]",
   "source_number": 28,
   "question": "The major product of the following reaction is :\n\n[[image:/mock-assets/gt17/jee/qp-10db63503baefec3c402b7fff3cd2737c030f78c.jpg]]",
-  "option_a": "[[image:/mock-assets/gt17/jee/qp-0888dee0a98076691849f6b7627c63e3b08dc1d9.png]]",
-  "option_b": "[[image:/mock-assets/gt17/jee/qp-3c01bda41174f37b8a6d09c865e51c00c948bc4e.png]]",
-  "option_c": "[[image:/mock-assets/gt17/jee/qp-9f98eb2ed171f9547c526651111c935df9101672.png]]",
-  "option_d": "[[image:/mock-assets/gt17/jee/qp-4e8bb3fa1338db4308e52e43268fe0bc23f4aba3.png]]"
+  "option_a": "[[image:/mock-assets/gt17/jee/qp-0888dee0a98076691849f6b7627c63e3b08dc1d9.jpg]]",
+  "option_b": "[[image:/mock-assets/gt17/jee/qp-3c01bda41174f37b8a6d09c865e51c00c948bc4e.jpg]]",
+  "option_c": "[[image:/mock-assets/gt17/jee/qp-9f98eb2ed171f9547c526651111c935df9101672.jpg]]",
+  "option_d": "[[image:/mock-assets/gt17/jee/qp-4e8bb3fa1338db4308e52e43268fe0bc23f4aba3.jpg]]"
  },
  {
   "subject": "Chemistry",
@@ -437,11 +437,11 @@
   "answer": "D",
   "solution": "\\(D\\)",
   "source_number": 29,
-  "question": "Match the column-I with column-II and mark the appropriate choice.\n    [[image:/mock-assets/gt17/jee/qp-107cd30180d40dbe8265d99a3d68dd5083424685.png]]",
-  "option_a": "A \u2192 (p), B \u2192 (r), C \u2192 (q), D \u2192 (s)",
-  "option_b": "A \u2192 (s), B \u2192 (q), C \u2192 (p), D \u2192 (r)",
-  "option_c": "A \u2192 (q), B \u2192 (s), C \u2192 (r), D \u2192 (p)",
-  "option_d": "A \u2192 (r), B \u2192 (p), C \u2192 (s), D \u2192 (q)"
+  "question": "Match the column-I with column-II and mark the appropriate choice.\n    [[image:/mock-assets/gt17/jee/qp-107cd30180d40dbe8265d99a3d68dd5083424685.jpg]]",
+  "option_a": "A → (p), B → (r), C → (q), D → (s)",
+  "option_b": "A → (s), B → (q), C → (p), D → (r)",
+  "option_c": "A → (q), B → (s), C → (r), D → (p)",
+  "option_d": "A → (r), B → (p), C → (s), D → (q)"
  },
  {
   "subject": "Chemistry",
@@ -454,10 +454,10 @@
   "solution": "\\(D\\) Aromatic compounds follows Huckel\\'s rule, i.e., it has\n    $(4n + 2)\\pi$ electrons where $n = 0,1,2,3,4,\\ldots$\n    $$\\begin{matrix}\n     & \\mid \\ 1;4n + 2 = 4\\text{~or~}4n = 4 - 2 = 2 \\\n     & n = 0.5\n    \\end{matrix}\n    $$Hence, it does not show aromaticity.",
   "source_number": 30,
   "question": "Which of the following species does not show aromaticity?",
-  "option_a": "[[image:/mock-assets/gt17/jee/qp-2ca8acc956fe65cf8334e6bcf9659dcb63bc1a83.png]]",
-  "option_b": "[[image:/mock-assets/gt17/jee/qp-e85f80c4fb1b3b64f12b56169c011d38ef5b03ae.png]]",
-  "option_c": "[[image:/mock-assets/gt17/jee/qp-7e573f5ddd0a839a9f3dac8054ec29378d1c554c.png]]",
-  "option_d": "[[image:/mock-assets/gt17/jee/qp-0440bcb9563e8587e5b322441c08d7fa3971536a.png]]"
+  "option_a": "[[image:/mock-assets/gt17/jee/qp-2ca8acc956fe65cf8334e6bcf9659dcb63bc1a83.jpg]]",
+  "option_b": "[[image:/mock-assets/gt17/jee/qp-e85f80c4fb1b3b64f12b56169c011d38ef5b03ae.jpg]]",
+  "option_c": "[[image:/mock-assets/gt17/jee/qp-7e573f5ddd0a839a9f3dac8054ec29378d1c554c.jpg]]",
+  "option_d": "[[image:/mock-assets/gt17/jee/qp-0440bcb9563e8587e5b322441c08d7fa3971536a.jpg]]"
  },
  {
   "subject": "Chemistry",
@@ -547,7 +547,7 @@
   "difficulty": "medium",
   "kind": "mcq",
   "answer": "B",
-  "solution": "\\(B\\) (i) HCl is a strong acid. Hence its pH is lowest among the\n    others.\n    (ii) NaCl is a salt of strong acid and strong base so it is not\n    hydrolysed and hence its pH is 7.\n    (iii) ${NH}_{4}Cl + H_{2}O \\rightleftharpoons {NH}_{4}OH + HCl$\n    \u2234 The solution is acidic and pH is less than that of 0.1 M HCl.\n    (iv) $NaCN + H_{2}O \\rightleftharpoons NaOH + HCN$\n    \u2234 The solution is basic and pH is more than that of 0.1 M HCl.\n    \u2234 Correct order for increase in pH is\n    $$HCl < {NH}_{4}Cl < NaCl < NaCN.$$",
+  "solution": "\\(B\\) (i) HCl is a strong acid. Hence its pH is lowest among the\n    others.\n    (ii) NaCl is a salt of strong acid and strong base so it is not\n    hydrolysed and hence its pH is 7.\n    (iii) ${NH}_{4}Cl + H_{2}O \\rightleftharpoons {NH}_{4}OH + HCl$\n    ∴ The solution is acidic and pH is less than that of 0.1 M HCl.\n    (iv) $NaCN + H_{2}O \\rightleftharpoons NaOH + HCN$\n    ∴ The solution is basic and pH is more than that of 0.1 M HCl.\n    ∴ Correct order for increase in pH is\n    $$HCl < {NH}_{4}Cl < NaCl < NaCN.$$",
   "source_number": 36,
   "question": "The pH of 0.1 M solution of the following species increases in the\n    order :",
   "option_a": "$NaCl < {NH}_{4}Cl < NaCN < HCl$",
@@ -627,7 +627,7 @@
   "difficulty": "medium",
   "kind": "mcq",
   "answer": "C",
-  "solution": "\\(C\\) The dipole moment of symmetrical molecule is zero.\n    [[image:/mock-assets/gt17/jee/sol-ad5282de2f1c39cb6e424bbed138c7b8bb96352c.png]]\n\nTriangular planar (symmetrical molecule)",
+  "solution": "\\(C\\) The dipole moment of symmetrical molecule is zero.\n    [[image:/mock-assets/gt17/jee/sol-ad5282de2f1c39cb6e424bbed138c7b8bb96352c.jpg]]\n\nTriangular planar (symmetrical molecule)",
   "source_number": 41,
   "question": "The molecule which has zero dipole moment is :",
   "option_a": "${CH}_{3}Cl$",
@@ -661,11 +661,11 @@
   "answer": "A",
   "solution": "\\(A\\)\n\n[[image:/mock-assets/gt17/jee/sol-5e8eba71edc48752c1da94a365c01e3a0efe7a60.jpeg]]",
   "source_number": 43,
-  "question": "Which alkene on ozonolysis gives ${CH}_{3}{CH}_{2}CHO$ and\n    [[image:/mock-assets/gt17/jee/qp-2906c5cfe71df895a941332e84109733febff7cd.png]]?",
-  "option_a": "[[image:/mock-assets/gt17/jee/qp-7aa855105a3e4ab2cb01579d7ff9ce23692f4fd9.png]]",
+  "question": "Which alkene on ozonolysis gives ${CH}_{3}{CH}_{2}CHO$ and\n    [[image:/mock-assets/gt17/jee/qp-2906c5cfe71df895a941332e84109733febff7cd.jpg]]?",
+  "option_a": "[[image:/mock-assets/gt17/jee/qp-7aa855105a3e4ab2cb01579d7ff9ce23692f4fd9.jpg]]",
   "option_b": "${CH}_{3}{CH}_{2}CH = {CHCH}_{2}{CH}_{3}$",
   "option_c": "${CH}_{3}{CH}_{2}CH = {CHCH}_{3}$",
-  "option_d": "[[image:/mock-assets/gt17/jee/qp-1cb7806304ec7c60ccc16f512221181acd423bed.png]]"
+  "option_d": "[[image:/mock-assets/gt17/jee/qp-1cb7806304ec7c60ccc16f512221181acd423bed.jpg]]"
  },
  {
   "subject": "Chemistry",
@@ -719,9 +719,9 @@
   "difficulty": "medium",
   "kind": "numerical",
   "answer": "18",
-  "solution": "\\(18\\) For the reaction $2X \\rightarrow B$, follow zeroth order\n    Rate equation is\n    $$Kt = \\lbrack A\\rbrack_{0} - \\lbrack A\\rbrack\n    $$For the half-life; $t = t_{1/2}$ and $\\lbrack A\\rbrack = 0.1$\n    $$\\begin{matrix}\n     & {Kt}_{1/2} = 0.2 - 0.1 \\\n     & \\frac{0.2 - 0.1}{6} = \\frac{0.1}{6}{Mhr}^{- 1}\n    \\end{matrix}\n    $$\u2234 Time required to reach from 0.5 M to 0.2 M\n    $$\\begin{matrix}\n     & Kt = \\lbrack A\\rbrack_{0} - \\lbrack A\\rbrack \\\n     & \\frac{0.1}{6} \\times t = (0.5 - 0.2);t = 18\\text{~hour~}\n    \\end{matrix}$$",
+  "solution": "\\(18\\) For the reaction $2X \\rightarrow B$, follow zeroth order\n    Rate equation is\n    $$Kt = \\lbrack A\\rbrack_{0} - \\lbrack A\\rbrack\n    $$For the half-life; $t = t_{1/2}$ and $\\lbrack A\\rbrack = 0.1$\n    $$\\begin{matrix}\n     & {Kt}_{1/2} = 0.2 - 0.1 \\\n     & \\frac{0.2 - 0.1}{6} = \\frac{0.1}{6}{Mhr}^{- 1}\n    \\end{matrix}\n    $$∴ Time required to reach from 0.5 M to 0.2 M\n    $$\\begin{matrix}\n     & Kt = \\lbrack A\\rbrack_{0} - \\lbrack A\\rbrack \\\n     & \\frac{0.1}{6} \\times t = (0.5 - 0.2);t = 18\\text{~hour~}\n    \\end{matrix}$$",
   "source_number": 47,
-  "question": "The reaction 2X \u2192 B is a zeroth order reaction. If the initial\n    concentration of X is 0.2 M, the half-life is 6 h. When the initial\n    concentration of X is 0.5 M, the time (h) required to reach its\n    final concentration of 0.2 M will be :"
+  "question": "The reaction 2X → B is a zeroth order reaction. If the initial\n    concentration of X is 0.2 M, the half-life is 6 h. When the initial\n    concentration of X is 0.5 M, the time (h) required to reach its\n    final concentration of 0.2 M will be :"
  },
  {
   "subject": "Chemistry",
@@ -731,9 +731,9 @@
   "difficulty": "medium",
   "kind": "numerical",
   "answer": "8",
-  "solution": "\\(8\\)\n\n[[image:/mock-assets/gt17/jee/sol-62d07592e6fb6ebd64db2d2d3a657462e39b6c58.jpeg]]\n\n[[image:/mock-assets/gt17/jee/sol-f0344b21f7a5a3935f7b7688bfb6f84d9c84a254.png]]",
+  "solution": "\\(8\\)\n\n[[image:/mock-assets/gt17/jee/sol-62d07592e6fb6ebd64db2d2d3a657462e39b6c58.jpeg]]\n\n[[image:/mock-assets/gt17/jee/sol-f0344b21f7a5a3935f7b7688bfb6f84d9c84a254.jpg]]",
   "source_number": 48,
-  "question": "Aniline in a set of reactions yielded a product D.\n    [[image:/mock-assets/gt17/jee/qp-2dd89abc0afb5b77a01dd2e396b7e30c48bc4c45.png]]$$The number of H-atoms in the product\n    D would be:"
+  "question": "Aniline in a set of reactions yielded a product D.\n    [[image:/mock-assets/gt17/jee/qp-2dd89abc0afb5b77a01dd2e396b7e30c48bc4c45.jpg]]$$The number of H-atoms in the product\n    D would be:"
  },
  {
   "subject": "Chemistry",
@@ -911,7 +911,7 @@
   "difficulty": "medium",
   "kind": "mcq",
   "answer": "A",
-  "solution": "\\(A\\) $f(x) = x^{2}logx \\Rightarrow f'(x) = (2logx + 1)x$\n    Now $f'(x) = 0 \\Rightarrow x = e^{- 1/2},0$\n    $$\\because 0 < e^{- 1/2} < 1\n    $$\u2235 none of these critical points lies in the interval \\[1, e\\]\n    \u2234 we only check the value of $f(x)$ at the end points 1 and $e$.\n    We have $f(A) = 0,f(e) = e^{2}$\n    \u2234 greatest value $= e^{2}$.",
+  "solution": "\\(A\\) $f(x) = x^{2}logx \\Rightarrow f'(x) = (2logx + 1)x$\n    Now $f'(x) = 0 \\Rightarrow x = e^{- 1/2},0$\n    $$\\because 0 < e^{- 1/2} < 1\n    $$∵ none of these critical points lies in the interval \\[1, e\\]\n    ∴ we only check the value of $f(x)$ at the end points 1 and $e$.\n    We have $f(A) = 0,f(e) = e^{2}$\n    ∴ greatest value $= e^{2}$.",
   "source_number": 60,
   "question": "On $\\lbrack 1,e\\rbrack$ the greatest value of $x^{2}logx$",
   "option_a": "$e^{2}$",
@@ -927,7 +927,7 @@
   "difficulty": "medium",
   "kind": "mcq",
   "answer": "D",
-  "solution": "\\(D\\) By the diagram only 2 rectangles are formed $ADEH$,\n    $GFCB$.\n    \u2234 number of favourable cases $= 2$\n    Total number of cases $= \\ ^{8}C_{4}$.\n    \u2234 required probability $= \\frac{2}{\\ ^{8}C_{4}} = \\frac{1}{35}$\n\n[[image:/mock-assets/gt17/jee/sol-b510e7d420a87ca0f120362fadf83eda7e788562.jpeg]]",
+  "solution": "\\(D\\) By the diagram only 2 rectangles are formed $ADEH$,\n    $GFCB$.\n    ∴ number of favourable cases $= 2$\n    Total number of cases $= \\ ^{8}C_{4}$.\n    ∴ required probability $= \\frac{2}{\\ ^{8}C_{4}} = \\frac{1}{35}$\n\n[[image:/mock-assets/gt17/jee/sol-b510e7d420a87ca0f120362fadf83eda7e788562.jpeg]]",
   "source_number": 61,
   "question": "If four vertices of a regular octagon are chosen at random, then the\n    probability that the quadrilateral formed by them is a rectangle is",
   "option_a": "$\\frac{1}{8}$",
@@ -991,7 +991,7 @@
   "difficulty": "medium",
   "kind": "mcq",
   "answer": "B",
-  "solution": "\\(B\\)\n\n[[image:/mock-assets/gt17/jee/sol-187bf1acfa29960c03cfc5b264fe241c4d710bc7.jpeg]]\n\n$\\begin{matrix}\n\\overrightarrow{AD} & \\  = \\frac{( - 3 + 5)\\widehat{i} + (0 - 2)\\widehat{j} + (4 + 4)\\widehat{k}}{2} \\\n & \\  = \\frac{2\\widehat{i} - 2\\widehat{j} + 8\\widehat{k}}{2} = \\widehat{i} - \\widehat{j} + 4\\widehat{k}\n\\end{matrix}$ \u2234 length of median\n$= |\\overrightarrow{AD}| = \\sqrt{(1)^{2} + ( - 1)^{2} + (4)^{2}} = \\sqrt{18}$",
+  "solution": "\\(B\\)\n\n[[image:/mock-assets/gt17/jee/sol-187bf1acfa29960c03cfc5b264fe241c4d710bc7.jpeg]]\n\n$\\begin{matrix}\n\\overrightarrow{AD} & \\  = \\frac{( - 3 + 5)\\widehat{i} + (0 - 2)\\widehat{j} + (4 + 4)\\widehat{k}}{2} \\\n & \\  = \\frac{2\\widehat{i} - 2\\widehat{j} + 8\\widehat{k}}{2} = \\widehat{i} - \\widehat{j} + 4\\widehat{k}\n\\end{matrix}$ ∴ length of median\n$= |\\overrightarrow{AD}| = \\sqrt{(1)^{2} + ( - 1)^{2} + (4)^{2}} = \\sqrt{18}$",
   "source_number": 65,
   "question": "If the vectors $\\overrightarrow{AB} = - 3\\widehat{i} + 4\\widehat{k}$\n    and\n    $\\overrightarrow{AC} = 5\\widehat{i} - 2\\widehat{j} + 4\\widehat{k}$\n    are the sides of a triangle ABC, then the length of the median\n    through A is",
   "option_a": "$\\sqrt{14}$",
@@ -1012,7 +1012,7 @@
   "question": "If $sin2\\theta + sin2\\phi = 1/2$ and $cos2\\theta + cos2\\phi = 3/2$,\n    then $\\cos^{2}(\\theta - \\phi) =$",
   "option_a": "3/8",
   "option_b": "5/8",
-  "option_c": "\u00be",
+  "option_c": "¾",
   "option_d": "5/4"
  },
  {
@@ -1023,7 +1023,7 @@
   "difficulty": "medium",
   "kind": "mcq",
   "answer": "A",
-  "solution": "\\(A\\) $f(x) = x^{p}sin\\frac{1}{x},x \\neq 0$ and f(x) =0,x =0\n    Since at $x = 0,f(x)$ is a continuous function\n    $$\\begin{matrix}\n     & \\therefore\\lim_{x \\rightarrow 0}\\mspace{2mu} f(x) = f(0) = 0 \\\n     & \\  \\Rightarrow \\lim_{x \\rightarrow 0}\\mspace{2mu} x^{p}sin\\frac{1}{x} = 0 \\Rightarrow p > 0\n    \\end{matrix}\n    $$$f(x)$ is differentiable at $x = 0$, if\n    $\\lim_{x \\rightarrow 0}\\mspace{2mu}\\frac{f(x) - f(0)}{x - 0}$\n    exists\n    $$\\begin{matrix}\n     & \\Rightarrow \\lim_{x \\rightarrow 0}\\mspace{2mu}\\frac{x^{p}sin\\frac{1}{x} - 0}{x - 0}\\text{~exists~} \\\n     & \\  \\Rightarrow \\lim_{x \\rightarrow 0}\\mspace{2mu} x^{p - 1}sin\\frac{1}{x}\\text{~exists~} \\\n     & \\  \\Rightarrow p - 1 > 0\\text{~or~}p > 1\n    \\end{matrix}\n    $$\u2234 for $0 < p \\leq 1,f(x)$ is a continuous function at $x = 0$ but\n    not differentiable.",
+  "solution": "\\(A\\) $f(x) = x^{p}sin\\frac{1}{x},x \\neq 0$ and f(x) =0,x =0\n    Since at $x = 0,f(x)$ is a continuous function\n    $$\\begin{matrix}\n     & \\therefore\\lim_{x \\rightarrow 0}\\mspace{2mu} f(x) = f(0) = 0 \\\n     & \\  \\Rightarrow \\lim_{x \\rightarrow 0}\\mspace{2mu} x^{p}sin\\frac{1}{x} = 0 \\Rightarrow p > 0\n    \\end{matrix}\n    $$$f(x)$ is differentiable at $x = 0$, if\n    $\\lim_{x \\rightarrow 0}\\mspace{2mu}\\frac{f(x) - f(0)}{x - 0}$\n    exists\n    $$\\begin{matrix}\n     & \\Rightarrow \\lim_{x \\rightarrow 0}\\mspace{2mu}\\frac{x^{p}sin\\frac{1}{x} - 0}{x - 0}\\text{~exists~} \\\n     & \\  \\Rightarrow \\lim_{x \\rightarrow 0}\\mspace{2mu} x^{p - 1}sin\\frac{1}{x}\\text{~exists~} \\\n     & \\  \\Rightarrow p - 1 > 0\\text{~or~}p > 1\n    \\end{matrix}\n    $$∴ for $0 < p \\leq 1,f(x)$ is a continuous function at $x = 0$ but\n    not differentiable.",
   "source_number": 67,
   "question": "Let $f(x) = \\left\\{ \\begin{matrix}\n    x^{p}sin\\frac{1}{x} & ,x \\neq 0 \\\n    0 & ,x = 0\n    \\end{matrix} \\right.\\$ then $f(x)$ is continuous but not\n    differentiable a t $x = 0$ if",
   "option_a": "$0 < p \\leq 1$",
@@ -1039,7 +1039,7 @@
   "difficulty": "medium",
   "kind": "mcq",
   "answer": "A",
-  "solution": "\\(A\\) From the first relation, $l = 5\\text{ }m - 3n$. Putting this\n    value of $l$ in second relation\n    $$\\begin{matrix}\n     & 7(5m - 3n)^{2} + 5m^{2} - 3n^{2} = 0 \\\n     & \\  \\Rightarrow 180m^{2} - 210mn + 60n^{2} = 0\n    \\end{matrix}\n    $$or $6{\\text{ }m}^{2} - 7mn + 2n^{2} = 0$\n    Note that it, being quadratic in $m,n$, gives two sets of values of\n    m, n, and hence gives the d.r.s. of two lines.\n    Now, factorising it, we get\n    $$\\begin{matrix}\n     & 6m^{2} - 3mn - 4mn + 2n^{2} = 0\\text{~or~}(2m - n)(3m - 2n) = 0 \\\n     & \\  \\Rightarrow \\text{~either~}2m - n = 0\\text{~or~}3m - 2n = 0\n    \\end{matrix}\n    $$Taking $2\\text{ }m - n = 0$ we get $2\\text{ }m = n$.\n    Also putting $m = n/2$ in $l = 5\\text{ }m - 3n$, we get\n    $$l = (5n/2) - 3n \\Rightarrow l = - n/2 \\Rightarrow n = - 2l\n    $$Thus, we get, $- 2l = 2\\text{ }m = n$ or\n    $\\frac{l}{- 1} = \\frac{m}{1} = \\frac{n}{2}$\n    \u21d2 d.r.\\'s of one line are-1, 1, 2.\n    Hence, the dc\\'s. of one line are\n    $$\\left\\lbrack \\frac{- 1}{\\sqrt{6}},\\frac{1}{\\sqrt{6}},\\frac{2}{\\sqrt{6}} \\right\\rbrack\\text{~or~}\\left\\lbrack \\frac{1}{\\sqrt{6}},\\frac{- 1}{\\sqrt{6}},\\frac{- 2}{\\sqrt{6}} \\right\\rbrack\n    $$Taking $3\\text{ }m - 2n = 0$, we get\n    $$3m = 2n\\text{~or~}m = \\frac{2n}{3}\\text{.~}$$",
+  "solution": "\\(A\\) From the first relation, $l = 5\\text{ }m - 3n$. Putting this\n    value of $l$ in second relation\n    $$\\begin{matrix}\n     & 7(5m - 3n)^{2} + 5m^{2} - 3n^{2} = 0 \\\n     & \\  \\Rightarrow 180m^{2} - 210mn + 60n^{2} = 0\n    \\end{matrix}\n    $$or $6{\\text{ }m}^{2} - 7mn + 2n^{2} = 0$\n    Note that it, being quadratic in $m,n$, gives two sets of values of\n    m, n, and hence gives the d.r.s. of two lines.\n    Now, factorising it, we get\n    $$\\begin{matrix}\n     & 6m^{2} - 3mn - 4mn + 2n^{2} = 0\\text{~or~}(2m - n)(3m - 2n) = 0 \\\n     & \\  \\Rightarrow \\text{~either~}2m - n = 0\\text{~or~}3m - 2n = 0\n    \\end{matrix}\n    $$Taking $2\\text{ }m - n = 0$ we get $2\\text{ }m = n$.\n    Also putting $m = n/2$ in $l = 5\\text{ }m - 3n$, we get\n    $$l = (5n/2) - 3n \\Rightarrow l = - n/2 \\Rightarrow n = - 2l\n    $$Thus, we get, $- 2l = 2\\text{ }m = n$ or\n    $\\frac{l}{- 1} = \\frac{m}{1} = \\frac{n}{2}$\n    ⇒ d.r.\\'s of one line are-1, 1, 2.\n    Hence, the dc\\'s. of one line are\n    $$\\left\\lbrack \\frac{- 1}{\\sqrt{6}},\\frac{1}{\\sqrt{6}},\\frac{2}{\\sqrt{6}} \\right\\rbrack\\text{~or~}\\left\\lbrack \\frac{1}{\\sqrt{6}},\\frac{- 1}{\\sqrt{6}},\\frac{- 2}{\\sqrt{6}} \\right\\rbrack\n    $$Taking $3\\text{ }m - 2n = 0$, we get\n    $$3m = 2n\\text{~or~}m = \\frac{2n}{3}\\text{.~}$$",
   "source_number": 68,
   "question": "The direction cosines $l,m,n$, of one of the two lines connected by\n    the relations $l - 5m + 3n = 0,7l^{2} + 5m^{2} - 3n^{2} = 0$ are",
   "option_a": "$\\frac{1}{\\sqrt{14}},\\frac{2}{\\sqrt{14}},\\frac{3}{\\sqrt{14}}$",
@@ -1087,7 +1087,7 @@
   "difficulty": "medium",
   "kind": "numerical",
   "answer": "64",
-  "solution": "\\(64\\) A selection of 3 balls so as to include at least one black\n    ball, can be made in the following 3 mutually exclusive ways\n\n    (i) 1 black ball and 2 others\n        $= \\ ^{3}C_{1} \\times \\ ^{6}C_{2} = 3 \\times 15 = 45$\n\n    (ii) 2 black balls and one other\n         $= \\ ^{3}C_{2} \\times \\ ^{6}C_{1} = 3 \\times 6 = 18$\n\n    (iii) 3 black balls and no other\n          $= \\ ^{3}C_{3} \\times \\ ^{6}C_{0} = 1$\n          \u2234 Total number of ways $= 45 + 18 + 1 = 64$.",
+  "solution": "\\(64\\) A selection of 3 balls so as to include at least one black\n    ball, can be made in the following 3 mutually exclusive ways\n\n    (i) 1 black ball and 2 others\n        $= \\ ^{3}C_{1} \\times \\ ^{6}C_{2} = 3 \\times 15 = 45$\n\n    (ii) 2 black balls and one other\n         $= \\ ^{3}C_{2} \\times \\ ^{6}C_{1} = 3 \\times 6 = 18$\n\n    (iii) 3 black balls and no other\n          $= \\ ^{3}C_{3} \\times \\ ^{6}C_{0} = 1$\n          ∴ Total number of ways $= 45 + 18 + 1 = 64$.",
   "source_number": 71,
   "question": "A box contains two white balls, three black balls and four red\n    balls. The number of ways such that three balls can be drawn from\n    the box if at least one black ball is to be included in the draw is\n    \\_\\_\\_\\_."
  },
@@ -1135,8 +1135,8 @@
   "difficulty": "medium",
   "kind": "numerical",
   "answer": "0",
-  "solution": "(0) Area = 1/6 sq units = 0.17, nearest integer 0.",
+  "solution": "(0) Area = 1/6 sq units = 0.17, nearest integer 0.\n\n[[image:/mock-assets/gt17/jee/sol-3140cc578801eeb54f7a3469f8244166a2f695c8.jpeg]]",
   "source_number": 75,
-  "question": "The area between the parabola $y = x^{2}$ and the line $y = x$ is\n    \\_\\_\\_\\_.\n\n**ALL THE BEST**"
+  "question": "The area between the parabola $y = x^{2}$ and the line $y = x$ is\n    \\_\\_\\_\\_."
  }
 ]
