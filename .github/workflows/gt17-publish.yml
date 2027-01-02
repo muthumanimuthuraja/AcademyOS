@@ -46,6 +46,13 @@ jobs:
               return c.replace("public function gt16(string $track, string $file)\n    {\n        return $this->gt('gt16', $track, $file);\n    }",
               "public function gt16(string $track, string $file)\n    {\n        return $this->gt('gt16', $track, $file);\n    }\n\npublic function gt17(string $track, string $file)\n    {\n        return $this->gt('gt17', $track, $file);\n    }")
           edit('app/Http/Controllers/MockAssetController.php',ctrl)
+          cc=pathlib.Path('app/Http/Controllers/MockAssetController.php').read_text()
+          if 'function gt17' not in cc:
+              cc=cc.rstrip(); assert cc.endswith('}')
+              cc=cc[:-1]+"\n    public function gt17(string $track, string $file)\n    {\n        return $this->gt('gt17', $track, $file);\n    }\n}\n"
+              pathlib.Path('app/Http/Controllers/MockAssetController.php').write_text(cc); print('ctrl inserted robust')
+          assert 'function gt17' in pathlib.Path('app/Http/Controllers/MockAssetController.php').read_text()
+          assert 'mock.assets.gt17' in pathlib.Path('routes/web.php').read_text()
           def web(c):
               if 'mock.assets.gt17' in c: return c
               old="Route::get('/mock-assets/gt16/{track}/{file}', [MockAssetController::class, 'gt16'])\n    ->whereIn('track', ['jee', 'neet'])->where('file', '[A-Za-z0-9_.-]+')->name('mock.assets.gt16');"
@@ -97,11 +104,27 @@ jobs:
               tar xzf /tmp/gt17.tgz -C "$root" || continue
               cd "$root" || continue
               if php artisan mock:publish-gt17 simplify --no-interaction; then ok=1; echo "PUBLISH OK $root"; else echo "PUBLISH FAILED $root"; fi
-              php artisan view:clear || true; php artisan cache:clear || true
+              php artisan route:clear || true; php artisan config:clear || true; php artisan view:clear || true; php artisan cache:clear || true; grep -q 'function gt17' app/Http/Controllers/MockAssetController.php && echo CTRL_OK || echo CTRL_MISSING; grep -q 'mock.assets.gt17' routes/web.php && echo ROUTE_OK || echo ROUTE_MISSING; ls resources/question-banks/gt17/media/jee | wc -l
             else echo "skip $root"; fi
           done
           echo "publish_ok=$ok"; test "$ok" = 1
           EOS
           ssh -T -p "${SSH_PORT:-22}" -i "$ssh_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" -o ConnectTimeout=15 -l "$SSH_USER" -- "$SSH_HOST" 'bash -s' < /tmp/remote.sh
-      - name: Verify health
-        run: curl -sS -m 20 -o /dev/null -w '%{http_code}\n' https://simplifyconnect.in/up || true
+      - name: Verify all GT17 images load
+        run: |
+          python3 - <<'PY'
+          import json,re,urllib.request,sys
+          text=open('resources/question-banks/gt17/jee-gt17.json').read()
+          refs=sorted(set(re.findall(r'\[\[image:/mock-assets/gt17/jee/([^\]]+)\]\]',text)))
+          bad=[]
+          for r in refs:
+              try:
+                  req=urllib.request.Request('https://simplifyconnect.in/mock-assets/gt17/jee/'+r,headers={'Cache-Control':'no-cache'})
+                  with urllib.request.urlopen(req,timeout=20) as resp:
+                      body=resp.read(); ok=resp.status==200 and resp.headers.get_content_type().startswith('image/') and len(body)>1000
+                      print(r,resp.status,resp.headers.get_content_type(),len(body))
+                      if not ok: bad.append(r)
+              except Exception as e:
+                  print(r,'ERR',e); bad.append(r)
+          print('refs',len(refs),'bad',bad); sys.exit(1 if bad or len(refs)!=42 else 0)
+          PY
